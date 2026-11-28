@@ -23,7 +23,7 @@ import { AppModal } from "../../../shared/ui/AppModal"
 import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { ArrowLeft, ArrowRight, Check, CircleAlert, ClipboardList, FileInput, FileSpreadsheet, LayoutDashboard, RefreshCw, RotateCcw, Search, Truck, Wallet, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
@@ -51,13 +51,18 @@ import {
   uploadPreviewUkraineCartItemsFromFile,
   uploadUkraineCartItemsFromFile,
 } from '../api/basketSupplyUkraineOrderApi'
-import { BasketSupplyUploadModal } from '../components/BasketSupplyUploadModal'
 import { DocumentTargetControls } from '../components/DocumentTargetControls'
-import { PreviewCartItemsModal } from '../components/PreviewCartItemsModal'
 import { BudgetCartTab } from '../components/BudgetCartTab'
 import { ProcureDashboardTab } from '../components/ProcureDashboardTab'
 import { ProcurementConstructor } from '../components/ProcurementConstructor'
 import { ProcurementWorkspaceState } from '../components/ProcurementWorkspaceState'
+
+const BasketSupplyUploadModal = lazy(() =>
+  import('../components/BasketSupplyUploadModal').then((module) => ({ default: module.BasketSupplyUploadModal })),
+)
+const PreviewCartItemsModal = lazy(() =>
+  import('../components/PreviewCartItemsModal').then((module) => ({ default: module.PreviewCartItemsModal })),
+)
 import type {
   BasketOrderItem,
   BasketSale,
@@ -131,6 +136,12 @@ const amountFormatter = new Intl.NumberFormat('uk-UA', {
 
 const qtyFormatter = new Intl.NumberFormat('uk-UA', {
   maximumFractionDigits: 3,
+})
+
+const shortDateFormatter = new Intl.DateTimeFormat('uk-UA')
+const shortDateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
+  dateStyle: 'short',
+  timeStyle: 'medium',
 })
 
 const ALERT_CIRCLE_ICON = <CircleAlert size={16} />
@@ -278,15 +289,49 @@ function BasketCartWorkflow() {
   const visibleTotals = destinationItems.length ? totals : EMPTY_TOTALS
   const visibleIsTotalsLoading = destinationItems.length ? isTotalsLoading : false
   const isCartEmpty = !isLoading && !error && cartItems.length === 0 && destinationItems.length === 0
+  const toggleSourceSelection = useCallback((item: SupplyOrderUkraineCartItem) => {
+    if (!canMoveCartItem(item)) {
+      return
+    }
+
+    setSelectedSourceIds((currentSelection) => toggleSetValue(currentSelection, getCartItemKey(item)))
+  }, [])
+  const toggleDestinationSelection = useCallback((item: SupplyOrderUkraineCartItem) => {
+    setSelectedDestinationIds((currentSelection) => toggleSetValue(currentSelection, getCartItemKey(item)))
+  }, [])
+  const updateDestinationQty = useCallback((item: SupplyOrderUkraineCartItem, qty: number | '') => {
+    if (!qty || qty <= 0 || item.IsFromFile || qty > toNumber(item.ReservedQty)) {
+      return
+    }
+
+    setDestinationItems((currentItems) =>
+      currentItems.map((currentItem) =>
+        getCartItemKey(currentItem) === getCartItemKey(item)
+          ? {
+              ...currentItem,
+              ChangedQty: qty,
+            }
+          : currentItem,
+      ),
+    )
+  }, [])
+  const openReserveModal = useCallback((item: SupplyOrderUkraineCartItem) => {
+    if (!canEditReservation) {
+      return
+    }
+
+    setReserveItem(item)
+    setReserveQty(toNumber(item.ReservedQty))
+  }, [canEditReservation])
   const sourceColumns = useCartSourceColumns({
     canEditReservation,
-    isSelected: (item) => selectedSourceIds.has(getCartItemKey(item)),
     openReserveModal,
+    selectedIds: selectedSourceIds,
     t,
     toggleSelected: toggleSourceSelection,
   })
   const destinationColumns = useCartDestinationColumns({
-    isSelected: (item) => selectedDestinationIds.has(getCartItemKey(item)),
+    selectedIds: selectedDestinationIds,
     t,
     toggleSelected: toggleDestinationSelection,
     updateQty: updateDestinationQty,
@@ -473,18 +518,6 @@ function BasketCartWorkflow() {
     setSelectedDestinationIds(new Set())
   }
 
-  function toggleSourceSelection(item: SupplyOrderUkraineCartItem) {
-    if (!canMoveCartItem(item)) {
-      return
-    }
-
-    setSelectedSourceIds((currentSelection) => toggleSetValue(currentSelection, getCartItemKey(item)))
-  }
-
-  function toggleDestinationSelection(item: SupplyOrderUkraineCartItem) {
-    setSelectedDestinationIds((currentSelection) => toggleSetValue(currentSelection, getCartItemKey(item)))
-  }
-
   function moveSelectedRight() {
     const selectedItems = cartItems.filter((item) => selectedSourceIds.has(getCartItemKey(item)) && canMoveCartItem(item))
 
@@ -536,32 +569,6 @@ function BasketCartWorkflow() {
     )
     setDestinationItems((currentItems) => currentItems.filter((item) => !selectedIds.has(getCartItemKey(item))))
     setSelectedDestinationIds(new Set())
-  }
-
-  function updateDestinationQty(item: SupplyOrderUkraineCartItem, qty: number | '') {
-    if (!qty || qty <= 0 || item.IsFromFile || qty > toNumber(item.ReservedQty)) {
-      return
-    }
-
-    setDestinationItems((currentItems) =>
-      currentItems.map((currentItem) =>
-        getCartItemKey(currentItem) === getCartItemKey(item)
-          ? {
-              ...currentItem,
-              ChangedQty: qty,
-            }
-          : currentItem,
-      ),
-    )
-  }
-
-  function openReserveModal(item: SupplyOrderUkraineCartItem) {
-    if (!canEditReservation) {
-      return
-    }
-
-    setReserveItem(item)
-    setReserveQty(toNumber(item.ReservedQty))
   }
 
   async function saveReserveQty() {
@@ -889,28 +896,36 @@ function BasketCartWorkflow() {
         </>
       )}
 
-      <BasketSupplyUploadModal
-        key={`${uploadMode}-${isUploadModalOpen ? 'open' : 'closed'}`}
-        isSubmitting={isUploading}
-        mode={uploadMode}
-        opened={canImportFile && isUploadModalOpen}
-        submitError={uploadError}
-        t={t}
-        onClose={() => setUploadModalOpen(false)}
-        onSubmit={submitUpload}
-      />
+      {canImportFile && isUploadModalOpen ? (
+        <Suspense fallback={null}>
+          <BasketSupplyUploadModal
+            key={`${uploadMode}-open`}
+            isSubmitting={isUploading}
+            mode={uploadMode}
+            opened
+            submitError={uploadError}
+            t={t}
+            onClose={() => setUploadModalOpen(false)}
+            onSubmit={submitUpload}
+          />
+        </Suspense>
+      ) : null}
 
-      <PreviewCartItemsModal
-        opened={canImportFile && isPreviewModalOpen}
-        previewItems={previewItems}
-        t={t}
-        onClose={() => setPreviewModalOpen(false)}
-        onLoadValidItems={(items) => {
-          if (canImportFile) {
-            addPreviewItemsToDestination(items)
-          }
-        }}
-      />
+      {canImportFile && isPreviewModalOpen ? (
+        <Suspense fallback={null}>
+          <PreviewCartItemsModal
+            opened
+            previewItems={previewItems}
+            t={t}
+            onClose={() => setPreviewModalOpen(false)}
+            onLoadValidItems={(items) => {
+              if (canImportFile) {
+                addPreviewItemsToDestination(items)
+              }
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       <AppModal centered opened={canAssembleDocument && isCreateModalOpen} size={560} title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Створити документ')}</span>} onClose={closeCreateModal}>
         <Stack className="app-compact-form" gap="md">
@@ -1026,23 +1041,36 @@ function SalesWorkflowTab() {
     () => destinationSales.filter((sale) => selectedDestinationSaleIds.has(getBasketSaleKey(sale))).length,
     [destinationSales, selectedDestinationSaleIds],
   )
-  function openSale(sale: BasketSale) {
+  const openSale = useCallback((sale: BasketSale) => {
     if (canOpenSale) {
       setSelectedSale(sale)
     }
-  }
+  }, [canOpenSale])
+  const toggleSourceSaleSelection = useCallback((sale: BasketSale) => {
+    const saleClientId = getBasketSaleClientId(sale)
+
+    if (clientScopeId && saleClientId !== clientScopeId) {
+      notifications.show({ color: 'yellow', message: t('Оберіть фактури одного клієнта') })
+      return
+    }
+
+    setSelectedSourceSaleIds((currentSelection) => toggleSetValue(currentSelection, getBasketSaleKey(sale)))
+  }, [clientScopeId, t])
+  const toggleDestinationSaleSelection = useCallback((sale: BasketSale) => {
+    setSelectedDestinationSaleIds((currentSelection) => toggleSetValue(currentSelection, getBasketSaleKey(sale)))
+  }, [])
 
   const sourceColumns = useBasketSalesColumns({
     canOpen: canOpenSale,
-    isSelected: (sale) => selectedSourceSaleIds.has(getBasketSaleKey(sale)),
     onOpen: openSale,
+    selectedIds: selectedSourceSaleIds,
     t,
     toggleSelected: toggleSourceSaleSelection,
   })
   const destinationColumns = useBasketSalesColumns({
     canOpen: canOpenSale,
-    isSelected: (sale) => selectedDestinationSaleIds.has(getBasketSaleKey(sale)),
     onOpen: openSale,
+    selectedIds: selectedDestinationSaleIds,
     t,
     toggleSelected: toggleDestinationSaleSelection,
   })
@@ -1181,21 +1209,6 @@ function SalesWorkflowTab() {
     setFilterDraft(initialFilters)
     setActiveFilters(initialFilters)
     setSelectedSourceSaleIds(new Set())
-  }
-
-  function toggleSourceSaleSelection(sale: BasketSale) {
-    const saleClientId = getBasketSaleClientId(sale)
-
-    if (clientScopeId && saleClientId !== clientScopeId) {
-      notifications.show({ color: 'yellow', message: t('Оберіть фактури одного клієнта') })
-      return
-    }
-
-    setSelectedSourceSaleIds((currentSelection) => toggleSetValue(currentSelection, getBasketSaleKey(sale)))
-  }
-
-  function toggleDestinationSaleSelection(sale: BasketSale) {
-    setSelectedDestinationSaleIds((currentSelection) => toggleSetValue(currentSelection, getBasketSaleKey(sale)))
   }
 
   function toggleAllSourceSales() {
@@ -1546,14 +1559,14 @@ function SaleItemsList({ items }: { items: BasketOrderItem[] }) {
 
 function useBasketSalesColumns({
   canOpen,
-  isSelected,
   onOpen,
+  selectedIds,
   t,
   toggleSelected,
 }: {
   canOpen: boolean
-  isSelected: (sale: BasketSale) => boolean
   onOpen: (sale: BasketSale) => void
+  selectedIds: ReadonlySet<string>
   t: (key: string) => string
   toggleSelected: (sale: BasketSale) => void
 }) {
@@ -1565,7 +1578,7 @@ function useBasketSalesColumns({
         cell: (sale) => (
           <Checkbox
             aria-label={t('Обрати')}
-            checked={isSelected(sale)}
+            checked={selectedIds.has(getBasketSaleKey(sale))}
             onClick={(event) => event.stopPropagation()}
             onChange={(event) => {
               event.stopPropagation()
@@ -1642,20 +1655,20 @@ function useBasketSalesColumns({
         enableSorting: false,
       },
     ],
-    [canOpen, isSelected, onOpen, t, toggleSelected],
+    [canOpen, onOpen, selectedIds, t, toggleSelected],
   )
 }
 
 function useCartSourceColumns({
   canEditReservation,
-  isSelected,
   openReserveModal,
+  selectedIds,
   t,
   toggleSelected,
 }: {
   canEditReservation: boolean
-  isSelected: (item: SupplyOrderUkraineCartItem) => boolean
   openReserveModal: (item: SupplyOrderUkraineCartItem) => void
+  selectedIds: ReadonlySet<string>
   t: (key: string) => string
   toggleSelected: (item: SupplyOrderUkraineCartItem) => void
 }) {
@@ -1667,7 +1680,7 @@ function useCartSourceColumns({
         cell: (item) => (
           <Checkbox
             aria-label={t('Обрати')}
-            checked={isSelected(item)}
+            checked={selectedIds.has(getCartItemKey(item))}
             disabled={!canMoveCartItem(item)}
             onClick={(event) => event.stopPropagation()}
             onChange={(event) => {
@@ -1739,17 +1752,17 @@ function useCartSourceColumns({
         enableSorting: false,
       },
     ],
-    [canEditReservation, isSelected, openReserveModal, t, toggleSelected],
+    [canEditReservation, openReserveModal, selectedIds, t, toggleSelected],
   )
 }
 
 function useCartDestinationColumns({
-  isSelected,
+  selectedIds,
   t,
   toggleSelected,
   updateQty,
 }: {
-  isSelected: (item: SupplyOrderUkraineCartItem) => boolean
+  selectedIds: ReadonlySet<string>
   t: (key: string) => string
   toggleSelected: (item: SupplyOrderUkraineCartItem) => void
   updateQty: (item: SupplyOrderUkraineCartItem, qty: number | '') => void
@@ -1762,7 +1775,7 @@ function useCartDestinationColumns({
         cell: (item) => (
           <Checkbox
             aria-label={t('Обрати')}
-            checked={isSelected(item)}
+            checked={selectedIds.has(getCartItemKey(item))}
             onClick={(event) => event.stopPropagation()}
             onChange={(event) => {
               event.stopPropagation()
@@ -1823,7 +1836,7 @@ function useCartDestinationColumns({
         width: 120,
       },
     ],
-    [isSelected, t, toggleSelected, updateQty],
+    [selectedIds, t, toggleSelected, updateQty],
   )
 }
 
@@ -2282,7 +2295,7 @@ function formatDate(value: Date | string | undefined) {
     return String(value)
   }
 
-  return date.toLocaleDateString('uk-UA')
+  return shortDateFormatter.format(date)
 }
 
 function formatDateTime(value: Date | string | undefined) {
@@ -2296,7 +2309,7 @@ function formatDateTime(value: Date | string | undefined) {
     return String(value)
   }
 
-  return date.toLocaleString('uk-UA')
+  return shortDateTimeFormatter.format(date)
 }
 
 function formatAmount(value: unknown) {

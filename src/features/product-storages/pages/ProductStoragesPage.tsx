@@ -1131,34 +1131,8 @@ function ProductStoragePreviewDrawer({
 }) {
   const { t } = useI18n()
   const hasInvalidRows = rows.some((row) => !isValidActionRow(row))
-  const rowIndexMap = useMemo(
-    () =>
-      rows.reduce((indexMap, row, index) => {
-        indexMap.set(row, index + 1)
-
-        return indexMap
-      }, new Map<ProductStorageActionRow, number>()),
-    [rows],
-  )
   const columns = useMemo<DataTableColumn<ProductStorageActionRow>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        enableReorder: false,
-        enableResizing: false,
-        accessor: (row) => rowIndexMap.get(row) || 0,
-        cell: (row) => (
-          <Text c="dimmed" size="sm">
-            {rowIndexMap.get(row) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'vendorCode',
         header: 'Код товару',
@@ -1247,7 +1221,7 @@ function ProductStoragePreviewDrawer({
         ),
       },
     ],
-    [onRemoveRow, onUpdateQty, rowIndexMap, t],
+    [onRemoveRow, onUpdateQty, t],
   )
 
   return (

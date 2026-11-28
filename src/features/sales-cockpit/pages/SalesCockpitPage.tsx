@@ -2,7 +2,7 @@ import { userErrorText } from '../../../shared/api/userErrorText'
 import { Button, Stack } from '@mantine/core'
 import { ClipboardList, FileText, ListPlus, MessagesSquare, RefreshCw, Users } from 'lucide-react'
 import { notifications } from '@mantine/notifications'
-import { useCallback, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useReducer, useState } from 'react'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { PagePermissionBoundary } from '../../auth/components/PagePermissionBoundary'
@@ -13,21 +13,36 @@ import {
   setTaskStatus,
 } from '../api/salesCockpitApi'
 import { CockpitDashboardPanel } from '../components/CockpitDashboardPanel'
-import { DismissModal } from '../components/DismissModal'
-import { DoneModal } from '../components/DoneModal'
-import { ContactModal } from '../components/ContactModal'
-import { ContactsPanel } from '../components/ContactsPanel'
 import type { ContactClient } from '../contactTypes'
 import { MyClientsPanel } from '../components/MyClientsPanel'
-import { MyOffersPanel } from '../components/MyOffersPanel'
 import { NoteModal } from '../components/NoteModal'
-import { SnoozeModal } from '../components/SnoozeModal'
 import type { CockpitTask } from '../types'
 import { WorkdayQueue } from '../components/WorkdayQueue'
 import { WorkdayPlanPanel } from '../components/WorkdayPlanPanel'
-import { WorkdayTaskDetails } from '../components/WorkdayTaskDetails'
 import { useCockpitRealtimeReload } from '../hooks/useCockpitRealtimeReload'
 import './sales-cockpit-page.css'
+
+const LazyContactsPanel = lazy(() =>
+  import('../components/ContactsPanel').then((module) => ({ default: module.ContactsPanel })),
+)
+const LazyMyOffersPanel = lazy(() =>
+  import('../components/MyOffersPanel').then((module) => ({ default: module.MyOffersPanel })),
+)
+const LazyWorkdayTaskDetails = lazy(() =>
+  import('../components/WorkdayTaskDetails').then((module) => ({ default: module.WorkdayTaskDetails })),
+)
+const LazyContactModal = lazy(() =>
+  import('../components/ContactModal').then((module) => ({ default: module.ContactModal })),
+)
+const LazySnoozeModal = lazy(() =>
+  import('../components/SnoozeModal').then((module) => ({ default: module.SnoozeModal })),
+)
+const LazyDoneModal = lazy(() =>
+  import('../components/DoneModal').then((module) => ({ default: module.DoneModal })),
+)
+const LazyDismissModal = lazy(() =>
+  import('../components/DismissModal').then((module) => ({ default: module.DismissModal })),
+)
 
 export function SalesCockpitPage() {
   return (
@@ -56,9 +71,9 @@ function SalesCockpitPageContent() {
   const [taskClient, setTaskClient] = useState<ContactClient | null>(null)
   const [contactClient, setContactClient] = useState<ContactClient | null>(null)
   const [contactsRevision, refreshContacts] = useReducer((key: number) => key + 1, 0)
-  const openTaskContact = (task: CockpitTask) => {
+  const openTaskContact = useCallback((task: CockpitTask) => {
     if (task.client_id) setContactClient({ client_id: task.client_id, client_name: task.client_name || `#${task.client_id}` })
-  }
+  }, [])
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
 
   const triggerReload = useCallback(() => {
@@ -217,11 +232,32 @@ function SalesCockpitPageContent() {
     }
   }, [can, scheduleReload, t])
 
-  const taskActions = {
-    canAddNote, canComplete, canDismiss, canSnooze, canTakeInProgress, pendingTaskKey,
-    onAddNote: setNoteTask, onContact: openTaskContact, onDismiss: setDismissTask,
-    onDone: setDoneTask, onSnooze: setSnoozeTask, onTakeInProgress: handleTakeInProgress,
-  }
+  const taskActions = useMemo(
+    () => ({
+      canAddNote,
+      canComplete,
+      canDismiss,
+      canSnooze,
+      canTakeInProgress,
+      pendingTaskKey,
+      onAddNote: setNoteTask,
+      onContact: openTaskContact,
+      onDismiss: setDismissTask,
+      onDone: setDoneTask,
+      onSnooze: setSnoozeTask,
+      onTakeInProgress: handleTakeInProgress,
+    }),
+    [
+      canAddNote,
+      canComplete,
+      canDismiss,
+      canSnooze,
+      canTakeInProgress,
+      handleTakeInProgress,
+      openTaskContact,
+      pendingTaskKey,
+    ],
+  )
 
   return (
     <Stack className="cockpit-page" gap={8}>
@@ -249,14 +285,20 @@ function SalesCockpitPageContent() {
       </div>
 
       {view === 'contacts' ? (
-        <div className="cockpit-page-content"><ContactsPanel onOpen={setContactClient} revision={contactsRevision} /></div>
+        <div className="cockpit-page-content">
+          <Suspense fallback={null}>
+            <LazyContactsPanel onOpen={setContactClient} revision={contactsRevision} />
+          </Suspense>
+        </div>
       ) : view === 'clients' ? (
         <div className="cockpit-page-content">
           <MyClientsPanel revision={reloadKey} onContact={setContactClient} onTasks={setTaskClient} />
         </div>
       ) : view === 'offers' ? (
         <div className="cockpit-page-content">
-          <MyOffersPanel />
+          <Suspense fallback={null}>
+            <LazyMyOffersPanel />
+          </Suspense>
         </div>
       ) : (
         <>
@@ -272,36 +314,58 @@ function SalesCockpitPageContent() {
         </>
       )}
 
-      {taskClient && <WorkdayTaskDetails key={taskClient.client_id} row={{ key: `client:${taskClient.client_id}`, client_name: taskClient.client_name, can_contact: true }} actions={taskActions} revision={reloadKey} paused={busy} onClose={() => setTaskClient(null)} />}
-      {contactClient && <ContactModal key={contactClient.client_id} client={contactClient} canRecord={canAddNote} onClose={() => setContactClient(null)} onSaved={() => { refreshContacts(); scheduleReload(); notifications.show({ color: 'green', message: t('Контакт збережено') }) }} />}
+      {taskClient && (
+        <Suspense fallback={null}>
+          <LazyWorkdayTaskDetails key={taskClient.client_id} row={{ key: `client:${taskClient.client_id}`, client_name: taskClient.client_name, can_contact: true }} actions={taskActions} revision={reloadKey} paused={busy} onClose={() => setTaskClient(null)} />
+        </Suspense>
+      )}
+      {contactClient && (
+        <Suspense fallback={null}>
+          <LazyContactModal key={contactClient.client_id} client={contactClient} canRecord={canAddNote} onClose={() => setContactClient(null)} onSaved={() => { refreshContacts(); scheduleReload(); notifications.show({ color: 'green', message: t('Контакт збережено') }) }} />
+        </Suspense>
+      )}
 
-      <NoteModal
-        saving={Boolean(noteTask && pendingTaskKey === noteTask.task_key)}
-        task={canAddNote ? noteTask : null}
-        onClose={() => setNoteTask(null)}
-        onSubmit={handleNoteSubmit}
-      />
+      {canAddNote && noteTask ? (
+        <NoteModal
+          saving={pendingTaskKey === noteTask.task_key}
+          task={noteTask}
+          onClose={() => setNoteTask(null)}
+          onSubmit={handleNoteSubmit}
+        />
+      ) : null}
 
-      <SnoozeModal
-        saving={Boolean(snoozeTask && pendingTaskKey === snoozeTask.task_key)}
-        task={canSnooze ? snoozeTask : null}
-        onClose={() => setSnoozeTask(null)}
-        onSubmit={handleSnoozeSubmit}
-      />
+      {canSnooze && snoozeTask ? (
+        <Suspense fallback={null}>
+          <LazySnoozeModal
+            saving={pendingTaskKey === snoozeTask.task_key}
+            task={snoozeTask}
+            onClose={() => setSnoozeTask(null)}
+            onSubmit={handleSnoozeSubmit}
+          />
+        </Suspense>
+      ) : null}
 
-      <DoneModal
-        saving={Boolean(doneTask && pendingTaskKey === doneTask.task_key)}
-        task={canComplete ? doneTask : null}
-        onClose={() => setDoneTask(null)}
-        onSubmit={handleDoneSubmit}
-      />
+      {canComplete && doneTask ? (
+        <Suspense fallback={null}>
+          <LazyDoneModal
+            saving={pendingTaskKey === doneTask.task_key}
+            task={doneTask}
+            onClose={() => setDoneTask(null)}
+            onSubmit={handleDoneSubmit}
+          />
+        </Suspense>
+      ) : null}
 
-      <DismissModal
-        saving={Boolean(dismissTask && pendingTaskKey === dismissTask.task_key)}
-        task={canDismiss ? dismissTask : null}
-        onClose={() => setDismissTask(null)}
-        onSubmit={handleDismissSubmit}
-      />
+      {canDismiss && dismissTask ? (
+        <Suspense fallback={null}>
+          <LazyDismissModal
+            saving={pendingTaskKey === dismissTask.task_key}
+            task={dismissTask}
+            onClose={() => setDismissTask(null)}
+            onSubmit={handleDismissSubmit}
+          />
+        </Suspense>
+      ) : null}
     </Stack>
   )
 }

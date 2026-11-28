@@ -79,7 +79,6 @@ function useCurrencyConvertorsPageModel() {
     () => filterCurrencyTraders(traders, searchValue),
     [searchValue, traders],
   )
-  const traderIndexMap = useMemo(() => buildTraderIndexMap(visibleTraders), [visibleTraders])
 
   useEffect(() => {
     let cancelled = false
@@ -331,7 +330,7 @@ function useCurrencyConvertorsPageModel() {
     setSearchValue('')
   }
 
-  const columns = useCurrencyTraderColumns({ canEdit, indexMap: traderIndexMap, onEdit: goToEdit })
+  const columns = useCurrencyTraderColumns({ canEdit, onEdit: goToEdit })
 
   return {
     canCreate,
@@ -508,32 +507,15 @@ function CurrencyConvertorsPageContent() {
 
 function useCurrencyTraderColumns({
   canEdit,
-  indexMap,
   onEdit,
 }: {
   canEdit: boolean
-  indexMap: Map<CurrencyTrader, number>
   onEdit: (trader: CurrencyTrader) => void
 }) {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<CurrencyTrader>[]>(() => {
     const baseColumns: DataTableColumn<CurrencyTrader>[] = [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        accessor: (trader) => indexMap.get(trader) || 0,
-        cell: (trader) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(trader) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'firstName',
         header: t("Ім'я"),
@@ -592,15 +574,7 @@ function useCurrencyTraderColumns({
         ),
       },
     ]
-  }, [canEdit, indexMap, onEdit, t])
-}
-
-function buildTraderIndexMap(traders: CurrencyTrader[]): Map<CurrencyTrader, number> {
-  return traders.reduce((indexMap, trader, index) => {
-    indexMap.set(trader, index + 1)
-
-    return indexMap
-  }, new Map<CurrencyTrader, number>())
+  }, [canEdit, onEdit, t])
 }
 
 function orderRates(rates: CurrencyTraderExchangeRate[]): CurrencyTraderExchangeRate[] {

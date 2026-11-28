@@ -20,7 +20,7 @@ const DEFAULT_PAGE_SIZE = 20
 const PAGE_SIZE_OPTIONS = ['20', '50', '100', '150']
 
 const TABLE_DEFAULT_LAYOUT = {
-  columnPinning: { left: ['index', 'fromDate', 'number'] },
+  columnPinning: { left: ['fromDate', 'number'] },
   density: 'compact',
 } satisfies DataTableDefaultLayout
 
@@ -124,7 +124,6 @@ function useOrdersTabModel(canOpenPlacement: boolean) {
   const pageOffset = (page - 1) * pageSize
   const hasNext = totalQty > 0 ? pageOffset + orders.length < totalQty : orders.length === pageSize
   const totalPages = totalQty > 0 ? Math.ceil(totalQty / pageSize) : undefined
-  const orderIndexMap = useMemo(() => buildIndexMap(orders, pageOffset), [orders, pageOffset])
   const reloadFromRealtime = useCallback(() => {
     reload()
   }, [])
@@ -198,7 +197,7 @@ function useOrdersTabModel(canOpenPlacement: boolean) {
     }
   }
 
-  const columns = useOrdersColumns(orderIndexMap)
+  const columns = useOrdersColumns()
 
   return {
     ...state,
@@ -286,25 +285,11 @@ export function OrdersTab({ canOpenPlacement }: { canOpenPlacement: boolean }) {
   )
 }
 
-function useOrdersColumns(indexMap: Map<SupplyOrderUkraine, number>) {
+function useOrdersColumns() {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<SupplyOrderUkraine>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 52,
-        minWidth: 44,
-        align: 'right',
-        enableSorting: false,
-        accessor: (order) => indexMap.get(order) || 0,
-        cell: (order) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(order) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'fromDate',
         header: t('Від якої дати'),
@@ -370,16 +355,8 @@ function useOrdersColumns(indexMap: Map<SupplyOrderUkraine, number>) {
         cell: (order) => <TableChip tone="warning" value={displayValue(order.Responsible?.LastName)} />,
       },
     ],
-    [indexMap, t],
+    [t],
   )
-}
-
-function buildIndexMap(orders: SupplyOrderUkraine[], offset = 0): Map<SupplyOrderUkraine, number> {
-  return orders.reduce((indexMap, order, index) => {
-    indexMap.set(order, offset + index + 1)
-
-    return indexMap
-  }, new Map<SupplyOrderUkraine, number>())
 }
 
 function getFilterError(from: string, to: string): string | null {

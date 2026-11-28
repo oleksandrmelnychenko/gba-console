@@ -110,17 +110,6 @@ export function SpecificationProductsGrid({
   const columns = useMemo<DataTableColumn<SpecificationRow>[]>(() => {
     const baseColumns: DataTableColumn<SpecificationRow>[] = [
       {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        accessor: (row) => row.index,
-        cell: (row) => renderNumericCell(row.index, { dimmed: true }),
-      },
-      {
         id: 'vendorCode',
         header: t('Код товару'),
         width: 110,

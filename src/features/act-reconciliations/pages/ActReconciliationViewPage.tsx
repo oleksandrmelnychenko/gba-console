@@ -609,15 +609,6 @@ function useItemColumns({
         ),
       } satisfies DataTableColumn<ActReconciliationItem>] : []),
       {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (item) => String(items.indexOf(item) + 1),
-      },
-      {
         id: 'vendorCode',
         header: t('Код товару'),
         width: 140,
@@ -708,7 +699,7 @@ function useItemColumns({
       },
       ...storageColumns,
     ],
-    [allSelected, canChangeDisposition, canCreateAction, canSelectItems, eligible.length, items, onOpenAction, onOpenDisposition, onToggleAll, onToggleItem, selectedNetIds, storageColumns, t],
+    [allSelected, canChangeDisposition, canCreateAction, canSelectItems, eligible.length, onOpenAction, onOpenDisposition, onToggleAll, onToggleItem, selectedNetIds, storageColumns, t],
   )
 }
 

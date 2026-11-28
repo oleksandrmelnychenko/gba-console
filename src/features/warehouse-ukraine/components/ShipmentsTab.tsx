@@ -1240,8 +1240,7 @@ function AllShipmentsPanel({ onCreate, permissions }: AllShipmentsPanelProps) {
 
   const filterError = getFilterError(filterDraft.from, filterDraft.to)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
-  const listIndexMap = useMemo(() => buildShipmentListIndexMap(shipmentLists), [shipmentLists])
-  const listColumns = useAllShipmentColumns(listIndexMap)
+  const listColumns = useAllShipmentColumns()
   const draftItems = useMemo(() => shipmentDraft?.ShipmentListItems || [], [shipmentDraft])
   const draftSaleKeys = useMemo(
     () => new Set(draftItems.flatMap((item) => {
@@ -2248,25 +2247,11 @@ function AllShipmentsPanel({ onCreate, permissions }: AllShipmentsPanelProps) {
   )
 }
 
-function useAllShipmentColumns(indexMap: Map<ShipmentList, number>): DataTableColumn<ShipmentList>[] {
+function useAllShipmentColumns(): DataTableColumn<ShipmentList>[] {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<ShipmentList>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 52,
-        minWidth: 44,
-        align: 'right',
-        enableSorting: false,
-        accessor: (item) => indexMap.get(item) || 0,
-        cell: (item) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(item) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'fromDate',
         header: t('Від якої дати'),
@@ -2359,7 +2344,7 @@ function useAllShipmentColumns(indexMap: Map<ShipmentList, number>): DataTableCo
         ),
       },
     ],
-    [indexMap, t],
+    [t],
   )
 }
 
@@ -2808,20 +2793,6 @@ function useShipmentColumns(model: ShipmentColumnsModel): DataTableColumn<Shipme
 
     return [
       {
-        id: 'index',
-        header: '#',
-        width: 52,
-        minWidth: 44,
-        align: 'right',
-        enableSorting: false,
-        accessor: (item) => model.itemIndexMap.get(item) || 0,
-        cell: (item) => (
-          <Text c="dimmed" size="sm">
-            {model.itemIndexMap.get(item) || ''}
-          </Text>
-        ),
-      },
-      {
         id: 'clientName',
         header: t("Повне ім'я"),
         minWidth: 200,
@@ -3046,12 +3017,4 @@ function buildIndexMap(items: ShipmentListItem[]): Map<ShipmentListItem, number>
 
     return indexMap
   }, new Map<ShipmentListItem, number>())
-}
-
-function buildShipmentListIndexMap(items: ShipmentList[]): Map<ShipmentList, number> {
-  return items.reduce((indexMap, item, index) => {
-    indexMap.set(item, index + 1)
-
-    return indexMap
-  }, new Map<ShipmentList, number>())
 }

@@ -1,10 +1,14 @@
 import { Factory, ShoppingCart } from 'lucide-react'
 import { Stack } from '@mantine/core'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import { BuyerCockpitTab } from './BuyerCockpitTab'
 import { ProcurementConstructor } from './ProcurementConstructor'
+import '../pages/basketSupplyUkraineOrder.css'
+
+const LazyBuyerCockpitTab = lazy(() =>
+  import('./BuyerCockpitTab').then((module) => ({ default: module.BuyerCockpitTab })),
+)
 
 export function BuyerWorkspace() {
   const { t } = useI18n()
@@ -32,7 +36,13 @@ export function BuyerWorkspace() {
         ))}
       </div>
       <div className="buyer-workspace__panel" hidden={view !== 'plan'}>{visited.has('plan') && <ProcurementConstructor />}</div>
-      <div className="buyer-workspace__panel" hidden={view !== 'producer'}>{visited.has('producer') && <BuyerCockpitTab />}</div>
+      <div className="buyer-workspace__panel" hidden={view !== 'producer'}>
+        {visited.has('producer') && (
+          <Suspense fallback={null}>
+            <LazyBuyerCockpitTab />
+          </Suspense>
+        )}
+      </div>
     </Stack>
   )
 }

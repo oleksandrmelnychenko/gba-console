@@ -129,7 +129,7 @@ export function NewProductCapitalizationPanel({ canCreate, opened, onClose, onCr
   const { t } = useI18n()
   const model = useNewProductCapitalizationModel(canCreate, opened, onClose, onCreated)
   const isFormBusy = model.isSubmitting || model.isParsing
-  const itemColumns = useItemColumns(model.items, model.updateItem, model.removeItem, isFormBusy)
+  const itemColumns = useItemColumns(model.updateItem, model.removeItem, isFormBusy)
 
   return (
     <AppModal
@@ -1010,7 +1010,6 @@ function useNewProductCapitalizationModel(
 }
 
 function useItemColumns(
-  items: DraftItem[],
   onUpdate: (rowKey: string, field: 'Qty' | 'UnitPrice' | 'Weight', value: number) => void,
   onRemove: (rowKey: string) => void,
   disabled: boolean,
@@ -1019,19 +1018,6 @@ function useItemColumns(
 
   return useMemo<DataTableColumn<DraftItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (item) => (
-          <span className="product-capitalization-cell-num">
-            {String(items.findIndex((candidate) => candidate.__rowKey === item.__rowKey) + 1)}
-          </span>
-        ),
-      },
       {
         id: 'vendorCode',
         header: t('Артикул'),
@@ -1129,7 +1115,7 @@ function useItemColumns(
         ),
       },
     ],
-    [disabled, items, onRemove, onUpdate, t],
+    [disabled, onRemove, onUpdate, t],
   )
 }
 

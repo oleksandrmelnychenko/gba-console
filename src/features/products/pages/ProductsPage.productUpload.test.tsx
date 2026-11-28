@@ -18,7 +18,7 @@ vi.mock('../api/productsApi', async (importOriginal) => {
   }
 })
 
-import { ProductFileUploadModal } from './ProductsPage'
+import { ProductFileUploadModal } from '../components/ProductImportModals'
 
 const getProductUploadPricingsMock = vi.mocked(getProductUploadPricings)
 const uploadProductsFromFileMock = vi.mocked(uploadProductsFromFile)

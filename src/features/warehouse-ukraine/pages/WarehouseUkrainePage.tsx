@@ -1,7 +1,7 @@
 import { Alert, Box, Group, Stack } from '@mantine/core'
 import { CircleAlert, ClipboardCheck, ClipboardList, FilePenLine, Files, FileText, Truck, type LucideIcon } from 'lucide-react'
 import { TableChip } from '../../../shared/ui/TableChip'
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -9,14 +9,25 @@ import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { usePageBreadcrumb } from '../../../shared/ui/page-header-actions/pageHeaderActionsContext'
 import { getTotalActForEditing } from '../api/shellApi'
-import { DocumentVerificationTab } from '../components/DocumentVerificationTab'
-import { EditingTab } from '../components/EditingTab'
-import { InvoiceRegisterTab } from '../components/InvoiceRegisterTab'
-import { OrdersTab } from '../components/OrdersTab'
 import { SalesTab } from '../components/SalesTab'
-import { ShipmentsTab } from '../components/ShipmentsTab'
 import './warehouse-ukraine-page.css'
 import '../../../shared/ui/console-table-page.css'
+
+const DocumentVerificationTab = lazy(() =>
+  import('../components/DocumentVerificationTab').then((module) => ({ default: module.DocumentVerificationTab })),
+)
+const EditingTab = lazy(() =>
+  import('../components/EditingTab').then((module) => ({ default: module.EditingTab })),
+)
+const InvoiceRegisterTab = lazy(() =>
+  import('../components/InvoiceRegisterTab').then((module) => ({ default: module.InvoiceRegisterTab })),
+)
+const OrdersTab = lazy(() =>
+  import('../components/OrdersTab').then((module) => ({ default: module.OrdersTab })),
+)
+const ShipmentsTab = lazy(() =>
+  import('../components/ShipmentsTab').then((module) => ({ default: module.ShipmentsTab })),
+)
 
 const PKEY_INVOICES = PermissionKeys.Warehouses.Ukraine.Invoices.Open
 const PKEY_SHIPMENTS = PermissionKeys.Warehouses.Ukraine.Shipments.Open
@@ -164,26 +175,44 @@ function WarehouseUkrainePageContent() {
         )
       case TAB_SHIPMENTS:
         return (
-          <ShipmentsTab
-            key={shipmentCreateRequest}
-            createRequest={shipmentCreateRequest}
-            permissions={{
-              canCarryOut: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.CarryOut),
-              canCreate: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.Create),
-              canEdit: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.Edit),
-              canPrintInvoice: hasPermission(PermissionKeys.Warehouses.Ukraine.Invoice.Print),
-              canPrintShipment: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.Print),
-            }}
-          />
+          <Suspense fallback={null}>
+            <ShipmentsTab
+              key={shipmentCreateRequest}
+              createRequest={shipmentCreateRequest}
+              permissions={{
+                canCarryOut: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.CarryOut),
+                canCreate: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.Create),
+                canEdit: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.Edit),
+                canPrintInvoice: hasPermission(PermissionKeys.Warehouses.Ukraine.Invoice.Print),
+                canPrintShipment: hasPermission(PermissionKeys.Warehouses.Ukraine.Shipment.Print),
+              }}
+            />
+          </Suspense>
         )
       case TAB_ORDERS:
-        return <OrdersTab canOpenPlacement={hasPermission(PermissionKeys.OrdersUkraine.Order.OpenPlacement)} />
+        return (
+          <Suspense fallback={null}>
+            <OrdersTab canOpenPlacement={hasPermission(PermissionKeys.OrdersUkraine.Order.OpenPlacement)} />
+          </Suspense>
+        )
       case TAB_EDITING:
-        return <EditingTab canProcess={hasPermission(PermissionKeys.Warehouses.Ukraine.Editing.Process)} onCountChanged={reloadEditingTotal} />
+        return (
+          <Suspense fallback={null}>
+            <EditingTab canProcess={hasPermission(PermissionKeys.Warehouses.Ukraine.Editing.Process)} onCountChanged={reloadEditingTotal} />
+          </Suspense>
+        )
       case TAB_INVOICE_REGISTER:
-        return <InvoiceRegisterTab canExport={hasPermission(PermissionKeys.Warehouses.Ukraine.InvoiceRegister.Export)} />
+        return (
+          <Suspense fallback={null}>
+            <InvoiceRegisterTab canExport={hasPermission(PermissionKeys.Warehouses.Ukraine.InvoiceRegister.Export)} />
+          </Suspense>
+        )
       case TAB_VERIFICATION:
-        return <DocumentVerificationTab canExport={hasPermission(PermissionKeys.Warehouses.Ukraine.Verification.Export)} />
+        return (
+          <Suspense fallback={null}>
+            <DocumentVerificationTab canExport={hasPermission(PermissionKeys.Warehouses.Ukraine.Verification.Export)} />
+          </Suspense>
+        )
       default:
         return null
     }

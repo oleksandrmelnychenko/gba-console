@@ -714,14 +714,6 @@ function WarehouseUkraineOrderPlacementsPageContent() {
   const columns = useMemo<DataTableColumn<PlacementGridRow>[]>(() => {
     const fixedColumns: DataTableColumn<PlacementGridRow>[] = [
       {
-        id: 'index',
-        header: '#',
-        width: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (gridRow) => renderAmountCell(gridRow.index),
-      },
-      {
         id: 'vendorCode',
         header: t('Код товару'),
         width: 160,

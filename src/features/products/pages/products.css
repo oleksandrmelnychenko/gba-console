@@ -359,6 +359,7 @@
   padding: 8px 12px 12px;
   border: 0;
   background: #ffffff;
+  contain: layout style;
 }
 
 .product-inline-view-empty {

@@ -85,7 +85,7 @@ function useProductHistoryPageModel() {
   const selectedStorageIdNumbers = useMemo(() => parseStorageIds(selectedStorageIds), [selectedStorageIds])
   const storageOptions = useMemo(() => buildStorageOptions(storages), [storages])
   const canMoveForward = typeof total === 'number' ? page * pageSize < total : historyItems.length === pageSize
-  const columns = useProductHistoryColumns(selectedStorageIdNumbers, historyItems, offset)
+  const columns = useProductHistoryColumns(selectedStorageIdNumbers)
   const toolbarLeft = useMemo(
     () =>
       searchValue ? (
@@ -640,22 +640,11 @@ function getPlacementIncomeNumber(placement: ProductHistoryPlacement, t: (key: s
 
 function useProductHistoryColumns(
   selectedStorageIds: number[],
-  historyItems: ProductHistoryItem[],
-  offset: number,
 ): DataTableColumn<ProductHistoryItem>[] {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<ProductHistoryItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (historyItem) => String(offset + historyItems.indexOf(historyItem) + 1),
-      },
       {
         id: 'created',
         header: 'Створено',
@@ -738,7 +727,7 @@ function useProductHistoryColumns(
         },
       },
     ],
-    [historyItems, offset, selectedStorageIds, t],
+    [selectedStorageIds, t],
   )
 }
 

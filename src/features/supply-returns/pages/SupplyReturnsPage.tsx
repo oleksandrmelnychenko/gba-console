@@ -195,8 +195,7 @@ function useSupplyReturnsPageModel(canExportDocument: boolean, canOpenDetails: b
     [canExportDocument, setDownloadDocument, setDownloadError, setDownloadOpened, setDownloading, t],
   )
 
-  const returnIndexMap = useMemo(() => buildIndexMap(supplyReturns), [supplyReturns])
-  const columns = useSupplyReturnColumns(canOpenDetails ? openDetail : undefined, returnIndexMap)
+  const columns = useSupplyReturnColumns(canOpenDetails ? openDetail : undefined)
 
   const changePageSize = useCallback(
     (value: number) => {
@@ -528,26 +527,11 @@ function SupplyReturnDetailDrawer({ model }: { model: ReturnType<typeof useSuppl
 
 function useSupplyReturnColumns(
   onOpenDetail: ((supplyReturn: SupplyReturn) => void) | undefined,
-  indexMap: Map<SupplyReturn, number>,
 ) {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<SupplyReturn>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableHiding: false,
-        accessor: (supplyReturn) => indexMap.get(supplyReturn) || 0,
-        cell: (supplyReturn) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(supplyReturn) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'management',
         header: t('Управ.'),
@@ -672,7 +656,7 @@ function useSupplyReturnColumns(
         ) : null,
       },
     ],
-    [indexMap, onOpenDetail, t],
+    [onOpenDetail, t],
   )
 }
 
@@ -689,31 +673,8 @@ function SupplyReturnDetail({
 }) {
   const { t } = useI18n()
   const items = useMemo(() => supplyReturn.SupplyReturnItems || [], [supplyReturn.SupplyReturnItems])
-  const itemIndexMap = useMemo(
-    () =>
-      items.reduce((indexMap, item, index) => {
-        indexMap.set(item, index + 1)
-
-        return indexMap
-      }, new Map<SupplyReturnItem, number>()),
-    [items],
-  )
   const itemColumns = useMemo<DataTableColumn<SupplyReturnItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableHiding: false,
-        accessor: (item) => itemIndexMap.get(item) || 0,
-        cell: (item) => (
-          <Text c="dimmed" size="sm">
-            {itemIndexMap.get(item) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'code',
         header: t('Код товару'),
@@ -746,7 +707,7 @@ function SupplyReturnDetail({
         cell: (item) => item.HasIncompleteCostData ? t('Немає даних') : formatPrice(toNumber(item.TotalNetPrice)),
       },
     ],
-    [itemIndexMap, t],
+    [t],
   )
 
   return (
@@ -801,14 +762,6 @@ function buildDrawerTitle(supplyReturn: SupplyReturn, t: (key: string) => string
   const datePart = date ? ` ${t('Від')} ${date}` : ''
 
   return `${t('Повернення постачальнику')}${number}${datePart}`
-}
-
-function buildIndexMap(supplyReturns: SupplyReturn[]): Map<SupplyReturn, number> {
-  return supplyReturns.reduce((indexMap, supplyReturn, index) => {
-    indexMap.set(supplyReturn, index + 1)
-
-    return indexMap
-  }, new Map<SupplyReturn, number>())
 }
 
 function readSupplyReturnsPageSize() {

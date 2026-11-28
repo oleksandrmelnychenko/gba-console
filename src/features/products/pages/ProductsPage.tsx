@@ -1,13 +1,4 @@
-import { PhysicalQuantityCell, PhysicalQuantityExceptionNotice } from '../../../shared/ui/product-movement-history/PhysicalQuantityExceptionNotice'
-import type { PhysicalQuantityException } from '../../../shared/ui/product-movement-history/physicalQuantityExceptions'
-import { PhysicalCoverageNotice } from '../../../shared/ui/product-movement-history/PhysicalCoverageNotice'
-import type { PhysicalCoverage } from '../../../shared/ui/product-movement-history/physicalCoverage'
-import { SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
-import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
-import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
-import { getProductMovementRowKey, withProductSourceHistoryColumns } from '../../../shared/ui/product-movement-history/productSourceHistory'
-import { withInlineMovementDocumentState } from '../../../shared/ui/product-movement-history/movementDocumentState'
 import { TableChip, type TableChipTone } from '../../../shared/ui/TableChip'
 import {
   ActionIcon,
@@ -15,29 +6,21 @@ import {
   Badge,
   Box,
   Button,
-  Card,
   Checkbox,
-  FileInput,
   Group,
   Image,
   Loader,
   Menu,
-  NumberInput,
-  ScrollArea,
-  SegmentedControl,
   Select,
-  SimpleGrid,
   Skeleton,
   Stack,
-  Table,
   Text,
   TextInput,
   Tooltip,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { ExcelIcon } from '../../../shared/ui/ExcelIcon'
-import { PdfIcon } from '../../../shared/ui/PdfIcon'
-import { ArrowDownLeft, ArrowUpRight, Hash, Layers, ArrowLeftRight, Box as BoxIcon, ChevronDown, CircleAlert, ClipboardList, Copy, FileText, History, Image as ImageIcon, Package, Plus, RefreshCw, Save, Settings, Sparkles, SquarePen, Trash2, TriangleAlert, Upload } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Hash, Layers, ArrowLeftRight, Box as BoxIcon, ChevronDown, CircleAlert, ClipboardList, Copy, FileText, History, Image as ImageIcon, Package, Plus, RefreshCw, Save, Sparkles, SquarePen, TriangleAlert, Upload } from 'lucide-react'
 import { lazy, memo, Suspense, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -45,31 +28,17 @@ import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
-import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
 import { translate } from '../../../shared/i18n/translate'
 import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
 import {
   createProductOriginalNumber,
   deleteProductOriginalNumber,
-  exportProductIncomeMovementsDocument,
-  exportProductOutcomeMovementsDocument,
-  getNonDefectiveStorages,
   getProductByNetId,
-  getProductIncomeMovements,
-  getProductOutcomeMovements,
   getProductSiblingCounts,
   getProductSiblings,
-  getProductUploadPricings,
   getProducts,
-  removeProductAnalogue,
-  removeProductComponent,
   updateProductOriginalNumber,
-  uploadProductsFromFile,
-  uploadProductPlacementStorageFile,
-  uploadProductPlacementStorageReturn,
-  uploadProductRelatedDocument,
 } from '../api/productsApi'
-import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { toProxiedAssetUrl } from '../../../shared/url/proxiedAssetUrl'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -78,52 +47,30 @@ import { useAuth } from '../../auth/useAuth'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import type {
   Product,
-  ProductFileUploadMode,
-  ProductIncomeMovement,
-  ProductMovementExportDocument,
   ProductOriginalNumber,
-  ProductOutcomeMovement,
-  ProductPlacementStorage,
   ProductRelatedUploadType,
   ProductReservation,
   ProductSearchMode,
   ProductSiblingCard,
   ProductSortMode,
-  ProductUploadDocumentPayload,
-  Pricing,
-  Storage,
 } from '../types'
 import {
   displayValue,
   formatAmount,
-  formatExchangeRate,
-  formatPrice,
   getProductCode,
   getProductGroupNames,
   getProductMainImage,
   getProductMainOriginalNumber,
   getProductOriginalNumbers,
   getProductTitle,
-  getRelatedProductRowColor,
   isCriticalProductTop,
   isProductRealtimePayloadForProduct,
   splitProductSearchResults,
 } from '../utils'
-import { formatProductMovementUnitPrice } from '../../../shared/ui/product-movement-history/productMovementFormatters'
 import {
-  getDuplicateProductUploadPricingIds,
-  hasDuplicateProductUploadPricings,
-  isDuplicateProductUploadPricingId,
-} from '../productPricing'
-import {
-  buildProductFileUploadConfiguration,
-  createProductFileUploadForm,
-  type ProductFileUploadColumnForm,
-  type ProductFileUploadForm,
-  type ProductFileUploadPriceRow,
-  type ProductFileUploadPriceSource,
-} from '../productFileUpload'
-import { NATIVE_PRODUCT_CLASSIFICATION_REQUIRED } from '../productNativeClassification'
+  productUploadDocumentLabels,
+  type ProductPlacementStorageCorrectionState,
+} from '../components/productImportModalLabels'
 import { ShopImageGallery } from '../components/ShopImageGallery'
 import { useProductDetailData } from '../useProductDetailData'
 import { ProductPriceSourcePanel } from '../components/ProductPriceSourcePanel'
@@ -131,14 +78,10 @@ import { getProductAnalyticsId } from '../components/ProductAnalyticsPanel'
 import {
   ProductSiblingCardsNotice,
   ProductSiblingCountMarker,
-  ProductSiblingScopeControl,
 } from '../components/ProductSiblingCards'
-import { createProductSiblingCardColumn } from '../components/productSiblingCardColumn'
 import {
   getProductSiblingCardsTotals,
-  getProductSiblingRowKey,
   hasProductSiblingCards,
-  type ProductSiblingScope,
 } from '../productSiblings'
 import {
   ProductImageViewerModal,
@@ -149,23 +92,42 @@ import {
   PRODUCT_ANALYTICS_PERMISSION,
   PRODUCT_BALANCES_PERMISSION,
   PRODUCT_EDIT_PERMISSION,
-  PRODUCT_MOVEMENT_EXPORT_PERMISSION,
   PRODUCT_MOVEMENT_PERMISSION,
   PRODUCT_STORAGE_HISTORY_PERMISSION,
   PRODUCT_WRITE_OFF_PERMISSION,
 } from '../permissions'
 import './products.css'
-import './product-import-modals.css'
 import '../../../shared/ui/selection-surface.css'
+import { ProductActionDrawer } from './ProductDetailPage'
 
-const LazyProductActionDrawer = lazy(() =>
-  import('./ProductDetailPage').then((module) => ({
-    default: module.ProductActionDrawer,
-  })),
-)
 const InformationalMovementPanel = lazy(() =>
   import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
     default: module.InformationalMovementPanel,
+  })),
+)
+const LazyProductFileUploadModal = lazy(() =>
+  import('../components/ProductImportModals').then((module) => ({
+    default: module.ProductFileUploadModal,
+  })),
+)
+const LazyProductPlacementStorageUploadModal = lazy(() =>
+  import('../components/ProductImportModals').then((module) => ({
+    default: module.ProductPlacementStorageUploadModal,
+  })),
+)
+const LazyProductUploadDocumentModal = lazy(() =>
+  import('../components/ProductImportModals').then((module) => ({
+    default: module.ProductUploadDocumentModal,
+  })),
+)
+const LazyProductRelatedProductsTab = lazy(() =>
+  import('./ProductInlineSecondaryTabs').then((module) => ({
+    default: module.ProductRelatedProductsTab,
+  })),
+)
+const LazyProductInlineMovementsTab = lazy(() =>
+  import('./ProductInlineSecondaryTabs').then((module) => ({
+    default: module.ProductInlineMovementsTab,
   })),
 )
 
@@ -197,109 +159,12 @@ const SORT_MODE_LABELS: Record<ProductSortMode, string> = {
   '2': 'Назва',
 }
 const PRODUCT_UPLOAD_DOCUMENT_PERMISSION = PermissionKeys.ProductsAssortment.Document.Upload
-const inlineMovementLabels = {
-  income: {
-    empty: 'Приходів не знайдено',
-    exportTitle: 'Документ приходу',
-    loading: 'Завантаження приходів',
-  },
-  outcome: {
-    empty: 'Розходів не знайдено',
-    exportTitle: 'Документ розходу',
-    loading: 'Завантаження розходів',
-  },
-} as const
-const productUploadDocumentLabels = {
-  analogues: {
-    articleLabel: 'Артикул аналога',
-    button: 'Завантажити аналоги',
-    title: 'Завантаження аналогів',
-  },
-  components: {
-    articleLabel: 'Артикул комплектуючої',
-    button: 'Завантажити комплектуючі',
-    title: 'Завантаження комплектуючих',
-  },
-  originalNumbers: {
-    articleLabel: 'Оригінальний номер',
-    button: 'Завантажити номери',
-    title: 'Завантаження оригінальних номерів',
-  },
-} as const
-const productFileUploadModeOptions: Array<{ label: string; value: string }> = [
-  { label: 'Додати', value: '0' },
-  { label: 'Оновити', value: '1' },
-  { label: 'Видалити', value: '2' },
-]
-const productFileUploadFieldLabels: Array<{ field: keyof ProductFileUploadColumnForm; label: string; required?: boolean }> = [
-  { field: 'startRow', label: 'З', required: true },
-  { field: 'endRow', label: 'По', required: true },
-  { field: 'vendorCode', label: 'Код виробника', required: true },
-  { field: 'newVendorCode', label: 'Новий код виробника' },
-  { field: 'nameRU', label: 'Назва RU' },
-  { field: 'nameUA', label: 'Назва UA' },
-  { field: 'descriptionRU', label: 'Опис RU' },
-  { field: 'descriptionUA', label: 'Опис UA' },
-  { field: 'productGroup', label: 'Група товару' },
-  { field: 'measureUnit', label: 'Одиниця' },
-  { field: 'weight', label: 'Вага' },
-  { field: 'mainOriginalNumber', label: 'Оригінальний номер' },
-  { field: 'top', label: 'Top' },
-  { field: 'orderStandard', label: 'Норма пакування' },
-  { field: 'packingStandard', label: 'Пакування' },
-  { field: 'size', label: 'Розмір' },
-  { field: 'volume', label: 'Обʼєм' },
-  { field: 'ucgfea', label: 'УКТЗЕД' },
-  { field: 'isForWeb', label: 'Сайт' },
-  { field: 'isForSale', label: 'Продаж' },
-]
-
-const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
 
 type CarouselMode = 'search' | 'selection'
-type InlineMovementDirection = 'income' | 'outcome'
-type InlineMovementRow = ProductIncomeMovement | ProductOutcomeMovement
-type InlineMovementState = {
-  document: ProductMovementExportDocument | null
-  error: string | null
-  exportError: string | null
-  isExporting: boolean
-  isLoading: boolean
-  rows: InlineMovementRow[]
-}
-type InlineMovementAction =
-  | { type: 'export-clear' }
-  | { type: 'export-error'; error: string }
-  | { type: 'export-loading' }
-  | { type: 'export-success'; document: ProductMovementExportDocument }
-  | { type: 'error'; error: string }
-  | { type: 'loading' }
-  | { type: 'success'; rows: InlineMovementRow[] }
-type RelatedProductRow = {
-  isProductSet: boolean
-  product: Partial<Product>
-  quantity?: number | string
-  source: unknown
-}
 type ProductSiblingCardsState = {
   cards: ProductSiblingCard[]
   productNetId: string
 }
-type ProductPlacementStorageCorrectionState = {
-  rows: ProductPlacementStorage[]
-  storageId: string | null
-}
-type ProductPlacementStorageCorrectionStateUpdater = (
-  value:
-    | ProductPlacementStorageCorrectionState
-    | ((state: ProductPlacementStorageCorrectionState) => ProductPlacementStorageCorrectionState),
-) => void
 
 export function ProductsPage() {
   return (
@@ -1006,17 +871,15 @@ function ProductsPageContent() {
         </Box>
       </Box>
 
-      {productForView && activePanel ? (
-        <Suspense fallback={null}>
-          <LazyProductActionDrawer
-            activePanel={activePanel}
-            product={productForView}
-            siblingCards={siblingCards}
-            onClose={handleClosePanel}
-            onProductSaved={handleProductSaved}
-            onReload={reloadProductDetail}
-          />
-        </Suspense>
+      {productForView ? (
+        <ProductActionDrawer
+          activePanel={activePanel}
+          product={productForView}
+          siblingCards={siblingCards}
+          onClose={handleClosePanel}
+          onProductSaved={handleProductSaved}
+          onReload={reloadProductDetail}
+        />
       ) : null}
       <AppDrawer
         opened={informationalDataOpened}
@@ -1359,7 +1222,7 @@ const ProductInlineView = memo(function ProductInlineView({
             }}
           >
             {mainImage?.ImageUrl ? (
-              <Image src={mainImage.ImageUrl} alt={getProductTitle(product)} fit="contain" h="100%" w="100%" />
+              <Image decoding="async" fetchPriority="high" src={mainImage.ImageUrl} alt={getProductTitle(product)} fit="contain" h="100%" w="100%" />
             ) : (
               <Package size={42} strokeWidth={1.5} />
             )}
@@ -1635,34 +1498,56 @@ const ProductInlineTabs = memo(function ProductInlineTabs({
         )}
         {activeTab === 'analogues' && (
           <Box pt="sm">
-            <ProductRelatedProductsTab
-              emptyLabel={t('Аналогів не знайдено')}
-              product={product}
-              type="analogues"
-              onProductChanged={onProductChanged}
-              onSelectProduct={onSelectRelatedProduct}
-            />
+            <Suspense fallback={null}>
+              <LazyProductRelatedProductsTab
+                emptyLabel={t('Аналогів не знайдено')}
+                product={product}
+                type="analogues"
+                uploadButton={(
+                  <ProductUploadDocumentButton
+                    product={product}
+                    type="analogues"
+                    onProductChanged={onProductChanged}
+                  />
+                )}
+                onProductChanged={onProductChanged}
+                onSelectProduct={onSelectRelatedProduct}
+              />
+            </Suspense>
           </Box>
         )}
         {activeTab === 'components' && (
           <Box pt="sm">
-            <ProductRelatedProductsTab
-              emptyLabel={t('Комплектуючих не знайдено')}
-              product={product}
-              type="components"
-              onProductChanged={onProductChanged}
-              onSelectProduct={onSelectRelatedProduct}
-            />
+            <Suspense fallback={null}>
+              <LazyProductRelatedProductsTab
+                emptyLabel={t('Комплектуючих не знайдено')}
+                product={product}
+                type="components"
+                uploadButton={(
+                  <ProductUploadDocumentButton
+                    product={product}
+                    type="components"
+                    onProductChanged={onProductChanged}
+                  />
+                )}
+                onProductChanged={onProductChanged}
+                onSelectProduct={onSelectRelatedProduct}
+              />
+            </Suspense>
           </Box>
         )}
         {canViewMovement && activeTab === 'income' && (
           <Box pt={0}>
-            <ProductInlineMovementsTab direction="income" product={product} siblingCards={siblingCards} />
+            <Suspense fallback={null}>
+              <LazyProductInlineMovementsTab direction="income" product={product} siblingCards={siblingCards} />
+            </Suspense>
           </Box>
         )}
         {canViewMovement && activeTab === 'outcome' && (
           <Box pt={0}>
-            <ProductInlineMovementsTab direction="outcome" product={product} siblingCards={siblingCards} />
+            <Suspense fallback={null}>
+              <LazyProductInlineMovementsTab direction="outcome" product={product} siblingCards={siblingCards} />
+            </Suspense>
           </Box>
         )}
       </div>
@@ -1983,247 +1868,6 @@ function ProductOriginalNumbersTab({
   )
 }
 
-function ProductRelatedProductsTab({
-  emptyLabel,
-  onProductChanged,
-  onSelectProduct,
-  product,
-  type,
-}: {
-  emptyLabel: string
-  onProductChanged: (product: Product | null) => void
-  onSelectProduct: (product: Partial<Product>) => void
-  product: Product
-  type: 'analogues' | 'components'
-}) {
-  const runActionOnce = useSingleFlight()
-  const { t } = useI18n()
-  const { hasPermission } = useAuth()
-  const productNetUid = product.NetUid?.trim() || ''
-  const [removeIndirectAnalogues, setRemoveIndirectAnalogues] = useState(false)
-  const [removingNetUid, setRemovingNetUid] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const rows = useMemo(
-    () => (type === 'analogues' ? getAnalogueRows(product) : getComponentRows(product)),
-    [product, type],
-  )
-  const canEditRelatedProducts = hasPermission(PRODUCT_EDIT_PERMISSION)
-
-  async function removeRelatedProduct(row: RelatedProductRow) {
-    return runActionOnce('removeRelatedProduct', async () => {
-      const relatedNetUid = row.product.NetUid?.trim()
-
-      if (!canEditRelatedProducts || !productNetUid || !relatedNetUid || removingNetUid) {
-        return
-      }
-
-      const confirmed = window.confirm(t('Видалити повʼязаний товар?'))
-
-      if (!confirmed) {
-        return
-      }
-
-      setRemovingNetUid(relatedNetUid)
-      setError(null)
-
-      try {
-        if (type === 'analogues') {
-          await removeProductAnalogue({
-            analogueNetId: relatedNetUid,
-            baseProductNetId: productNetUid,
-            removeIndirectAnalogues,
-          })
-        } else {
-          await removeProductComponent({
-            baseProductNetId: productNetUid,
-            componentNetId: relatedNetUid,
-            isProductSet: row.isProductSet,
-          })
-        }
-
-        notifications.show({ color: 'green', message: t('Повʼязаний товар видалено') })
-        onProductChanged(null)
-      } catch (removeError) {
-        setError(removeError instanceof Error ? removeError.message : t('Не вдалося видалити повʼязаний товар'))
-      } finally {
-        setRemovingNetUid(null)
-      }
-    })
-  }
-
-  const removeRelatedRef = useRef(removeRelatedProduct)
-  useEffect(() => {
-    removeRelatedRef.current = removeRelatedProduct
-  })
-
-  const relatedColumns = useMemo<DataTableColumn<RelatedProductRow>[]>(() => [
-    {
-      id: 'code',
-      header: t('Код'),
-      minWidth: 150,
-      accessor: (row) => getProductCode(row.product),
-      cell: (row) => (
-        <Group gap={8} wrap="nowrap" align="center">
-          {type === 'components' ? (
-            row.isProductSet ? (
-              <BoxIcon size={15} className="product_page_iconBox" />
-            ) : (
-              <Settings size={15} />
-            )
-          ) : null}
-          <Text fw={650} size="sm" lineClamp={1} c={row.product.VendorCode?.trim() ? getRelatedProductRowColor(row.product) : 'dimmed'}>
-            {getProductCode(row.product)}
-          </Text>
-        </Group>
-      ),
-    },
-    {
-      id: 'name',
-      header: t('Назва'),
-      minWidth: 220,
-      accessor: (row) => row.product.NameUA || row.product.Name,
-      cell: (row) => (
-        <Text size="sm" lineClamp={2} c={getRelatedProductRowColor(row.product) ?? 'dimmed'}>
-          {displayValue(row.product.NameUA || row.product.Name)}
-        </Text>
-      ),
-    },
-    {
-      id: 'originalNumber',
-      header: t('Оригінальний номер'),
-      minWidth: 150,
-      accessor: (row) => row.product.MainOriginalNumber,
-      cell: (row) => (
-        <Text size="sm" fw={600} c={getRelatedProductRowColor(row.product)}>
-          {displayValue(row.product.MainOriginalNumber)}
-        </Text>
-      ),
-    },
-    {
-      id: 'packing',
-      header: t('Пакування'),
-      width: 110,
-      minWidth: 90,
-      align: 'right',
-      accessor: (row) => row.product.PackingStandard,
-      cell: (row) => displayValue(row.product.PackingStandard),
-    },
-    {
-      id: 'stockUk',
-      header: t('Склад Укр.'),
-      width: 110,
-      minWidth: 90,
-      align: 'right',
-      accessor: (row) => getRelatedProductAvailableQty(row.product, type),
-      cell: (row) => <span className="app-money">{formatAmount(getRelatedProductAvailableQty(row.product, type))}</span>,
-    },
-    ...(type === 'components'
-      ? ([
-          {
-            id: 'quantity',
-            header: t('Кількість'),
-            width: 100,
-            minWidth: 80,
-            align: 'right',
-            cell: (row) => displayValue(row.quantity),
-          },
-          {
-            id: 'unit',
-            header: t('Одиниця'),
-            width: 110,
-            minWidth: 90,
-            cell: (row) => displayValue(row.product.MeasureUnit?.Name),
-          },
-        ] as DataTableColumn<RelatedProductRow>[])
-      : []),
-    {
-      id: 'actions',
-      header: '',
-      width: 64,
-      minWidth: 56,
-      align: 'center',
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      cell: (row) => (
-        <PermissionGate permissionKey={PRODUCT_EDIT_PERMISSION}>
-          <TableRowAction
-            action="delete"
-            label={t('Видалити')}
-            loading={removingNetUid === row.product.NetUid}
-            onClick={() => {
-              void removeRelatedRef.current(row)
-            }}
-          />
-        </PermissionGate>
-      ),
-    },
-  ], [removingNetUid, t, type])
-
-  return (
-    <Stack className="product-inline-table-frame product-related-table-frame" gap={0}>
-      {error && (
-        <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-          {error}
-        </Alert>
-      )}
-
-      {type === 'analogues' ? (
-        <Group justify="space-between" gap="sm" wrap="wrap">
-          <PermissionGate permissionKey={PRODUCT_EDIT_PERMISSION}>
-            <Checkbox
-              checked={removeIndirectAnalogues}
-              label={t('Видалити непрямі аналоги')}
-              onChange={(event) => setRemoveIndirectAnalogues(event.currentTarget.checked)}
-            />
-          </PermissionGate>
-          <ProductUploadDocumentButton
-            product={product}
-            type="analogues"
-            onProductChanged={onProductChanged}
-          />
-        </Group>
-      ) : (
-        <Group justify="flex-end">
-          <ProductUploadDocumentButton
-            product={product}
-            type="components"
-            onProductChanged={onProductChanged}
-          />
-        </Group>
-      )}
-
-      <DataTable
-        columns={relatedColumns}
-        data={rows}
-        emptyText={emptyLabel}
-        getRowId={(row, index) => getRelatedProductKey(row.source) || String(index)}
-        maxHeight="calc(100vh - 360px)"
-        minWidth={type === 'components' ? 880 : 720}
-        showDensityToggle={false}
-        showLayoutControls
-        showToolbar={false}
-        tableId={`product-related-${type}`}
-        onRowClick={(row) => {
-          if (row.product.NetUid) {
-            onSelectProduct(row.product)
-          }
-        }}
-      />
-    </Stack>
-  )
-}
-
-type ProductUploadDocumentForm = {
-  article: string
-  file: File | null
-  from: number
-  isCleanBeforeLoading: boolean
-  quantity: number
-  to: number
-  vendorCode: string
-}
-
 function ProductUploadDocumentToolbar({
   onUploadSuccess,
   product,
@@ -2278,650 +1922,40 @@ function ProductUploadDocumentToolbar({
       </PermissionGate>
 
       {productUploadOpened ? (
-        <ProductFileUploadModal
-          opened
-          onClose={() => setProductUploadOpened(false)}
-          onUploadSuccess={onUploadSuccess}
-        />
+        <Suspense fallback={null}>
+          <LazyProductFileUploadModal
+            opened
+            onClose={() => setProductUploadOpened(false)}
+            onUploadSuccess={onUploadSuccess}
+          />
+        </Suspense>
       ) : null}
 
       {storageUploadOpened ? (
-        <ProductPlacementStorageUploadModal
-          correctionState={storageCorrectionState}
-          opened
-          onCorrectionStateChange={setStorageCorrectionState}
-          onClose={() => setStorageUploadOpened(false)}
-          onUploadSuccess={onUploadSuccess}
-        />
+        <Suspense fallback={null}>
+          <LazyProductPlacementStorageUploadModal
+            correctionState={storageCorrectionState}
+            opened
+            onCorrectionStateChange={setStorageCorrectionState}
+            onClose={() => setStorageUploadOpened(false)}
+            onUploadSuccess={onUploadSuccess}
+          />
+        </Suspense>
       ) : null}
 
       {uploadType ? (
-        <ProductUploadDocumentModal
-          key={`${uploadType}-${product?.VendorCode || ''}`}
-          opened
-          product={product}
-          type={uploadType}
-          onClose={() => setUploadType(null)}
-          onUploadSuccess={onUploadSuccess}
-        />
+        <Suspense fallback={null}>
+          <LazyProductUploadDocumentModal
+            key={`${uploadType}-${product?.VendorCode || ''}`}
+            opened
+            product={product}
+            type={uploadType}
+            onClose={() => setUploadType(null)}
+            onUploadSuccess={onUploadSuccess}
+          />
+        </Suspense>
       ) : null}
     </>
-  )
-}
-
-function ProductPlacementStorageUploadModal({
-  correctionState,
-  onCorrectionStateChange,
-  onClose,
-  onUploadSuccess,
-  opened,
-}: {
-  correctionState: ProductPlacementStorageCorrectionState
-  onCorrectionStateChange: ProductPlacementStorageCorrectionStateUpdater
-  onClose: () => void
-  onUploadSuccess: () => void
-  opened: boolean
-}) {
-  const { t } = useI18n()
-  const [storages, setStorages] = useState<Storage[]>([])
-  const [storagesError, setStoragesError] = useState<string | null>(null)
-  const [isLoadingStorages, setLoadingStorages] = useState(true)
-  const [file, setFile] = useState<File | null>(null)
-  const [startRow, setStartRow] = useState(1)
-  const [endRow, setEndRow] = useState(0)
-  const [columnVendorCode, setColumnVendorCode] = useState(1)
-  const [columnQty, setColumnQty] = useState(2)
-  const [columnPlacement, setColumnPlacement] = useState(3)
-  const [error, setError] = useState<string | null>(null)
-  const [isUploading, setUploading, tryStartUploading] = useBusyState()
-  const [isSavingReturn, setSavingReturn, tryStartSavingReturn] = useBusyState()
-  const { rows: notPassedRows, storageId } = correctionState
-  const canUpload = Boolean(file && storageId && startRow > 0 && endRow > 0 && !isUploading && !isSavingReturn)
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadStorages() {
-      setLoadingStorages(true)
-      setStoragesError(null)
-
-      try {
-        const nextStorages = await getNonDefectiveStorages()
-
-        if (!cancelled) {
-          setStorages(nextStorages)
-          if (nextStorages[0]?.Id) {
-            onCorrectionStateChange((currentState) => (
-              currentState.storageId ? currentState : { ...currentState, storageId: String(nextStorages[0].Id) }
-            ))
-          }
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setStoragesError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити склади'))
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingStorages(false)
-        }
-      }
-    }
-
-    void loadStorages()
-
-    return () => {
-      cancelled = true
-    }
-  }, [onCorrectionStateChange, t])
-
-  const storageOptions = storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
-    const value = storage.Id ? String(storage.Id) : ''
-
-    if (value) {
-      options.push({ label: displayValue(storage.Name), value })
-    }
-
-    return options
-  }, [])
-
-  function closeModal() {
-    if (isUploading || isSavingReturn) {
-      return
-    }
-
-    onClose()
-  }
-
-  function updateCorrectionState(patch: Partial<ProductPlacementStorageCorrectionState>) {
-    onCorrectionStateChange((currentState) => ({
-      ...currentState,
-      ...patch,
-    }))
-  }
-
-  async function uploadFile() {
-    if (!file || !storageId) {
-      return
-    }
-
-    if (!tryStartUploading()) {
-      return
-    }
-    setError(null)
-
-    try {
-      const returnedRows = await uploadProductPlacementStorageFile(Number(storageId), {
-        ColumnPlacement: columnPlacement,
-        ColumnQty: columnQty,
-        ColumnVendorCode: columnVendorCode,
-        EndRow: endRow,
-        StartRow: startRow,
-      }, file)
-
-      updateCorrectionState({ rows: returnedRows })
-      onUploadSuccess()
-
-      if (returnedRows.length === 0) {
-        notifications.show({ color: 'green', message: t('Розміщення завантажено') })
-        onClose()
-      } else {
-        notifications.show({ color: 'yellow', message: t('Деякі позиції потребують виправлення') })
-      }
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : t('Не вдалося завантажити файл розміщення'))
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  function updateNotPassedRow(index: number, field: 'Placement' | 'Qty', value: string) {
-    onCorrectionStateChange((currentState) => ({
-      ...currentState,
-      rows: currentState.rows.map((row, rowIndex) => (
-        rowIndex === index
-          ? { ...row, [field]: field === 'Qty' ? Number(value) || 0 : value }
-          : row
-      )),
-    }))
-  }
-
-  async function saveNotPassedRows() {
-    if (notPassedRows.length === 0 || !storageId) {
-      return
-    }
-
-    if (!tryStartSavingReturn()) {
-      return
-    }
-    setError(null)
-
-    try {
-      const stillFailing = await uploadProductPlacementStorageReturn(Number(storageId), notPassedRows)
-
-      onUploadSuccess()
-
-      if (stillFailing.length === 0) {
-        updateCorrectionState({ rows: [] })
-        notifications.show({ color: 'green', message: t('Виправлені розміщення збережено') })
-        onClose()
-      } else {
-        updateCorrectionState({ rows: stillFailing })
-        notifications.show({ color: 'yellow', message: t('Деякі позиції потребують виправлення') })
-      }
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : t('Не вдалося зберегти виправлені розміщення'))
-    } finally {
-      setSavingReturn(false)
-    }
-  }
-
-  return (
-    <AppModal centered opened={opened} size={notPassedRows.length ? "min(1120px, 96vw)" : 760} title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Завантаження місць зберігання')}</span>} onClose={closeModal}>
-      <Stack className="app-compact-form product-import-form" gap={8}>
-        {(error || storagesError) ? (
-          <Alert color="red" icon={<CircleAlert size={18} />} variant="light">{error || storagesError}</Alert>
-        ) : null}
-
-        {notPassedRows.length === 0 ? (
-          <>
-            <Card className="app-section-card" withBorder radius="md" padding="md">
-              <Stack gap={8}>
-                <Text className="app-section-title" fw={600} size="sm">{t('Файл і склад')}</Text>
-                <Select
-                  data={storageOptions}
-                  disabled={isLoadingStorages || storageOptions.length === 0}
-                  label={t('Склад')}
-                  placeholder={isLoadingStorages ? t('Завантаження') : t('Оберіть склад')}
-                  value={storageId}
-                  onChange={(value) => updateCorrectionState({ storageId: value })}
-                />
-                <FileInput
-                  clearable
-                  accept=".xls,.xlsx,.csv"
-                  label={t('Файл')}
-                  placeholder={t('Оберіть файл')}
-                  value={file}
-                  onChange={setFile}
-                />
-              </Stack>
-            </Card>
-            <Card className="app-section-card" withBorder radius="md" padding="md">
-              <Stack gap={8}>
-                <Text className="app-section-title" fw={600} size="sm">{t('Колонки та рядки')}</Text>
-                <SimpleGrid cols={{ base: 2, sm: 3 }} spacing={8} style={{ alignItems: 'end' }}>
-                  <NumberInput label={t('Початковий рядок')} min={1} value={startRow} onChange={(value) => setStartRow(Number(value) || 0)} />
-                  <NumberInput label={t('Кінцевий рядок')} min={0} value={endRow} onChange={(value) => setEndRow(Number(value) || 0)} />
-                  <NumberInput label={t('Колонка коду')} min={1} value={columnVendorCode} onChange={(value) => setColumnVendorCode(Number(value) || 0)} />
-                  <NumberInput label={t('Колонка кількості')} min={1} value={columnQty} onChange={(value) => setColumnQty(Number(value) || 0)} />
-                  <NumberInput label={t('Колонка місця')} min={1} value={columnPlacement} onChange={(value) => setColumnPlacement(Number(value) || 0)} />
-                </SimpleGrid>
-              </Stack>
-            </Card>
-            <AppModalFooter>
-              <Button color={CREATE_ACTION_COLOR} disabled={!canUpload} leftSection={<Upload size={16} />} loading={isUploading} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} onClick={() => void uploadFile()}>
-                {t('Завантажити')}
-              </Button>
-            </AppModalFooter>
-          </>
-        ) : (
-          <>
-            <Card className="app-section-card" withBorder radius="md" padding="md">
-              <Stack gap={8}>
-                <Group gap={8}>
-                  <Text className="app-section-title" fw={600} size="sm">{t('Не пройшли позиції')}</Text>
-                  <TableChip tone="danger" value={notPassedRows.length} />
-                </Group>
-                <ScrollArea mah={420}>
-                  <Table className="app-static-table" withTableBorder miw={760}>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>{t('Назва')}</Table.Th>
-                    <Table.Th>{t('Код')}</Table.Th>
-                    <Table.Th>{t('Місце')}</Table.Th>
-                    <Table.Th ta="right">{t('Кількість')}</Table.Th>
-                    <Table.Th>{t('Помилка')}</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {notPassedRows.map((row, index) => (
-                    <Table.Tr key={`${row.NetUid || row.VendorCode || index}`}>
-                      <Table.Td>{displayValue(row.Product?.NameUA || row.Product?.Name)}</Table.Td>
-                      <Table.Td><TableChip tone="product" value={displayValue(row.VendorCode)} /></Table.Td>
-                      <Table.Td>
-                        <TextInput size="xs" value={row.Placement || ''} onChange={(event) => updateNotPassedRow(index, 'Placement', event.currentTarget.value)} />
-                      </Table.Td>
-                      <Table.Td className="app-table-number">
-                        <NumberInput hideControls size="xs" min={0} value={row.Qty || 0} onChange={(value) => updateNotPassedRow(index, 'Qty', String(value ?? 0))} />
-                      </Table.Td>
-                      <Table.Td><Text c="red.7" size="xs">{displayValue(row.ErrorMessage)}</Text></Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-                </ScrollArea>
-              </Stack>
-            </Card>
-            <AppModalFooter>
-              <Button color="gray" variant="default" disabled={isSavingReturn} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} onClick={closeModal}>
-                {t('Закрити')}
-              </Button>
-              <Button color={CREATE_ACTION_COLOR} leftSection={<Save size={16} />} loading={isSavingReturn} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} onClick={() => void saveNotPassedRows()}>
-                {t('Зберегти')}
-              </Button>
-            </AppModalFooter>
-          </>
-        )}
-      </Stack>
-    </AppModal>
-  )
-}
-
-export function ProductFileUploadModal({
-  onClose,
-  onUploadSuccess,
-  opened,
-}: {
-  onClose: () => void
-  onUploadSuccess: () => void
-  opened: boolean
-}) {
-  const { t } = useI18n()
-  const [form, setForm] = useState<ProductFileUploadForm>(() => createProductFileUploadForm())
-  const [pricingState, setPricingState] = useState<{ data: Pricing[]; error: string | null; isLoading: boolean }>({
-    data: [],
-    error: null,
-    isLoading: true,
-  })
-  const [error, setError] = useState<string | null>(null)
-  const [isUploading, setUploading, tryStartUploading] = useBusyState()
-  const hasPriceRows = form.prices.length > 0
-  const requiresClassification = form.mode === 0
-  const duplicatePricingIds = getDuplicateProductUploadPricingIds(form.prices)
-  const hasDuplicatePricingRows = duplicatePricingIds.length > 0
-  const canSubmit = Boolean(
-    Boolean(form.file)
-    && form.startRow > 0
-    && form.endRow > 0
-    && form.vendorCode > 0
-    && !hasDuplicatePricingRows
-    && (!hasPriceRows || form.priceSource !== null)
-    && (!requiresClassification || form.nativeIsService !== null)
-    && !isUploading,
-  )
-  const pricingOptions = pricingState.data.reduce<Array<{ label: string; value: string }>>((options, pricing) => {
-    const value = String(pricing.Id || '')
-
-    if (value) {
-      options.push({
-        label: displayValue(pricing.Name),
-        value,
-      })
-    }
-
-    return options
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadPricings() {
-      try {
-        const nextPricings = await getProductUploadPricings()
-
-        if (!cancelled) {
-          setPricingState({ data: nextPricings, error: null, isLoading: false })
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setPricingState({
-            data: [],
-            error: loadError instanceof Error ? loadError.message : t('Не вдалося завантажити типи цін'),
-            isLoading: false,
-          })
-        }
-      }
-    }
-
-    void loadPricings()
-
-    return () => {
-      cancelled = true
-    }
-  }, [t])
-
-  function closeModal() {
-    if (isUploading) {
-      return
-    }
-
-    onClose()
-  }
-
-  function setField<K extends keyof ProductFileUploadForm>(field: K, value: ProductFileUploadForm[K]) {
-    setError(null)
-    setForm((currentForm) => ({
-      ...currentForm,
-      [field]: value,
-    }))
-  }
-
-  function setColumnField(field: keyof ProductFileUploadColumnForm, value: number | string) {
-    setError(null)
-    setForm((currentForm) => ({
-      ...currentForm,
-      [field]: readProductUploadNumber(value),
-    }))
-  }
-
-  function addPriceRow() {
-    setError(null)
-    setForm((currentForm) => ({
-      ...currentForm,
-      prices: [
-        ...currentForm.prices,
-        {
-          columnNumber: 0,
-          key: `price-${Date.now()}-${currentForm.prices.length}`,
-          pricingId: pricingOptions[0]?.value || '',
-        },
-      ],
-    }))
-  }
-
-  function updatePriceRow(key: string, patch: Partial<ProductFileUploadPriceRow>) {
-    setError(null)
-    setForm((currentForm) => ({
-      ...currentForm,
-      prices: currentForm.prices.map((priceRow) => (
-        priceRow.key === key ? { ...priceRow, ...patch } : priceRow
-      )),
-    }))
-  }
-
-  function removePriceRow(key: string) {
-    setError(null)
-    setForm((currentForm) => {
-      const prices = currentForm.prices.filter((priceRow) => priceRow.key !== key)
-
-      return {
-        ...currentForm,
-        priceSource: prices.length > 0 ? currentForm.priceSource : null,
-        prices,
-      }
-    })
-  }
-
-  async function submitUpload() {
-    if (hasDuplicateProductUploadPricings(form.prices)) {
-      setError(t('Один тип ціни вибрано кілька разів'))
-      return
-    }
-
-    if (hasPriceRows && form.priceSource === null) {
-      setError(t('Оберіть джерело цін: Контех (Fenix), AMG або обидва світи'))
-      return
-    }
-
-    if (requiresClassification && form.nativeIsService === null) {
-      setError(t(NATIVE_PRODUCT_CLASSIFICATION_REQUIRED))
-      return
-    }
-
-    if (!canSubmit) {
-      setError(t('Виберіть файл і заповніть обовʼязкові колонки'))
-      return
-    }
-
-    if (!form.file) {
-      setError(t('Виберіть файл'))
-      return
-    }
-
-    if (form.prices.some((priceRow) => !priceRow.pricingId || priceRow.columnNumber <= 0)) {
-      setError(t('Заповніть тип ціни і колонку для кожної ціни'))
-      return
-    }
-
-    if (!tryStartUploading()) {
-      return
-    }
-    setError(null)
-
-    try {
-      await uploadProductsFromFile(buildProductFileUploadConfiguration(form), form.file)
-      notifications.show({ color: 'green', message: t('Файл товарів завантажено') })
-      onClose()
-      onUploadSuccess()
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : t('Не вдалося завантажити файл товарів'))
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  return (
-    <AppModal centered opened={opened} size="min(960px, 96vw)" title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Завантаження товарів')}</span>} onClose={closeModal}>
-      <Stack className="app-compact-form product-import-form" gap={8}>
-        {(error || pricingState.error) ? (
-          <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-            {error || pricingState.error}
-          </Alert>
-        ) : null}
-        {!error && !pricingState.error && hasDuplicatePricingRows ? (
-          <Alert color="yellow" icon={<CircleAlert size={18} />} variant="light">
-            {t('Один тип ціни вибрано кілька разів. Приберіть дубль перед завантаженням.')}
-          </Alert>
-        ) : null}
-
-        <Card className="app-section-card" withBorder radius="md" padding="md">
-          <Stack gap={8}>
-            <Text className="app-section-title" fw={600} size="sm">{t('Файл і операція')}</Text>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8} style={{ alignItems: 'end' }}>
-              <Select
-                allowDeselect={false}
-                data={productFileUploadModeOptions.map((option) => ({ ...option, label: t(option.label) }))}
-                label={t('Операція')}
-                value={String(form.mode)}
-                onChange={(value) => setField('mode', readProductUploadNumber(value || 0) as ProductFileUploadMode)}
-              />
-              <FileInput
-                clearable
-                label={t('Файл')}
-                placeholder={t('Оберіть файл')}
-                value={form.file}
-                onChange={(nextFile) => setField('file', nextFile)}
-              />
-            </SimpleGrid>
-            {requiresClassification ? (
-              <Box component="fieldset" m={0} p={0} style={{ border: 0, minWidth: 0 }}>
-                <Text component="legend" c="gray.9" fw={500} mb={4} size="xs">
-                  {t('Тип позиції')} <Text component="span" c="red">*</Text>
-                </Text>
-                <SegmentedControl
-                  data={[
-                    { label: t('Товар'), value: 'goods' },
-                    { label: t('Послуга'), value: 'service' },
-                  ]}
-                  value={form.nativeIsService === null ? '' : form.nativeIsService ? 'service' : 'goods'}
-                  onChange={(value) => setField('nativeIsService', value === 'service')}
-                />
-                {form.nativeIsService === null ? (
-                  <Text c="red" mt={4} size="xs">{t('Оберіть, нові позиції з файлу — товари чи послуги')}</Text>
-                ) : null}
-              </Box>
-            ) : null}
-          </Stack>
-        </Card>
-
-        <Card className="app-section-card" withBorder radius="md" padding="md">
-          <Stack gap={8}>
-            <Text className="app-section-title" fw={600} size="sm">{t('Колонки')}</Text>
-            <Box className="product-import-columns" style={{ alignItems: 'end' }}>
-              {productFileUploadFieldLabels.map((item) => (
-                <NumberInput
-                  key={item.field}
-                  label={t(item.label)}
-                  min={0}
-                  required={item.required}
-                  value={form[item.field]}
-                  onChange={(value) => setColumnField(item.field, value)}
-                />
-              ))}
-            </Box>
-          </Stack>
-        </Card>
-
-        <Card className="app-section-card" withBorder radius="md" padding="md">
-          <Stack gap={8}>
-            <Group justify="space-between">
-              <Group gap={8}>
-                <Text className="app-section-title" fw={600} size="sm">{t('Ціни')}</Text>
-                <TableChip value={form.prices.length} />
-              </Group>
-              <Button
-                disabled={pricingState.isLoading || pricingOptions.length === 0}
-                leftSection={<Plus size={16} />}
-                size="xs"
-                styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }}
-                onClick={addPriceRow}
-              >
-                {t('Додати ціну')}
-              </Button>
-            </Group>
-
-            {pricingState.isLoading ? (
-              <Group justify="center" py="sm">
-                <Loader size="sm" />
-              </Group>
-            ) : form.prices.length > 0 ? (
-              <Stack gap="xs">
-                {form.prices.map((priceRow) => {
-                  const isDuplicatePricing = isDuplicateProductUploadPricingId(form.prices, priceRow.pricingId)
-
-                  return (
-                    <Box key={priceRow.key} className="product-import-price-row">
-                      <Select
-                        allowDeselect={false}
-                        data={pricingOptions}
-                        error={isDuplicatePricing ? t('Дубль типу ціни') : undefined}
-                        label={t('Тип ціни')}
-                        value={priceRow.pricingId}
-                        onChange={(value) => updatePriceRow(priceRow.key, { pricingId: value || '' })}
-                      />
-                      <NumberInput
-                        label={t('Колонка')}
-                        min={0}
-                        value={priceRow.columnNumber}
-                        onChange={(value) => updatePriceRow(priceRow.key, { columnNumber: readProductUploadNumber(value) })}
-                      />
-                      <Tooltip label={t('Видалити')}>
-                        <ActionIcon aria-label={t('Видалити')} color="red" size={32} variant="light" onClick={() => removePriceRow(priceRow.key)}>
-                          <Trash2 size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                    </Box>
-                  )
-                })}
-              </Stack>
-            ) : (
-              <Text c="dimmed" size="sm">{t('Ціни не додані')}</Text>
-            )}
-
-            {hasPriceRows ? (
-              <Box component="fieldset" m={0} p={0} style={{ border: 0, minWidth: 0 }}>
-                <Text component="legend" c="gray.9" fw={500} mb={4} size="xs">
-                  {t('Джерело цін')} <Text component="span" c="red">*</Text>
-                </Text>
-                <SegmentedControl
-                  className="product-import-price-source"
-                  data={[
-                    { label: t('Контех (Fenix)'), value: 'fenix' },
-                    { label: 'AMG', value: 'amg' },
-                    { label: t('Обидва світи'), value: 'both' },
-                  ]}
-                  value={form.priceSource ?? ''}
-                  onChange={(value) => setField('priceSource', value as ProductFileUploadPriceSource)}
-                />
-                {form.priceSource === null ? (
-                  <Text c="red" mt={4} size="xs">{t('Оберіть джерело цін перед завантаженням')}</Text>
-                ) : form.priceSource === 'both' ? (
-                  <Text c="dimmed" mt={4} size="xs">{t('Нові товари без коду 1С отримають ціну в Контех і AMG; товари з кодом 1С — у своєму світі.')}</Text>
-                ) : null}
-              </Box>
-            ) : null}
-          </Stack>
-        </Card>
-
-        <AppModalFooter>
-          <Button color="gray" disabled={isUploading} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} variant="default" onClick={closeModal}>
-            {t('Скасувати')}
-          </Button>
-          <Button color={CREATE_ACTION_COLOR} leftSection={<Upload size={16} />} loading={isUploading} disabled={!canSubmit} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} onClick={() => void submitUpload()}>
-            {t('Завантажити')}
-          </Button>
-        </AppModalFooter>
-      </Stack>
-    </AppModal>
   )
 }
 
@@ -2955,220 +1989,19 @@ function ProductUploadDocumentButton({
       </PermissionGate>
 
       {opened ? (
-        <ProductUploadDocumentModal
-          key={`${type}-${product.VendorCode || ''}`}
-          opened
-          product={product}
-          type={type}
-          onClose={closeModal}
-          onUploadSuccess={() => onProductChanged(null)}
-        />
+        <Suspense fallback={null}>
+          <LazyProductUploadDocumentModal
+            key={`${type}-${product.VendorCode || ''}`}
+            opened
+            product={product}
+            type={type}
+            onClose={closeModal}
+            onUploadSuccess={() => onProductChanged(null)}
+          />
+        </Suspense>
       ) : null}
     </>
   )
-}
-
-function ProductUploadDocumentModal({
-  onClose,
-  onUploadSuccess,
-  opened,
-  product,
-  type,
-}: {
-  onClose: () => void
-  onUploadSuccess: () => void
-  opened: boolean
-  product?: Product | null
-  type: ProductRelatedUploadType
-}) {
-  const { t } = useI18n()
-  const [form, setForm] = useState<ProductUploadDocumentForm>(() => createProductUploadDocumentForm(product))
-  const [error, setError] = useState<string | null>(null)
-  const [isUploading, setUploading, tryStartUploading] = useBusyState()
-  const labels = productUploadDocumentLabels[type]
-  const canSubmit = Boolean(form.file && form.vendorCode.trim() && !isUploading)
-
-  function closeModal() {
-    if (isUploading) {
-      return
-    }
-
-    onClose()
-    setError(null)
-  }
-
-  function setField<K extends keyof ProductUploadDocumentForm>(field: K, value: ProductUploadDocumentForm[K]) {
-    setForm((currentForm) => ({
-      ...currentForm,
-      [field]: value,
-    }))
-  }
-
-  async function submitUpload() {
-    if (!form.file || !form.vendorCode.trim()) {
-      setError(t('Заповніть артикул товару і виберіть файл'))
-      return
-    }
-
-    if (!tryStartUploading()) {
-      return
-    }
-    setError(null)
-
-    try {
-      await uploadProductRelatedDocument(type, buildProductUploadDocumentPayload(type, form), form.file)
-      notifications.show({ color: 'green', message: t('Файл завантажено') })
-      onClose()
-      onUploadSuccess()
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : t('Не вдалося завантажити файл'))
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  function handleUploadKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      closeModal()
-      return
-    }
-
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canSubmit) {
-      event.preventDefault()
-      void submitUpload()
-    }
-  }
-
-  return (
-    <AppModal centered opened={opened} title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t(labels.title)}</span>} onClose={closeModal}>
-      <Stack className="app-compact-form product-import-form" gap={8} onKeyDown={handleUploadKeyDown}>
-        {error ? (
-          <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-            {error}
-          </Alert>
-        ) : null}
-
-        <Card className="app-section-card" withBorder radius="md" padding="md">
-          <Stack gap={8}>
-            <Text className="app-section-title" fw={600} size="sm">{t('Дані завантаження')}</Text>
-
-            <FileInput
-              clearable
-              label={t('Файл')}
-              placeholder={t('Оберіть файл')}
-              value={form.file}
-              onChange={(nextFile) => setField('file', nextFile)}
-            />
-
-            <SimpleGrid cols={2} spacing={8} style={{ alignItems: 'end' }}>
-              <TextInput
-                label={t('Артикул товару')}
-                className="product-import-code"
-                value={form.vendorCode}
-                onChange={(event) => setField('vendorCode', event.currentTarget.value)}
-              />
-              <TextInput
-                label={t(labels.articleLabel)}
-                className="product-import-code"
-                value={form.article}
-                onChange={(event) => setField('article', event.currentTarget.value)}
-              />
-              <NumberInput
-                label={t('З')}
-                value={form.from}
-                onChange={(value) => setField('from', readProductUploadNumber(value))}
-              />
-              <NumberInput
-                label={t('По')}
-                value={form.to}
-                onChange={(value) => setField('to', readProductUploadNumber(value))}
-              />
-              {type === 'components' ? (
-                <NumberInput
-                  label={t('Кількість')}
-                  min={0}
-                  value={form.quantity}
-                  onChange={(value) => setField('quantity', readProductUploadNumber(value))}
-                />
-              ) : null}
-            </SimpleGrid>
-
-            {type === 'originalNumbers' ? (
-              <Checkbox
-                checked={form.isCleanBeforeLoading}
-                label={t('Очистити перед завантаженням')}
-                onChange={(event) => setField('isCleanBeforeLoading', event.currentTarget.checked)}
-              />
-            ) : null}
-          </Stack>
-        </Card>
-
-        <AppModalFooter>
-          <Button color="gray" disabled={isUploading} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} variant="default" onClick={closeModal}>
-            {t('Скасувати')}
-          </Button>
-          <Button color={CREATE_ACTION_COLOR} leftSection={<Upload size={16} />} loading={isUploading} disabled={!canSubmit} styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }} onClick={() => void submitUpload()}>
-            {t('Завантажити')}
-          </Button>
-        </AppModalFooter>
-      </Stack>
-    </AppModal>
-  )
-}
-
-function createProductUploadDocumentForm(product?: Product | null): ProductUploadDocumentForm {
-  return {
-    article: '',
-    file: null,
-    from: 0,
-    isCleanBeforeLoading: false,
-    quantity: 0,
-    to: 0,
-    vendorCode: product?.VendorCode || '',
-  }
-}
-
-function buildProductUploadDocumentPayload(
-  type: ProductRelatedUploadType,
-  form: ProductUploadDocumentForm,
-): ProductUploadDocumentPayload {
-  const basePayload: ProductUploadDocumentPayload = {
-    from: form.from,
-    to: form.to,
-    vendorCode: form.vendorCode.trim(),
-  }
-  const article = form.article.trim()
-
-  switch (type) {
-    case 'analogues':
-      return {
-        ...basePayload,
-        analogueVendorCode: article,
-      }
-    case 'components':
-      return {
-        ...basePayload,
-        componentVendorCode: article,
-        qty: form.quantity,
-      }
-    case 'originalNumbers':
-      return {
-        ...basePayload,
-        isCleanBeforeLoading: form.isCleanBeforeLoading,
-        originalNumber: article,
-      }
-  }
-}
-
-function readProductUploadNumber(value: number | string): number {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value
-  }
-
-  const parsedValue = Number(value)
-
-  return Number.isFinite(parsedValue) ? parsedValue : 0
 }
 
 function isEditableKeyboardTarget(target: EventTarget | null): boolean {
@@ -3191,593 +2024,6 @@ function isTextLikeKeyboardTarget(target: EventTarget | null): boolean {
   const tagName = target.tagName.toLowerCase()
 
   return target.isContentEditable || tagName === 'input' || tagName === 'select' || tagName === 'textarea'
-}
-
-function getMovementDateRangeError(from: string, to: string, t: (key: string) => string): string | null {
-  if (!from || !to) return t('Вкажіть дату початку та дату завершення')
-  if (from > to) return t('Дата початку не може бути пізнішою за дату завершення')
-  return null
-}
-
-function ProductInlineMovementsTab({
-  direction,
-  product,
-  siblingCards,
-}: {
-  direction: InlineMovementDirection
-  product: Product
-  siblingCards: ProductSiblingCard[]
-}) {
-  const { t } = useI18n()
-  const { hasPermission } = useAuth()
-  const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
-  const productNetUid = product.NetUid?.trim()
-  const [dateFrom, setDateFrom] = useState(() => direction === 'income' ? SYNC_DATA_RANGE_START : getDateDaysAgo(30))
-  const [dateTo, setDateTo] = useState(getTodayDate)
-  const [physicalExceptions, setPhysicalExceptions] = useState<PhysicalQuantityException[]>([])
-  const [physicalCoverage, setPhysicalCoverage] = useState<PhysicalCoverage[]>([])
-  const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
-  const [state, dispatch] = useReducer(inlineMovementReducer, {
-    document: null,
-    error: null,
-    exportError: null,
-    isExporting: false,
-    isLoading: Boolean(productNetUid),
-    rows: [],
-  })
-  const [siblingScope, setSiblingScope] = useState<ProductSiblingScope>('card')
-  const hasSiblings = hasProductSiblingCards(siblingCards)
-  const includeSiblings = hasSiblings && siblingScope === 'all'
-  const labels = inlineMovementLabels[direction]
-  const canExportMovements = hasPermission(PRODUCT_MOVEMENT_EXPORT_PERMISSION)
-  const filterError = getMovementDateRangeError(dateFrom, dateTo, t)
-  const exportRequestRef = useRef(0)
-
-  useEffect(() => {
-    dispatch({ type: 'export-clear' })
-    return () => { exportRequestRef.current += 1 }
-  }, [dateFrom, dateTo, direction, includeSiblings, productNetUid])
-
-  useEffect(() => {
-    if (!productNetUid || filterError) {
-      return
-    }
-
-    let cancelled = false
-    const netUid = productNetUid
-
-    async function loadRows() {
-      dispatch({ type: 'loading' })
-      setPhysicalCoverage([])
-      setPhysicalExceptions([])
-
-      try {
-        const params = {
-          from: dateFrom,
-          productNetId: netUid,
-          to: dateTo,
-          ...(includeSiblings ? { includeSiblings: true } : {}),
-        }
-        const onCoverage = (coverage: PhysicalCoverage[], exceptions: PhysicalQuantityException[] = []) => { if (!cancelled) { setPhysicalCoverage(coverage); setPhysicalExceptions(exceptions) } }
-        const nextRows = direction === 'income'
-          ? await getProductIncomeMovements(params, onCoverage)
-          : await getProductOutcomeMovements(params, onCoverage)
-
-        if (!cancelled) {
-          dispatch({
-            rows: nextRows,
-            type: 'success',
-          })
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          dispatch({
-            error: loadError instanceof Error ? loadError.message : t('Не вдалося завантажити рух товару'),
-            type: 'error',
-          })
-        }
-      }
-    }
-
-    void loadRows()
-
-    return () => {
-      cancelled = true
-    }
-  }, [dateFrom, dateTo, direction, filterError, includeSiblings, productNetUid, reloadKey, t])
-
-  async function exportRows() {
-    if (!canExportMovements || !productNetUid || state.isExporting || includeSiblings || filterError) {
-      return
-    }
-
-    const requestId = ++exportRequestRef.current
-    dispatch({ type: 'export-loading' })
-
-    try {
-      const params = {
-        from: dateFrom,
-        productNetId: productNetUid,
-        to: dateTo,
-      }
-      const document = direction === 'income'
-        ? await exportProductIncomeMovementsDocument(params)
-        : await exportProductOutcomeMovementsDocument(params)
-
-      if (requestId === exportRequestRef.current) dispatch({ document, type: 'export-success' })
-    } catch (exportError) {
-      if (requestId !== exportRequestRef.current) return
-      dispatch({
-        error: exportError instanceof Error ? exportError.message : t('Не вдалося сформувати документ'),
-        type: 'export-error',
-      })
-    }
-  }
-
-  return (
-    <Stack className="product-inline-movements product-inline-table-frame" gap={0}>
-      <Group className="app-filter-bar product-movement-toolbar" align="end" gap={8} wrap="nowrap">
-        <ToolbarDateRangeFilter from={dateFrom} to={dateTo} fromLabel={t('З')} toLabel={t('По')}
-          min="1900-01-01" max="9999-12-30" required
-          onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
-        {hasSiblings ? (
-          <ProductSiblingScopeControl id={`product-inline-${direction}-sibling-scope`} value={siblingScope} onChange={setSiblingScope} />
-        ) : null}
-        <div className="app-filter-actions">
-          <Button color="gray" variant="default" size="sm" disabled={!productNetUid || Boolean(filterError)}
-            leftSection={<RefreshCw size={16} />} loading={state.isLoading && !filterError} onClick={() => reload()}>
-            {t('Оновити')}
-          </Button>
-          <PermissionGate permissionKey={PRODUCT_MOVEMENT_EXPORT_PERMISSION}>
-            <Button color="gray" variant="default" size="sm"
-              className="product-movement-toolbar__button"
-              disabled={!productNetUid || includeSiblings || Boolean(filterError)}
-              leftSection={<PdfIcon size={20} />}
-              loading={state.isExporting}
-              onClick={() => void exportRows()}
-            >
-              {t('Друк PDF')}
-            </Button>
-          </PermissionGate>
-        </div>
-        <div ref={setTableToolbarSlot} className="app-filter-table-toolbar-slot" />
-      </Group>
-
-      <Stack className={`product-inline-movement-body${direction === 'outcome' ? ' is-outcome' : ''}`} gap="sm">
-      {!productNetUid && (
-        <Alert color="yellow" icon={<CircleAlert size={18} />} variant="light">
-          {t('У товару немає NetUid для завантаження руху товару')}
-        </Alert>
-      )}
-      {filterError && <Alert color="yellow" icon={<CircleAlert size={18} />} variant="light">{filterError}</Alert>}
-      {!filterError && state.error && (
-        <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-          <Stack gap="xs" align="flex-start">
-            <span>{state.error}</span>
-            <Button variant="default" size="xs" leftSection={<RefreshCw size={14} />} onClick={() => reload()}>
-              {t('Спробувати ще раз')}
-            </Button>
-          </Stack>
-        </Alert>
-      )}
-      {!filterError && <><PhysicalCoverageNotice coverage={physicalCoverage} /><PhysicalQuantityExceptionNotice exceptions={physicalExceptions} /></>}
-      {productNetUid && !filterError && (direction === 'income' ? (
-        <ProductIncomeMovementsGrid toolbarPortalTarget={tableToolbarSlot} emptyText={state.error ? '' : t(labels.empty)} includeSiblings={includeSiblings} isLoading={state.isLoading} rows={state.rows as ProductIncomeMovement[]} />
-      ) : (
-        <ProductOutcomeMovementsGrid toolbarPortalTarget={tableToolbarSlot} emptyText={state.error ? '' : t(labels.empty)} includeSiblings={includeSiblings} isLoading={state.isLoading} rows={state.rows as ProductOutcomeMovement[]} />
-      ))}
-
-      <DocumentExportModal
-        document={state.document}
-        error={state.exportError}
-        isLoading={state.isExporting}
-        opened={state.isExporting || Boolean(state.document) || Boolean(state.exportError)}
-        title={t('Друк PDF')}
-        onClose={() => {
-          exportRequestRef.current += 1
-          dispatch({ type: 'export-clear' })
-        }}
-      />
-      </Stack>
-    </Stack>
-  )
-}
-
-function ProductIncomeMovementsGrid({
-  emptyText,
-  includeSiblings,
-  isLoading,
-  rows,
-  toolbarPortalTarget,
-}: {
-  toolbarPortalTarget?: Element | null
-  emptyText: string
-  includeSiblings: boolean
-  isLoading: boolean
-  rows: ProductIncomeMovement[]
-}) {
-  const { t } = useI18n()
-  const cardColumns = useMemo<DataTableColumn<ProductIncomeMovement>[]>(
-    () => withProductSourceHistoryColumns([
-      {
-        id: 'storage',
-        header: t('Склад'),
-        width: 110,
-        accessor: (row) => row.StorageName,
-        cell: (row) => <TableChip tone="storage" value={formatMovementCellValue(row.StorageName)} />,
-      },
-      {
-        id: 'supplier',
-        header: t('Постачальник'),
-        width: 180,
-        accessor: (row) => row.SupplierName,
-        cell: (row) => renderMovementText(row.SupplierName),
-      },
-      {
-        id: 'organization',
-        header: t('Організація'),
-        width: 150,
-        accessor: (row) => row.OrganizationName,
-        cell: (row) => <TableChip tone="product" value={row.OrganizationName} />,
-      },
-      {
-        id: 'incomeDate',
-        header: t('Дата приходу'),
-        width: 150,
-        accessor: (row) => row.IncomeToStorageDate,
-        cell: (row) => renderMovementDate(row.IncomeToStorageDate),
-      },
-      {
-        id: 'incomeNumber',
-        header: t('Номер приходу'),
-        width: 140,
-        accessor: (row) => row.IncomeToStorageNumber,
-        cell: (row) => row.ImportedSourceMetadataResolved === false && !formatMovementCellValue(row.IncomeToStorageNumber)
-          ? renderMovementText(t('Дані AMG не визначені'))
-          : <TableChip tone="document" value={formatMovementCellValue(row.IncomeToStorageNumber)} />,
-      },
-      {
-        id: 'invoice',
-        header: t('Інвойс'),
-        width: 110,
-        accessor: (row) => row.IncomeInvoiceNumber,
-        cell: (row) => renderMovementMono(row.IncomeInvoiceNumber),
-      },
-      {
-        id: 'invoiceDate',
-        header: t('Дата інвойсу'),
-        width: 150,
-        accessor: (row) => row.IncomeInvoiceDate,
-        cell: (row) => renderMovementDate(row.IncomeInvoiceDate),
-      },
-      {
-        id: 'currency',
-        header: t('Валюта'),
-        width: 92,
-        accessor: (row) => row.Currency,
-        cell: (row) => renderMovementCurrency(row.Currency),
-      },
-      {
-        id: 'exchangeRate',
-        header: t('Курс'),
-        width: 92,
-        align: 'right',
-        accessor: (row) => row.ExchangeRate,
-        cell: (row) => row.ImportedSourceMetadataResolved === false
-          ? renderMovementExchangeRate(undefined)
-          : renderMovementExchangeRate(row.ExchangeRate),
-      },
-      {
-        id: 'unitPriceLocal',
-        header: t('Ціна (вал. угоди)'),
-        width: 110,
-        align: 'right',
-        accessor: (row) => row.UnitPriceLocal,
-        cell: (row) => renderMovementPrice(row.UnitPriceLocal),
-      },
-      {
-        id: 'netPrice',
-        header: t('Ціна нетто за одиницю, EUR'),
-        width: 190,
-        align: 'right',
-        accessor: (row) => row.NetPrice,
-        cell: (row) => renderMovementPrice(row.NetPrice),
-      },
-      {
-        id: 'totalNetPrice',
-        header: t('Сума нетто приходу, EUR'),
-        width: 190,
-        align: 'right',
-        accessor: (row) => row.TotalNetPrice,
-        cell: (row) => renderMovementPrice(row.TotalNetPrice),
-      },
-      {
-        id: 'grossPrice',
-        header: t('Управлінська собівартість приходу, EUR'),
-        width: 240,
-        align: 'right',
-        accessor: (row) => row.GrossPrice,
-        cell: (row) => renderMovementPrice(row.GrossPrice),
-      },
-      {
-        id: 'accountingGrossPrice',
-        header: t('Бухгалтерська собівартість приходу, EUR'),
-        width: 250,
-        align: 'right',
-        accessor: (row) => row.AccountingGrossPrice,
-        cell: (row) => renderMovementPrice(row.AccountingGrossPrice),
-      },
-      {
-        id: 'managementEurUnitPrice',
-        header: t('Упр. EUR'),
-        width: 112,
-        align: 'right',
-        accessor: (row) => row.ManagementEurUnitPrice,
-        cell: (row) => renderMovementUnitPrice(row.ManagementEurUnitPrice),
-      },
-      {
-        id: 'accountingEurUnitPrice',
-        header: t('Бух. EUR'),
-        width: 112,
-        align: 'right',
-        accessor: (row) => row.AccountingEurUnitPrice,
-        cell: (row) => renderMovementUnitPrice(row.AccountingEurUnitPrice),
-      },
-      {
-        id: 'weight',
-        header: t('Вага'),
-        width: 100,
-        align: 'right',
-        accessor: (row) => row.Weight,
-        cell: (row) => renderMovementAmount(row.Weight),
-      },
-      {
-        id: 'incomeQty',
-        header: t('Прихід'),
-        width: 104,
-        align: 'right',
-        accessor: (row) => row.IncomeQty,
-        cell: (row) => <PhysicalQuantityCell row={row} value={row.IncomeQty} />,
-      },
-      {
-        id: 'remainingQty',
-        header: t('Залишок'),
-        width: 104,
-        align: 'right',
-        accessor: (row) => row.RemainingQty,
-        cell: (row) => renderMovementAmount(row.RemainingQty),
-      },
-      {
-        id: 'fromInvoiceNumber',
-        header: t('З інвойсу'),
-        width: 120,
-        accessor: (row) => row.FromInvoiceNumber,
-        cell: (row) => <TableChip tone="document" value={formatMovementCellValue(row.FromInvoiceNumber)} />,
-      },
-      {
-        id: 'fromInvoiceDate',
-        header: t('Дата з інвойсу'),
-        width: 150,
-        accessor: (row) => row.FromInvoiceDate,
-        cell: (row) => renderMovementDate(row.FromInvoiceDate),
-      },
-      {
-        id: 'returnPrice',
-        header: t('Ціна повернення'),
-        width: 140,
-        align: 'right',
-        accessor: (row) => row.ReturnPrice,
-        cell: (row) => renderMovementPrice(row.ReturnPrice),
-      },
-      {
-        id: 'priceDifference',
-        header: t('Різниця'),
-        width: 110,
-        align: 'right',
-        accessor: (row) => row.PriceDifference,
-        cell: (row) => renderMovementPrice(row.PriceDifference),
-      },
-    ], t),
-    [t],
-  )
-  const columns = useMemo<DataTableColumn<ProductIncomeMovement>[]>(
-    () => includeSiblings
-      ? [createProductSiblingCardColumn<ProductIncomeMovement>(t('Картка')), ...cardColumns]
-      : cardColumns,
-    [cardColumns, includeSiblings, t],
-  )
-
-  return (
-    <DataTable
-      toolbarPortalTarget={toolbarPortalTarget}
-      columns={columns}
-      data={rows}
-      density="compact"
-      emptyText={emptyText}
-      getRowId={getIncomeMovementGridRowId}
-      isLoading={isLoading}
-      layoutVersion="product-income-movements-1"
-      maxHeight={360}
-      minWidth={2500}
-      showDensityToggle={false}
-      showLayoutControls
-      stickyHorizontalScrollbar
-      tableId="product-income-movements"
-    />
-  )
-}
-
-function ProductOutcomeMovementsGrid({
-  emptyText,
-  includeSiblings,
-  isLoading,
-  rows,
-  toolbarPortalTarget,
-}: {
-  toolbarPortalTarget?: Element | null
-  emptyText: string
-  includeSiblings: boolean
-  isLoading: boolean
-  rows: ProductOutcomeMovement[]
-}) {
-  const { t } = useI18n()
-  const cardColumns = useMemo<DataTableColumn<ProductOutcomeMovement>[]>(
-    () => withInlineMovementDocumentState(withProductSourceHistoryColumns([
-      {
-        id: 'date',
-        header: t('Дата'),
-        width: 150,
-        minWidth: 140,
-        accessor: (row) => row.FromDate,
-        cell: (row) => renderOutcomeMovementDate(row, t),
-      },
-      {
-        id: 'documentType',
-        header: t('Тип документа'),
-        width: 150,
-        minWidth: 140,
-        accessor: (row) => row.DocumentTypeName,
-        cell: (row) => renderMovementText(row.DocumentTypeName),
-      },
-      {
-        id: 'storage',
-        header: t('Склад'),
-        width: 140,
-        minWidth: 120,
-        accessor: (row) => row.StorageName,
-        cell: (row) => <TableChip tone="storage" value={formatMovementCellValue(row.StorageName)} />,
-      },
-      {
-        id: 'organization',
-        header: t('Організація'),
-        width: 160,
-        minWidth: 150,
-        accessor: (row) => row.OrganizationName,
-        cell: (row) => <TableChip tone="product" value={row.OrganizationName} />,
-      },
-      {
-        id: 'documentNumber',
-        header: t('Номер'),
-        width: 140,
-        minWidth: 140,
-        accessor: (row) => row.DocumentNumber,
-        cell: (row) => <TableChip tone="document" value={formatMovementCellValue(row.DocumentNumber)} />,
-      },
-      {
-        id: 'client',
-        header: t('Клієнт'),
-        minWidth: 190,
-        fill: true,
-        accessor: (row) => row.ClientName,
-        cell: (row) => renderMovementText(row.ClientName),
-      },
-      {
-        id: 'responsible',
-        header: t('Відповідальний'),
-        width: 190,
-        minWidth: 170,
-        accessor: (row) => row.ResponsibleName,
-        cell: (row) => <TableChip tone="warning" value={row.ResponsibleName} />,
-      },
-      {
-        id: 'price',
-        header: t('Ціна'),
-        width: 110,
-        minWidth: 100,
-        align: 'right',
-        accessor: (row) => row.Price,
-        cell: (row) => renderMovementPrice(row.Price),
-      },
-      {
-        id: 'qty',
-        header: t('Кількість'),
-        width: 110,
-        minWidth: 110,
-        align: 'right',
-        accessor: (row) => row.Qty,
-        cell: (row) => <PhysicalQuantityCell row={row} value={row.Qty} />,
-      },
-    ], t), 'qty', t),
-    [t],
-  )
-  const columns = useMemo<DataTableColumn<ProductOutcomeMovement>[]>(
-    () => includeSiblings
-      ? [createProductSiblingCardColumn<ProductOutcomeMovement>(t('Картка')), ...cardColumns]
-      : cardColumns,
-    [cardColumns, includeSiblings, t],
-  )
-
-  return (
-    <DataTable
-      toolbarPortalTarget={toolbarPortalTarget}
-      columns={columns}
-      data={rows}
-      density="compact"
-      emptyText={emptyText}
-      fillAvailableWidth
-      getRowId={getOutcomeMovementGridRowId}
-      isLoading={isLoading}
-      layoutVersion="product-outcome-movements-1"
-      maxHeight={360}
-      minWidth={1900}
-      showDensityToggle={false}
-      showLayoutControls
-      stickyHorizontalScrollbar
-      tableId="product-outcome-movements"
-    />
-  )
-}
-
-function inlineMovementReducer(state: InlineMovementState, action: InlineMovementAction): InlineMovementState {
-  switch (action.type) {
-    case 'export-clear':
-      return {
-        ...state,
-        isExporting: false,
-        document: null,
-        exportError: null,
-      }
-    case 'export-error':
-      return {
-        ...state,
-        exportError: action.error,
-        isExporting: false,
-      }
-    case 'export-loading':
-      return {
-        ...state,
-        document: null,
-        exportError: null,
-        isExporting: true,
-      }
-    case 'export-success':
-      return {
-        ...state,
-        document: action.document,
-        exportError: null,
-        isExporting: false,
-      }
-    case 'error':
-      return {
-        ...state,
-        error: action.error,
-        isLoading: false,
-        rows: [],
-      }
-    case 'loading':
-      return {
-        ...state,
-        error: null,
-        isLoading: true,
-      }
-    case 'success':
-      return {
-        ...state,
-        error: null,
-        isLoading: false,
-        rows: action.rows,
-      }
-  }
 }
 
 function applyOriginalNumbersResponse(
@@ -3839,252 +2085,6 @@ function copyToClipboard(value: string) {
   )
 }
 
-function getTodayDate(): string {
-  const now = new Date()
-  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-
-  return localDate.toISOString().slice(0, 10)
-}
-
-
-function getDateDaysAgo(days: number): string {
-  const now = new Date()
-  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000 - days * 86_400_000)
-
-  return localDate.toISOString().slice(0, 10)
-}
-
-function toNumber(value?: number | null): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0
-}
-
-function renderMovementText(value?: number | string | null) {
-  const text = formatMovementCellValue(value)
-
-  return <span className="product-movement-cell-text" title={text}>{text}</span>
-}
-
-function renderMovementMono(value?: number | string | null) {
-  const text = formatMovementCellValue(value)
-
-  return <TableChip tone="document" value={text} />
-}
-
-function renderMovementDate(value?: Date | string | null) {
-  const text = formatInlineDateTime(value)
-
-  return <span className="app-money" title={text}>{text}</span>
-}
-
-function renderMovementAmount(value?: number | null) {
-  const text = typeof value === 'number' && Number.isFinite(value) ? formatAmount(value) : ''
-
-  return <span className="app-money" title={text}>{text}</span>
-}
-
-function renderMovementExchangeRate(value?: number | null) {
-  const text = typeof value === 'number' && Number.isFinite(value) ? formatExchangeRate(value) : ''
-
-  return <span className="app-money" title={text}>{text}</span>
-}
-
-function renderMovementPrice(value?: number | null) {
-  const text = typeof value === 'number' && Number.isFinite(value) ? formatPrice(value) : ''
-
-  return <span className="app-money" title={text}>{text}</span>
-}
-
-function renderMovementUnitPrice(value?: number | null) {
-  const text = typeof value === 'number' && Number.isFinite(value)
-    ? formatProductMovementUnitPrice(value)
-    : ''
-
-  return <span className="app-money" title={text}>{text}</span>
-}
-
-function renderMovementCurrency(value?: string | null) {
-  const text = formatMovementCellValue(value)
-
-  return text ? <TableChip value={text} /> : null
-}
-
-function renderOutcomeMovementDate(row: ProductOutcomeMovement, t: (value: string) => string) {
-  const text = formatInlineDateTime(row.FromDate)
-
-  return (
-    <span className="product-movement-date app-money" title={text}>
-      {row.HasUpdateDataCarrier ? <span className="product-edited-dot" aria-hidden="true" title={t('Редаговано')} /> : null}
-      {text}
-    </span>
-  )
-}
-
-function formatMovementCellValue(value?: number | string | null): string {
-  if (value === null || value === undefined || value === '') {
-    return ''
-  }
-
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : ''
-  }
-
-  return value.trim()
-}
-
-function formatInlineDateTime(value?: Date | string | null): string {
-  if (!value) {
-    return ''
-  }
-
-  const date = value instanceof Date ? value : new Date(value)
-
-  return Number.isNaN(date.getTime()) ? '' : dateTimeFormatter.format(date)
-}
-
-function getIncomeMovementRowKey(row: ProductIncomeMovement, index: number): string {
-  return getProductMovementRowKey(row, `${row.IncomeToStorageNumber || row.IncomeInvoiceNumber || 'income'}-${row.IncomeToStorageDate || row.IncomeInvoiceDate || ''}-${index}`)
-}
-
-function getOutcomeMovementRowKey(row: ProductOutcomeMovement, index: number): string {
-  return getProductMovementRowKey(row, `${row.DocumentNumber || 'outcome'}-${row.FromDate || ''}-${index}`)
-}
-
-function getIncomeMovementGridRowId(row: ProductIncomeMovement, index: number): string {
-  return getProductSiblingRowKey(row.Card, getIncomeMovementRowKey(row, index))
-}
-
-function getOutcomeMovementGridRowId(row: ProductOutcomeMovement, index: number): string {
-  return getProductSiblingRowKey(row.Card, getOutcomeMovementRowKey(row, index))
-}
-
 function getSiblingCountKey(productNetId?: string | null): string {
   return productNetId?.trim().toLowerCase() || ''
-}
-
-function getRelatedProductKey(item: unknown): string {
-  const product = readRelatedProduct(item)
-
-  return String(product?.NetUid || product?.Id || product?.VendorCode || product?.Name || 'related-product')
-}
-
-function readRelatedProduct(item: unknown): Partial<Product> | null {
-  if (!item || typeof item !== 'object') {
-    return null
-  }
-
-  const record = item as Record<string, unknown>
-  const nestedProduct = record.Product || record.AnalogueProduct || record.ComponentProduct || record.BaseProduct || record.RelatedProduct
-
-  if (nestedProduct && typeof nestedProduct === 'object') {
-    return nestedProduct as Partial<Product>
-  }
-
-  return record as Partial<Product>
-}
-
-function getAnalogueRows(product: Product): RelatedProductRow[] {
-  const rows = [...(product.AnalogueProducts || []), ...(product.BaseAnalogueProducts || [])]
-
-  return rows.reduce<RelatedProductRow[]>((result, item) => {
-    if (isDeletedRecord(item)) {
-      return result
-    }
-
-    const relatedProduct = readRelatedProductByKeys(item, ['AnalogueProduct', 'Product', 'RelatedProduct'])
-
-    if (relatedProduct && !isDeletedRecord(relatedProduct)) {
-      result.push({
-        isProductSet: false,
-        product: relatedProduct,
-        source: item,
-      })
-    }
-
-    return result
-  }, [])
-}
-
-function getComponentRows(product: Product): RelatedProductRow[] {
-  const components = (product.ComponentProducts || []).reduce<RelatedProductRow[]>((result, item) => {
-    if (isDeletedRecord(item)) {
-      return result
-    }
-
-    const relatedProduct = readRelatedProductByKeys(item, ['ComponentProduct', 'Product', 'RelatedProduct'])
-
-    if (relatedProduct && !isDeletedRecord(relatedProduct)) {
-      result.push({
-        isProductSet: false,
-        product: relatedProduct,
-        quantity: readRelatedQuantity(item),
-        source: item,
-      })
-    }
-
-    return result
-  }, [])
-  const sets = (product.BaseSetProducts || []).reduce<RelatedProductRow[]>((result, item) => {
-    if (isDeletedRecord(item)) {
-      return result
-    }
-
-    const relatedProduct = readRelatedProductByKeys(item, ['BaseProduct', 'Product', 'RelatedProduct'])
-
-    if (relatedProduct && !isDeletedRecord(relatedProduct)) {
-      result.push({
-        isProductSet: true,
-        product: relatedProduct,
-        quantity: readRelatedQuantity(item),
-        source: item,
-      })
-    }
-
-    return result
-  }, [])
-
-  return [...components, ...sets]
-}
-
-function readRelatedProductByKeys(item: unknown, keys: string[]): Partial<Product> | null {
-  if (!item || typeof item !== 'object') {
-    return null
-  }
-
-  const record = item as Record<string, unknown>
-
-  for (const key of keys) {
-    const value = record[key]
-
-    if (value && typeof value === 'object') {
-      return value as Partial<Product>
-    }
-  }
-
-  return record as Partial<Product>
-}
-
-function isDeletedRecord(value: unknown): boolean {
-  return Boolean(value && typeof value === 'object' && (value as { Deleted?: boolean }).Deleted === true)
-}
-
-function readRelatedQuantity(item: unknown): number | string | undefined {
-  if (!item || typeof item !== 'object') {
-    return undefined
-  }
-
-  const record = item as Record<string, unknown>
-  const value = record.SetComponentsQty || record.Quantity || record.Qty
-
-  return typeof value === 'number' || typeof value === 'string' ? value : undefined
-}
-
-function getRelatedProductAvailableQty(product: Partial<Product>, type: 'analogues' | 'components'): number {
-  const values = type === 'analogues'
-    ? [product.AvailableQtyUk, product.AvailableQtyUkVAT, product.AvailableDefectiveQtyUk]
-    : [product.AvailableQtyUk, product.AvailableQtyUkVAT]
-
-  return values.reduce<number>(
-    (total, value) => total + toNumber(value),
-    0,
-  )
 }

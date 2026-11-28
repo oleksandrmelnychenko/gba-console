@@ -1,9 +1,12 @@
-import { ActionIcon, Tooltip } from '@mantine/core'
+import { ActionIcon, Center, Loader, Tooltip } from '@mantine/core'
 import { FileUp } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppModal } from '../../../shared/ui/AppModal'
-import { OneCExportPanel } from './OneCExportPanel'
+
+const LazyOneCExportPanel = lazy(() =>
+  import('./OneCExportPanel').then((module) => ({ default: module.OneCExportPanel })),
+)
 
 export function OneCExportControl() {
   const { t } = useI18n()
@@ -31,7 +34,17 @@ export function OneCExportControl() {
         className="sync-modal"
         centered
       >
-        {opened && <OneCExportPanel />}
+        {opened ? (
+          <Suspense
+            fallback={(
+              <Center py="xl">
+                <Loader size="sm" />
+              </Center>
+            )}
+          >
+            <LazyOneCExportPanel />
+          </Suspense>
+        ) : null}
       </AppModal>
     </>
   )

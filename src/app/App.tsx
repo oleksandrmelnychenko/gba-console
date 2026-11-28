@@ -1,11 +1,13 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation, type Location } from 'react-router-dom'
 import { ConsoleLayout } from './layout/ConsoleLayout'
 import { overlayConsoleRoutes } from './routes/overlayConsoleRoutes'
 import { consoleRoutes } from './routes/consoleRoutes'
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { PagePermissionBoundary } from '../features/auth/components/PagePermissionBoundary'
-import { LoginPage } from '../pages/login/LoginPage'
-import { ModulePage } from '../pages/module/ModulePage'
+
+const LoginPage = lazy(() => import('../pages/login/LoginPage').then((module) => ({ default: module.LoginPage })))
+const ModulePage = lazy(() => import('../pages/module/ModulePage').then((module) => ({ default: module.ModulePage })))
 
 type AppLocationState = {
   backgroundLocation?: Location
@@ -19,7 +21,14 @@ export function App() {
   return (
     <>
       <Routes location={backgroundLocation || location}>
-        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/login"
+          element={(
+            <Suspense fallback={null}>
+              <LoginPage />
+            </Suspense>
+          )}
+        />
         <Route element={<ProtectedRoute />}>
           <Route element={<ConsoleLayout />}>
             {consoleRoutes.map((route) => (
@@ -37,7 +46,14 @@ export function App() {
                 }
               />
             ))}
-            <Route path="*" element={<ModulePage fallback />} />
+            <Route
+              path="*"
+              element={(
+                <Suspense fallback={null}>
+                  <ModulePage fallback />
+                </Suspense>
+              )}
+            />
           </Route>
         </Route>
       </Routes>

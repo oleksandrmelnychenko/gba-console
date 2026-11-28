@@ -64,7 +64,6 @@ import './tax-free-documents-page.css'
 
 const FILTER_STORAGE_KEY = 'taxFreeDocumentFilters:v2'
 
-const EMPTY_TAX_FREE_ITEMS: TaxFreeItem[] = []
 const TAX_FREE_DOCUMENT_DETAILS_FORM_ID = 'tax-free-document-details-form'
 const TAX_FREE_DOCUMENT_STATUS_FORM_ID = 'tax-free-document-status-form'
 
@@ -248,7 +247,7 @@ function useTaxFreeDocumentsPageModel() {
     },
     [accountingDocument, canCreateIncome, canCreateOutcome, setAccountingDocument, setOutcomeSource, setPaymentAction],
   )
-  const itemColumns = useTaxFreeItemColumns(selectedDocument?.TaxFreeItems ?? EMPTY_TAX_FREE_ITEMS)
+  const itemColumns = useTaxFreeItemColumns()
   const columns = useTaxFreeDocumentColumns({
     canChangeStatus,
     canCreateAccounting: canCreateIncome || canCreateOutcome,
@@ -1077,17 +1076,11 @@ function useTaxFreeDocumentColumns({
   )
 }
 
-function useTaxFreeItemColumns(items: TaxFreeItem[]) {
+function useTaxFreeItemColumns() {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<TaxFreeItem>[]>(
     () => [
-      {
-        cell: (row) => items.indexOf(row) + 1,
-        header: '',
-        id: 'index',
-        width: 48,
-      },
       {
         accessor: (row) => getTaxFreeItemProduct(row)?.VendorCode,
         header: t('Артикул'),
@@ -1149,7 +1142,7 @@ function useTaxFreeItemColumns(items: TaxFreeItem[]) {
         width: 130,
       },
     ],
-    [items, t],
+    [t],
   )
 }
 

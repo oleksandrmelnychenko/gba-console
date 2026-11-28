@@ -166,7 +166,7 @@ function ProductSpecificationCodesPageContent() {
   const canImport = hasPermission(PermissionKeys.ProductSpecificationCodes.Code.Import)
   const selectedSpecification = model.selected
   const setSelectedSpecification = model.setSelected
-  const columns = useProductSpecificationColumns(model.specifications)
+  const columns = useProductSpecificationColumns()
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const [uploadResult, setUploadResult] = useValueState<SpecificationCodeUploadResult | null>(null)
   const [isUploading, setUploading, tryStartUploading] = useBusyState()
@@ -355,20 +355,9 @@ function UploadStat({ color, label, value }: { color?: string; label: string; va
   )
 }
 
-function useProductSpecificationColumns(
-  specifications: ProductSpecification[],
-): DataTableColumn<ProductSpecification>[] {
+function useProductSpecificationColumns(): DataTableColumn<ProductSpecification>[] {
   return useMemo<DataTableColumn<ProductSpecification>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (specification) => String(specifications.indexOf(specification) + 1),
-      },
       {
         id: 'vendorCode',
         header: 'Код Виробника',
@@ -438,7 +427,7 @@ function useProductSpecificationColumns(
         cell: (specification) => <TableChip tone="document" value={displayValue(getInvoiceNumber(specification))} />,
       },
     ],
-    [specifications],
+    [],
   )
 }
 

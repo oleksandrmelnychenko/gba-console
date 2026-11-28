@@ -20,7 +20,7 @@ const PAGE_SIZE_OPTIONS = ['20', '50', '100', '150', '500']
 const SEARCH_DEBOUNCE_MS = 200
 
 const TABLE_DEFAULT_LAYOUT = {
-  columnPinning: { left: ['index', 'invoiceNumber'] },
+  columnPinning: { left: ['invoiceNumber'] },
   density: 'compact',
 } satisfies DataTableDefaultLayout
 
@@ -147,7 +147,6 @@ function useInvoiceRegisterModel(canExport: boolean) {
   const totalPages = Math.max(1, Math.ceil(totalQty / pageSize))
   const pageStart = totalQty > 0 ? pageOffset + 1 : 0
   const pageEnd = totalQty > 0 ? Math.min(pageOffset + invoices.length, totalQty) : 0
-  const invoiceIndexMap = useMemo(() => buildIndexMap(invoices, pageOffset), [invoices, pageOffset])
 
   useEffect(() => {
     const nextFilters = {
@@ -258,7 +257,7 @@ function useInvoiceRegisterModel(canExport: boolean) {
     dispatchState({ type: 'setPage', page })
   }
 
-  const columns = useInvoiceRegisterColumns(invoiceIndexMap)
+  const columns = useInvoiceRegisterColumns()
 
   return {
     ...state,
@@ -359,36 +358,24 @@ export function InvoiceRegisterTab({ canExport }: { canExport: boolean }) {
 
       </div>
 
-      <DownloadDocumentModal
-        document={model.downloadDocument}
-        error={model.downloadError}
-        isLoading={model.isDownloading}
-        opened={model.downloadOpened}
-        onClose={model.closeDownload}
-      />
+      {model.downloadOpened ? (
+        <DownloadDocumentModal
+          document={model.downloadDocument}
+          error={model.downloadError}
+          isLoading={model.isDownloading}
+          opened={model.downloadOpened}
+          onClose={model.closeDownload}
+        />
+      ) : null}
     </Stack>
   )
 }
 
-function useInvoiceRegisterColumns(indexMap: Map<Sale, number>) {
+function useInvoiceRegisterColumns() {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<Sale>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        accessor: (invoice) => indexMap.get(invoice) || 0,
-        cell: (invoice) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(invoice) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'invoiceNumber',
         header: t('№ Видаткової накладної'),
@@ -454,14 +441,6 @@ function useInvoiceRegisterColumns(indexMap: Map<Sale, number>) {
         ),
       },
     ],
-    [indexMap, t],
+    [t],
   )
-}
-
-function buildIndexMap(invoices: Sale[], offset = 0): Map<Sale, number> {
-  return invoices.reduce((indexMap, invoice, index) => {
-    indexMap.set(invoice, offset + index + 1)
-
-    return indexMap
-  }, new Map<Sale, number>())
 }

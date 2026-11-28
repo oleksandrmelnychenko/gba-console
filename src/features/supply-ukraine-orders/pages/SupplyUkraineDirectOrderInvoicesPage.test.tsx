@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { createInvoiceMetadataPayload } from '../invoiceMetadataPayload'
 import { createPackListMetadataSavePlan } from '../packListDocumentSavePlan'
-import { PackListMetadataModalBody } from './SupplyUkraineDirectOrderInvoicesPage'
+import { PackListMetadataModalBody } from './SupplyUkraineDirectOrderInvoicesModals'
 
 describe('PackListMetadataModalBody', () => {
   it('submits the latest comment and attached documents', () => {

@@ -4,24 +4,18 @@ import { TableChip } from '../../../shared/ui/TableChip'
 import {
   Alert,
   Avatar,
-  Badge,
   Box,
   Button,
-  FileInput,
   Group,
   ScrollArea,
   Select,
-  SimpleGrid,
   Stack,
   Text,
   TextInput,
-  Textarea,
 } from '@mantine/core'
-import { AppDrawer } from "../../../shared/ui/AppDrawer"
-import { AppModal, AppModalFooter } from "../../../shared/ui/AppModal"
 import { notifications } from '@mantine/notifications'
-import { FileText, Info, Store, Users, Warehouse, type LucideIcon, CircleAlert, CreditCard, Hash, Image, Link, Pencil, Phone, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react'
-import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { FileText, Info, Store, Users, Warehouse, type LucideIcon, CircleAlert, CreditCard, Hash, Link, Pencil, Phone, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react'
+import { type CSSProperties, type FormEvent, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -54,11 +48,6 @@ import {
   updateSeoPaymentInfo,
   uploadSeoContactImage,
 } from '../api/onlineShopSeoApi'
-import {
-  ContactInfoForm,
-  PaymentInfoForm,
-  SearchToolbar,
-} from '../components/OnlineShopSeoControls'
 import type {
   OnlineShopClient,
   OnlineShopPaymentRegister,
@@ -90,6 +79,10 @@ import { hasCompatibleEcommerceStorage, hasValidRetailConfiguration } from '../r
 import { isMoneyValue } from '../../../shared/ui/moneyTypography'
 import './online-shop-seo-page.css'
 import '../../../shared/ui/console-table-page.css'
+
+const LazyOnlineShopSeoOverlays = lazy(() =>
+  import('./OnlineShopSeoOverlays').then((module) => ({ default: module.OnlineShopSeoOverlays })),
+)
 
 type SeoTab = 'pages' | 'info-payment' | 'contacts' | 'shop-clients' | 'bank-cards' | 'warehouses' | 'shop-data'
 type SeoShopDataSearchTarget = 'bank-cards' | 'clients' | 'storages'
@@ -275,6 +268,23 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
   const [isContactEditorOpen, setContactEditorOpen] = useValueState(false)
   const [isStorageDrawerOpen, setStorageDrawerOpen] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
+  const shouldFetchShopData = activeTab === 'shop-data'
+    || activeTab === 'shop-clients'
+    || activeTab === 'bank-cards'
+    || activeTab === 'warehouses'
+    || isStorageDrawerOpen
+  const clientsLoadedKeyRef = useRef<number | null>(null)
+  const cardsLoadedKeyRef = useRef<number | null>(null)
+  const storagesLoadedKeyRef = useRef<number | null>(null)
+  const actionHandlersRef = useRef<{
+    handleAddStorage: (storage: OnlineShopStorage) => Promise<void>
+    handleSelectPaymentRegister: (register: OnlineShopPaymentRegister) => Promise<void>
+    handleToggleOnlineShopClient: (client: OnlineShopClient) => Promise<void>
+  }>({
+    handleAddStorage: async () => {},
+    handleSelectPaymentRegister: async () => {},
+    handleToggleOnlineShopClient: async () => {},
+  })
 
   const pageRows = useMemo(
     () => filterPageRows(getAllPageRows(settings), pageSearchValue),
@@ -514,7 +524,8 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
     [canDeleteContact, canEditContact, openContactEditor, requestRemoveContact, t],
   )
 
-  const clientColumns: SeoRosterColumn<OnlineShopClient>[] = [
+  const clientColumns = useMemo<SeoRosterColumn<OnlineShopClient>[]>(
+    () => [
       {
         id: 'status',
         header: 'Статус',
@@ -599,115 +610,121 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
                 action={client.IsForRetail ? 'cancel' : 'confirm'}
                 disabled={!client.NetUid || isSaving}
                 label={client.IsForRetail ? t('Вимкнути') : t('Увімкнути')}
-                onClick={() => void handleToggleOnlineShopClient(client)}
+                onClick={() => void actionHandlersRef.current.handleToggleOnlineShopClient(client)}
               />
             )}
           </SeoTableActionCell>
         ),
       },
-  ]
+    ],
+    [canToggleClient, ecommerceStorages, isSaving, t],
+  )
 
-  const shopDataClientColumns: DataTableColumn<OnlineShopClient>[] = [
-    {
-      id: 'client',
-      header: 'Клієнт',
-      width: 168,
-      minWidth: 148,
-      accessor: (client) => getClientDisplayName(client),
-      cell: (client) => (
-        <SeoTablePrimaryCell
-          avatar={(
-            <Avatar className="seo-table-avatar" radius="xl">
-              {getClientInitials(client)}
-            </Avatar>
-          )}
-          title={displayValue(client.FullName || getClientDisplayName(client))}
-        />
-      ),
-    },
-    {
-      id: 'agreement',
-      header: 'Договір / організація',
-      width: 218,
-      minWidth: 190,
-      accessor: (client) => getOnlineShopClientAgreementName(client),
-      cell: (client) => (
-        <SeoTablePrimaryCell
-          subtitle={<TableChip tone="product" value={displayValue(getOnlineShopClientAgreementOrganizationName(client))} />}
-          title={<TableChip value={displayValue(getOnlineShopClientAgreementName(client))} />}
-        />
-      ),
-    },
-    {
-      id: 'currency',
-      header: 'Валюта',
-      width: 76,
-      minWidth: 68,
-      accessor: (client) => getOnlineShopClientAgreementCurrencyCode(client),
-      cell: (client) => (
-        <TableChip tone="source" value={displayValue(getOnlineShopClientAgreementCurrencyCode(client))} />
-      ),
-    },
-    {
-      id: 'pricing',
-      header: 'Тип ціни',
-      width: 110,
-      minWidth: 94,
-      accessor: (client) => getOnlineShopClientAgreementPricingName(client),
-      cell: (client) => (
-        <SeoTableTextCell primary={displayValue(getOnlineShopClientAgreementPricingName(client))} />
-      ),
-    },
-    {
-      id: 'vat',
-      header: 'Оподаткування',
-      width: 116,
-      minWidth: 102,
-      accessor: (client) => getOnlineShopClientAgreementVatMode(client),
-      cell: (client) => <SeoTableTag>{displayValue(getOnlineShopClientAgreementVatMode(client))}</SeoTableTag>,
-    },
-    {
-      id: 'status',
-      header: 'Статус',
-      width: 104,
-      minWidth: 92,
-      accessor: (client) => Boolean(client.IsForRetail),
-      cell: (client) => (
-        <SeoTableStatusPill
-          active={Boolean(client.IsForRetail && hasCompatibleEcommerceStorage(client, ecommerceStorages))}
-          activeLabel="Активний"
-          inactiveLabel={client.IsForRetail ? 'Немає сумісного складу' : 'Не активний'}
-        />
-      ),
-    },
-    {
-      id: 'actions',
-      header: '',
-      width: 58,
-      minWidth: 58,
-      maxWidth: 58,
-      align: 'center',
-      enableHiding: false,
-      enableReorder: false,
-      enableResizing: false,
-      enableSorting: false,
-      rowActions: true,
-      cell: (client) => (
-        <SeoTableActionCell>
-          {canToggleClient && (
-            <TableRowAction
-              action={client.IsForRetail ? 'cancel' : 'confirm'}
-              disabled={!client.NetUid || isSaving}
-              label={client.IsForRetail ? t('Вимкнути') : t('Увімкнути')}
-              onClick={() => void handleToggleOnlineShopClient(client)}
-            />
-          )}
-        </SeoTableActionCell>
-      ),
-    },
-  ]
+  const shopDataClientColumns = useMemo<DataTableColumn<OnlineShopClient>[]>(
+    () => [
+      {
+        id: 'client',
+        header: 'Клієнт',
+        width: 168,
+        minWidth: 148,
+        accessor: (client) => getClientDisplayName(client),
+        cell: (client) => (
+          <SeoTablePrimaryCell
+            avatar={(
+              <Avatar className="seo-table-avatar" radius="xl">
+                {getClientInitials(client)}
+              </Avatar>
+            )}
+            title={displayValue(client.FullName || getClientDisplayName(client))}
+          />
+        ),
+      },
+      {
+        id: 'agreement',
+        header: 'Договір / організація',
+        width: 218,
+        minWidth: 190,
+        accessor: (client) => getOnlineShopClientAgreementName(client),
+        cell: (client) => (
+          <SeoTablePrimaryCell
+            subtitle={<TableChip tone="product" value={displayValue(getOnlineShopClientAgreementOrganizationName(client))} />}
+            title={<TableChip value={displayValue(getOnlineShopClientAgreementName(client))} />}
+          />
+        ),
+      },
+      {
+        id: 'currency',
+        header: 'Валюта',
+        width: 76,
+        minWidth: 68,
+        accessor: (client) => getOnlineShopClientAgreementCurrencyCode(client),
+        cell: (client) => (
+          <TableChip tone="source" value={displayValue(getOnlineShopClientAgreementCurrencyCode(client))} />
+        ),
+      },
+      {
+        id: 'pricing',
+        header: 'Тип ціни',
+        width: 110,
+        minWidth: 94,
+        accessor: (client) => getOnlineShopClientAgreementPricingName(client),
+        cell: (client) => (
+          <SeoTableTextCell primary={displayValue(getOnlineShopClientAgreementPricingName(client))} />
+        ),
+      },
+      {
+        id: 'vat',
+        header: 'Оподаткування',
+        width: 116,
+        minWidth: 102,
+        accessor: (client) => getOnlineShopClientAgreementVatMode(client),
+        cell: (client) => <SeoTableTag>{displayValue(getOnlineShopClientAgreementVatMode(client))}</SeoTableTag>,
+      },
+      {
+        id: 'status',
+        header: 'Статус',
+        width: 104,
+        minWidth: 92,
+        accessor: (client) => Boolean(client.IsForRetail),
+        cell: (client) => (
+          <SeoTableStatusPill
+            active={Boolean(client.IsForRetail && hasCompatibleEcommerceStorage(client, ecommerceStorages))}
+            activeLabel="Активний"
+            inactiveLabel={client.IsForRetail ? 'Немає сумісного складу' : 'Не активний'}
+          />
+        ),
+      },
+      {
+        id: 'actions',
+        header: '',
+        width: 58,
+        minWidth: 58,
+        maxWidth: 58,
+        align: 'center',
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        rowActions: true,
+        cell: (client) => (
+          <SeoTableActionCell>
+            {canToggleClient && (
+              <TableRowAction
+                action={client.IsForRetail ? 'cancel' : 'confirm'}
+                disabled={!client.NetUid || isSaving}
+                label={client.IsForRetail ? t('Вимкнути') : t('Увімкнути')}
+                onClick={() => void actionHandlersRef.current.handleToggleOnlineShopClient(client)}
+              />
+            )}
+          </SeoTableActionCell>
+        ),
+      },
+    ],
+    [canToggleClient, ecommerceStorages, isSaving, t],
+  )
 
-  const paymentRegisterColumns: SeoRosterColumn<OnlineShopPaymentRegister>[] = [
+  const paymentRegisterColumns = useMemo<SeoRosterColumn<OnlineShopPaymentRegister>[]>(
+    () => [
       {
         id: 'status',
         header: 'Статус',
@@ -787,13 +804,15 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
                 disabled={!register.NetUid || isSaving}
                 label={t('Обрати')}
                 tone={register.IsSelected ? 'success' : 'neutral'}
-                onClick={() => void handleSelectPaymentRegister(register)}
+                onClick={() => void actionHandlersRef.current.handleSelectPaymentRegister(register)}
               />
             )}
           </SeoTableActionCell>
         ),
       },
-  ]
+    ],
+    [canSelectPaymentRegister, isSaving, t],
+  )
 
   const ecommerceStorageColumns = useMemo<DataTableColumn<OnlineShopStorage>[]>(
     () => [
@@ -862,7 +881,8 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
     [canRemoveStorage, canSetStoragePriority, isSaving, openPriorityEditor, requestRemoveStorage, t],
   )
 
-  const allStorageColumns: SeoRosterColumn<OnlineShopStorage>[] = [
+  const allStorageColumns = useMemo<SeoRosterColumn<OnlineShopStorage>[]>(
+    () => [
       {
         id: 'storage',
         header: 'Склад',
@@ -920,14 +940,16 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
                   hint={active ? t('Вже додано') : undefined}
                   label={t('Додати')}
                   tone={active ? 'success' : 'brand'}
-                  onClick={() => void handleAddStorage(storage)}
+                  onClick={() => void actionHandlersRef.current.handleAddStorage(storage)}
                 />
               )}
             </SeoTableActionCell>
           )
         },
       },
-  ]
+    ],
+    [canAddStorage, ecommerceStorages, isSaving, t],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -962,6 +984,10 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
   }, [reloadKey, setError, setLoading, setSettings, t])
 
   useEffect(() => {
+    if (!shouldFetchShopData || clientsLoadedKeyRef.current === reloadKey) {
+      return
+    }
+
     let cancelled = false
 
     async function loadClients() {
@@ -971,10 +997,12 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
         const nextClients = await getOnlineShopClients()
 
         if (!cancelled) {
+          clientsLoadedKeyRef.current = reloadKey
           setOnlineShopClients(nextClients)
         }
       } catch (loadError) {
         if (!cancelled) {
+          clientsLoadedKeyRef.current = reloadKey
           setOnlineShopClients([])
           setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити інтернет клієнтів'))
         }
@@ -990,9 +1018,13 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
     return () => {
       cancelled = true
     }
-  }, [reloadKey, setClientsLoading, setError, setOnlineShopClients, t])
+  }, [reloadKey, setClientsLoading, setError, setOnlineShopClients, shouldFetchShopData, t])
 
   useEffect(() => {
+    if (!shouldFetchShopData || cardsLoadedKeyRef.current === reloadKey) {
+      return
+    }
+
     let cancelled = false
 
     async function loadCards() {
@@ -1002,10 +1034,12 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
         const nextCards = await getOnlineShopPaymentRegisters()
 
         if (!cancelled) {
+          cardsLoadedKeyRef.current = reloadKey
           setPaymentRegisters(nextCards)
         }
       } catch (loadError) {
         if (!cancelled) {
+          cardsLoadedKeyRef.current = reloadKey
           setPaymentRegisters([])
           setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити банківські картки'))
         }
@@ -1021,9 +1055,13 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
     return () => {
       cancelled = true
     }
-  }, [reloadKey, setCardsLoading, setError, setPaymentRegisters, t])
+  }, [reloadKey, setCardsLoading, setError, setPaymentRegisters, shouldFetchShopData, t])
 
   useEffect(() => {
+    if (!shouldFetchShopData || storagesLoadedKeyRef.current === reloadKey) {
+      return
+    }
+
     let cancelled = false
 
     async function loadStorages() {
@@ -1033,11 +1071,13 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
         const [nextActiveStorages, nextAllStorages] = await Promise.all([getEcommerceStorages(), getAllOnlineShopStorages()])
 
         if (!cancelled) {
+          storagesLoadedKeyRef.current = reloadKey
           setEcommerceStorages(sortStoragesByPriority(nextActiveStorages))
           setAllStorages(markEcommerceStorages(nextAllStorages, nextActiveStorages))
         }
       } catch (loadError) {
         if (!cancelled) {
+          storagesLoadedKeyRef.current = reloadKey
           setEcommerceStorages([])
           setAllStorages([])
           setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити склади'))
@@ -1054,7 +1094,7 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
     return () => {
       cancelled = true
     }
-  }, [reloadKey, setAllStorages, setEcommerceStorages, setError, setStoragesLoading, t])
+  }, [reloadKey, setAllStorages, setEcommerceStorages, setError, setStoragesLoading, shouldFetchShopData, t])
 
   function changePageSearch(value: string) {
     setPageSearchDraft(value)
@@ -1497,6 +1537,14 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
       setSaving(false)
     }
   }
+
+  useEffect(() => {
+    actionHandlersRef.current = {
+      handleAddStorage,
+      handleSelectPaymentRegister,
+      handleToggleOnlineShopClient,
+    }
+  })
 
   return {
     t, activeStorages, activeTab, allStorageColumns, allStorageSearchDraft,
@@ -2019,315 +2067,80 @@ function renderOnlineShopSeoPage(model: ReturnType<typeof useOnlineShopSeoPageMo
         </div>
       </Box>
 
-      <AppDrawer
-        opened={Boolean(generalEditorEntry && (canEditGeneralInfo || canEditPaymentInfo))}
-        size="standard"
-        title={
-          <span style={{ fontFamily: 'var(--font-mono)' }}>
-            {generalEditorEntry ? `${t('Редагування')} ${getLocaleLabel(generalEditorEntry.locale)}` : t('Редагування')}
-          </span>
-        }
-        onClose={closeGeneralLocaleEditor}
-      >
-        {generalEditorEntry && (
-          <Stack className="seo-general-sheet" gap="md">
-            {formError && (
-              <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-                {formError}
-              </Alert>
-            )}
-            <div className="seo-general-sheet-context">
-              <div className="seo-matrix-editor-context">
-                <Badge className="app-role-pill is-gray seo-matrix-locale-pill" variant="light">
-                  {getLocaleLabel(generalEditorEntry.locale)}
-                </Badge>
-                <span>
-                  <Text className="seo-matrix-editor-eyebrow">{t('Мовна версія')}</Text>
-                  <Text className="seo-matrix-editor-title">{generalEditorEntry.locale}</Text>
-                </span>
-              </div>
-            </div>
-
-            {canEditGeneralInfo && <section className="seo-general-sheet-section">
-              <div className="seo-general-sheet-section-header">
-                <span>
-                  <Text className="app-section-title" fw={600} size="sm">{t('Загальна інформація')}</Text>
-                  <Text className="seo-matrix-section-description">
-                    {t('Адреса, телефон, пошта, сайт і Pixel ID для вибраної мови.')}
-                  </Text>
-                </span>
-              </div>
-              <ContactInfoForm
-                key={`${generalEditorEntry.locale}-${generalEditorEntry.settings.EcommerceContactInfo?.NetUid || 'new'}`}
-                contactInfo={generalEditorEntry.settings.EcommerceContactInfo || null}
-                isSaving={isSaving}
-                locale={generalEditorEntry.locale}
-                onSave={handleSaveContactInfo}
-              />
-            </section>}
-
-            {canEditPaymentInfo && <section className="seo-general-sheet-section">
-              <div className="seo-general-sheet-section-header">
-                <span>
-                  <Text className="app-section-title" fw={600} size="sm">{t('Оплата')}</Text>
-                  <Text className="seo-matrix-section-description">
-                    {t('Суми, коментарі та повідомлення, які бачить клієнт під час оформлення.')}
-                  </Text>
-                </span>
-              </div>
-              <PaymentInfoForm
-                key={`${generalEditorEntry.locale}-${generalEditorEntry.settings.RetailPaymentTypeTranslate?.NetUid || 'new'}`}
-                isSaving={isSaving}
-                locale={generalEditorEntry.locale}
-                payment={generalEditorEntry.settings.RetailPaymentTypeTranslate || null}
-                onSave={handleSavePayment}
-              />
-            </section>}
-          </Stack>
-        )}
-      </AppDrawer>
-
-      <AppModal centered opened={isPageEditorOpen && canEditSeoPage} size="xl" title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Редагування SEO сторінки')}</span>} onClose={closePageEditor}>
-        <form onSubmit={handleSavePage}>
-          <Stack gap={8}>
-            {formError && (
-              <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-                {formError}
-              </Alert>
-            )}
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              <TextInput
-                label="Page name"
-                value={pageFormValues.PageName}
-                onChange={(event) => setPageField('PageName', event.currentTarget.value)}
-              />
-              <TextInput
-                label="URL"
-                value={pageFormValues.Url}
-                onChange={(event) => setPageField('Url', event.currentTarget.value)}
-              />
-            </SimpleGrid>
-            <TextInput
-              label="Title"
-              value={pageFormValues.Title}
-              onChange={(event) => setPageField('Title', event.currentTarget.value)}
-            />
-            <Textarea
-              autosize
-              label="Description"
-              minRows={3}
-              value={pageFormValues.Description}
-              onChange={(event) => setPageField('Description', event.currentTarget.value)}
-            />
-            <Textarea
-              autosize
-              label="Keywords"
-              minRows={3}
-              value={pageFormValues.KeyWords}
-              onChange={(event) => setPageField('KeyWords', event.currentTarget.value)}
-            />
-            <Textarea
-              autosize
-              label="LD JSON"
-              minRows={6}
-              value={pageFormValues.LdJson}
-              onChange={(event) => setPageField('LdJson', event.currentTarget.value)}
-            />
-            <AppModalFooter>
-              <Button color="gray" disabled={isSaving} type="button" variant="default" onClick={closePageEditor}>
-                {t('Скасувати')}
-              </Button>
-              <Button color={CREATE_ACTION_COLOR} leftSection={<Save size={16} />} loading={isSaving} type="submit">
-                {t('Зберегти')}
-              </Button>
-            </AppModalFooter>
-          </Stack>
-        </form>
-      </AppModal>
-
-      <AppModal
-        centered
-        opened={isContactEditorOpen && (editingContact ? canEditContact : canCreateContact)}
-        title={editingContact ? t('Редагування контакту') : t('Новий контакт')}
-        onClose={closeContactEditor}
-      >
-        <form onSubmit={handleSaveContact}>
-          <Stack gap={8}>
-            {formError && (
-              <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-                {formError}
-              </Alert>
-            )}
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-              <TextInput
-                label={t('Прізвище')}
-                maxLength={80}
-                value={contactFormValues.LastName}
-                onChange={(event) => setContactField('LastName', event.currentTarget.value)}
-              />
-              <TextInput
-                label={t('Імʼя')}
-                maxLength={80}
-                value={contactFormValues.FirstName}
-                onChange={(event) => setContactField('FirstName', event.currentTarget.value)}
-              />
-              <TextInput
-                label={t('По батькові')}
-                maxLength={80}
-                value={contactFormValues.MiddleName}
-                onChange={(event) => setContactField('MiddleName', event.currentTarget.value)}
-              />
-            </SimpleGrid>
-            <Group align="end" gap="sm" wrap="nowrap" className="app-filter-fields clients-filter-row">
-              <Avatar color="gray" name={getSeoContactDisplayName(contactFormValues) || undefined} radius="md" size={72} src={contactFormValues.ImgUrl || undefined}>
-                {getContactInitials(contactFormValues)}
-              </Avatar>
-              <FileInput
-                accept="image/*"
-                clearable
-                disabled={isSaving || isImageUploading}
-                label={t('Фото')}
-                leftSection={<Image size={16} />}
-                placeholder={t('Оберіть файл')}
-                style={{ flex: '1 1 auto' }}
-                onChange={handleContactImageChange}
-              />
-            </Group>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              <TextInput
-                label={t('Телефон')}
-                maxLength={30}
-                value={contactFormValues.Phone}
-                onChange={(event) => setContactField('Phone', event.currentTarget.value)}
-              />
-              <TextInput
-                label="E-mail"
-                maxLength={150}
-                value={contactFormValues.Email}
-                onChange={(event) => setContactField('Email', event.currentTarget.value)}
-              />
-            </SimpleGrid>
-            <AppModalFooter>
-              <Button color="gray" disabled={isSaving || isImageUploading} type="button" variant="default" onClick={closeContactEditor}>
-                {t('Скасувати')}
-              </Button>
-              <Button
-                color={CREATE_ACTION_COLOR}
-                disabled={isImageUploading}
-                leftSection={<Save size={16} />}
-                loading={isSaving}
-                type="submit"
-              >
-                {t('Зберегти')}
-              </Button>
-            </AppModalFooter>
-          </Stack>
-        </form>
-      </AppModal>
-
-      <AppModal
-        centered
-        opened={Boolean(removeContactTarget && canDeleteContact)}
-        title={t('Видалити контакт')}
-        onClose={() => setRemoveContactTarget(null)}
-      >
-        <Stack gap={8}>
-          <Text>
-            {t('Видалити контакт')} <Text span fw={600}>{displayValue(getSeoContactDisplayName(removeContactTarget))}</Text>?
-          </Text>
-          <AppModalFooter>
-            <Button color="gray" disabled={isSaving} variant="default" onClick={() => setRemoveContactTarget(null)}>
-              {t('Скасувати')}
-            </Button>
-            <Button color="red" leftSection={<Trash2 size={16} />} loading={isSaving} onClick={handleRemoveContact}>
-              {t('Видалити')}
-            </Button>
-          </AppModalFooter>
-        </Stack>
-      </AppModal>
-
-      <AppModal centered opened={Boolean(priorityStorageTarget && canSetStoragePriority)} title={t('Пріоритет складу')} onClose={closePriorityEditor}>
-        <form onSubmit={handleSaveStoragePriority}>
-          <Stack gap={8}>
-            {formError && (
-              <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-                {formError}
-              </Alert>
-            )}
-            <TextInput
-              label={displayValue(priorityStorageTarget?.Name, t('Склад'))}
-              min={1}
-              type="number"
-              value={priorityValue}
-              onChange={(event) => {
-                const nextValue = event.currentTarget.value
-
-                setPriorityValue(nextValue)
-                setFormError(priorityStorageTarget ? validateStoragePriority(nextValue, priorityStorageTarget, ecommerceStorages) : null)
-              }}
-            />
-            <AppModalFooter>
-              <Button color="gray" disabled={isSaving} type="button" variant="default" onClick={closePriorityEditor}>
-                {t('Скасувати')}
-              </Button>
-              <Button color={CREATE_ACTION_COLOR} leftSection={<Save size={16} />} loading={isSaving} type="submit">
-                {t('Зберегти')}
-              </Button>
-            </AppModalFooter>
-          </Stack>
-        </form>
-      </AppModal>
-
-      <AppModal
-        centered
-        opened={Boolean(removeStorageTarget && canRemoveStorage)}
-        title={t('Видалити склад зі списку')}
-        onClose={() => setRemoveStorageTarget(null)}
-      >
-        <Stack gap={8}>
-          <Text>
-            {t('Видалити склад')} <Text span fw={600}>{displayValue(removeStorageTarget?.Name)}</Text> {t('зі списку інтернет-магазину?')}
-          </Text>
-          <AppModalFooter>
-            <Button color="gray" disabled={isSaving} variant="default" onClick={() => setRemoveStorageTarget(null)}>
-              {t('Скасувати')}
-            </Button>
-            <Button color="red" leftSection={<Trash2 size={16} />} loading={isSaving} onClick={handleRemoveStorage}>
-              {t('Видалити')}
-            </Button>
-          </AppModalFooter>
-        </Stack>
-      </AppModal>
-
-      <AppDrawer
-        opened={isStorageDrawerOpen && canAddStorage}
-        padding="md"
-        position="right"
-        size="xl"
-        title={t('Усі склади')}
-        onClose={() => setStorageDrawerOpen(false)}
-      >
-        <Stack gap="md">
-          <SearchToolbar
-            placeholder={t('Назва або організація')}
-            value={allStorageSearchDraft}
-            onChange={changeAllStorageSearch}
-            onReset={resetAllStorageSearch}
+      {(Boolean(generalEditorEntry && (canEditGeneralInfo || canEditPaymentInfo))
+        || (isPageEditorOpen && canEditSeoPage)
+        || (isContactEditorOpen && (editingContact ? canEditContact : canCreateContact))
+        || Boolean(removeContactTarget && canDeleteContact)
+        || Boolean(priorityStorageTarget && canSetStoragePriority)
+        || Boolean(removeStorageTarget && canRemoveStorage)
+        || (isStorageDrawerOpen && canAddStorage)) && (
+        <Suspense fallback={null}>
+          <LazyOnlineShopSeoOverlays
+            allStorageSearchDraft={allStorageSearchDraft}
+            allStoragesTable={
+              isStorageDrawerOpen && canAddStorage ? (
+                <SeoRosterTable
+                  columns={allStorageColumns}
+                  columnsTemplate="minmax(360px, 1fr) 118px 100px 64px"
+                  data={availableStorages}
+                  emptyText={t('Складів не знайдено')}
+                  getRowId={(storage, index) => String(storage.NetUid || storage.Id || index)}
+                  isLoading={isStoragesLoading}
+                  loadingText={t('Завантаження складів')}
+                  minWidth={642}
+                  onRowClick={canAddStorage ? (storage) => void handleAddStorage(storage) : undefined}
+                />
+              ) : null
+            }
+            canAddStorage={canAddStorage}
+            canCreateContact={canCreateContact}
+            canDeleteContact={canDeleteContact}
+            canEditContact={canEditContact}
+            canEditGeneralInfo={canEditGeneralInfo}
+            canEditPaymentInfo={canEditPaymentInfo}
+            canEditSeoPage={canEditSeoPage}
+            canRemoveStorage={canRemoveStorage}
+            canSetStoragePriority={canSetStoragePriority}
+            changeAllStorageSearch={changeAllStorageSearch}
+            closeContactEditor={closeContactEditor}
+            closeGeneralLocaleEditor={closeGeneralLocaleEditor}
+            closePageEditor={closePageEditor}
+            closePriorityEditor={closePriorityEditor}
+            contactFormValues={contactFormValues}
+            editingContact={editingContact}
+            formError={formError}
+            generalEditorEntry={generalEditorEntry}
+            handleContactImageChange={handleContactImageChange}
+            handleRemoveContact={handleRemoveContact}
+            handleRemoveStorage={handleRemoveStorage}
+            handleSaveContact={handleSaveContact}
+            handleSaveContactInfo={handleSaveContactInfo}
+            handleSavePage={handleSavePage}
+            handleSavePayment={handleSavePayment}
+            handleSaveStoragePriority={handleSaveStoragePriority}
+            isContactEditorOpen={isContactEditorOpen}
+            isImageUploading={isImageUploading}
+            isPageEditorOpen={isPageEditorOpen}
+            isSaving={isSaving}
+            isStorageDrawerOpen={isStorageDrawerOpen}
+            onPriorityInputChange={(nextValue) => {
+              setPriorityValue(nextValue)
+              setFormError(priorityStorageTarget ? validateStoragePriority(nextValue, priorityStorageTarget, ecommerceStorages) : null)
+            }}
+            pageFormValues={pageFormValues}
+            priorityStorageTarget={priorityStorageTarget}
+            priorityValue={priorityValue}
+            removeContactTarget={removeContactTarget}
+            removeStorageTarget={removeStorageTarget}
+            resetAllStorageSearch={resetAllStorageSearch}
+            setContactField={setContactField}
+            setPageField={setPageField}
+            setRemoveContactTarget={setRemoveContactTarget}
+            setRemoveStorageTarget={setRemoveStorageTarget}
+            setStorageDrawerOpen={setStorageDrawerOpen}
           />
-
-          <SeoRosterTable
-            columns={allStorageColumns}
-            columnsTemplate="minmax(360px, 1fr) 118px 100px 64px"
-            data={availableStorages}
-            emptyText={t('Складів не знайдено')}
-            getRowId={(storage, index) => String(storage.NetUid || storage.Id || index)}
-            isLoading={isStoragesLoading}
-            loadingText={t('Завантаження складів')}
-            minWidth={642}
-            onRowClick={canAddStorage ? (storage) => void handleAddStorage(storage) : undefined}
-          />
-        </Stack>
-      </AppDrawer>
+        </Suspense>
+      )}
     </Stack>
   )
 }

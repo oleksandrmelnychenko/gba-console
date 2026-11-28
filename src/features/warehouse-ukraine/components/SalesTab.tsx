@@ -3,8 +3,7 @@ import { TableChip } from '../../../shared/ui/TableChip'
 import { Alert, Anchor, Badge, Button, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Pencil, Plus, RotateCcw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { SaleDetailsDrawer } from '../../sales-ukraine/components/SaleDetailsDrawer'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { usePersistentSaleJsonMutationRunner } from '../../sales-ukraine/usePersistentSaleJsonMutation'
 import type { SalesUkraineSale } from '../../sales-ukraine/types'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -39,10 +38,13 @@ const salesMoneyFormatter = new Intl.NumberFormat('uk-UA', {
   minimumFractionDigits: 2,
 })
 
+const LazySaleDetailsDrawer = lazy(() =>
+  import('../../sales-ukraine/components/SaleDetailsDrawer').then((module) => ({ default: module.SaleDetailsDrawer })),
+)
+
 const TABLE_DEFAULT_LAYOUT = {
-  columnPinning: { left: ['index', 'fromDate'] },
+  columnPinning: { left: ['fromDate'] },
   columnSizing: {
-    index: 52,
     actions: 112,
     amount: 118,
     client: 300,
@@ -109,10 +111,6 @@ function useSalesTabModel(canPrintInvoice: boolean, canPrintEditAct: boolean, ca
   const realtimeReloadRef = useRef<number | null>(null)
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
   const orderedSales = useMemo(() => orderWarehouseSales(salesState.sales), [salesState.sales])
-  const salesIndexMap = useMemo(
-    () => orderedSales.reduce((indexMap, sale, index) => indexMap.set(sale, index + 1), new Map<Sale, number>()),
-    [orderedSales],
-  )
 
   const replaceSale = useCallback(
     (targetSale: Sale, nextSale: Sale) => {
@@ -380,7 +378,6 @@ function useSalesTabModel(canPrintInvoice: boolean, canPrintEditAct: boolean, ca
   const columns = useSalesColumns({
     canPrintEditAct,
     canPrintInvoice,
-    indexMap: salesIndexMap,
     onOpenCarrier: requestOpenCarrierSale,
     onPrint: printSale,
     onPrintActProtocolEdit: printActProtocolEdit,
@@ -495,22 +492,28 @@ export function SalesTab({ canCreateShipment, canPrintEditAct, canPrintInvoice, 
         </div>
       </div>
 
-      <SaleDetailsDrawer
-        loadSale={getWarehouseUkraineSaleDetails}
-        sale={model.carrierSale as unknown as SalesUkraineSale | null}
-        onClose={() => model.setCarrierSale(null)}
-        onSaved={() => {
-          model.setCarrierSale(null)
-          model.reload()
-        }}
-      />
-      <DownloadDocumentModal
-        document={model.downloadDocument}
-        error={model.downloadError}
-        isLoading={model.isDownloading}
-        opened={model.downloadOpened}
-        onClose={model.closeDownload}
-      />
+      {model.carrierSale ? (
+        <Suspense fallback={null}>
+          <LazySaleDetailsDrawer
+            loadSale={getWarehouseUkraineSaleDetails}
+            sale={model.carrierSale as unknown as SalesUkraineSale | null}
+            onClose={() => model.setCarrierSale(null)}
+            onSaved={() => {
+              model.setCarrierSale(null)
+              model.reload()
+            }}
+          />
+        </Suspense>
+      ) : null}
+      {model.downloadOpened ? (
+        <DownloadDocumentModal
+          document={model.downloadDocument}
+          error={model.downloadError}
+          isLoading={model.isDownloading}
+          opened={model.downloadOpened}
+          onClose={model.closeDownload}
+        />
+      ) : null}
     </Stack>
   )
 }
@@ -518,14 +521,12 @@ export function SalesTab({ canCreateShipment, canPrintEditAct, canPrintInvoice, 
 function useSalesColumns({
   canPrintEditAct,
   canPrintInvoice,
-  indexMap,
   onOpenCarrier,
   onPrint,
   onPrintActProtocolEdit,
 }: {
   canPrintEditAct: boolean
   canPrintInvoice: boolean
-  indexMap: Map<Sale, number>
   onOpenCarrier: (sale: Sale) => void
   onPrint: (sale: Sale) => void
   onPrintActProtocolEdit: (sale: Sale) => void
@@ -534,20 +535,6 @@ function useSalesColumns({
 
   return useMemo<DataTableColumn<Sale>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 52,
-        minWidth: 44,
-        align: 'right',
-        enableSorting: false,
-        accessor: (sale) => indexMap.get(sale) || 0,
-        cell: (sale) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(sale) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'fromDate',
         header: t('Від якої дати'),
@@ -726,7 +713,7 @@ function useSalesColumns({
         },
       },
     ],
-    [canPrintEditAct, canPrintInvoice, indexMap, onOpenCarrier, onPrint, onPrintActProtocolEdit, t],
+    [canPrintEditAct, canPrintInvoice, onOpenCarrier, onPrint, onPrintActProtocolEdit, t],
   )
 }
 

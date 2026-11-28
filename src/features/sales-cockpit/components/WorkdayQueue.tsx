@@ -2,7 +2,7 @@ import { Alert, Button, Card, Group, Loader, Pagination, Stack, Text, TextInput 
 import { ClipboardList, History, MessageSquare, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useCallback, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useReducer, useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { formatBusinessDate } from '../../exchange-rates/utils'
 import { getWorkday } from '../api/workdayApi'
@@ -10,7 +10,11 @@ import { CONTACT_RESULTS, type ContactClient } from '../contactTypes'
 import { useWorkdayResource } from '../hooks/useWorkdayResource'
 import { formatContactDate } from '../utils/contactDate'
 import { WORKDAY_BUCKETS, type WorkdayBucket, type WorkdayRow } from '../workdayTypes'
-import { WorkdayTaskDetails, type WorkdayTaskActions } from './WorkdayTaskDetails'
+import type { WorkdayTaskActions } from './WorkdayTaskDetails'
+
+const LazyWorkdayTaskDetails = lazy(() =>
+  import('./WorkdayTaskDetails').then((module) => ({ default: module.WorkdayTaskDetails })),
+)
 
 export function WorkdayQueue({ revision, paused, actions, onContact }: {
   revision: number; paused: boolean; actions: WorkdayTaskActions; onContact: (client: ContactClient) => void
@@ -67,6 +71,10 @@ export function WorkdayQueue({ revision, paused, actions, onContact }: {
       </Stack></Card>)}
       {state.data.total > 20 && <Pagination value={filter.page} total={Math.ceil(state.data.total / 20)} onChange={(page) => setFilter({ ...filter, page })} />}
     </> : null}
-    {details && <WorkdayTaskDetails key={details.key} row={details} actions={actions} revision={revision} paused={paused} onClose={() => setDetails(null)} />}
+    {details && (
+      <Suspense fallback={null}>
+        <LazyWorkdayTaskDetails key={details.key} row={details} actions={actions} revision={revision} paused={paused} onClose={() => setDetails(null)} />
+      </Suspense>
+    )}
   </Stack>
 }

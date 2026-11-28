@@ -131,7 +131,7 @@ function useProductPlacementsPageModel({
   const filterError = getFilterError(dateTo, selectedStorageIds)
   const storageOptions = useMemo(() => buildStorageOptions(storages), [storages])
   const canMoveForward = typeof total === 'number' ? page * pageSize < total : placements.length === pageSize
-  const columns = useProductPlacementColumns(placements, offset, setProductCardNetId)
+  const columns = useProductPlacementColumns(setProductCardNetId)
   const returnedColumns = useReturnedProductPlacementColumns({
     onChangePlacement: updateReturnedPlacement,
     onChangeQty: updateReturnedQty,
@@ -942,23 +942,12 @@ function ReturnedProductsModal({
 }
 
 function useProductPlacementColumns(
-  placements: ProductPlacementRow[],
-  offset: number,
   onOpenProductCard: (productNetId: string) => void,
 ): DataTableColumn<ProductPlacementRow>[] {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<ProductPlacementRow>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (placement) => String(offset + placements.indexOf(placement) + 1),
-      },
       {
         id: 'created',
         header: t('Створено'),
@@ -1021,7 +1010,7 @@ function useProductPlacementColumns(
         cell: (row) => <TableChip tone="warning" value={displayValue(getResponsibleName(row))} />,
       },
     ],
-    [offset, onOpenProductCard, placements, t],
+    [onOpenProductCard, t],
   )
 }
 

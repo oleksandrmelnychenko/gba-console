@@ -4,7 +4,7 @@ import { TableChip } from '../../../shared/ui/TableChip'
 import { Alert, Anchor, Badge, Button, Checkbox, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, RotateCcw } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { SalesMutationOperationOptions, SalesMutationOperationPayload } from '../../sales-ukraine/salesMutationOperation'
 import { usePersistentSaleJsonMutationRunner } from '../../sales-ukraine/usePersistentSaleJsonMutation'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -86,7 +86,6 @@ export function EditingList({ canProcess, kind, layoutVersion, loader, onLoaded,
   )
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
   const pageOffset = (page - 1) * pageSize
-  const itemIndexMap = useMemo(() => buildIndexMap(items, pageOffset), [items, pageOffset])
   const totalPages = totalQty > 0 ? Math.ceil(totalQty / pageSize) : undefined
   const hasNext = totalQty > 0 ? page * pageSize < totalQty : items.length === pageSize
 
@@ -146,11 +145,15 @@ export function EditingList({ canProcess, kind, layoutVersion, loader, onLoaded,
     }
   }, [activeFilters, filterError, loader, onLoaded, page, pageOffset, pageSize, reloadKey, setError, setItems, setLoading, setPage, setTotalQty, t])
 
+  const openProcessConfirmRef = useRef<(item: EditingActItem) => void>(() => {})
+  const handleOpenProcessConfirm = useCallback((item: EditingActItem) => {
+    openProcessConfirmRef.current(item)
+  }, [])
+
   const columns = useEditingColumns({
     canProcess,
-    indexMap: itemIndexMap,
     kind,
-    onProcess: openProcessConfirm,
+    onProcess: handleOpenProcessConfirm,
   })
 
   function applyFilters(nextFilters: FilterDraft) {
@@ -221,6 +224,10 @@ export function EditingList({ canProcess, kind, layoutVersion, loader, onLoaded,
       }
     })()
   }
+
+  useEffect(() => {
+    openProcessConfirmRef.current = openProcessConfirm
+  })
 
   function closeConfirm() {
     auditRequestRef.current += 1
@@ -367,30 +374,15 @@ export function EditingList({ canProcess, kind, layoutVersion, loader, onLoaded,
 
 type EditingColumnsModel = {
   canProcess: boolean
-  indexMap: Map<EditingActItem, number>
   kind: 'act' | 'carrier'
   onProcess: (item: EditingActItem) => void
 }
 
-function useEditingColumns({ canProcess, indexMap, kind, onProcess }: EditingColumnsModel) {
+function useEditingColumns({ canProcess, kind, onProcess }: EditingColumnsModel) {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<EditingActItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 52,
-        minWidth: 44,
-        align: 'right',
-        enableSorting: false,
-        accessor: (item) => indexMap.get(item) || 0,
-        cell: (item) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(item) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'updateDate',
         header: t('Дата редагування'),
@@ -498,7 +490,7 @@ function useEditingColumns({ canProcess, indexMap, kind, onProcess }: EditingCol
           ),
       },
     ],
-    [canProcess, indexMap, kind, onProcess, t],
+    [canProcess, kind, onProcess, t],
   )
 }
 
@@ -933,14 +925,6 @@ function buildBuyer(item: EditingActItem): string {
   const region = client?.RegionCode?.Value ? `${client.RegionCode.Value} ` : ''
 
   return `${region}${client?.FullName || ''}`.trim()
-}
-
-function buildIndexMap(items: EditingActItem[], pageOffset: number): Map<EditingActItem, number> {
-  return items.reduce((indexMap, item, index) => {
-    indexMap.set(item, pageOffset + index + 1)
-
-    return indexMap
-  }, new Map<EditingActItem, number>())
 }
 
 function getFilterError(from: string, to: string): string | null {

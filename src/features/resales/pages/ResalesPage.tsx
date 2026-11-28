@@ -1,4 +1,3 @@
-import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
 import { TableChip } from '../../../shared/ui/TableChip'
@@ -6,8 +5,6 @@ import {
   ActionIcon,
   Alert,
   Anchor,
-  Badge,
-  Box,
   Button,
   Card,
   Checkbox,
@@ -21,32 +18,23 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { AppDrawer } from '../../../shared/ui/AppDrawer'
-import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
-import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
-import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
 import { useDebouncedValue } from '@mantine/hooks'
+import { AppDrawer } from '../../../shared/ui/AppDrawer'
+import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
 import { notifications } from '@mantine/notifications'
-import { CircleAlert, Download, FileDown, Pencil, Plus, RefreshCw, RotateCcw, Search, Truck } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { CircleAlert, Download, FileDown, Pencil, RefreshCw, RotateCcw, Search, Truck } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { formatLocalDate, formatLocalDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
-import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
-import { ProductCardModal } from '../../products/components/ProductCardModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import { Paginator } from '../../../shared/ui/paginator/Paginator'
-import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { useAuth } from '../../auth/useAuth'
 import { usePermissions } from '../../auth/usePermissions'
-import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
-import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
+import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import {
   addResale,
-  addResaleConsignmentNoteSetting,
   changeResaleToInvoice,
   completeResale,
   exportResaleAvailabilities,
@@ -54,57 +42,37 @@ import {
   generateAutomaticallyResale,
   getResaleAvailabilities,
   getResaleAvailabilityFilterOptions,
-  getResaleConsignmentNoteSettings,
   getResaleByNetId,
-  getResales,
-  printResaleConsignmentNoteDocument,
   recalculateResale,
-  removeResaleConsignmentNoteSetting,
-  removeResale,
-  searchResaleClients,
   updateResale,
-  updateResaleConsignmentNoteSetting,
   updateResaleAvailabilityList,
 } from '../api/resalesApi'
 import type {
   CreatedResaleAvailabilityWithTotals,
   GenerateAutomaticallyResalePayload,
   GroupingResaleAvailability,
-  ReSale,
   ResaleActionResult,
-  ResaleAgreement,
   ResaleAvailabilityFilterOptions,
   ResaleAvailabilityFilterPayload,
   ResaleAvailabilityItemModel,
   ResaleBackendWarning,
-  ResaleClient,
-  ResaleClientAgreement,
-  ResaleConsignmentNoteSetting,
   ResaleCreatePayload,
   ResaleDownloadDocumentType,
   ResaleExportDocument,
-  ResalePaymentStatus,
-  ResaleProductLocation,
-  ResaleProductGroup,
-  ResaleStorage,
   UpdatedResaleItemModel,
   UpdatedResaleModel,
 } from '../types'
 import { ResaleDownloadDocumentType as DocumentType } from '../types'
 import {
-  EMPTY_SPECIFICATION_VALUE,
   buildAvailabilityPayload,
-  buildResalesDateQuery,
   canProcessAvailabilityRows,
   getDateRangeError,
   getProcessFromStorageId,
   mapAvailabilityToItemModel,
-  readAvailabilityStorageId,
   rowsShareSingleStorage,
   type ResaleAvailabilityForm,
 } from '../resalesFlowHelpers'
 import { useResaleClientAgreements } from '../hooks/useResaleClientAgreements'
-import { ResaleRowActions } from './ResaleRowActions'
 import {
   PRODUCT_DETAILS_PERMISSION,
   RESALES_PAGE_PERMISSION,
@@ -113,446 +81,91 @@ import {
   RESALE_CONSIGNMENT_NOTE_PERMISSION,
   RESALE_CONVERT_PERMISSION,
   RESALE_CREATE_PERMISSION,
-  RESALE_DELETE_PERMISSION,
   RESALE_DOCUMENT_EXPORT_PERMISSION,
   RESALE_EDIT_PERMISSION,
 } from '../permissions'
 import { DocumentDetailLayout, DocumentDetailSummary, DocumentDetailSection, DocumentDetailChip } from '../../../shared/ui/document-detail/DocumentDetail'
 import { SalesDashboardShell } from '../../../shared/ui/SalesDashboardShell'
 import { AppDateInput } from '../../../shared/ui/AppDateInput'
+import {
+  applyResaleItemPatch,
+  AVAILABILITIES_TABLE_DEFAULT_LAYOUT,
+  buildClientAgreementOptions,
+  buildClientAgreementOptionsFromList,
+  buildGenerateStorageOptions,
+  buildProductGroupOptions,
+  buildSpecificationOptions,
+  buildSpecificationSelection,
+  buildStorageOptions,
+  collectProductGroupIds,
+  collectStorageIds,
+  createProcessDrawerState,
+  DETAIL_TABLE_DEFAULT_LAYOUT,
+  type DetailInfo,
+  displayValue,
+  findClientAgreement,
+  findClientAgreementInList,
+  formatAmount,
+  formatDateTime,
+  formatMoney,
+  formatResaleProductLocation,
+  formatResaleProductLocations,
+  getAgreementName,
+  getAvailabilityKey,
+  getAvailabilityProductNetId,
+  getClientName,
+  getDateTimeInputValue,
+  getDetailTotals,
+  getEmptyAvailabilityTotals,
+  getProcessTotals,
+  getResaleOldValue,
+  getResaleProductLocationKey,
+  getResaleStatusLabel,
+  getUpdatedRowMeasureUnit,
+  getUpdatedRowProduct,
+  getUpdatedRowProductLocations,
+  getUpdatedRowProductName,
+  getUpdatedRowVendorCode,
+  isResaleCompleted,
+  isResaleInvoice,
+  mapResaleAvailabilityItemForCreate,
+  type NewResaleRouteState,
+  percentFormatter,
+  PROCESS_CONFIRM_TABLE_DEFAULT_LAYOUT,
+  PROCESS_TABLE_DEFAULT_LAYOUT,
+  type ProcessDrawerState,
+  type ProcessState,
+  type ResaleAvailabilityWithTotalsTotals,
+  type ResalesRouteState,
+  shiftDateTimeInput,
+  toNumber,
+} from './resalesHelpers'
+import {
+  DownloadDocumentModal,
+  ResaleClientSelect,
+  ResaleDetailLine,
+  ResaleDetailMoney,
+  ResaleSummaryMetric,
+  TotalsCard,
+} from './resalesShared'
 import './resales-page.css'
 import './resale-detail-sheet.css'
 import './resale-consignment-note.css'
 
-const PAGE_SIZE = DEFAULT_PAGINATOR_PAGE_SIZE
-const DEFAULT_RESALES_LOOKBACK_DAYS = 3
+export { ResalesPage } from './ResalesListPage'
+export { ResaleClientSelect }
 
-const RESALES_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: {
-    left: ['number'],
-    right: ['actions'],
-  },
-  columnVisibility: { agreement: false, comment: false, currency: false, amountLocal: false, payment: false },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const AVAILABILITIES_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: { left: ['select'] },
-  columnVisibility: { created: false, specification: false, group: false, measure: false },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const PROCESS_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: {
-    left: ['vendorCode', 'productName'],
-  },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const PROCESS_CONFIRM_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: {
-    left: ['vendorCode', 'productName'],
-  },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const DETAIL_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: {
-    left: ['vendorCode', 'productName'],
-  },
-  columnVisibility: { measure: false, specification: false, locations: false, vat: false, profit: false, profitability: false },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const amountFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 3,
-})
-const moneyFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-})
-const percentFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 2,
-})
-const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
-
-type ResalesListState = {
-  isLoading: boolean
-  items: ReSale[]
-  total?: number
-}
-
-type ProcessState = {
-  data: CreatedResaleAvailabilityWithTotals | null
-  fromStorageId?: number
-  id: number
-  opened: boolean
-}
-
-type DetailInfo = {
-  client: ResaleClient | null
-  clientAgreement: ResaleClientAgreement | null
-  comment: string
-}
-
-type ProcessDrawerState = {
-  activeProcessData: CreatedResaleAvailabilityWithTotals | null
-  client: ResaleClient | null
-  clientAgreement: ResaleClientAgreement | null
-  comment: string
-  isDirty: boolean
-  rows: ResaleAvailabilityItemModel[]
-  warning: ResaleBackendWarning | null
-}
-
-type ConsignmentNoteDrawerState = {
-  error: string | null
-  isEdited: boolean
-  savedSetting: ResaleConsignmentNoteSetting
-  selectedSettingKey: string | null
-  setting: ResaleConsignmentNoteSetting
-}
-
-type NewResaleRouteState = {
-  returnPath?: string
-}
-
-type ResalesRouteState = {
-  mutated?: boolean
-}
-
-export function ResalesPage() {
-  const runActionOnce = useSingleFlight()
-  const { t } = useI18n()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { hasPermission } = useAuth()
-  const canCreate = hasPermission(RESALE_CREATE_PERMISSION)
-  const canDelete = hasPermission(RESALE_DELETE_PERMISSION)
-  const canExportDocuments = hasPermission(RESALE_DOCUMENT_EXPORT_PERMISSION)
-  const canPrintConsignmentNote = hasPermission(RESALE_CONSIGNMENT_NOTE_PERMISSION)
-  const [fromDate, setFromDate] = useValueState(() => shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
-  const [toDate, setToDate] = useValueState(() => shiftDateInput(1))
-  const [status, setStatus] = useValueState('0')
-  const [page, setPage] = useValueState(1)
-  const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
-  const [listState, setListState] = useValueState<ResalesListState>({
-    isLoading: false,
-    items: [],
-    total: undefined,
-  })
-  const [error, setError] = useValueState<string | null>(null)
-  const [downloadDocument, setDownloadDocument] = useValueState<ResaleExportDocument | null>(null)
-  const [downloadModalOpened, setDownloadModalOpened] = useValueState(false)
-  const [exportingKey, setExportingKey] = useValueState<string | null>(null)
-  const [removingNetId, setRemovingNetId] = useValueState<string | null>(null)
-  const [deleteCandidate, setDeleteCandidate] = useValueState<ReSale | null>(null)
-  const [consignmentNoteSale, setConsignmentNoteSale] = useValueState<ReSale | null>(null)
-  const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
-  const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
-  const { isLoading, items, total } = listState
-  const offset = (page - 1) * pageSize
-  const canMoveForward = typeof total === 'number' ? page * pageSize < total : items.length === pageSize
-  const totalPages =
-    typeof total === 'number' && total > 0
-      ? Math.max(1, Math.ceil(total / pageSize))
-      : page + (canMoveForward ? 1 : 0)
-  const columns = useResalesColumns({
-    exportingKey,
-    removingNetId,
-    onDelete: canDelete ? setDeleteCandidate : undefined,
-    onExport: canExportDocuments ? handleExport : undefined,
-    onOpenConsignmentNote: canPrintConsignmentNote ? setConsignmentNoteSale : undefined,
-  })
-  const filterError = getDateRangeError(fromDate, toDate)
-
-  useEffect(() => {
-    const routeState = location.state as ResalesRouteState | null
-
-    if (!routeState?.mutated) {
-      return
-    }
-
-    // The create page is rendered over this still-mounted list. Explicitly consume its mutation
-    // signal and return to a range where the newly created draft is guaranteed to be visible.
-    navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
-    setPage(1)
-    setStatus('0')
-    setFromDate(shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
-    setToDate(shiftDateInput(1))
-    reload()
-  }, [location.pathname, location.search, location.state, navigate, reload, setFromDate, setPage, setStatus, setToDate])
-
-  useEffect(() => {
-    if (filterError) {
-      setListState({
-        isLoading: false,
-        items: [],
-        total: undefined,
-      })
-      return
-    }
-
-    let cancelled = false
-
-    async function loadResales() {
-      setListState((currentState) => ({
-        ...currentState,
-        isLoading: true,
-      }))
-      setError(null)
-
-      try {
-        const dateQuery = buildResalesDateQuery(fromDate, toDate)
-        const nextItems = await getResales({
-          from: dateQuery.from,
-          isFiltered: page === 1,
-          limit: pageSize,
-          offset,
-          status: Number(status),
-          to: dateQuery.to,
-        })
-
-        if (!cancelled) {
-          setListState({
-            isLoading: false,
-            items: nextItems,
-            total: readTotal(nextItems),
-          })
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setListState({
-            isLoading: false,
-            items: [],
-            total: undefined,
-          })
-          setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити перепродажі'))
-        }
-      }
-    }
-
-    void loadResales()
-
-    return () => {
-      cancelled = true
-    }
-  }, [filterError, fromDate, offset, page, pageSize, reloadKey, setError, setListState, status, t, toDate])
-
-  async function handleExport(resale: ReSale, type: ResaleDownloadDocumentType) {
-    return runActionOnce('handleExport', async () => {
-      if (!canExportDocuments || !resale.NetUid) {
-        return
-      }
-
-      const key = `${resale.NetUid}:${type}`
-      setExportingKey(key)
-      setError(null)
-
-      try {
-        const document = await exportResaleDocument({
-          netId: resale.NetUid,
-          type,
-        })
-
-        setDownloadDocument(document)
-        setDownloadModalOpened(true)
-      } catch (exportError) {
-        setError(exportError instanceof Error ? exportError.message : t('Не вдалося сформувати документ'))
-      } finally {
-        setExportingKey(null)
-      }
-    })
-  }
-
-  async function confirmDelete() {
-    return runActionOnce('confirmDelete', async () => {
-      if (!canDelete || !deleteCandidate?.NetUid) {
-        return
-      }
-
-      setRemovingNetId(deleteCandidate.NetUid)
-      setError(null)
-
-      try {
-        await removeResale(deleteCandidate.NetUid)
-        setDeleteCandidate(null)
-        reload()
-        notifications.show({
-          color: 'green',
-          message: t('Перепродаж видалено'),
-        })
-      } catch (deleteError) {
-        setError(deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити перепродаж'))
-      } finally {
-        setRemovingNetId(null)
-      }
-    })
-  }
-
-  function resetFilters() {
-    setPage(1)
-    setFromDate(shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
-    setToDate(shiftDateInput(1))
-    setStatus('0')
-  }
-
-  return (
-    <Stack className="resales-page" gap={0}>
-      <div className="sales-dashboard-tab-content resales-card">
-        <div className="app-filter-bar resales-filter-bar">
-          <Group align="end" gap={8} wrap="nowrap" className="app-filter-fields resales-filter-row">
-            <ToolbarDateRangeFilter
-              from={fromDate}
-              to={toDate}
-              onChange={({ from, to }) => {
-                setPage(1)
-                setFromDate(from)
-                setToDate(to)
-              }}
-            />
-            <Select
-              className="resales-status-filter"
-              comboboxProps={{
-                classNames: {
-                  dropdown: 'resales-filter-dropdown',
-                  option: 'resales-filter-option',
-                },
-                position: 'bottom-start',
-                width: 'max-content',
-              }}
-              allowDeselect={false}
-              data={[
-                { label: t('Усі'), value: '0' },
-                { label: t('Чернетка'), value: '1' },
-                { label: t('Інвойс'), value: '2' },
-              ]}
-              label={t('Статус')}
-              value={status}
-              onChange={(value) => {
-                setPage(1)
-                setStatus(value || '0')
-              }}
-            />
-            <div className="app-filter-actions resales-filter-actions">
-              <Tooltip label={t('Скинути')}>
-                <Button className="resales-reset-action" variant="default" leftSection={<RotateCcw size={17} />} aria-label={t('Скинути')} onClick={resetFilters}>
-                  {t('Скинути')}
-                </Button>
-              </Tooltip>
-              <Paginator
-                isLoading={isLoading}
-                page={page}
-                pageSize={pageSize}
-                totalPages={totalPages}
-                onPageChange={setPage}
-                onPageSizeChange={(nextPageSize) => {
-                  setPage(1)
-                  setPageSize(nextPageSize)
-                }}
-                onRefresh={reload}
-              />
-            </div>
-            <div ref={setTableToolbarSlot} className="app-filter-table-toolbar-slot resales-table-toolbar-slot" />
-            {canCreate && <div className="resales-create-actions">
-              <Button
-                color={CREATE_ACTION_COLOR}
-                size="sm"
-                leftSection={<Plus size={16} />}
-                onClick={() =>
-                  navigate('/resales/new', {
-                    state: {
-                      backgroundLocation: location,
-                      returnPath: `${location.pathname}${location.search}`,
-                    },
-                  })
-                }
-              >
-                {t('Створити')}
-              </Button>
-            </div>}
-          </Group>
-        </div>
-
-        {(error || filterError) && (
-          <Alert
-            className="resales-page__alert"
-            color={filterError ? 'yellow' : 'red'}
-            icon={<CircleAlert size={18} />}
-            variant="light"
-          >
-            {filterError || error}
-          </Alert>
-        )}
-
-        <div className="resales-page__table">
-          <DataTable
-            columns={columns}
-            data={items}
-            defaultLayout={RESALES_TABLE_DEFAULT_LAYOUT}
-            distributeAvailableWidth
-            emptyText={`${t('Перепродажів не знайдено')}. ${t('Дані можуть бути поза вибраним періодом. Розширте дати у фільтрі.')}`}
-            getRowId={(resale, index) => String(resale.NetUid || resale.Id || index)}
-            height="100%"
-            isLoading={isLoading}
-            layoutVersion="resales-table-3"
-            loadingText={t('Завантаження перепродажів')}
-            minWidth={1100}
-            showLayoutControls
-            tableId="resales"
-            toolbarPortalTarget={tableToolbarSlot}
-            onRowClick={(resale) => {
-              if (resale.NetUid) {
-                navigate(`/resales/${resale.NetUid}`, {
-                  state: { backgroundLocation: location, returnPath: `${location.pathname}${location.search}` },
-                })
-              }
-            }}
-          />
-        </div>
-      </div>
-
-      <AppModal
-        centered
-        className="resales-modal"
-        opened={canDelete && Boolean(deleteCandidate)}
-        title={<span className="resales-modal-title">{t('Видалити перепродаж')}</span>}
-        onClose={() => setDeleteCandidate(null)}
-      >
-        <Stack className="app-compact-form" gap="md">
-          <Text size="sm">{t('Документ буде видалено. Продовжити?')}</Text>
-          <AppModalFooter>
-            <Button color="gray" disabled={Boolean(removingNetId)} variant="default" onClick={() => setDeleteCandidate(null)}>
-              {t('Скасувати')}
-            </Button>
-            <Button color="red" loading={Boolean(removingNetId)} onClick={confirmDelete}>
-              {t('Видалити')}
-            </Button>
-          </AppModalFooter>
-        </Stack>
-      </AppModal>
-
-      <DownloadDocumentModal
-        document={downloadDocument}
-        opened={downloadModalOpened}
-        title={t('Документ перепродажу')}
-        onClose={() => setDownloadModalOpened(false)}
-      />
-
-      <ConsignmentNoteSettingsDrawer
-        opened={canPrintConsignmentNote && Boolean(consignmentNoteSale)}
-        resale={consignmentNoteSale}
-        onClose={() => setConsignmentNoteSale(null)}
-      />
-    </Stack>
-  )
-}
+const LazyResalesListPage = lazy(() =>
+  import('./ResalesListPage').then((module) => ({ default: module.ResalesPage })),
+)
+const LazyConsignmentNoteSettingsDrawer = lazy(() =>
+  import('./ConsignmentNoteSettingsDrawer').then((module) => ({
+    default: module.ConsignmentNoteSettingsDrawer,
+  })),
+)
+const LazyProductCardModal = lazy(() =>
+  import('../../products/components/ProductCardModal').then((module) => ({ default: module.ProductCardModal })),
+)
 
 export function NewResalePage() {
   const { t } = useI18n()
@@ -1240,7 +853,9 @@ function NewResalePageContent({
         />
 
         {canOpenProductDetails && productCardNetId && (
-          <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+          <Suspense fallback={null}>
+          <LazyProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        </Suspense>
         )}
       </Stack>
     </AppDrawer>
@@ -1259,7 +874,13 @@ export function ResalePage() {
 
   return (
     <>
-      {!hasBackground && <SalesDashboardShell><ResalesPage /></SalesDashboardShell>}
+      {!hasBackground && (
+        <SalesDashboardShell>
+          <Suspense fallback={null}>
+            <LazyResalesListPage />
+          </Suspense>
+        </SalesDashboardShell>
+      )}
       <AppDrawer opened size="full" title={t('Перепродаж')} className="resale-detail-sheet" onClose={close}>
         <ResaleDetailContent />
       </AppDrawer>
@@ -2013,177 +1634,22 @@ function ResaleDetailContent() {
         onClose={() => setDownloadModalOpened(false)}
       />
 
-      <ConsignmentNoteSettingsDrawer
-        opened={canPrintConsignmentNote && consignmentNoteOpened}
-        resale={model.ReSale}
-        onClose={() => setConsignmentNoteOpened(false)}
-      />
+      {canPrintConsignmentNote && consignmentNoteOpened && (
+        <Suspense fallback={null}>
+          <LazyConsignmentNoteSettingsDrawer
+            opened={consignmentNoteOpened}
+            resale={model.ReSale}
+            onClose={() => setConsignmentNoteOpened(false)}
+          />
+        </Suspense>
+      )}
 
       {canOpenProductDetails && productCardNetId && (
-        <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        <Suspense fallback={null}>
+          <LazyProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        </Suspense>
       )}
     </Stack>
-  )
-}
-
-function useResalesColumns({
-  exportingKey,
-  removingNetId,
-  onDelete,
-  onExport,
-  onOpenConsignmentNote,
-}: {
-  exportingKey: string | null
-  removingNetId: string | null
-  onDelete?: (resale: ReSale) => void
-  onExport?: (resale: ReSale, type: ResaleDownloadDocumentType) => void
-  onOpenConsignmentNote?: (resale: ReSale) => void
-}): DataTableColumn<ReSale>[] {
-  const { t } = useI18n()
-
-  return useMemo<DataTableColumn<ReSale>[]>(
-    () => [
-      {
-        id: 'status',
-        header: t('Статус'),
-        width: 100,
-        minWidth: 90,
-        accessor: (resale) => getResaleStatusLabel(resale),
-        cell: (resale) => (
-          <Badge color={getResaleStatusColor(resale)} variant="light">
-            {getResaleStatusLabel(resale)}
-          </Badge>
-        ),
-      },
-      {
-        id: 'created',
-        header: t('Створено'),
-        width: 180,
-        minWidth: 170,
-        accessor: (resale) => resale.Created,
-        cell: (resale) => (
-          <span className="resales-registry-date">
-            {formatDateTime(resale.Created).split(', ').map((part, index) => <span key={index}>{part}</span>)}
-          </span>
-        ),
-      },
-      {
-        id: 'number',
-        header: t('Номер'),
-        width: 140,
-        minWidth: 130,
-        accessor: (resale) => resale.SaleNumber?.Value,
-        cell: (resale) => <TableChip tone="document" value={displayValue(resale.SaleNumber?.Value)} />,
-      },
-      {
-        id: 'client',
-        header: t('Клієнт'),
-        width: 240,
-        minWidth: 180,
-        accessor: (resale) => getClientName(resale.ClientAgreement?.Client),
-        cell: (resale) => <TableChip tone="warning" value={displayValue(getClientName(resale.ClientAgreement?.Client))} />,
-      },
-      {
-        id: 'agreement',
-        header: t('Угода'),
-        width: 220,
-        minWidth: 180,
-        accessor: (resale) => getAgreementName(resale.ClientAgreement?.Agreement),
-        cell: (resale) => <TableChip tone="neutral" value={displayValue(getAgreementName(resale.ClientAgreement?.Agreement))} />,
-      },
-      {
-        id: 'organization',
-        header: t('Організація'),
-        width: 220,
-        minWidth: 180,
-        accessor: (resale) => resale.Organization?.Name || resale.Organization?.FullName,
-        cell: (resale) => <TableChip tone="product" value={displayValue(getOrganizationDisplayName(resale.Organization))} />,
-      },
-      {
-        id: 'comment',
-        header: t('Коментар'),
-        width: 220,
-        minWidth: 170,
-        accessor: (resale) => resale.Comment,
-        cell: (resale) => (
-          <Text size="sm" lineClamp={2}>
-            {displayValue(resale.Comment)}
-          </Text>
-        ),
-      },
-      {
-        id: 'amount',
-        numeric: true,
-        header: t('Сума'),
-        width: 160,
-        minWidth: 145,
-        align: 'right',
-        accessor: (resale) => resale.TotalAmount,
-        cell: (resale) => (
-          <span className="resales-registry-money">
-            <span>{formatMoney(resale.TotalAmount)}</span>
-            <TableChip tone="source" value={resale.ClientAgreement ? resale.ClientAgreement.Agreement?.Currency?.Code : 'UAH'} />
-          </span>
-        ),
-      },
-      {
-        id: 'currency',
-        numeric: true,
-        header: t('Валюта'),
-        width: 94,
-        minWidth: 82,
-        accessor: (resale) => resale.ClientAgreement?.Agreement?.Currency?.Code,
-        cell: (resale) => <TableChip tone="source" value={resale.ClientAgreement ? resale.ClientAgreement.Agreement?.Currency?.Code : 'UAH'} />,
-      },
-      {
-        id: 'amountLocal',
-        numeric: true,
-        header: t('Сума, грн'),
-        width: 120,
-        minWidth: 104,
-        align: 'right',
-        accessor: (resale) => getResaleUahAmount(resale),
-        cell: (resale) => (
-          <span className="resales-registry-money">
-            <span>{formatMoney(getResaleUahAmount(resale)) || '—'}</span>
-            {getResaleUahAmount(resale) !== undefined && <TableChip tone="source" value="UAH" />}
-          </span>
-        ),
-      },
-      {
-        id: 'payment',
-        header: t('Оплата'),
-        width: 150,
-        minWidth: 120,
-        accessor: (resale) => resale.BaseSalePaymentStatus?.SalePaymentStatusType,
-        cell: (resale) => (
-          <Badge color={getPaymentStatusColor(resale.BaseSalePaymentStatus)} variant="light">
-            {displayPaymentStatus(resale.BaseSalePaymentStatus)}
-          </Badge>
-        ),
-      },
-      {
-        id: 'actions',
-        header: '',
-        width: 132,
-        minWidth: 116,
-        enableSorting: false,
-        enableHiding: false,
-        enablePinning: false,
-        enableReorder: false,
-        cell: (resale) => (
-          <ResaleRowActions
-            exportingKey={exportingKey}
-            removingNetId={removingNetId}
-            resale={resale}
-            onDelete={onDelete}
-            onExport={onExport}
-            onOpenConsignmentNote={onOpenConsignmentNote}
-          />
-        ),
-      },
-    ],
-    [exportingKey, onDelete, onExport, onOpenConsignmentNote, removingNetId, t],
   )
 }
 
@@ -2925,7 +2391,9 @@ function ProcessSelectionConfirmDrawer({
 
       </Stack>
       {canOpenProductDetails && productCardNetId && (
-        <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        <Suspense fallback={null}>
+          <LazyProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        </Suspense>
       )}
     </AppDrawer>
   )
@@ -3226,1230 +2694,10 @@ function ResaleProcessDrawer({
         />
       </Stack>
       {canOpenProductDetails && productCardNetId && (
-        <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        <Suspense fallback={null}>
+          <LazyProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+        </Suspense>
       )}
     </AppDrawer>
   )
-}
-
-export function ResaleClientSelect({
-  disabled,
-  label,
-  selectedClient,
-  onSelectClient,
-}: {
-  disabled?: boolean
-  label: string
-  selectedClient: ResaleClient | null
-  onSelectClient: (client: ResaleClient | null) => void
-}) {
-  const { t } = useI18n()
-  const [search, setSearch] = useValueState('')
-  const [debouncedSearch] = useDebouncedValue(search, 200)
-  const [clients, setClients] = useValueState<ResaleClient[]>(selectedClient ? [selectedClient] : [])
-  const [isLoading, setLoading] = useValueState(false)
-  const clientOptions = useMemo(() => buildClientOptions(clients), [clients])
-  const selectedValue = selectedClient?.NetUid || selectedClient?.Id ? String(selectedClient.NetUid || selectedClient.Id) : null
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let cancelled = false
-
-    async function loadClients() {
-      setLoading(true)
-
-      try {
-        const nextClients = await searchResaleClients(debouncedSearch, controller.signal)
-
-        if (!cancelled) {
-          setClients(mergeClients(selectedClient ? [selectedClient, ...nextClients] : nextClients))
-        }
-      } catch (error) {
-        if (!cancelled && !(error instanceof DOMException && error.name === 'AbortError')) {
-          setClients(selectedClient ? [selectedClient] : [])
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void loadClients()
-
-    return () => {
-      cancelled = true
-      controller.abort()
-    }
-  }, [debouncedSearch, selectedClient, setClients, setLoading])
-
-  return (
-    <Select
-      searchable
-      clearable
-      data={clientOptions}
-      disabled={disabled}
-      filter={({ options }) => options}
-      label={label}
-      limit={20}
-      nothingFoundMessage={t('Клієнтів не знайдено')}
-      placeholder={t('Почніть вводити назву')}
-      rightSection={isLoading ? <Text size="xs">...</Text> : undefined}
-      searchValue={search}
-      value={selectedValue}
-      onChange={(value) => onSelectClient(findClient(clients, value))}
-      onSearchChange={setSearch}
-    />
-  )
-}
-
-function DownloadDocumentModal({
-  document,
-  error,
-  isLoading,
-  opened,
-  title,
-  onClose,
-}: {
-  document: ResaleExportDocument | null
-  error?: string | null
-  isLoading?: boolean
-  opened: boolean
-  title: string
-  onClose: () => void
-}) {
-  return (
-    <DocumentExportModal
-      document={document}
-      error={error}
-      isLoading={isLoading}
-      opened={opened}
-      title={title}
-      onClose={onClose}
-    />
-  )
-}
-
-function normalizeConsignmentLabel(value: string | undefined, legacyKey: string, fallback: string): string {
-  return !value?.trim() || value.trim() === legacyKey ? fallback : value
-}
-
-function ConsignmentNoteSettingsDrawer({
-  opened,
-  resale,
-  onClose,
-}: {
-  opened: boolean
-  resale: ReSale | null
-  onClose: () => void
-}) {
-  const { t } = useI18n()
-  const defaultSetting = useMemo(() => ({
-    ...buildDefaultConsignmentNoteSetting(resale),
-    CarLabel: t('Автомобіль'),
-    TrailerLabel: t('Причіп'),
-  }), [resale, t])
-  const [settings, setSettings] = useValueState<ResaleConsignmentNoteSetting[]>([])
-  const [noteState, setNoteState] = useValueState<ConsignmentNoteDrawerState>(() => createConsignmentNoteDrawerState(defaultSetting))
-  const [isLoading, setLoading] = useValueState(false)
-  const [isSaving, setSaving, tryStartSaving] = useBusyState()
-  const [isPrinting, setPrinting, tryStartPrinting] = useBusyState()
-  const [downloadDocument, setDownloadDocument] = useValueState<ResaleExportDocument | null>(null)
-  const [downloadModalOpened, setDownloadModalOpened] = useValueState(false)
-  const settingOptions = useMemo(() => buildConsignmentSettingOptions(settings), [settings])
-  const hasExistingSetting = Boolean(noteState.setting.NetUid || noteState.setting.Id)
-
-  useEffect(() => {
-    if (!opened) {
-      return
-    }
-
-    let cancelled = false
-
-    setNoteState(createConsignmentNoteDrawerState(defaultSetting))
-
-    async function loadSettings() {
-      setLoading(true)
-
-      try {
-        const nextSettings = await getResaleConsignmentNoteSettings()
-
-        if (!cancelled) {
-          setSettings(nextSettings)
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setNoteState((currentState) => ({
-            ...currentState,
-            error: loadError instanceof Error ? loadError.message : t('Не вдалося завантажити налаштування ТТН'),
-          }))
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void loadSettings()
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    defaultSetting,
-    opened,
-    setLoading,
-    setNoteState,
-    setSettings,
-    t,
-  ])
-
-  function selectSetting(value: string | null) {
-    if (!value) {
-      setNoteState(createConsignmentNoteDrawerState(defaultSetting))
-      return
-    }
-
-    const selectedSetting = settings.find((item) => getConsignmentSettingKey(item) === value)
-
-    if (!selectedSetting) {
-      return
-    }
-
-    const nextSetting = applyConsignmentDocumentDefaults({
-      ...selectedSetting,
-      CarLabel: normalizeConsignmentLabel(selectedSetting.CarLabel, 'ConsignmentLabels.InformationCarTitle', defaultSetting.CarLabel || ''),
-      TrailerLabel: normalizeConsignmentLabel(selectedSetting.TrailerLabel, 'ConsignmentLabels.InformationTrailerSubTitle', defaultSetting.TrailerLabel || ''),
-    }, defaultSetting)
-
-    setNoteState({
-      error: null,
-      isEdited: false,
-      savedSetting: nextSetting,
-      selectedSettingKey: value,
-      setting: nextSetting,
-    })
-  }
-
-  function updateTextField(field: keyof ResaleConsignmentNoteSetting, value: string) {
-    setNoteState((currentState) => ({
-      ...currentState,
-      isEdited: true,
-      setting: {
-        ...currentState.setting,
-        [field]: value,
-      },
-    }))
-  }
-
-  function updateNumberField(field: keyof ResaleConsignmentNoteSetting, value: number | string) {
-    setNoteState((currentState) => ({
-      ...currentState,
-      isEdited: true,
-      setting: {
-        ...currentState.setting,
-        [field]: toNumber(value),
-      },
-    }))
-  }
-
-  function resetChanges() {
-    setNoteState((currentState) => ({
-      ...currentState,
-      error: null,
-      isEdited: false,
-      setting: currentState.savedSetting,
-    }))
-  }
-
-  async function saveSetting() {
-    const validationError = getConsignmentValidationError(noteState.setting, t)
-
-    if (validationError) {
-      setNoteState((currentState) => ({ ...currentState, error: validationError }))
-      return
-    }
-
-    if (!tryStartSaving()) {
-      return
-    }
-    setNoteState((currentState) => ({ ...currentState, error: null }))
-
-    try {
-      const savedTemplate = findConsignmentSettingByKey(settings, noteState.selectedSettingKey)
-      const payload = buildConsignmentTemplatePayload(noteState.setting, defaultSetting, savedTemplate)
-      const nextSettings = hasExistingSetting
-        ? await updateResaleConsignmentNoteSetting(payload)
-        : await addResaleConsignmentNoteSetting(payload)
-      const nextSetting = applyConsignmentDocumentDefaults(
-        findMatchingConsignmentSetting(nextSettings, payload) || payload,
-        defaultSetting,
-      )
-
-      setSettings(nextSettings)
-      setNoteState({
-        error: null,
-        isEdited: false,
-        savedSetting: nextSetting,
-        selectedSettingKey: getConsignmentSettingKey(nextSetting),
-        setting: nextSetting,
-      })
-      notifications.show({
-        color: 'green',
-        message: hasExistingSetting ? t('Налаштування ТТН збережено') : t('Налаштування ТТН створено'),
-      })
-    } catch (saveError) {
-      setNoteState((currentState) => ({
-        ...currentState,
-        error: saveError instanceof Error ? saveError.message : t('Не вдалося зберегти налаштування ТТН'),
-      }))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function deleteSetting() {
-    if (!noteState.setting.NetUid) {
-      setNoteState((currentState) => ({ ...currentState, error: t('Налаштування без NetUid не можна видалити') }))
-      return
-    }
-
-    if (!tryStartSaving()) {
-      return
-    }
-    setNoteState((currentState) => ({ ...currentState, error: null }))
-
-    try {
-      const nextSettings = await removeResaleConsignmentNoteSetting(noteState.setting.NetUid)
-
-      setSettings(nextSettings)
-      setNoteState(createConsignmentNoteDrawerState(defaultSetting))
-      notifications.show({
-        color: 'green',
-        message: t('Налаштування ТТН видалено'),
-      })
-    } catch (deleteError) {
-      setNoteState((currentState) => ({
-        ...currentState,
-        error: deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити налаштування ТТН'),
-      }))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function printDocument() {
-    const validationError = getConsignmentValidationError(noteState.setting, t)
-
-    if (validationError) {
-      setNoteState((currentState) => ({ ...currentState, error: validationError }))
-      return
-    }
-
-    if (!resale?.NetUid) {
-      setNoteState((currentState) => ({ ...currentState, error: t('Не вказано перепродаж для друку ТТН') }))
-      return
-    }
-
-    if (!tryStartPrinting()) {
-      return
-    }
-    setNoteState((currentState) => ({ ...currentState, error: null }))
-
-    try {
-      const document = await printResaleConsignmentNoteDocument(resale.NetUid, noteState.setting)
-
-      setDownloadDocument(document)
-      setDownloadModalOpened(true)
-    } catch (printError) {
-      setNoteState((currentState) => ({
-        ...currentState,
-        error: printError instanceof Error ? printError.message : t('Не вдалося сформувати ТТН'),
-      }))
-    } finally {
-      setPrinting(false)
-    }
-  }
-
-  return (
-    <AppDrawer
-      className="resale-ttn-sheet app-compact-form"
-      footer={
-        <Group className="resale-ttn-footer" justify="flex-end">
-          <Button disabled={!noteState.isEdited || isSaving} variant="default" onClick={resetChanges}>
-            {t('Скасувати')}
-          </Button>
-          {hasExistingSetting && (
-            <Button color="red" disabled={isSaving || isPrinting} variant="light" onClick={deleteSetting}>
-              {t('Видалити')}
-            </Button>
-          )}
-          <Button color={CREATE_ACTION_COLOR} disabled={!noteState.isEdited || isPrinting} loading={isSaving} onClick={saveSetting}>
-            {hasExistingSetting ? t('Зберегти') : t('Створити')}
-          </Button>
-          <Button leftSection={<Truck size={16} />} loading={isPrinting} onClick={printDocument}>
-            {t('Друк')}
-          </Button>
-        </Group>
-      }
-      opened={opened}
-      position="right"
-      size="min(760px, 96vw)"
-      title={t('Друк ТТН')}
-      onClose={onClose}
-    >
-      <Stack className="resale-ttn-form" gap={8}>
-        {noteState.error && (
-          <Alert className="resale-ttn-validation" color="red" icon={<CircleAlert size={14} />} variant="light">
-            {noteState.error}
-          </Alert>
-        )}
-
-        <Box className="resale-ttn-hero">
-          <Box className="resale-ttn-document">
-            <Text className="app-section-title resale-ttn-eyebrow">
-              {t('По документу')}
-            </Text>
-            <Text className="resale-ttn-document-title">
-              {t('Інвойс')} <TableChip tone="document" value={displayValue(resale?.SaleNumber?.Value)} />
-              <span className="resale-ttn-document-date">{t('від')} {formatDateTime(getConsignmentNoteDate(resale))}</span>
-            </Text>
-          </Box>
-          <Select
-            className="resale-ttn-select"
-            clearable
-            searchable
-            data={settingOptions}
-            disabled={isLoading}
-            label={t('Існуючі налаштування')}
-            placeholder={t('Обрати')}
-            value={noteState.selectedSettingKey}
-            onChange={selectSetting}
-          />
-        </Box>
-
-        <Box className="app-section-card resale-ttn-section">
-          <Text className="app-section-title" fw={600}>{t('Дані ТТН')}</Text>
-          <SimpleGrid className="resale-ttn-grid" cols={{ base: 1, sm: 2 }} spacing={8}>
-            <TextInput
-              label={t('Назва')}
-              maxLength={200}
-              value={noteState.setting.Name || ''}
-              onChange={(event) => updateTextField('Name', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Номер')}
-              value={noteState.setting.Number || ''}
-              onChange={(event) => updateTextField('Number', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Марка та номер автомобіля')}
-              maxLength={200}
-              value={noteState.setting.BrandAndNumberCar || ''}
-              onChange={(event) => updateTextField('BrandAndNumberCar', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Номер причепа')}
-              maxLength={200}
-              value={noteState.setting.TrailerNumber || ''}
-              onChange={(event) => updateTextField('TrailerNumber', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Замовник')}
-              maxLength={200}
-              value={noteState.setting.Customer || ''}
-              onChange={(event) => updateTextField('Customer', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Водій')}
-              maxLength={200}
-              value={noteState.setting.Driver || ''}
-              onChange={(event) => updateTextField('Driver', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Перевізник')}
-              maxLength={200}
-              value={noteState.setting.Carrier || ''}
-              onChange={(event) => updateTextField('Carrier', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Вид перевезення')}
-              maxLength={200}
-              value={noteState.setting.TypeTransportation || ''}
-              onChange={(event) => updateTextField('TypeTransportation', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Пункт розвантаження')}
-              maxLength={500}
-              value={noteState.setting.UnloadingPoint || ''}
-              onChange={(event) => updateTextField('UnloadingPoint', event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('Пункт завантаження')}
-              maxLength={500}
-              value={noteState.setting.LoadingPoint || ''}
-              onChange={(event) => updateTextField('LoadingPoint', event.currentTarget.value)}
-            />
-          </SimpleGrid>
-        </Box>
-
-        <div className="resale-ttn-vehicles">
-        <Box className="app-section-card resale-ttn-section">
-          <Text className="app-section-title" fw={600}>{t('Автомобіль')}</Text>
-          <SimpleGrid className="resale-ttn-dimensions" cols={{ base: 2, sm: 3 }} spacing={8}>
-          <TextInput
-            label={t('Заголовок')}
-            maxLength={200}
-            value={noteState.setting.CarLabel || ''}
-            onChange={(event) => updateTextField('CarLabel', event.currentTarget.value)}
-          />
-            <NumberInput label={t('Довжина, мм')} value={noteState.setting.CarLength || 0} onChange={(value) => updateNumberField('CarLength', value)} />
-            <NumberInput label={t('Ширина, мм')} value={noteState.setting.CarWidth || 0} onChange={(value) => updateNumberField('CarWidth', value)} />
-            <NumberInput label={t('Висота, мм')} value={noteState.setting.CarHeight || 0} onChange={(value) => updateNumberField('CarHeight', value)} />
-            <NumberInput label={t('Вага нетто, т')} value={noteState.setting.CarNetWeight || 0} onChange={(value) => updateNumberField('CarNetWeight', value)} />
-            <NumberInput label={t('Вага брутто, т')} value={noteState.setting.CarGrossWeight || 0} onChange={(value) => updateNumberField('CarGrossWeight', value)} />
-          </SimpleGrid>
-        </Box>
-
-        <Box className="app-section-card resale-ttn-section">
-          <Text className="app-section-title" fw={600}>{t('Причіп')}</Text>
-          <SimpleGrid className="resale-ttn-dimensions" cols={{ base: 2, sm: 3 }} spacing={8}>
-          <TextInput
-            label={t('Заголовок')}
-            maxLength={200}
-            value={noteState.setting.TrailerLabel || ''}
-            onChange={(event) => updateTextField('TrailerLabel', event.currentTarget.value)}
-          />
-            <NumberInput label={t('Довжина, мм')} value={noteState.setting.TrailerLength || 0} onChange={(value) => updateNumberField('TrailerLength', value)} />
-            <NumberInput label={t('Ширина, мм')} value={noteState.setting.TrailerWidth || 0} onChange={(value) => updateNumberField('TrailerWidth', value)} />
-            <NumberInput label={t('Висота, мм')} value={noteState.setting.TrailerHeight || 0} onChange={(value) => updateNumberField('TrailerHeight', value)} />
-            <NumberInput label={t('Вага нетто, т')} value={noteState.setting.TrailerNetWeight || 0} onChange={(value) => updateNumberField('TrailerNetWeight', value)} />
-            <NumberInput label={t('Вага брутто, т')} value={noteState.setting.TrailerGrossWeight || 0} onChange={(value) => updateNumberField('TrailerGrossWeight', value)} />
-          </SimpleGrid>
-        </Box>
-        </div>
-
-      </Stack>
-
-      <DownloadDocumentModal
-        document={downloadDocument}
-        opened={downloadModalOpened}
-        title={t('ТТН')}
-        onClose={() => setDownloadModalOpened(false)}
-      />
-    </AppDrawer>
-  )
-}
-
-function TotalsCard({ items, className }: { items: Array<{ label: string; value: string }>; className?: string }) {
-  return (
-    <SimpleGrid className={className} cols={{ base: 2, md: items.length }} spacing="sm">
-      {items.map((item) => (
-        <Card className="resales-total-card" key={item.label} withBorder radius="sm" padding="sm">
-          <Text className="resales-total-label">
-            {item.label}
-          </Text>
-          <Text className="app-money resales-total-value">{item.value}</Text>
-        </Card>
-      ))}
-    </SimpleGrid>
-  )
-}
-
-function ResaleSummaryMetric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <div className={`resale-detail-summary-metric${danger ? ' is-danger' : ''}`}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  )
-}
-
-function ResaleDetailMoney({ label, value, danger = false }: { label: string; value?: number; danger?: boolean }) {
-  return <div className={`document-detail-metric${danger ? ' is-danger' : ''}`}>
-    <span>{label}</span>
-    <strong>{formatMoney(value) || '—'} <TableChip tone="source" value="UAH" /></strong>
-  </div>
-}
-
-function ResaleDetailLine({ label, value, mono = false, tone }: { label: string; value?: string | number; mono?: boolean; tone?: 'product' | 'storage' | 'warning' | 'neutral' }) {
-  return (
-    <div className="resale-detail-fact">
-      <span className="resale-detail-fact__label">{label}</span>
-      <span className={`resale-detail-fact__value${mono ? ' is-mono' : ''}`}>{tone ? <TableChip tone={tone} value={value || '—'} /> : displayValue(value) || '—'}</span>
-    </div>
-  )
-}
-
-
-type ResaleAvailabilityWithTotalsTotals = {
-  totalQty: number
-  totalValueWithVat: number
-  totalWithExtraValue: number
-}
-
-function getEmptyAvailabilityTotals(): ResaleAvailabilityWithTotalsTotals {
-  return {
-    totalQty: 0,
-    totalValueWithVat: 0,
-    totalWithExtraValue: 0,
-  }
-}
-
-function buildProductGroupOptions(productGroups: ResaleProductGroup[]): { label: string; value: string }[] {
-  const options: { label: string; value: string }[] = []
-
-  function addGroups(groups: ResaleProductGroup[], prefix = '') {
-    groups.forEach((group) => {
-      if (typeof group.Id === 'number') {
-        options.push({
-          label: `${prefix}${group.Name || translate('Без назви')}`,
-          value: String(group.Id),
-        })
-      }
-
-      const subGroups = (group.SubProductGroups || []).flatMap((item) =>
-        item.SubProductGroup ? [item.SubProductGroup] : [],
-      )
-
-      addGroups(subGroups, `${prefix}${group.Name || translate('Група')} / `)
-    })
-  }
-
-  addGroups(productGroups)
-
-  return options
-}
-
-function buildStorageOptions(storages: ResaleStorage[]): { label: string; value: string }[] {
-  return storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
-    if (typeof storage.Id === 'number') {
-      options.push({
-        label: storage.Name || translate('Без назви'),
-        value: String(storage.Id),
-      })
-    }
-
-    return options
-  }, [])
-}
-
-function buildGenerateStorageOptions(storages: ResaleStorage[]): { label: string; value: string }[] {
-  return storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
-    if (storage.NetUid) {
-      options.push({
-        label: storage.Name || translate('Без назви'),
-        value: storage.NetUid,
-      })
-    }
-
-    return options
-  }, [])
-}
-
-function buildSpecificationOptions(codes: string[], t: (value: string) => string): { label: string; value: string }[] {
-  const options = new Map<string, string>()
-
-  codes.forEach((code) => {
-    const value = code || EMPTY_SPECIFICATION_VALUE
-
-    if (!options.has(value)) {
-      options.set(value, code || t('Порожній код'))
-    }
-  })
-
-  if (!options.has(EMPTY_SPECIFICATION_VALUE)) {
-    options.set(EMPTY_SPECIFICATION_VALUE, t('Порожній код'))
-  }
-
-  return Array.from(options.entries()).map(([value, label]) => ({ label, value }))
-}
-
-function buildSpecificationSelection(codes: string[]): string[] {
-  const selectedCodes = codes.map((code) => code || EMPTY_SPECIFICATION_VALUE)
-
-  if (!selectedCodes.includes(EMPTY_SPECIFICATION_VALUE)) {
-    selectedCodes.push(EMPTY_SPECIFICATION_VALUE)
-  }
-
-  return Array.from(new Set(selectedCodes))
-}
-
-function collectProductGroupIds(productGroups: ResaleProductGroup[]): string[] {
-  return buildProductGroupOptions(productGroups).map((option) => option.value)
-}
-
-function collectStorageIds(storages: ResaleStorage[]): string[] {
-  return buildStorageOptions(storages).map((option) => option.value)
-}
-
-function getAvailabilityKey(row: GroupingResaleAvailability): string {
-  return `${row.ProductId}-${readAvailabilityStorageId(row) || 0}-${row.SpecificationCode || ''}`
-}
-
-function getAvailabilityProductNetId(row: GroupingResaleAvailability): string | null {
-  return row.ConsignmentItems?.find((item) => item.Product?.NetUid)?.Product?.NetUid || null
-}
-
-function createProcessDrawerState(processData: CreatedResaleAvailabilityWithTotals | null): ProcessDrawerState {
-  return {
-    activeProcessData: processData,
-    client: null,
-    clientAgreement: null,
-    comment: '',
-    isDirty: false,
-    rows: processData?.ReSaleAvailabilityItemModels || [],
-    warning: null,
-  }
-}
-
-type ResaleItemOldValue = ResaleAvailabilityItemModel['OldValue']
-
-function getResaleOldValue(row: {
-  Amount: number
-  OldValue?: ResaleItemOldValue
-  QtyToReSale: number
-  SalePrice: number
-}): ResaleItemOldValue {
-  return row.OldValue || {
-    Amount: row.Amount,
-    QtyToReSale: row.QtyToReSale,
-    SalePrice: row.SalePrice,
-  }
-}
-
-function applyResaleItemPatch(
-  row: ResaleAvailabilityItemModel,
-  patch: Partial<ResaleAvailabilityItemModel>,
-): ResaleAvailabilityItemModel {
-  return {
-    ...row,
-    ...patch,
-    OldValue: getResaleOldValue(row),
-  }
-}
-
-function mapResaleAvailabilityItemForCreate(item: ResaleAvailabilityItemModel): ResaleAvailabilityItemModel {
-  return {
-    ...item,
-    OldValue: {
-      Amount: 0,
-      QtyToReSale: 0,
-      SalePrice: 0,
-    },
-  }
-}
-
-function getProcessTotals(data: CreatedResaleAvailabilityWithTotals | null, rows: ResaleAvailabilityItemModel[]) {
-  return {
-    qty: data?.Qty ?? rows.reduce((total, row) => total + (row.QtyToReSale || 0), 0),
-    value: data?.Value ?? rows.reduce((total, row) => total + (row.Amount || 0), 0),
-    vat: data?.Vat ?? rows.reduce((total, row) => total + (row.Vat || 0), 0),
-    weight: data?.Weight ?? rows.reduce((total, row) => total + (row.Weight || 0), 0),
-  }
-}
-
-function getDetailTotals(model: UpdatedResaleModel | null, rows: UpdatedResaleItemModel[]) {
-  return {
-    amount: model?.TotalAmount ?? rows.reduce((total, row) => total + (row.Amount || 0), 0),
-    qty: model?.TotalQty ?? rows.reduce((total, row) => total + (row.QtyToReSale || 0), 0),
-    vat: model?.TotalVat ?? rows.reduce((total, row) => total + (row.Vat || 0), 0),
-    weight: model?.TotalWeight ?? 0,
-  }
-}
-
-function buildClientOptions(clients: ResaleClient[]): { label: string; value: string }[] {
-  return clients.reduce<Array<{ label: string; value: string }>>((options, client) => {
-    const value = client.NetUid || (typeof client.Id === 'number' ? String(client.Id) : '')
-
-    if (value) {
-      options.push({
-        label: getClientName(client) || translate('Без назви'),
-        value,
-      })
-    }
-
-    return options
-  }, [])
-}
-
-function mergeClients(clients: ResaleClient[]): ResaleClient[] {
-  const seen = new Set<string>()
-
-  return clients.filter((client) => {
-    const key = client.NetUid || String(client.Id || '')
-
-    if (!key || seen.has(key)) {
-      return false
-    }
-
-    seen.add(key)
-    return true
-  })
-}
-
-function findClient(clients: ResaleClient[], value: string | null): ResaleClient | null {
-  if (!value) {
-    return null
-  }
-
-  return clients.find((client) => client.NetUid === value || String(client.Id) === value) || null
-}
-
-function buildClientAgreementOptions(
-  client: ResaleClient | null,
-  organization?: { Id?: number } | null,
-  requireForReSale = true,
-): { label: string; value: string }[] {
-  return buildClientAgreementOptionsFromList(client?.ClientAgreements || [], organization, requireForReSale)
-}
-
-function buildClientAgreementOptionsFromList(
-  clientAgreements: ResaleClientAgreement[],
-  organization?: { Id?: number } | null,
-  requireForReSale = true,
-): { label: string; value: string }[] {
-  return clientAgreements
-    .filter((clientAgreement) => {
-      const agreement = clientAgreement.Agreement
-
-      if (requireForReSale && (
-        clientAgreement.Deleted === true
-        || agreement?.Deleted === true
-        || agreement?.IsActive !== true
-        || agreement?.ForReSale !== true
-      )) {
-        return false
-      }
-
-      return !organization?.Id || agreement?.OrganizationId === organization.Id
-    })
-    .reduce<Array<{ label: string; value: string }>>((options, clientAgreement) => {
-      const value = clientAgreement.NetUid || (typeof clientAgreement.Id === 'number' ? String(clientAgreement.Id) : '')
-
-      if (value) {
-        options.push({
-          label: `${getAgreementName(clientAgreement.Agreement) || translate('Угода')} (${clientAgreement.Agreement?.Currency?.Code || 'UAH'})`,
-          value,
-        })
-      }
-
-      return options
-    }, [])
-}
-
-function findClientAgreement(client: ResaleClient | null, value: string | null): ResaleClientAgreement | null {
-  return findClientAgreementInList(client?.ClientAgreements || [], value)
-}
-
-function findClientAgreementInList(
-  clientAgreements: ResaleClientAgreement[],
-  value: string | null,
-): ResaleClientAgreement | null {
-  if (!value) {
-    return null
-  }
-
-  return clientAgreements.find((agreement) => agreement.NetUid === value || String(agreement.Id) === value) || null
-}
-
-function getResaleStatusLabel(resale: ReSale): string {
-  if (isResaleCompleted(resale)) {
-    return translate('Завершено')
-  }
-
-  if (isResaleInvoice(resale)) {
-    return translate('Інвойс')
-  }
-
-  return translate('Чернетка')
-}
-
-function getResaleStatusColor(resale: ReSale): string {
-  if (isResaleCompleted(resale)) {
-    return 'teal'
-  }
-
-  if (isResaleInvoice(resale)) {
-    return 'green'
-  }
-
-  return 'blue'
-}
-
-function isResaleCompleted(resale?: ReSale | null): boolean {
-  return Boolean(resale?.IsCompleted)
-}
-
-function isResaleInvoice(resale?: ReSale | null): boolean {
-  return Boolean(resale?.ChangedToInvoice)
-}
-
-function getClientName(client?: ResaleClient | null): string | undefined {
-  return client?.Name || client?.FullName || client?.LastName
-}
-
-function getAgreementName(agreement?: ResaleAgreement | null): string | undefined {
-  return agreement?.Name || agreement?.FullName
-}
-
-function displayPaymentStatus(status?: ResalePaymentStatus | null): string {
-  const statusValue = normalizeNumericStatus(status?.SalePaymentStatusType)
-
-  if (statusValue === null) {
-    return status?.Name || status?.Value || ''
-  }
-
-  const statusMap: Record<number, string> = {
-    0: translate('Не оплачено'),
-    1: translate('Оплачено'),
-    2: translate('Оплачено'),
-    3: translate('Частково оплачено'),
-    4: translate('Повернення'),
-  }
-
-  return statusMap[statusValue] || status?.Name || status?.Value || ''
-}
-
-function getPaymentStatusColor(status?: ResalePaymentStatus | null): string {
-  const statusValue = normalizeNumericStatus(status?.SalePaymentStatusType)
-
-  if (statusValue === 0) {
-    return 'red'
-  }
-
-  if (statusValue === 3) {
-    return 'orange'
-  }
-
-  if (statusValue === 1 || statusValue === 2) {
-    return 'green'
-  }
-
-  return 'gray'
-}
-
-function normalizeNumericStatus(status?: number | string): number | null {
-  if (typeof status === 'number') {
-    return Number.isFinite(status) ? status : null
-  }
-
-  if (typeof status !== 'string' || status.trim() === '') {
-    return null
-  }
-
-  const parsedStatus = Number(status)
-
-  return Number.isFinite(parsedStatus) ? parsedStatus : null
-}
-
-function buildDefaultConsignmentNoteSetting(resale: ReSale | null): ResaleConsignmentNoteSetting {
-  return {
-    BrandAndNumberCar: '',
-    CarGrossWeight: 0,
-    CarHeight: 0,
-    CarLabel: '',
-    CarLength: 0,
-    CarNetWeight: 0,
-    Carrier: '',
-    CarWidth: 0,
-    Customer: '',
-    Driver: '',
-    Id: 0,
-    LoadingPoint: getConsignmentLoadingPoint(resale),
-    Name: '',
-    Number: buildConsignmentNoteNumber(resale?.SaleNumber?.Value),
-    TrailerGrossWeight: 0,
-    TrailerHeight: 0,
-    TrailerLabel: '',
-    TrailerLength: 0,
-    TrailerNetWeight: 0,
-    TrailerNumber: '',
-    TrailerWidth: 0,
-    TypeTransportation: '',
-    UnloadingPoint: '',
-  }
-}
-
-function createConsignmentNoteDrawerState(defaultSetting: ResaleConsignmentNoteSetting): ConsignmentNoteDrawerState {
-  return {
-    error: null,
-    isEdited: false,
-    savedSetting: defaultSetting,
-    selectedSettingKey: null,
-    setting: defaultSetting,
-  }
-}
-
-function buildConsignmentNoteNumber(saleNumber?: string): string {
-  const numberPart = saleNumber?.replace(/[^0-9]/g, '')
-
-  return numberPart ? `P${Number.parseInt(numberPart, 10)}` : 'P'
-}
-
-function getConsignmentLoadingPoint(resale: ReSale | null): string {
-  return resale?.ClientAgreement?.Agreement?.Organization?.Address || resale?.Organization?.Address || ''
-}
-
-function getConsignmentNoteDate(resale: ReSale | null): string | undefined {
-  if (typeof resale?.ChangedToInvoice === 'string') {
-    return resale.ChangedToInvoice
-  }
-
-  return resale?.Created
-}
-
-function applyConsignmentDocumentDefaults(
-  setting: ResaleConsignmentNoteSetting,
-  defaults: ResaleConsignmentNoteSetting,
-): ResaleConsignmentNoteSetting {
-  return {
-    ...defaults,
-    ...setting,
-    LoadingPoint: defaults.LoadingPoint,
-    Number: defaults.Number,
-  }
-}
-
-function buildConsignmentTemplatePayload(
-  setting: ResaleConsignmentNoteSetting,
-  defaults: ResaleConsignmentNoteSetting,
-  savedSetting?: ResaleConsignmentNoteSetting,
-): ResaleConsignmentNoteSetting {
-  const payload = { ...setting }
-
-  restoreTemplateField(payload, savedSetting, defaults, 'LoadingPoint')
-  restoreTemplateField(payload, savedSetting, defaults, 'Number')
-
-  return payload
-}
-
-function restoreTemplateField(
-  payload: ResaleConsignmentNoteSetting,
-  savedSetting: ResaleConsignmentNoteSetting | undefined,
-  defaults: ResaleConsignmentNoteSetting,
-  field: 'LoadingPoint' | 'Number',
-) {
-  if (payload[field] !== defaults[field]) {
-    return
-  }
-
-  const savedValue = savedSetting?.[field]
-  payload[field] = savedValue && savedValue !== defaults[field] ? savedValue : ''
-}
-
-function buildConsignmentSettingOptions(settings: ResaleConsignmentNoteSetting[]): { label: string; value: string }[] {
-  return settings.reduce<Array<{ label: string; value: string }>>((options, setting) => {
-    const value = getConsignmentSettingKey(setting)
-
-    if (value) {
-      options.push({
-        label: setting.Name || translate('Без назви'),
-        value,
-      })
-    }
-
-    return options
-  }, [])
-}
-
-function getConsignmentSettingKey(setting: ResaleConsignmentNoteSetting): string {
-  return setting.NetUid || (typeof setting.Id === 'number' && setting.Id > 0 ? String(setting.Id) : '')
-}
-
-function findConsignmentSettingByKey(
-  settings: ResaleConsignmentNoteSetting[],
-  key: string | null,
-): ResaleConsignmentNoteSetting | undefined {
-  return key ? settings.find((setting) => getConsignmentSettingKey(setting) === key) : undefined
-}
-
-function findMatchingConsignmentSetting(
-  settings: ResaleConsignmentNoteSetting[],
-  source: ResaleConsignmentNoteSetting,
-): ResaleConsignmentNoteSetting | undefined {
-  const sourceKey = getConsignmentSettingKey(source)
-
-  if (sourceKey) {
-    return settings.find((setting) => getConsignmentSettingKey(setting) === sourceKey)
-  }
-
-  return settings.find((setting) => setting.Name === source.Name && setting.Number === source.Number)
-}
-
-function getConsignmentValidationError(
-  setting: ResaleConsignmentNoteSetting,
-  t: (value: string) => string,
-): string | null {
-  if (!setting.Name) {
-    return t('Вкажіть назву')
-  }
-
-  if (!setting.BrandAndNumberCar) {
-    return t('Вкажіть марку і номер авто')
-  }
-
-  if (!setting.Driver) {
-    return t('Вкажіть водія')
-  }
-
-  if (!setting.LoadingPoint) {
-    return t('Вкажіть пункт завантаження')
-  }
-
-  if (!setting.UnloadingPoint) {
-    return t('Вкажіть пункт розвантаження')
-  }
-
-  return null
-}
-
-function getUpdatedRowProduct(row: UpdatedResaleItemModel) {
-  return row.ReSaleItems?.[0]?.ReSaleAvailability?.Product
-}
-
-function getUpdatedRowVendorCode(row: UpdatedResaleItemModel): string | undefined {
-  return getUpdatedRowProduct(row)?.VendorCode
-}
-
-function getUpdatedRowProductName(row: UpdatedResaleItemModel): string | undefined {
-  const product = getUpdatedRowProduct(row)
-
-  return product?.NameUA || product?.Name
-}
-
-function getUpdatedRowMeasureUnit(row: UpdatedResaleItemModel): string | undefined {
-  return getUpdatedRowProduct(row)?.MeasureUnit?.Name
-}
-
-function getUpdatedRowProductLocations(row: UpdatedResaleItemModel): ResaleProductLocation[] {
-  const locations: ResaleProductLocation[] = []
-  const seen = new Set<string>()
-
-  row.ReSaleItems?.forEach((item) => {
-    item.ReSaleAvailability?.ProductLocations?.forEach((location, index) => {
-      const key = getResaleProductLocationKey(location, index)
-
-      if (!seen.has(key)) {
-        seen.add(key)
-        locations.push(location)
-      }
-    })
-  })
-
-  return locations
-}
-
-function getResaleProductLocationKey(location: ResaleProductLocation, index: number): string {
-  const placement = location.ProductPlacement
-
-  return String(
-    location.NetUid
-      || location.Id
-      || location.ProductPlacementId
-      || `${placement?.StorageNumber || ''}-${placement?.RowNumber || ''}-${placement?.CellNumber || ''}-${location.Qty || 0}-${index}`,
-  )
-}
-
-function formatResaleProductLocations(locations: ResaleProductLocation[]): string {
-  return locations.map(formatResaleProductLocation).join(', ')
-}
-
-function formatResaleProductLocation(location: ResaleProductLocation): string {
-  const placement = location.ProductPlacement
-  const address = [
-    placement?.StorageNumber,
-    placement?.RowNumber,
-    placement?.CellNumber,
-  ].filter(Boolean).join('-')
-  const qty = typeof location.Qty === 'number' ? ` x ${formatAmount(location.Qty)}` : ''
-
-  return `${address || ''}${qty}`
-}
-
-function readTotal(items: ReSale[]): number | undefined {
-  const first = items[0] as ReSale & { TotalRowsQty?: number; TotalRowQty?: number }
-
-  return first?.TotalRowsQty ?? first?.TotalRowQty
-}
-
-function getDateInputValue(date: Date): string {
-  return formatLocalDate(date)
-}
-
-function getDateTimeInputValue(date: Date): string {
-  return formatLocalDateTime(date).slice(0, 16)
-}
-
-function shiftDateInput(days: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-
-  return getDateInputValue(date)
-}
-
-function shiftDateTimeInput(days: number, boundary?: 'start' | 'end'): string {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-
-  if (boundary === 'start') {
-    date.setHours(0, 0, 0, 0)
-  } else if (boundary === 'end') {
-    date.setHours(23, 59, 59, 999)
-  }
-
-  return getDateTimeInputValue(date)
-}
-
-function formatDateTime(value?: string): string {
-  if (!value) {
-    return ''
-  }
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return dateTimeFormatter.format(date)
-}
-
-function formatAmount(value?: number): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return ''
-  }
-
-  return amountFormatter.format(value)
-}
-
-/* Registry totals in EUR must never be used as a UAH fallback. */
-function getResaleUahAmount(resale: { ClientAgreement?: ResaleClientAgreement | null; TotalAmount?: number; TotalAmountLocal?: number; TotalAmountEurToUah?: number }): number | undefined {
-  if (typeof resale.TotalAmountEurToUah === 'number' && Number.isFinite(resale.TotalAmountEurToUah)) {
-    return resale.TotalAmountEurToUah
-  }
-  return resale.ClientAgreement?.Agreement?.Currency?.Code === 'UAH' ? resale.TotalAmountLocal : undefined
-}
-
-function formatMoney(value?: number): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return ''
-  }
-
-  return moneyFormatter.format(value)
-}
-
-function displayValue(value?: string | number | null): string {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : ''
-  }
-
-  return value || ''
-}
-
-function toNumber(value: number | string): number {
-  const parsedValue = typeof value === 'number' ? value : Number(value)
-
-  return Number.isFinite(parsedValue) ? parsedValue : 0
 }

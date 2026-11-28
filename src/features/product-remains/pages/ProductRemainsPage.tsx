@@ -1087,15 +1087,6 @@ function useProductRemainProductColumns(onOpenMovement?: (row: RemainingConsignm
   return useMemo<DataTableColumn<RemainingConsignment>[]>(
     () => [
     {
-      id: 'index',
-      header: '#',
-      width: 64,
-      minWidth: 56,
-      align: 'right',
-      accessor: (row) => row.RowNumber,
-      cell: (row) => displayValue(row.RowNumber),
-    },
-    {
       id: 'fromDate',
       header: 'Дата',
       width: 126,

@@ -18,7 +18,7 @@ import { CREATE_ACTION_COLOR } from "../../../shared/ui/page-header-actions/Page
 import { notifications } from '@mantine/notifications'
 import { BookUser, Building2, ChartBar, Check, ChevronRight, CircleAlert, CircleDot, Gauge, Globe, Info, FileText, Users, Sparkles, Landmark, Network, Pencil, Save, Star, Tag, Target, Trash2, type LucideProps } from 'lucide-react'
 import type { ComponentType } from 'react'
-import { type FormEvent, useEffect, useMemo, useRef } from 'react'
+import { type FormEvent, lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { translate } from '../../../shared/i18n/translate'
@@ -43,29 +43,56 @@ import {
 import { useClientFormLookups } from '../hooks/useClientFormLookups'
 import { useClientRegionManualEdit } from '../hooks/useClientRegionManualEdit'
 import { ClientCounterpartyGroupCard } from '../components/ClientCounterpartyGroupCard'
-import { BankDetailsFields } from '../components/form/BankDetailsFields'
-import { ContactInfoFields } from '../components/form/ContactInfoFields'
-import { EditClientTypePanel } from '../components/EditClientTypePanel'
 import { useClientSourceOwnership } from '../clientSourceOwnership'
 import {
   getClientIdentityAttentionMessage,
   getClientIdentityAttentionTitle,
 } from '../clientIdentityAttentionMessage'
-import { EcommercePanel } from '../components/ecommerce/EcommercePanel'
 import { GeneralInfoFields, type ClientFormRole } from '../components/form/GeneralInfoFields'
 import { MainClientEditor } from '../components/form/MainClientEditor'
-import { PerfectClientPanel } from '../components/perfect-client/PerfectClientPanel'
-import { PricingPanel } from '../components/pricing/PricingPanel'
 import { applyPendingDiscountDraft } from '../components/pricing/pendingDiscountDraft'
 import type { DiscountsTreeDraft } from '../components/pricing/DiscountsTree'
-import { RecommendationsPanel } from '../components/recommendations/RecommendationsPanel'
-import { SolvencyPanel } from '../components/solvency/SolvencyPanel'
 import { agreementCurrencyCodes } from '../components/solvency/solvencyCurrency'
-import { SalesPanel } from '../components/sales/SalesPanel'
-import { ClientCommercialStructureView } from '../components/structure/ClientCommercialStructureView'
-import { ClientStructurePanel } from '../components/structure/ClientStructurePanel'
-import { SubClientsPanel } from '../components/structure/SubClientsPanel'
 import { ClientFolderTreeNav } from '../components/ClientFolderTreeNav'
+
+const BankDetailsFields = lazy(() =>
+  import('../components/form/BankDetailsFields').then((module) => ({ default: module.BankDetailsFields })),
+)
+const ContactInfoFields = lazy(() =>
+  import('../components/form/ContactInfoFields').then((module) => ({ default: module.ContactInfoFields })),
+)
+const EditClientTypePanel = lazy(() =>
+  import('../components/EditClientTypePanel').then((module) => ({ default: module.EditClientTypePanel })),
+)
+const EcommercePanel = lazy(() =>
+  import('../components/ecommerce/EcommercePanel').then((module) => ({ default: module.EcommercePanel })),
+)
+const PerfectClientPanel = lazy(() =>
+  import('../components/perfect-client/PerfectClientPanel').then((module) => ({ default: module.PerfectClientPanel })),
+)
+const PricingPanel = lazy(() =>
+  import('../components/pricing/PricingPanel').then((module) => ({ default: module.PricingPanel })),
+)
+const RecommendationsPanel = lazy(() =>
+  import('../components/recommendations/RecommendationsPanel').then((module) => ({ default: module.RecommendationsPanel })),
+)
+const SolvencyPanel = lazy(() =>
+  import('../components/solvency/SolvencyPanel').then((module) => ({ default: module.SolvencyPanel })),
+)
+const SalesPanel = lazy(() =>
+  import('../components/sales/SalesPanel').then((module) => ({ default: module.SalesPanel })),
+)
+const ClientCommercialStructureView = lazy(() =>
+  import('../components/structure/ClientCommercialStructureView').then((module) => ({
+    default: module.ClientCommercialStructureView,
+  })),
+)
+const ClientStructurePanel = lazy(() =>
+  import('../components/structure/ClientStructurePanel').then((module) => ({ default: module.ClientStructurePanel })),
+)
+const SubClientsPanel = lazy(() =>
+  import('../components/structure/SubClientsPanel').then((module) => ({ default: module.SubClientsPanel })),
+)
 import { buildClientFolderTree, type ClientFolderTree } from '../clientFolderTree'
 import { type ClientFormErrors, validateClientForm } from '../components/form/validateClientForm'
 import {
@@ -1194,24 +1221,28 @@ export function ClientEditPage() {
         onSubmit={handleSubmit}
       />
 
-      <DeleteClientModal
-        client={client}
-        isDeleting={isDeleting}
-        opened={deleteModalOpened}
-        onClose={() => setDeleteModalOpened(false)}
-        onConfirm={handleDelete}
-      />
-
-      {!rootSourceManaged && (
-        <EditClientTypePanel
-          currentRoleId={client?.ClientInRole?.ClientTypeRole?.Id}
-          currentRoleNetUid={client?.ClientInRole?.ClientTypeRole?.NetUid}
-          currentTypeNetUid={client?.ClientInRole?.ClientType?.NetUid}
-          opened={typePanelOpened}
-          onClose={() => setTypePanelOpened(false)}
-          onSelect={setClientTypeRole}
+      {deleteModalOpened ? (
+        <DeleteClientModal
+          client={client}
+          isDeleting={isDeleting}
+          opened={deleteModalOpened}
+          onClose={() => setDeleteModalOpened(false)}
+          onConfirm={handleDelete}
         />
-      )}
+      ) : null}
+
+      {!rootSourceManaged && typePanelOpened ? (
+        <Suspense fallback={null}>
+          <EditClientTypePanel
+            currentRoleId={client?.ClientInRole?.ClientTypeRole?.Id}
+            currentRoleNetUid={client?.ClientInRole?.ClientTypeRole?.NetUid}
+            currentTypeNetUid={client?.ClientInRole?.ClientType?.NetUid}
+            opened={typePanelOpened}
+            onClose={() => setTypePanelOpened(false)}
+            onSelect={setClientTypeRole}
+          />
+        </Suspense>
+      ) : null}
     </Stack>
     </AppDrawer>
   )
@@ -1527,61 +1558,63 @@ function ClientEditBody({
                   </div>
                 </div>
               ) : null}
-              {selectedStepValue === 'structural-units' && commercialStructure ? (
-                <Card
-                  aria-label={t('Структурні підрозділи клієнта')}
-                  className="app-section-card client-relationship-card"
-                  role="region"
-                  withBorder
-                  padding="md"
-                  radius="md"
-                >
-                  <ClientCommercialStructureView
-                    structure={commercialStructure}
-                    t={t}
-                    onChanged={onCommercialStructureChanged}
+              <Suspense fallback={<Group justify="center" py="md"><Loader color="orange" size="sm" /></Group>}>
+                {selectedStepValue === 'structural-units' && commercialStructure ? (
+                  <Card
+                    aria-label={t('Структурні підрозділи клієнта')}
+                    className="app-section-card client-relationship-card"
+                    role="region"
+                    withBorder
+                    padding="md"
+                    radius="md"
+                  >
+                    <ClientCommercialStructureView
+                      structure={commercialStructure}
+                      t={t}
+                      onChanged={onCommercialStructureChanged}
+                    />
+                  </Card>
+                ) : (
+                  <EditStepContent
+                    allowSourceOverride={allowSourceOverride}
+                    canChangeEcommercePassword={canChangeEcommercePassword}
+                    canCreateClient={canCreateClient}
+                    canCreateCountry={canCreateCountry}
+                    canCreateIncoterm={canCreateIncoterm}
+                    canCreatePerfectClientDefinition={canCreatePerfectClientDefinition}
+                    canCreateRegion={canCreateRegion}
+                    canEditClient={canEditClient}
+                    canEditContract={canEditContract}
+                    canOpenClientDetails={canOpenClientDetails}
+                    client={client}
+                    errors={errors}
+                    isLoadingRegionCode={isLoadingRegionCode}
+                    isUploadingDocuments={isUploadingDocuments}
+                    lookups={lookups}
+                    productNetId={productNetId}
+                    role={role}
+                    setAccountNumber={setAccountNumber}
+                    setAccountNumberCurrency={setAccountNumberCurrency}
+                    setBankField={setBankField}
+                    setField={setField}
+                    setIbanNumber={setIbanNumber}
+                    setIbanNumberCurrency={setIbanNumberCurrency}
+                    step={selectedStepValue}
+                    onAddDocuments={onAddDocuments}
+                    onClientChange={onClientChange}
+                    onSetMainManager={onSetMainManager}
+                    onSetMainClient={onSetMainClient}
+                    onCreateCountry={onCreateCountry}
+                    onCreateIncoterm={onCreateIncoterm}
+                    onCreateRegion={onCreateRegion}
+                    onPendingDiscountDraftChange={onPendingDiscountDraftChange}
+                    onRegionChange={onRegionChange}
+                    onRegionCodeFieldChange={onRegionCodeFieldChange}
+                    onRemoveDocument={onRemoveDocument}
+                    onSaveDocuments={onSaveDocuments}
                   />
-                </Card>
-              ) : (
-                <EditStepContent
-                  allowSourceOverride={allowSourceOverride}
-                  canChangeEcommercePassword={canChangeEcommercePassword}
-                  canCreateClient={canCreateClient}
-                  canCreateCountry={canCreateCountry}
-                  canCreateIncoterm={canCreateIncoterm}
-                  canCreatePerfectClientDefinition={canCreatePerfectClientDefinition}
-                  canCreateRegion={canCreateRegion}
-                  canEditClient={canEditClient}
-                  canEditContract={canEditContract}
-                  canOpenClientDetails={canOpenClientDetails}
-                  client={client}
-                  errors={errors}
-                  isLoadingRegionCode={isLoadingRegionCode}
-                  isUploadingDocuments={isUploadingDocuments}
-                  lookups={lookups}
-                  productNetId={productNetId}
-                  role={role}
-                  setAccountNumber={setAccountNumber}
-                  setAccountNumberCurrency={setAccountNumberCurrency}
-                  setBankField={setBankField}
-                  setField={setField}
-                  setIbanNumber={setIbanNumber}
-                  setIbanNumberCurrency={setIbanNumberCurrency}
-                  step={selectedStepValue}
-                  onAddDocuments={onAddDocuments}
-                  onClientChange={onClientChange}
-                  onSetMainManager={onSetMainManager}
-                  onSetMainClient={onSetMainClient}
-                  onCreateCountry={onCreateCountry}
-                  onCreateIncoterm={onCreateIncoterm}
-                  onCreateRegion={onCreateRegion}
-                  onPendingDiscountDraftChange={onPendingDiscountDraftChange}
-                  onRegionChange={onRegionChange}
-                  onRegionCodeFieldChange={onRegionCodeFieldChange}
-                  onRemoveDocument={onRemoveDocument}
-                  onSaveDocuments={onSaveDocuments}
-                />
-              )}
+                )}
+              </Suspense>
             </Stack>
           </Card>
         </div>

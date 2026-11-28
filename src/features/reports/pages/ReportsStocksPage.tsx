@@ -10,6 +10,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert } from 'lucide-react'
 import {
+  lazy,
   Suspense,
   useEffect,
   useEffectEvent,
@@ -25,10 +26,9 @@ import { formatKyivBusinessDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import type { TranslateFunction } from '../../../shared/i18n/types'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import {
-  DocumentExportModal,
-  type DocumentExportClick,
-  type DocumentExportFormat,
+import type {
+  DocumentExportClick,
+  DocumentExportFormat,
 } from '../../../shared/ui/document-export-modal/DocumentExportModal'
 import { PageSubmenuActions } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import '../../../shared/ui/selection-surface.css'
@@ -263,6 +263,12 @@ import { WorkbookPeriodField, WorkbookSettings, type WorkbookSettingsSection } f
 import { WorkbookSwitcher } from './workbook-desk/WorkbookSwitcher'
 
 export { InlineReportSelection, ReportSelectionsCard, SelectionValuePicker }
+
+const LazyDocumentExportModal = lazy(() =>
+  import('../../../shared/ui/document-export-modal/DocumentExportModal').then((module) => ({
+    default: module.DocumentExportModal,
+  })),
+)
 
 const DATE_INPUT_DEBOUNCE_MS = 400
 
@@ -1525,23 +1531,25 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       />
     ),
   }
-  const exportModal = (
-    <DocumentExportModal
-      document={result?.document}
-      notice={
-        lastRun ? (
-          <Text c="gray.9" size="xs">
-            {describeReportRun(lastRun, t)}
-          </Text>
-        ) : null
-      }
-      opened={downloadModalOpened}
-      fileBaseName={lastRun?.fileName}
-      title={lastRun?.name || lastRun?.title || dataset?.Name || t('Звіт')}
-      onClose={() => updateRun({ downloadModalOpened: false })}
-      onDownload={onReportDownload}
-    />
-  )
+  const exportModal = downloadModalOpened ? (
+    <Suspense fallback={null}>
+      <LazyDocumentExportModal
+        document={result?.document}
+        notice={
+          lastRun ? (
+            <Text c="gray.9" size="xs">
+              {describeReportRun(lastRun, t)}
+            </Text>
+          ) : null
+        }
+        opened={downloadModalOpened}
+        fileBaseName={lastRun?.fileName}
+        title={lastRun?.name || lastRun?.title || dataset?.Name || t('Звіт')}
+        onClose={() => updateRun({ downloadModalOpened: false })}
+        onDownload={onReportDownload}
+      />
+    </Suspense>
+  ) : null
 
   const selectionOnly = activeWorkbook === 'Впарювання.xls' || (dataSource === 2 && returnsOnly === true)
   const activeProfile = readReportProfile(reportProfile)

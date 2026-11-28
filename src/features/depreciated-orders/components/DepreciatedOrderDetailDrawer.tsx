@@ -71,7 +71,7 @@ export function DepreciatedOrderDetailDrawer({
 }: DepreciatedOrderDetailDrawerProps) {
   const { t } = useI18n()
   const items = useMemo(() => order?.DepreciatedOrderItems || [], [order?.DepreciatedOrderItems])
-  const itemColumns = useDepreciatedOrderItemColumns(items)
+  const itemColumns = useDepreciatedOrderItemColumns()
   const totalQty = useMemo(() => items.reduce((sum, item) => sum + (Number(item.Qty) || 0), 0), [items])
 
   return (
@@ -164,20 +164,11 @@ export function DepreciatedOrderDetailDrawer({
   )
 }
 
-function useDepreciatedOrderItemColumns(items: DepreciatedOrderItem[]): DataTableColumn<DepreciatedOrderItem>[] {
+function useDepreciatedOrderItemColumns(): DataTableColumn<DepreciatedOrderItem>[] {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<DepreciatedOrderItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (item) => String(items.indexOf(item) + 1),
-      },
       {
         id: 'vendorCode',
         header: t('Код товару'),
@@ -230,7 +221,7 @@ function useDepreciatedOrderItemColumns(items: DepreciatedOrderItem[]): DataTabl
         ),
       },
     ],
-    [items, t],
+    [t],
   )
 }
 

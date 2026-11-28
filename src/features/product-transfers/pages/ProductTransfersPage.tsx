@@ -1058,31 +1058,8 @@ export function TransferDetail({
 }) {
   const { t } = useI18n()
   const items = useMemo(() => transfer.ProductTransferItems || [], [transfer.ProductTransferItems])
-  const itemIndexMap = useMemo(
-    () =>
-      items.reduce((indexMap, item, index) => {
-        indexMap.set(item, index + 1)
-
-        return indexMap
-      }, new Map<ProductTransferItem, number>()),
-    [items],
-  )
   const itemColumns = useMemo<DataTableColumn<ProductTransferItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableHiding: false,
-        accessor: (item) => itemIndexMap.get(item) || 0,
-        cell: (item) => (
-          <Text c="dimmed" size="sm">
-            {itemIndexMap.get(item) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'product',
         header: 'Товар',
@@ -1123,7 +1100,7 @@ export function TransferDetail({
         minWidth: 160,
       },
     ],
-    [itemIndexMap],
+    [],
   )
 
   const transferDate = formatDate(parseDate(transfer.FromDate))

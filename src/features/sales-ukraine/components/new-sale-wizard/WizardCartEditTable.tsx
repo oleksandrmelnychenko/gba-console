@@ -51,15 +51,6 @@ export const WizardCartEditTable = memo(function WizardCartEditTable({
   const { totalQty, totalAmount, totalAmountLocal } = useMemo(() => getWizardCartEditTotals(rows), [rows])
   const columns: DataTableColumn<WizardCartEditRow>[] = useMemo(() => [
     {
-      id: 'index',
-      header: '#',
-      accessor: (row) => row.index,
-      cell: (row) => <Text className="new-sale-cart__index">{row.index + 1}</Text>,
-      width: 42,
-      minWidth: 42,
-      enableSorting: false,
-    },
-    {
       id: 'vendorCode',
       header: t('Код товару'),
       accessor: (row) => row.vendorCode,

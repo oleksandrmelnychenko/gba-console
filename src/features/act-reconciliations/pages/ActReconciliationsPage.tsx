@@ -310,21 +310,6 @@ function useReconciliationColumns(
   return useMemo<DataTableColumn<ActReconciliation>[]>(
     () => [
       {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        accessor: (reconciliation) => rowSummaries.get(reconciliation)?.index || 0,
-        cell: (reconciliation) => (
-          <Text c="dimmed" size="sm" style={ACT_MONO_STYLE}>
-            {rowSummaries.get(reconciliation)?.index || ''}
-          </Text>
-        ),
-      },
-      {
         id: 'fromDate',
         header: t('Від якої дати'),
         width: 168,

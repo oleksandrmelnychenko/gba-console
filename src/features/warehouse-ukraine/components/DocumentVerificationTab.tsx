@@ -27,7 +27,7 @@ const DEFAULT_PAGE_SIZE = 20
 const PAGE_SIZE_OPTIONS = ['20', '50', '100', '150', '500']
 
 const TABLE_DEFAULT_LAYOUT = {
-  columnPinning: { left: ['index', 'productCode'] },
+  columnPinning: { left: ['productCode'] },
   density: 'compact',
 } satisfies DataTableDefaultLayout
 
@@ -173,7 +173,7 @@ function useDocumentVerificationModel(canExport: boolean) {
   const [state, dispatchState] = useReducer(documentVerificationReducer, initialState)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const downloadRequestRef = useRef(0)
-  const { activeFilters, items, page, pageSize, selectedStorageIds, storages, storagesReady, totalQty } = state
+  const { activeFilters, page, pageSize, selectedStorageIds, storages, storagesReady, totalQty } = state
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
   const storageIds = useMemo(() => toFiniteNumbers(selectedStorageIds), [selectedStorageIds])
   const storageFilterError = storagesReady && selectedStorageIds.length === 0
@@ -183,7 +183,6 @@ function useDocumentVerificationModel(canExport: boolean) {
   const pageOffset = (page - 1) * pageSize
   const totalPages = Math.max(1, Math.ceil(totalQty / pageSize))
   const hasNext = page < totalPages
-  const itemIndexMap = useMemo(() => buildIndexMap(items, pageOffset), [items, pageOffset])
 
   useEffect(() => {
     let cancelled = false
@@ -345,7 +344,7 @@ function useDocumentVerificationModel(canExport: boolean) {
     [storages],
   )
 
-  const columns = useVerificationColumns(itemIndexMap)
+  const columns = useVerificationColumns()
 
   return {
     ...state,
@@ -454,36 +453,24 @@ export function DocumentVerificationTab({ canExport }: { canExport: boolean }) {
           </div>
       </div>
 
-      <DownloadDocumentModal
-        document={model.downloadDocument}
-        error={model.downloadError}
-        isLoading={model.isDownloading}
-        opened={model.downloadOpened}
-        onClose={model.closeDownload}
-      />
+      {model.downloadOpened ? (
+        <DownloadDocumentModal
+          document={model.downloadDocument}
+          error={model.downloadError}
+          isLoading={model.isDownloading}
+          opened={model.downloadOpened}
+          onClose={model.closeDownload}
+        />
+      ) : null}
     </Stack>
   )
 }
 
-function useVerificationColumns(indexMap: Map<DocumentVerificationItem, number>) {
+function useVerificationColumns() {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<DocumentVerificationItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        accessor: (item) => indexMap.get(item) || 0,
-        cell: (item) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(item) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'productCode',
         header: t('Код товару'),
@@ -529,20 +516,12 @@ function useVerificationColumns(indexMap: Map<DocumentVerificationItem, number>)
         cell: (item) => displayValue(item.Qty),
       },
     ],
-    [indexMap, t],
+    [t],
   )
 }
 
 function buildLocation(item: DocumentVerificationItem): string {
   return `${item.StorageNumber ?? ''}-${item.RowNumber ?? ''}-${item.CellNumber ?? ''}`
-}
-
-function buildIndexMap(items: DocumentVerificationItem[], offset = 0): Map<DocumentVerificationItem, number> {
-  return items.reduce((indexMap, item, index) => {
-    indexMap.set(item, offset + index + 1)
-
-    return indexMap
-  }, new Map<DocumentVerificationItem, number>())
 }
 
 function getDefaultSelectedStorageIds(storages: WarehouseUkraineStorage[]): string[] {

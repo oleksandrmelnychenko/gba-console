@@ -38,6 +38,7 @@ import { getSupplyDashboardCharts } from '../api/procurementApi'
 import { summarizeProcurementCharts } from '../procureDashboardModel'
 import { formatDashboardQuantity, procurementQuantityFormat as qtyFormatter, quantityByUnit } from '../procurementQuantityFormat'
 import { topItemPosition, topItemShortage } from '../procurementTotals'
+import '../pages/basketSupplyUkraineOrder.css'
 import type {
   ProcurementCharts,
   ProcurementDemandSeries,

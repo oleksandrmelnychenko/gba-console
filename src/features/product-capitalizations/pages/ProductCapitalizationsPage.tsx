@@ -249,18 +249,13 @@ function useProductCapitalizationsPageModel() {
     t,
   ])
   const columns = useProductCapitalizationColumns(
-    capitalizations,
     openDetail,
     handleExport,
     exportingNetId,
     canOpenDetails,
     canExport,
   )
-  const detailItems = useMemo(
-    () => selectedCapitalization?.ProductCapitalizationItems || [],
-    [selectedCapitalization?.ProductCapitalizationItems],
-  )
-  const itemColumns = useProductCapitalizationItemColumns(detailItems)
+  const itemColumns = useProductCapitalizationItemColumns()
   const canMoveForward = total !== null ? page * pageSize < total : hasNextPage
 
   useEffect(() => {
@@ -630,7 +625,6 @@ export function ProductCapitalizationDetailDrawer({
 }
 
 function useProductCapitalizationColumns(
-  capitalizations: ProductCapitalization[],
   onOpenDetail: (capitalization: ProductCapitalization) => void,
   onExport: (capitalization: ProductCapitalization) => void,
   exportingNetId: string | null,
@@ -639,15 +633,6 @@ function useProductCapitalizationColumns(
 ): DataTableColumn<ProductCapitalization>[] {
   return useMemo<DataTableColumn<ProductCapitalization>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (capitalization) => String(capitalizations.indexOf(capitalization) + 1),
-      },
       {
         id: 'fromDate',
         header: 'Дата',
@@ -745,24 +730,13 @@ function useProductCapitalizationColumns(
         ),
       },
     ],
-    [canExport, canOpenDetails, capitalizations, exportingNetId, onExport, onOpenDetail],
+    [canExport, canOpenDetails, exportingNetId, onExport, onOpenDetail],
   )
 }
 
-function useProductCapitalizationItemColumns(
-  items: ProductCapitalizationItem[],
-): DataTableColumn<ProductCapitalizationItem>[] {
+function useProductCapitalizationItemColumns(): DataTableColumn<ProductCapitalizationItem>[] {
   return useMemo<DataTableColumn<ProductCapitalizationItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (item) => String(items.indexOf(item) + 1),
-      },
       {
         id: 'vendorCode',
         header: 'Код товару',
@@ -829,7 +803,7 @@ function useProductCapitalizationItemColumns(
         cell: (item) => formatAmount(item.RemainingQty),
       },
     ],
-    [items],
+    [],
   )
 }
 

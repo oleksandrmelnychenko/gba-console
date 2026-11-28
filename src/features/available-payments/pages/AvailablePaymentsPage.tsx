@@ -13,7 +13,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { CircleAlert, ListTree, RotateCcw, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { formatDateInputForQuery, formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -31,7 +31,6 @@ import {
   getAvailablePaymentsOrganizations,
   getGroupedPaymentTasks,
 } from '../api/availablePaymentsApi'
-import { AvailablePaymentsDetailDrawer } from '../components/AvailablePaymentsDetailDrawer'
 import { getAvailablePaymentMergeError } from '../models/availablePaymentMerge'
 import {
   getAvailablePaymentSelectionError,
@@ -74,14 +73,24 @@ const PAGE_SIZE_OPTIONS = ['10', '20', '40', '60']
 
 const CURRENCY_CODES = ['EUR', 'USD', 'PLN', 'UAH'] as const
 
+const LazyAvailablePaymentsDetailDrawer = lazy(() =>
+  import('../components/AvailablePaymentsDetailDrawer').then((module) => ({
+    default: module.AvailablePaymentsDetailDrawer,
+  })),
+)
+
 const AVAILABLE_PAYMENTS_TABLE_DEFAULT_LAYOUT = {
   columnPinning: {
-    left: ['index', 'date', 'tasks'],
+    left: ['date', 'tasks'],
   },
   density: 'compact',
 } satisfies DataTableDefaultLayout
 
 const dateFormatter = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'short' })
+const amountFormatter = new Intl.NumberFormat('uk-UA', {
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
+})
 
 function useAvailablePaymentsPageModel() {
   const { t } = useI18n()
@@ -120,8 +129,6 @@ function useAvailablePaymentsPageModel() {
   const [hasMore, setHasMore] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
-  const pageOffset = (page - 1) * pageSize
-  const groupIndexMap = useMemo(() => buildIndexMap(groups, pageOffset), [groups, pageOffset])
   const markedTaskIds = useMemo(() => markedModels.map((model) => model.id), [markedModels])
   const hasPendingFiles = useMemo(() => Object.values(filesByTaskId).some((files) => files.length > 0), [filesByTaskId])
   const hasPendingChanges = hasPendingFiles
@@ -318,7 +325,7 @@ function useAvailablePaymentsPageModel() {
     },
     [setFilesByTaskId],
   )
-  const columns = useAvailablePaymentsColumns(groupIndexMap, markedModels, openDetail)
+  const columns = useAvailablePaymentsColumns(markedModels, openDetail)
 
   const totalsByCurrency = useMemo(() => buildCurrencyTotals(priceTotals), [priceTotals])
 
@@ -570,43 +577,50 @@ function AvailablePaymentsPermissionDenied() {
 
 function AvailablePaymentsPageContent() {
   const model = useAvailablePaymentsPageModel()
+  const isDetailMounted = Boolean(model.selectedGroup || model.outcomeRequest)
 
   return (
     <Stack className="available-payments-page" gap={8}>
       <AvailablePaymentsTableCard model={model} />
-      <AvailablePaymentsDetailDrawer
-        key={String(model.selectedGroup?.NetUid || model.selectedGroup?.Id || 'closed')}
-        group={model.selectedGroup}
-        filesByTaskId={model.filesByTaskId}
-        markedModels={model.markedModels}
-        markedTaskIds={model.markedTaskIds}
-        outcomeRequest={model.outcomeRequest}
-        typePaymentTask={model.activeFilters.type}
-        onChanged={model.handlePaymentChanged}
-        onClearMarked={model.clearMarked}
-        onClose={model.closeDetail}
-        onFilesChanged={model.handleFilesChanged}
-        onTaskUpdated={model.handleTaskUpdated}
-        onToggleMarked={model.toggleMarked}
-      />
-      <AppModal className="app-compact-form"
-        centered
-        opened={model.confirmCloseDetailOpen}
-        title={translate('Є незбережені зміни')}
-        onClose={model.cancelCloseDetail}
-      >
-        <Stack gap="md">
-          <Text>{translate('Якщо закрити вікно, додані файли не будуть збережені.')}</Text>
-          <AppModalFooter>
-            <Button color="gray" variant="default" onClick={model.cancelCloseDetail}>
-              {translate('Залишитися')}
-            </Button>
-            <Button color="red" onClick={model.confirmCloseDetail}>
-              {translate('Закрити без збереження')}
-            </Button>
-          </AppModalFooter>
-        </Stack>
-      </AppModal>
+      {isDetailMounted ? (
+        <Suspense fallback={null}>
+          <LazyAvailablePaymentsDetailDrawer
+            key={String(model.selectedGroup?.NetUid || model.selectedGroup?.Id || 'closed')}
+            group={model.selectedGroup}
+            filesByTaskId={model.filesByTaskId}
+            markedModels={model.markedModels}
+            markedTaskIds={model.markedTaskIds}
+            outcomeRequest={model.outcomeRequest}
+            typePaymentTask={model.activeFilters.type}
+            onChanged={model.handlePaymentChanged}
+            onClearMarked={model.clearMarked}
+            onClose={model.closeDetail}
+            onFilesChanged={model.handleFilesChanged}
+            onTaskUpdated={model.handleTaskUpdated}
+            onToggleMarked={model.toggleMarked}
+          />
+        </Suspense>
+      ) : null}
+      {model.confirmCloseDetailOpen ? (
+        <AppModal className="app-compact-form"
+          centered
+          opened={model.confirmCloseDetailOpen}
+          title={translate('Є незбережені зміни')}
+          onClose={model.cancelCloseDetail}
+        >
+          <Stack gap="md">
+            <Text>{translate('Якщо закрити вікно, додані файли не будуть збережені.')}</Text>
+            <AppModalFooter>
+              <Button color="gray" variant="default" onClick={model.cancelCloseDetail}>
+                {translate('Залишитися')}
+              </Button>
+              <Button color="red" onClick={model.confirmCloseDetail}>
+                {translate('Закрити без збереження')}
+              </Button>
+            </AppModalFooter>
+          </Stack>
+        </AppModal>
+      ) : null}
     </Stack>
   )
 }
@@ -832,7 +846,6 @@ function TotalCell({ label, value }: { label: string; value: string }) {
 }
 
 function useAvailablePaymentsColumns(
-  indexMap: Map<GroupedPaymentTask, number>,
   markedModels: AvailablePaymentTaskModel[],
   onOpen: (group: GroupedPaymentTask) => void,
 ) {
@@ -840,21 +853,6 @@ function useAvailablePaymentsColumns(
 
   return useMemo<DataTableColumn<GroupedPaymentTask>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        accessor: (group) => indexMap.get(group) || 0,
-        cell: (group) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(group) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'date',
         header: t('Дата'),
@@ -943,7 +941,7 @@ function useAvailablePaymentsColumns(
         ),
       },
     ],
-    [indexMap, markedModels, onOpen, t],
+    [markedModels, onOpen, t],
   )
 }
 
@@ -992,14 +990,6 @@ function countMarkedModels(group: GroupedPaymentTask, markedModels: AvailablePay
 
 function getSupplyPaymentTaskKey(task: SupplyPaymentTask): string {
   return String(task.NetUid || task.Id || '')
-}
-
-function buildIndexMap(groups: GroupedPaymentTask[], offset = 0): Map<GroupedPaymentTask, number> {
-  return groups.reduce((indexMap, group, index) => {
-    indexMap.set(group, offset + index + 1)
-
-    return indexMap
-  }, new Map<GroupedPaymentTask, number>())
 }
 
 function getPaymentGroupKey(group: GroupedPaymentTask): string {
@@ -1084,5 +1074,5 @@ function formatAmount(value?: number): string {
     return '0.00'
   }
 
-  return value.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return amountFormatter.format(value)
 }

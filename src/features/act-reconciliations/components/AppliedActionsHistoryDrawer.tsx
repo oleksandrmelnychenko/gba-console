@@ -41,7 +41,7 @@ export function AppliedActionsHistoryDrawer({
   onSelectAction: (action: ActReconciliationAppliedAction) => void
 }) {
   const { t } = useI18n()
-  const columns = useHistoryColumns(appliedActions)
+  const columns = useHistoryColumns()
   const dispositionColumns = useDispositionHistoryColumns(t)
 
   return (
@@ -161,22 +161,11 @@ function useDispositionHistoryColumns(
   )
 }
 
-function useHistoryColumns(
-  appliedActions: ActReconciliationAppliedAction[],
-): DataTableColumn<ActReconciliationAppliedAction>[] {
+function useHistoryColumns(): DataTableColumn<ActReconciliationAppliedAction>[] {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<ActReconciliationAppliedAction>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (action) => String(appliedActions.indexOf(action) + 1),
-      },
       {
         id: 'vendorCode',
         header: t('Код товару'),
@@ -225,7 +214,7 @@ function useHistoryColumns(
         cell: (action) => <DifferenceText item={action.ActReconciliationItem} />,
       },
     ],
-    [appliedActions, t],
+    [t],
   )
 }
 

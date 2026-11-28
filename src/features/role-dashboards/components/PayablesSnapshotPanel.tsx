@@ -1,13 +1,16 @@
 import { Alert, Button, Card, Group, Loader, SimpleGrid, Stack, Text } from '@mantine/core'
 import { Info, List, RefreshCw } from 'lucide-react'
 import { TableChip } from '../../../shared/ui/TableChip'
-import { useCallback, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useReducer, useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useWorkdayResource } from '../../sales-cockpit/hooks/useWorkdayResource'
 import { getPayablesSnapshot } from '../api/dashboardPayablesApi'
 import type { PayablesBucket, PayablesPartyKind, PayablesSelection, PayablesWorkspace } from '../payablesTypes'
 import { formatPayablesAmount, formatPayablesDate, payablesGridFromDate, payablesScopeTitle } from './payablesPresentation'
-import { PayablesRowsModal } from './PayablesRowsModal'
+
+const LazyPayablesRowsModal = lazy(() =>
+  import('./PayablesRowsModal').then((module) => ({ default: module.PayablesRowsModal })),
+)
 
 export function PayablesSnapshotPanel({ workspace }: { workspace: PayablesWorkspace }) {
   return <Stack gap="md" data-testid="payables-snapshot-panel">
@@ -40,7 +43,11 @@ function PayablesGroupPanel({ workspace, partyKind }: { workspace: PayablesWorks
       {state.data && <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="sm">
         {state.data.buckets.map(bucket => <PayablesCurrencyCard key={bucket.currencyCode} bucket={bucket} partyKind={partyKind} onOpen={() => select({ partyKind, asOfDate: state.data!.asOfDate, bucket })} />)}
       </SimpleGrid>}
-      {selected && <PayablesRowsModal key={`${workspace}:${partyKind}:${selected.asOfDate}:${selected.bucket.currencyCode}`} workspace={workspace} selected={selected} onClose={() => select(null)} />}
+      {selected && (
+        <Suspense fallback={null}>
+          <LazyPayablesRowsModal key={`${workspace}:${partyKind}:${selected.asOfDate}:${selected.bucket.currencyCode}`} workspace={workspace} selected={selected} onClose={() => select(null)} />
+        </Suspense>
+      )}
     </Stack>
   </Card>
 }

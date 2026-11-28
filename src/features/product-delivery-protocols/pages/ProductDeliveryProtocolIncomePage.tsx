@@ -1278,14 +1278,6 @@ function useProductIncomeColumns({
   return useMemo<DataTableColumn<IncomeGridRow>[]>(() => {
     const fixedColumns: DataTableColumn<IncomeGridRow>[] = [
       {
-        id: 'index',
-        header: '#',
-        width: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (gridRow) => <ProductIncomeNumericCell>{gridRow.index}</ProductIncomeNumericCell>,
-      },
-      {
         id: 'name',
         header: t('Назва'),
         minWidth: 220,

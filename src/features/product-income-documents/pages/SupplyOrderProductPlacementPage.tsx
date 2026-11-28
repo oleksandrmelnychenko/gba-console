@@ -326,13 +326,6 @@ function usePlacementColumns(
   return useMemo<DataTableColumn<SupplyPlacementRow>[]>(
     () => [
       {
-        id: 'index',
-        header: '',
-        width: 58,
-        minWidth: 50,
-        accessor: (row) => row.index,
-      },
-      {
         id: 'vendorCode',
         header: t('Код товару'),
         width: 150,

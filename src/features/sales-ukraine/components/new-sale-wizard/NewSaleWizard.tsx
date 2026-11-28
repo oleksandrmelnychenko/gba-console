@@ -56,6 +56,7 @@ import {
 import { WizardKeyboardHelp } from './WizardKeyboardHelp'
 import { WizardConfirmModal } from './WizardConfirmModal'
 import { WizardClientHeroHeader } from './WizardClientHeroHeader'
+import { clearWizardClientContextCache } from './wizardClientContextCache'
 import { WizardDownloadDocumentsModal } from './WizardDownloadDocumentsModal'
 import { WizardSaleHeader } from './WizardSaleHeader'
 import { createWizardAsyncGenerationGuard } from './wizardAsyncGeneration'
@@ -353,6 +354,7 @@ export function NewSaleWizard({
     if (!opened) {
       contentBusyRef.current = false
       splitRecoveryAttemptRef.current += 1
+      clearWizardClientContextCache()
 
       return () => {
         cancelled = true
@@ -474,7 +476,9 @@ export function NewSaleWizard({
         )}
       </AppModal>
 
-      <WizardDownloadDocumentsModal result={vatDocuments} onClose={() => setVatDocuments(null)} />
+      {vatDocuments ? (
+        <WizardDownloadDocumentsModal result={vatDocuments} onClose={() => setVatDocuments(null)} />
+      ) : null}
     </>
   )
 }
@@ -1553,13 +1557,15 @@ function NewSaleWizardContent({
         )}
       </Box>
 
-      <WizardConfirmModal
-        busy={shellBusy}
-        message={t('Закрити вікно?')}
-        opened={exitConfirmOpen}
-        onCancel={() => setExitConfirmOpen(false)}
-        onConfirm={() => void confirmExit()}
-      />
+      {exitConfirmOpen ? (
+        <WizardConfirmModal
+          busy={shellBusy}
+          message={t('Закрити вікно?')}
+          opened={exitConfirmOpen}
+          onCancel={() => setExitConfirmOpen(false)}
+          onConfirm={() => void confirmExit()}
+        />
+      ) : null}
     </Box>
   )
 }

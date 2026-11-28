@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import { useCallback, useReducer, useState } from 'react'
+import type { DataTableColumn } from '../../../shared/ui/data-table/types'
+import { useCallback, useMemo, useReducer, useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useWorkdayResource } from '../../sales-cockpit/hooks/useWorkdayResource'
 import { getPayablesRows } from '../api/dashboardPayablesApi'
@@ -34,6 +35,19 @@ export function PayablesRowsModal({ workspace, selected, onClose }: { workspace:
 
 function PayablesRowsContents({ data, selected, page, onPage }: { data: PayablesRows; selected: PayablesSelection; page: number; onPage: (value: number) => void }) {
   const { t } = useI18n()
+  const isSupplierParty = selected.partyKind === 2
+  const columns = useMemo<DataTableColumn<PayablesRows['rows'][number]>[]>(
+    () => [
+      { id: 'supplier', header: t(isSupplierParty ? 'Постачальник' : 'Контрагент'), accessor: row => row.supplierName || '', minWidth: 190, fill: true,
+        cell: row => <><Anchor component={Link} to={payablesSettlementRoute(row)} size="sm" fw={600} lineClamp={2} title={t('Відкрити взаєморозрахунки')}>{row.supplierName || t('Без назви')}</Anchor><TableChip tone="document" value={t(row.partyKind === 2 ? 'Товари' : 'Послуги та інші розрахунки')} /></> },
+      { id: 'agreement', header: t('Договір'), accessor: row => row.agreementName || '', width: 160, cell: row => <TableChip value={row.agreementName} /> },
+      { id: 'organization', header: t('Організація'), accessor: row => row.organizationName || '', width: 150, cell: row => <TableChip tone="product" value={row.organizationName} /> },
+      { id: 'balance', header: t('Сальдо'), accessor: row => row.signedBalance, align: 'right', width: 150, cell: row => row.known ? <span className="app-money">{formatPayablesAmount(row.signedBalance)}</span> : <TableChip tone="warning" value={t('Сума приходу не підтверджена')} /> },
+      { id: 'payable', header: t('Борг'), accessor: row => row.payable, align: 'right', width: 125, cell: row => <span className="app-money">{formatPayablesAmount(row.payable)}</span> },
+      { id: 'advance', header: t('Аванс'), accessor: row => row.advance, align: 'right', width: 125, cell: row => <span className="app-money">{formatPayablesAmount(row.advance)}</span> },
+    ],
+    [isSupplierParty, t],
+  )
   if (!matchesPayablesSelection(data, selected)) return <Alert color="red">{t('Розшифровка не відповідає підсумкам панелі. Закрийте її та оновіть відображення.')}</Alert>
   return <>
     <Text className="role-dashboard-source-date" size="sm">{t('Договорів')}: {data.total} · {t('Борг')}: {formatPayablesAmount(data.aggregate.payable)} · {t('Аванси')}: {formatPayablesAmount(data.aggregate.advance)} · {selected.bucket.currencyCode}</Text>
@@ -42,15 +56,7 @@ function PayablesRowsContents({ data, selected, page, onPage }: { data: Payables
       data={data.rows}
       getRowId={row => row.id}
       minWidth={720}
-      columns={[
-        { id: 'supplier', header: t(selected.partyKind === 2 ? 'Постачальник' : 'Контрагент'), accessor: row => row.supplierName || '', minWidth: 190, fill: true,
-          cell: row => <><Anchor component={Link} to={payablesSettlementRoute(row)} size="sm" fw={600} lineClamp={2} title={t('Відкрити взаєморозрахунки')}>{row.supplierName || t('Без назви')}</Anchor><TableChip tone="document" value={t(row.partyKind === 2 ? 'Товари' : 'Послуги та інші розрахунки')} /></> },
-        { id: 'agreement', header: t('Договір'), accessor: row => row.agreementName || '', width: 160, cell: row => <TableChip value={row.agreementName} /> },
-        { id: 'organization', header: t('Організація'), accessor: row => row.organizationName || '', width: 150, cell: row => <TableChip tone="product" value={row.organizationName} /> },
-        { id: 'balance', header: t('Сальдо'), accessor: row => row.signedBalance, align: 'right', width: 150, cell: row => row.known ? <span className="app-money">{formatPayablesAmount(row.signedBalance)}</span> : <TableChip tone="warning" value={t('Сума приходу не підтверджена')} /> },
-        { id: 'payable', header: t('Борг'), accessor: row => row.payable, align: 'right', width: 125, cell: row => <span className="app-money">{formatPayablesAmount(row.payable)}</span> },
-        { id: 'advance', header: t('Аванс'), accessor: row => row.advance, align: 'right', width: 125, cell: row => <span className="app-money">{formatPayablesAmount(row.advance)}</span> },
-      ]}
+      columns={columns}
     />}
     {(data.total > 50 || page > 1) && <Pagination value={page} total={Math.max(page, Math.ceil(data.total / 50))} onChange={onPage} />}
   </>

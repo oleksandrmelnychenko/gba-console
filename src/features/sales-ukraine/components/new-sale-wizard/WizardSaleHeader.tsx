@@ -4,26 +4,31 @@ import { getKnownAgingDays, getMaximumKnownAgingDays } from '../../../sales-debt
 import { ActionIcon, Badge, Box, Group, Paper, Popover, Stack, Text, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { ArrowLeftRight, Copy, FileText, Network, TriangleAlert, X } from 'lucide-react'
-import { memo, useEffect, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useState } from 'react'
 import { TableChip } from '../../../../shared/ui/TableChip'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { PermissionKeys } from '../../../../shared/auth/permissionKeys'
 import { usePermissions } from '../../../auth/usePermissions'
-import { getSaleClientDebtTotal } from '../../api/salesUkraineApi'
 import type { SaleClientDebtTotal, SalesUkraineOrderItem, SalesUkraineSale } from '../../types'
 import type { Client, ClientInDebt } from '../../../clients/types'
 import { useWizardDebtRefreshVersion } from './newSaleWizardState'
-import { getWizardClientGroupedDebts } from './wizardClientStepApi'
+import {
+  getCachedSaleClientDebtTotal,
+  getCachedWizardClientGroupedDebts,
+  getCachedWizardHeaderClient,
+} from './wizardClientContextCache'
 import { getWizardClientDebtDays, getWizardClientDebtTotal } from './wizardClientStepModel'
 import { WizardAgreementItem } from './WizardAgreementItem'
-import { WizardReassignSaleModal } from './WizardReassignSaleModal'
 import { canReassignWizardSale } from './wizardReassignSaleModel'
 import {
   getWizardClientStructure,
   getWizardClientStructureDebtTotal,
-  getWizardHeaderClient,
   type WizardClientStructureDebtTotal,
 } from './wizardSaleHeaderApi'
+
+const LazyWizardReassignSaleModal = lazy(() =>
+  import('./WizardReassignSaleModal').then((module) => ({ default: module.WizardReassignSaleModal })),
+)
 
 const amountFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
 const integerFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 })
@@ -121,7 +126,7 @@ function WizardSaleHeaderContent({
 
     async function load(id: string) {
       try {
-        const nextClient = await getWizardHeaderClient(id, permissionFlow)
+        const nextClient = await getCachedWizardHeaderClient(id, permissionFlow)
 
         if (!cancelled) {
           setClient(nextClient)
@@ -145,7 +150,10 @@ function WizardSaleHeaderContent({
 
     async function loadDebts(id: string) {
       try {
-        const [nextDebt, nextGrouped] = await Promise.all([getSaleClientDebtTotal(id), getWizardClientGroupedDebts(id)])
+        const [nextDebt, nextGrouped] = await Promise.all([
+          getCachedSaleClientDebtTotal(id, debtRefreshVersion),
+          getCachedWizardClientGroupedDebts(id, debtRefreshVersion),
+        ])
 
         if (!cancelled) {
           setDebtTotal(nextDebt)
@@ -432,19 +440,21 @@ function WizardSaleHeaderContent({
         </Group>
       )}
 
-      {canReassign && onSaleReassigned && sale && (
-        <WizardReassignSaleModal
-          client={client}
-          opened={isReassignOpen}
-          permissionFlow={permissionFlow}
-          sale={sale}
-          onClose={() => setReassignOpened(false)}
-          onReassigned={(movedSale) => {
-            setReassignOpened(false)
-            onSaleReassigned(movedSale)
-          }}
-        />
-      )}
+      {canReassign && onSaleReassigned && sale && isReassignOpen ? (
+        <Suspense fallback={null}>
+          <LazyWizardReassignSaleModal
+            client={client}
+            opened={isReassignOpen}
+            permissionFlow={permissionFlow}
+            sale={sale}
+            onClose={() => setReassignOpened(false)}
+            onReassigned={(movedSale) => {
+              setReassignOpened(false)
+              onSaleReassigned(movedSale)
+            }}
+          />
+        </Suspense>
+      ) : null}
     </Group>
   )
 }

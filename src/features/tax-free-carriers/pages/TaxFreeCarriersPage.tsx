@@ -69,7 +69,6 @@ function useTaxFreeCarriersPageModel() {
   const [isDownloading, setDownloading] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const downloadRequestRef = useRef(0)
-  const carrierIndexMap = useMemo(() => buildIndexMap(carriers), [carriers])
 
   useTaxFreeCarriersLoader({ activeSearch, reloadKey, setCarriers, setError, setLoading })
 
@@ -177,7 +176,7 @@ function useTaxFreeCarriersPageModel() {
     }
   }
 
-  const columns = useCarrierColumns({ canDelete, canEdit, carrierIndexMap, onDelete: setCarrierToDelete, onEdit: openEdit })
+  const columns = useCarrierColumns({ canDelete, canEdit, onDelete: setCarrierToDelete, onEdit: openEdit })
 
   return {
     canCreate, canDelete, canEdit, canExport, carrierToDelete, carriers, columns, downloadDocument, downloadError, downloadOpened,
@@ -367,13 +366,11 @@ function CarriersDownloadModal({ model }: { model: ReturnType<typeof useTaxFreeC
 function useCarrierColumns({
   canDelete,
   canEdit,
-  carrierIndexMap,
   onDelete,
   onEdit,
 }: {
   canDelete: boolean
   canEdit: boolean
-  carrierIndexMap: Map<TaxFreeCarrier, number>
   onDelete: (carrier: TaxFreeCarrier) => void
   onEdit: (carrier: TaxFreeCarrier) => void
 }) {
@@ -381,21 +378,6 @@ function useCarrierColumns({
 
   return useMemo<DataTableColumn<TaxFreeCarrier>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        accessor: (carrier) => carrierIndexMap.get(carrier) || 0,
-        cell: (carrier) => (
-          <Text c="dimmed" size="sm">
-            {carrierIndexMap.get(carrier) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'lastName',
         header: t('Прізвище'),
@@ -446,16 +428,8 @@ function useCarrierColumns({
         ),
       },
     ],
-    [canDelete, canEdit, carrierIndexMap, onDelete, onEdit, t],
+    [canDelete, canEdit, onDelete, onEdit, t],
   )
-}
-
-function buildIndexMap(carriers: TaxFreeCarrier[]): Map<TaxFreeCarrier, number> {
-  return carriers.reduce((indexMap, carrier, index) => {
-    indexMap.set(carrier, index + 1)
-
-    return indexMap
-  }, new Map<TaxFreeCarrier, number>())
 }
 
 function getCarrierName(carrier: TaxFreeCarrier | null): string {

@@ -1,5 +1,5 @@
 import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import { formatLocalDateTime } from '../../../shared/date/dateTime'
@@ -19,12 +19,30 @@ import type {
   SupplyInvoiceMergedService,
   SupplyPaymentTask,
 } from '../detailTypes'
-import { AssignInvoicesToMergedServicePanel } from './AssignInvoicesToMergedServicePanel'
-import { CalculateMergedServicesPanel } from './CalculateMergedServicesPanel'
-import { MergedServiceEditCard, type MergedServiceEditFiles } from './MergedServiceEditCard'
+import type { MergedServiceEditFiles } from './MergedServiceEditCard'
 import { MergedServiceViewCard } from './MergedServiceViewCard'
-import { NewMergedServiceForm } from './NewMergedServiceForm'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
+
+const LazyAssignInvoicesToMergedServicePanel = lazy(() =>
+  import('./AssignInvoicesToMergedServicePanel').then((module) => ({
+    default: module.AssignInvoicesToMergedServicePanel,
+  })),
+)
+const LazyCalculateMergedServicesPanel = lazy(() =>
+  import('./CalculateMergedServicesPanel').then((module) => ({
+    default: module.CalculateMergedServicesPanel,
+  })),
+)
+const LazyMergedServiceEditCard = lazy(() =>
+  import('./MergedServiceEditCard').then((module) => ({
+    default: module.MergedServiceEditCard,
+  })),
+)
+const LazyNewMergedServiceForm = lazy(() =>
+  import('./NewMergedServiceForm').then((module) => ({
+    default: module.NewMergedServiceForm,
+  })),
+)
 
 const ADD_MERGED_SERVICE_PERMISSION = PermissionKeys.ProductDeliveryProtocols.UnifiedService.Create
 const EDIT_MERGED_SERVICE_PERMISSION = PermissionKeys.ProductDeliveryProtocols.UnifiedService.Edit
@@ -302,81 +320,93 @@ export function MergedServicesSection({
         </Stack>
       )}
 
-      <NewMergedServiceForm
-        isSaving={isSaving}
-        opened={isNewOpen && canAddService}
-        onClose={() => {
-          if (!isSaving) {
-            setNewOpen(false)
-          }
-        }}
-        onSubmit={handleNewSubmit}
-      />
+      {isNewOpen && canAddService ? (
+        <Suspense fallback={null}>
+          <LazyNewMergedServiceForm
+            isSaving={isSaving}
+            opened
+            onClose={() => {
+              if (!isSaving) {
+                setNewOpen(false)
+              }
+            }}
+            onSubmit={handleNewSubmit}
+          />
+        </Suspense>
+      ) : null}
 
-      {editService && canEditService && (
-        <MergedServiceEditCard
-          isSaving={isSaving}
-          opened={Boolean(editService)}
-          service={editService}
+      {editService && canEditService ? (
+        <Suspense fallback={null}>
+          <LazyMergedServiceEditCard
+            isSaving={isSaving}
+            opened
+            service={editService}
+            onClose={() => {
+              if (!isSaving) {
+                setEditService(null)
+              }
+            }}
+            onSave={handleEditSave}
+          />
+        </Suspense>
+      ) : null}
+
+      {calculateService && canCalculateService ? (
+        <Suspense fallback={null}>
+          <LazyCalculateMergedServicesPanel
+            isSaving={isSaving}
+            opened
+            service={calculateService}
+            onClose={() => {
+              if (!isSaving) {
+                setCalculateService(null)
+              }
+            }}
+            onSubmit={handleCalculate}
+          />
+        </Suspense>
+      ) : null}
+
+      {assignService && canAssignInvoices ? (
+        <Suspense fallback={null}>
+          <LazyAssignInvoicesToMergedServicePanel
+            isSaving={isSaving}
+            opened
+            service={assignService}
+            onAssign={handleAssign}
+            onClose={() => {
+              if (!isSaving) {
+                setAssignService(null)
+              }
+            }}
+          />
+        </Suspense>
+      ) : null}
+
+      {removeTarget && canDeleteService ? (
+        <AppModal
+          centered
+          opened
+          title={t('Видалити')}
           onClose={() => {
             if (!isSaving) {
-              setEditService(null)
+              setRemoveTarget(null)
             }
           }}
-          onSave={handleEditSave}
-        />
-      )}
-
-      {calculateService && canCalculateService && (
-        <CalculateMergedServicesPanel
-          isSaving={isSaving}
-          opened={Boolean(calculateService)}
-          service={calculateService}
-          onClose={() => {
-            if (!isSaving) {
-              setCalculateService(null)
-            }
-          }}
-          onSubmit={handleCalculate}
-        />
-      )}
-
-      {assignService && canAssignInvoices && (
-        <AssignInvoicesToMergedServicePanel
-          isSaving={isSaving}
-          opened={Boolean(assignService)}
-          service={assignService}
-          onAssign={handleAssign}
-          onClose={() => {
-            if (!isSaving) {
-              setAssignService(null)
-            }
-          }}
-        />
-      )}
-
-      <AppModal
-        centered
-        opened={Boolean(removeTarget) && canDeleteService}
-        title={t('Видалити')}
-        onClose={() => {
-          if (!isSaving) {
-            setRemoveTarget(null)
-          }
-        }}
-      >
-        <Stack className="app-compact-form" gap="md">
-          <Text size="sm">{t('Ви впевнені, що хочете видалити?')}</Text>
-          <AppModalFooter>
-            <Button disabled={isSaving} variant="default" onClick={() => setRemoveTarget(null)}>
-              {t('Скасувати')}
-            </Button>
-            <Button color="red" disabled={isSaving} loading={isSaving} onClick={handleRemoveConfirm}>
-              {t('Видалити')}
-            </Button>
-          </AppModalFooter>
-        </Stack>
-      </AppModal>
+        >
+          <Stack className="app-compact-form" gap="md">
+            <Text size="sm">{t('Ви впевнені, що хочете видалити?')}</Text>
+            <AppModalFooter>
+              <Button disabled={isSaving} variant="default" onClick={() => setRemoveTarget(null)}>
+                {t('Скасувати')}
+              </Button>
+              <Button color="red" disabled={isSaving} loading={isSaving} onClick={handleRemoveConfirm}>
+                {t('Видалити')}
+              </Button>
+            </AppModalFooter>
+          </Stack>
+        </AppModal>
+      ) : null}
     </Stack>
   )
 }

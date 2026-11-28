@@ -641,17 +641,19 @@ export function InvoicesSection({
         </Stack>
       )}
 
-      <AssignInvoicesDrawer
-        isSaving={status.isAssigning}
-        opened={drawerOpened && canManageInvoices}
-        protocol={protocol}
-        onAssign={handleAssign}
-        onClose={() => {
-          if (!status.isAssigning) {
-            setDrawerOpened(false)
-          }
-        }}
-      />
+      {drawerOpened && canManageInvoices ? (
+        <AssignInvoicesDrawer
+          isSaving={status.isAssigning}
+          opened
+          protocol={protocol}
+          onAssign={handleAssign}
+          onClose={() => {
+            if (!status.isAssigning) {
+              setDrawerOpened(false)
+            }
+          }}
+        />
+      ) : null}
     </Stack>
   )
 }

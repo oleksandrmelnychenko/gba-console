@@ -19,7 +19,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
 export function AppliedActionsGrid({ appliedAction }: { appliedAction: ActReconciliationAppliedAction }) {
   const { t } = useI18n()
   const items = useMemo(() => appliedAction.Items || [], [appliedAction.Items])
-  const columns = useAppliedActionColumns(items)
+  const columns = useAppliedActionColumns()
 
   return (
     <Card withBorder radius="md" padding="md">
@@ -40,22 +40,11 @@ export function AppliedActionsGrid({ appliedAction }: { appliedAction: ActReconc
   )
 }
 
-function useAppliedActionColumns(
-  items: ActReconciliationAppliedActionItem[],
-): DataTableColumn<ActReconciliationAppliedActionItem>[] {
+function useAppliedActionColumns(): DataTableColumn<ActReconciliationAppliedActionItem>[] {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<ActReconciliationAppliedActionItem>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        cell: (item) => String(items.indexOf(item) + 1),
-      },
       {
         id: 'document',
         header: t('Документ'),
@@ -97,7 +86,7 @@ function useAppliedActionColumns(
         cell: (item) => displayValue(getRowData(item).qty),
       },
     ],
-    [items, t],
+    [t],
   )
 }
 

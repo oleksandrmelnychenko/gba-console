@@ -12,7 +12,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { CalendarDays, Check, ChevronRight, CircleAlert, Download, ExternalLink, Eye, Layers, RotateCcw, Search, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatLocalDate, toDateTimeQuery } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -29,16 +29,27 @@ import {
   DocumentDetailSummary,
 } from '../../../shared/ui/document-detail/DocumentDetail'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
-import {
-  ProductMovementHistoryDrawer,
-  ProductStorageLocationHistoryDrawer,
-  type MovementHistoryProduct,
-} from '../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers'
+import type { MovementHistoryProduct } from '../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers'
 import { assortmentMovementRequestPaths } from '../../../shared/ui/product-movement-history/productMovementHistoryRequestPaths'
+
+const LazyDocumentExportModal = lazy(() =>
+  import('../../../shared/ui/document-export-modal/DocumentExportModal').then((module) => ({
+    default: module.DocumentExportModal,
+  })),
+)
+const LazyProductMovementHistoryDrawer = lazy(() =>
+  import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
+    default: module.ProductMovementHistoryDrawer,
+  })),
+)
+const LazyProductStorageLocationHistoryDrawer = lazy(() =>
+  import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
+    default: module.ProductStorageLocationHistoryDrawer,
+  })),
+)
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
 import { usePermissions } from '../../auth/usePermissions'
@@ -794,27 +805,39 @@ function ProductIncomeDocumentsPageView({ model }: { model: ReturnType<typeof us
         onLoadRemainings={openRemainings}
       />
 
-      <ProductMovementHistoryDrawer
-        canExport={canExportMovement}
-        opened={Boolean(movementHistoryProduct)}
-        product={movementHistoryProduct}
-        requestPaths={assortmentMovementRequestPaths}
-        onClose={() => setMovementHistoryProduct(null)}
-      />
+      {movementHistoryProduct ? (
+        <Suspense fallback={null}>
+          <LazyProductMovementHistoryDrawer
+            canExport={canExportMovement}
+            opened
+            product={movementHistoryProduct}
+            requestPaths={assortmentMovementRequestPaths}
+            onClose={() => setMovementHistoryProduct(null)}
+          />
+        </Suspense>
+      ) : null}
 
-      <ProductStorageLocationHistoryDrawer
-        opened={Boolean(storageLocationHistoryProduct)}
-        product={storageLocationHistoryProduct}
-        requestPath="/products/placements/history/assortment/all/filtered"
-        onClose={() => setStorageLocationHistoryProduct(null)}
-      />
+      {storageLocationHistoryProduct ? (
+        <Suspense fallback={null}>
+          <LazyProductStorageLocationHistoryDrawer
+            opened
+            product={storageLocationHistoryProduct}
+            requestPath="/products/placements/history/assortment/all/filtered"
+            onClose={() => setStorageLocationHistoryProduct(null)}
+          />
+        </Suspense>
+      ) : null}
 
-      <DocumentExportModal
-        document={downloadDocument}
-        opened={downloadModalOpened}
-        title={t('Документ приходу')}
-        onClose={() => setDownloadModalOpened(false)}
-      />
+      {downloadModalOpened ? (
+        <Suspense fallback={null}>
+          <LazyDocumentExportModal
+            document={downloadDocument}
+            opened
+            title={t('Документ приходу')}
+            onClose={() => setDownloadModalOpened(false)}
+          />
+        </Suspense>
+      ) : null}
     </Stack>
   )
 }
@@ -1311,7 +1334,7 @@ function SaleReturnOverview({ document }: { document: ProductIncomeDocument }) {
   const totalVat = vatAmounts.length > 0 && vatAmounts.every(isFiniteNumber)
     ? vatAmounts.reduce((total, amount) => total + amount, 0)
     : undefined
-  const columns = getSaleReturnOverviewColumns(t, isVat, items)
+  const columns = useMemo(() => getSaleReturnOverviewColumns(t, isVat), [isVat, t])
 
   return (
     <DocumentDetailSection
@@ -1351,18 +1374,8 @@ function SaleReturnOverview({ document }: { document: ProductIncomeDocument }) {
 function getSaleReturnOverviewColumns(
   t: (value: string) => string,
   isVat: boolean,
-  items: ProductIncomeItem[],
 ): DataTableColumn<ProductIncomeItem>[] {
   return [
-    {
-      id: 'index',
-      header: '#',
-      width: 56,
-      minWidth: 52,
-      align: 'right',
-      accessor: (item) => items.indexOf(item) + 1,
-      cell: (item) => String(items.indexOf(item) + 1),
-    },
     {
       id: 'vendorCode',
       header: t('Код товару'),

@@ -30,7 +30,6 @@ const WIZARD_CART_TABLE_LAYOUT: DataTableDefaultLayout = {
     addedBy: 112,
     comment: 128,
     discount: 124,
-    index: 42,
     originalNumber: 138,
     price: 132,
     product: 260,
@@ -72,19 +71,8 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
   const { t } = useI18n()
   const totals = useMemo(() => providedTotals ?? getWizardCartTotals(items, useEurToUah), [items, useEurToUah, providedTotals])
 
-  const indexByItem = useMemo(() => new Map(items.map((item, index) => [item, index])), [items])
-
   const columns = useMemo<DataTableColumn<SalesUkraineOrderItem>[]>(() => {
     const result: DataTableColumn<SalesUkraineOrderItem>[] = [
-      {
-        id: 'index',
-        header: '#',
-        accessor: (item) => indexByItem.get(item) ?? 0,
-        cell: (item) => <Text className="new-sale-cart__index">{(indexByItem.get(item) ?? 0) + 1}</Text>,
-        width: 42,
-        minWidth: 42,
-        enableSorting: false,
-      },
       {
         id: 'product',
         header: t('Товар'),
@@ -209,7 +197,7 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
     }
 
     return result
-  }, [busy, indexByItem, localCurrencyCode, onCrossSell, onRemove, t, useEurToUah])
+  }, [busy, localCurrencyCode, onCrossSell, onRemove, t, useEurToUah])
 
   return (
     <div className="new-sale-cart">

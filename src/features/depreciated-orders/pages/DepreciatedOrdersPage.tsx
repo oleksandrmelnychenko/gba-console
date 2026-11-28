@@ -107,7 +107,6 @@ function useDepreciatedOrdersPageModel() {
   const detailRequestRef = useRef(0)
   const downloadRequestRef = useRef(0)
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
-  const orderIndexMap = useMemo(() => buildOrderIndexMap(orders, (page - 1) * pageSize), [orders, page, pageSize])
   const totalPages = Math.max(1, Math.ceil(totalQty / pageSize))
 
   const resetOrders = useCallback(() => {
@@ -225,7 +224,7 @@ function useDepreciatedOrdersPageModel() {
     }
   }, [canCreate, isCreating, setCreateError, setCreateModalOpen])
 
-  const columns = useDepreciatedOrderColumns(openDetail, orderIndexMap, canOpenDetails)
+  const columns = useDepreciatedOrderColumns(openDetail, canOpenDetails)
 
   useDepreciatedOrderStoragesLoader({
     enabled: canCreate,
@@ -592,28 +591,12 @@ function DepreciatedOrdersTableCard({ model }: { model: ReturnType<typeof useDep
 
 function useDepreciatedOrderColumns(
   onOpenDetail: (order: DepreciatedOrder) => void,
-  indexMap: Map<DepreciatedOrder, number>,
   canOpenDetails: boolean,
 ) {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<DepreciatedOrder>[]>(
     () => [
-      {
-        id: 'index',
-        header: '#',
-        width: 56,
-        minWidth: 48,
-        align: 'right',
-        enableSorting: false,
-        enableHiding: false,
-        accessor: (order) => indexMap.get(order) || 0,
-        cell: (order) => (
-          <Text c="dimmed" size="sm">
-            {indexMap.get(order) || ''}
-          </Text>
-        ),
-      },
       {
         id: 'management',
         header: t('Управ.'),
@@ -702,16 +685,8 @@ function useDepreciatedOrderColumns(
         ) : null,
       },
     ],
-    [canOpenDetails, indexMap, onOpenDetail, t],
+    [canOpenDetails, onOpenDetail, t],
   )
-}
-
-function buildOrderIndexMap(orders: DepreciatedOrder[], offset = 0): Map<DepreciatedOrder, number> {
-  return orders.reduce((indexMap, order, index) => {
-    indexMap.set(order, offset + index + 1)
-
-    return indexMap
-  }, new Map<DepreciatedOrder, number>())
 }
 
 function getResponsibleName(order: DepreciatedOrder): string {

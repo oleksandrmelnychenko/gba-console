@@ -1,7 +1,7 @@
 import { Stack, Text } from '@mantine/core'
+import { Suspense } from 'react'
+import { PaymentCashflowArticlesPage, PaymentExpenseArticlesPage } from '../../app/routes/lazyConsolePages'
 import { useI18n } from '../../shared/i18n/useI18n'
-import { PaymentCashflowArticlesPage } from '../payment-cashflow-articles/pages/PaymentCashflowArticlesPage'
-import { PaymentExpenseArticlesPage } from '../payment-expense-articles/pages/PaymentExpenseArticlesPage'
 import './payment-articles-page.css'
 
 export const EXPENSE_ARTICLES_PATH = '/accounting/payment-expense-articles'
@@ -23,7 +23,9 @@ export function PaymentArticlesPage() {
               {t('Статті витрат')}
             </Text>
           </div>
-          <PaymentExpenseArticlesPage inSharedShell />
+          <Suspense fallback={null}>
+            <PaymentExpenseArticlesPage inSharedShell />
+          </Suspense>
         </section>
 
         <section aria-label={t('Статті руху грошових коштів')} className="payment-articles-page__panel console-table-shell">
@@ -32,7 +34,9 @@ export function PaymentArticlesPage() {
               {t('Статті руху грошових коштів')}
             </Text>
           </div>
-          <PaymentCashflowArticlesPage inSharedShell />
+          <Suspense fallback={null}>
+            <PaymentCashflowArticlesPage inSharedShell />
+          </Suspense>
         </section>
       </div>
     </Stack>

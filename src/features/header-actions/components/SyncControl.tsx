@@ -248,105 +248,107 @@ export function SyncControl() {
         </ActionIcon>
       </Tooltip>
 
-      <AppModal
-        opened={state.opened}
-        onClose={() => dispatch({ type: 'closed' })}
-        title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Синхронізація 1С')}</span>}
-        size="xl"
-        className="sync-modal"
-        centered
-      >
-        <Stack gap={8}>
-          <SyncSessionPanel
-            isRefreshing={state.isStatusRefreshing}
-            onRefresh={() => void loadStatus(true)}
-            progressMessage={isServerSyncActive ? dataSyncProgress.message : ''}
-            status={state.status}
-            statusError={state.statusError}
-          />
-
-          <SegmentedControl
-            aria-label={t('Режим синхронізації')}
-            className="sync-mode-control"
-            fullWidth
-            value={state.mode}
-            onChange={(value) => dispatch({ type: 'modeChanged', mode: value as SyncMode })}
-            data={[
-              {
-                value: 'full',
-                label: <SyncModeLabel full={t('Повна синхронізація')} short={t('Повна')} />,
-              },
-              {
-                value: 'daily',
-                label: <SyncModeLabel full={t('Щоденна синхронізація')} short={t('Щоденна')} />,
-              },
-            ]}
-          />
-
-          <SyncSessionConfigurator
-            dateErrors={activeRangeErrors}
-            minimumDate={minimumDate}
-            mode={state.mode}
-            range={activeRange}
-            selectedDailyDocumentTypes={state.selectedDailyDocumentTypes}
-            source={state.source}
-            today={today}
-            onDailyDocumentTypesChange={(types) =>
-              dispatch({ type: 'dailyDocumentTypesChanged', types })
-            }
-            onDateChange={(boundary, value) =>
-              dispatch({ type: 'dateChanged', boundary, mode: state.mode, value })
-            }
-            onSourceChange={(source) => dispatch({ type: 'sourceChanged', source })}
-          />
-
-          {!minimumDate ? (
-            <Text size="xs" c="dimmed" role="status">
-              {t(state.isStatusRefreshing
-                ? 'Завантаження межі періоду синхронізації…'
-                : 'Межа періоду синхронізації недоступна. Оновіть статус')}
-            </Text>
-          ) : null}
-
-          <OneCTurnoverSyncPanel minimumDate={minimumDate} visible={state.opened} mode={state.mode} source={state.source}
-            range={activeRange} types={state.selectedDailyDocumentTypes} today={today}
-            blocked={isSessionStartBlocked || Boolean(state.pendingRun)} loading={state.isStarting} onRun={runReportSync} />
-
-          <FenixGoodsDayRefreshPanel visible={state.opened} mode={state.mode} source={state.source}
-            range={activeRange} blocked={isStartBlocked || Boolean(state.pendingRun)}
-            onPendingChange={handleGoodsPending} />
-
-          {state.pendingRun ? (
-            <SyncConfirmation
-              documentTypeCount={
-                getSessionDocumentTypes(
-                  state.pendingRun,
-                  state.selectedDailyDocumentTypes,
-                ).length
-              }
-              mode={state.pendingRun}
-              range={state.dateRanges[state.pendingRun]}
-              source={state.source}
-              onCancel={() => dispatch({ type: 'confirmationCanceled' })}
-              onConfirm={() => void runConfirmedSync()}
-              isLoading={state.isStarting}
-              isBlocked={isSessionStartBlocked}
+      {state.opened ? (
+        <AppModal
+          opened={state.opened}
+          onClose={() => dispatch({ type: 'closed' })}
+          title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Синхронізація 1С')}</span>}
+          size="xl"
+          className="sync-modal"
+          centered
+        >
+          <Stack gap={8}>
+            <SyncSessionPanel
+              isRefreshing={state.isStatusRefreshing}
+              onRefresh={() => void loadStatus(true)}
+              progressMessage={isServerSyncActive ? dataSyncProgress.message : ''}
+              status={state.status}
+              statusError={state.statusError}
             />
-          ) : (
-            <Group justify="flex-end" className="sync-action-bar">
-              <Button
-                color={CREATE_ACTION_COLOR}
-                disabled={isSessionStartBlocked}
-                leftSection={<Play size={16} strokeWidth={1.9} />}
-                loading={state.isStarting}
-                onClick={() => requestSync(state.mode)}
-              >
-                {t(state.mode === 'full' ? 'Запустити повну синхронізацію' : 'Запустити щоденну синхронізацію')}
-              </Button>
-            </Group>
-          )}
-        </Stack>
-      </AppModal>
+
+            <SegmentedControl
+              aria-label={t('Режим синхронізації')}
+              className="sync-mode-control"
+              fullWidth
+              value={state.mode}
+              onChange={(value) => dispatch({ type: 'modeChanged', mode: value as SyncMode })}
+              data={[
+                {
+                  value: 'full',
+                  label: <SyncModeLabel full={t('Повна синхронізація')} short={t('Повна')} />,
+                },
+                {
+                  value: 'daily',
+                  label: <SyncModeLabel full={t('Щоденна синхронізація')} short={t('Щоденна')} />,
+                },
+              ]}
+            />
+
+            <SyncSessionConfigurator
+              dateErrors={activeRangeErrors}
+              minimumDate={minimumDate}
+              mode={state.mode}
+              range={activeRange}
+              selectedDailyDocumentTypes={state.selectedDailyDocumentTypes}
+              source={state.source}
+              today={today}
+              onDailyDocumentTypesChange={(types) =>
+                dispatch({ type: 'dailyDocumentTypesChanged', types })
+              }
+              onDateChange={(boundary, value) =>
+                dispatch({ type: 'dateChanged', boundary, mode: state.mode, value })
+              }
+              onSourceChange={(source) => dispatch({ type: 'sourceChanged', source })}
+            />
+
+            {!minimumDate ? (
+              <Text size="xs" c="dimmed" role="status">
+                {t(state.isStatusRefreshing
+                  ? 'Завантаження межі періоду синхронізації…'
+                  : 'Межа періоду синхронізації недоступна. Оновіть статус')}
+              </Text>
+            ) : null}
+
+            <OneCTurnoverSyncPanel minimumDate={minimumDate} visible={state.opened} mode={state.mode} source={state.source}
+              range={activeRange} types={state.selectedDailyDocumentTypes} today={today}
+              blocked={isSessionStartBlocked || Boolean(state.pendingRun)} loading={state.isStarting} onRun={runReportSync} />
+
+            <FenixGoodsDayRefreshPanel visible={state.opened} mode={state.mode} source={state.source}
+              range={activeRange} blocked={isStartBlocked || Boolean(state.pendingRun)}
+              onPendingChange={handleGoodsPending} />
+
+            {state.pendingRun ? (
+              <SyncConfirmation
+                documentTypeCount={
+                  getSessionDocumentTypes(
+                    state.pendingRun,
+                    state.selectedDailyDocumentTypes,
+                  ).length
+                }
+                mode={state.pendingRun}
+                range={state.dateRanges[state.pendingRun]}
+                source={state.source}
+                onCancel={() => dispatch({ type: 'confirmationCanceled' })}
+                onConfirm={() => void runConfirmedSync()}
+                isLoading={state.isStarting}
+                isBlocked={isSessionStartBlocked}
+              />
+            ) : (
+              <Group justify="flex-end" className="sync-action-bar">
+                <Button
+                  color={CREATE_ACTION_COLOR}
+                  disabled={isSessionStartBlocked}
+                  leftSection={<Play size={16} strokeWidth={1.9} />}
+                  loading={state.isStarting}
+                  onClick={() => requestSync(state.mode)}
+                >
+                  {t(state.mode === 'full' ? 'Запустити повну синхронізацію' : 'Запустити щоденну синхронізацію')}
+                </Button>
+              </Group>
+            )}
+          </Stack>
+        </AppModal>
+      ) : null}
     </>
   )
 }

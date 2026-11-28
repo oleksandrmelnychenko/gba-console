@@ -809,7 +809,6 @@ function useOverviewColumns({
 
   return useMemo<DataTableColumn<OverviewRow>[]>(
     () => [
-      { id: 'index', header: '', width: 58, accessor: (row) => row.index },
       {
         id: 'vendorCode',
         header: t('Код товару'),

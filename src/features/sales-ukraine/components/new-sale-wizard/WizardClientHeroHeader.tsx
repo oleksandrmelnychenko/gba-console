@@ -2,7 +2,6 @@ import { Box, Group, Text } from '@mantine/core'
 import { Mail, Phone, TriangleAlert } from 'lucide-react'
 import { memo, useEffect, useState, type ReactNode } from 'react'
 import { TableChip } from '../../../../shared/ui/TableChip'
-import { formatLocalDate } from '../../../../shared/date/dateTime'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import type {
   Client,
@@ -10,18 +9,18 @@ import type {
   ClientIdentityAttentionSummary,
   ClientInDebt,
 } from '../../../clients/types'
+import { useWizardDebtRefreshVersion } from './newSaleWizardState'
 import { WizardClientAgreementsPopover } from './WizardClientAgreementsPopover'
 import {
-  getWizardClientAgreements,
-  getWizardClientGroupedDebts,
-  getWizardClientIdentityAttention,
-  getWizardSalesRegister,
-  mapWizardSaleRegisterItems,
-  WIZARD_SALE_REGISTER_STATUS_ALL,
-} from './wizardClientStepApi'
+  getCachedWizardClientAgreements,
+  getCachedWizardClientGroupedDebts,
+  getCachedWizardHeaderClient,
+  getCachedWizardRegistryCount,
+} from './wizardClientContextCache'
+import { getWizardClientIdentityAttention } from './wizardClientStepApi'
 import { getWizardClientDebtTotal } from './wizardClientStepModel'
 import { WizardLegalPartyRiskPopover } from './WizardLegalPartyRiskPopover'
-import { getWizardHeaderClient, type WizardSalesPermissionFlow } from './wizardSaleHeaderApi'
+import type { WizardSalesPermissionFlow } from './wizardSaleHeaderApi'
 
 const metricCountFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 })
 
@@ -52,6 +51,7 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
   registryCount?: number
 }) {
   const { t } = useI18n()
+  const debtRefreshVersion = useWizardDebtRefreshVersion()
   const [loadedClient, setLoadedClient] = useState<{ key: string; value: Client | null } | null>(null)
   const [loadedAgreements, setLoadedAgreements] = useState<{ key: string; value: ClientAgreement[] } | null>(null)
   const [loadedDebts, setLoadedDebts] = useState<{ key: string; value: ClientInDebt[] } | null>(null)
@@ -85,7 +85,7 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
 
     async function load() {
       try {
-        const next = await getWizardHeaderClient(id, permissionFlow)
+        const next = await getCachedWizardHeaderClient(id, permissionFlow)
 
         if (!cancelled) {
           setLoadedClient({ key: id, value: next })
@@ -114,7 +114,7 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
 
     async function load() {
       try {
-        const next = await getWizardClientAgreements(id)
+        const next = await getCachedWizardClientAgreements(id)
 
         if (!cancelled) {
           setLoadedAgreements({ key: id, value: next })
@@ -143,7 +143,7 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
 
     async function load() {
       try {
-        const next = await getWizardClientGroupedDebts(id)
+        const next = await getCachedWizardClientGroupedDebts(id, debtRefreshVersion)
 
         if (!cancelled) {
           setLoadedDebts({ key: id, value: next })
@@ -160,7 +160,7 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
     return () => {
       cancelled = true
     }
-  }, [debts, resolvedNetId])
+  }, [debts, debtRefreshVersion, resolvedNetId])
 
   useEffect(() => {
     if (typeof registryCount === 'number' || !resolvedNetId) {
@@ -171,21 +171,11 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
     let cancelled = false
 
     async function load() {
-      const today = new Date()
-      const from = new Date(today)
-      from.setDate(today.getDate() - 7)
-
       try {
-        const items = await getWizardSalesRegister({
-          clientNetId: id,
-          from: formatLocalDate(from),
-          to: formatLocalDate(today),
-          type: WIZARD_SALE_REGISTER_STATUS_ALL,
-          value: '',
-        })
+        const count = await getCachedWizardRegistryCount(id, debtRefreshVersion)
 
         if (!cancelled) {
-          setLoadedRegistryCount({ key: id, value: mapWizardSaleRegisterItems(items).length })
+          setLoadedRegistryCount({ key: id, value: count })
         }
       } catch {
         if (!cancelled) {
@@ -199,7 +189,7 @@ export const WizardClientHeroHeader = memo(function WizardClientHeroHeader({
     return () => {
       cancelled = true
     }
-  }, [registryCount, resolvedNetId])
+  }, [debtRefreshVersion, registryCount, resolvedNetId])
 
   if (!resolvedClient) {
     return null
