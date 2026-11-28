@@ -60,8 +60,8 @@ function persist(state: State, snapshot: ReportWorkspaceSnapshot, previousSnapsh
   } catch { return { ...next, status: 'unavailable', message: unavailable } }
 }
 
-function synchronize(state: State, ready: boolean, snapshot: ReturnType<typeof encodeReportWorkspaceSnapshot>): State {
-  if (state.recovery === 'loading') return readStorage(state)
+function synchronize(initial: State, ready: boolean, snapshot: ReturnType<typeof encodeReportWorkspaceSnapshot>): State {
+  const state = initial.recovery === 'loading' ? readStorage(initial) : initial
   // A new edit can proceed while the earlier draft remains recoverable as undo.
   // Keep the stored bytes intact until the initialized workspace actually changes.
   if (state.recovery === 'pending' && ready && snapshot.ok) {
@@ -110,7 +110,7 @@ export function useReportWorkspaceDraft({ ownerId, enabled, ready, snapshot }: O
   useEffect(() => {
     if (!ownerId || !enabled) return
     store.synchronize(ready, encoded)
-  }, [ownerId, enabled, ready, encoded, state, store])
+  }, [ownerId, enabled, ready, encoded, store])
 
   const permitted = () => Boolean(ownerId && enabled && liveScope.current === scope)
   const applicable = () => permitted() && ready && liveReady.current
@@ -157,9 +157,17 @@ export function useReportWorkspaceDraft({ ownerId, enabled, ready, snapshot }: O
   }
 
   const visible = Boolean(ownerId && enabled)
+  const pendingSnapshot = useMemo(
+    () => (visible && state.recovery === 'pending' && state.envelope ? structuredClone(state.envelope.snapshot) : null),
+    [state.envelope, state.recovery, visible],
+  )
+  const previousSnapshot = useMemo(
+    () => (visible && state.previousSnapshot ? structuredClone(state.previousSnapshot) : null),
+    [state.previousSnapshot, visible],
+  )
   return { recovery: visible ? (state.recovery === 'none' && !ready ? 'loading' : state.recovery) : 'none',
-    pendingSnapshot: visible && state.recovery === 'pending' ? structuredClone(state.envelope!.snapshot) : null,
-    previousSnapshot: visible && state.previousSnapshot ? structuredClone(state.previousSnapshot) : null,
+    pendingSnapshot,
+    previousSnapshot,
     status: visible ? state.status : 'idle', savedAt: visible ? state.savedAt : null, message: visible ? state.message : null,
     restore, undo, rememberBeforeReplace, discardRecovery }
 }

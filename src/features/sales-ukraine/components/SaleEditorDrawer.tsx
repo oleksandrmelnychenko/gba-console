@@ -23,7 +23,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Copy, Merge, Plus, ReceiptText, Search, Share2, TriangleAlert, Truck } from 'lucide-react'
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -813,82 +813,89 @@ function useItemColumns({
   useEurToUah: boolean
 }): DataTableColumn<SalesUkraineOrderItem>[] {
   const { t } = useI18n()
+  const handlersRef = useRef({ onDelete, onEditQty })
+  useEffect(() => {
+    handlersRef.current = { onDelete, onEditQty }
+  })
 
-  return [
-    {
-      id: 'vendorCode',
-      header: t('Код Виробника'),
-      width: 140,
-      accessor: (item) => item.Product?.VendorCode || item.Product?.Articul,
-      cell: (item) => <TableChip tone="product" value={displayValue(item.Product?.VendorCode || item.Product?.Articul)} />,
-    },
-    {
-      id: 'name',
-      header: t('Назва товару'),
-      minWidth: 260,
-      accessor: (item) => item.Product?.NameUA || item.Product?.Name,
-      cell: (item) => displayValue(item.Product?.NameUA || item.Product?.Name),
-    },
-    {
-      id: 'qty',
-      header: t('К-сть'),
-      width: 100,
-      align: 'right',
-      accessor: (item) => getNumber(item.Qty),
-      cell: (item) => displayValue(getNumber(item.Qty)),
-    },
-    {
-      id: 'price',
-      header: t('Ціна'),
-      width: 120,
-      align: 'right',
-      accessor: (item) => getOrderItemUnitPrice(item, useEurToUah),
-      cell: (item) => formatAmount(getOrderItemUnitPrice(item, useEurToUah)),
-    },
-    {
-      id: 'baseDiscount',
-      header: t('Базова знижка'),
-      width: 132,
-      align: 'right',
-      accessor: (item) => getVisibleOrderItemBaseDiscount(item),
-      cell: (item) => <BaseDiscountCell item={item} t={t} />,
-    },
-    {
-      id: 'discount',
-      header: t('Разова знижка'),
-      width: 132,
-      align: 'right',
-      accessor: (item) => getNumber(item.OneTimeDiscount),
-      cell: (item) => formatPercent(getNumber(item.OneTimeDiscount)),
-    },
-    {
-      id: 'total',
-      header: t('Сума'),
-      width: 130,
-      align: 'right',
-      accessor: (item) => (useEurToUah ? getNumber(item.TotalAmountEurToUah) : getNumber(item.TotalAmountLocal) ?? getNumber(item.TotalAmount)),
-      cell: (item) => formatAmount(useEurToUah ? getNumber(item.TotalAmountEurToUah) : getNumber(item.TotalAmountLocal) ?? getNumber(item.TotalAmount)),
-    },
-    {
-      id: 'actions',
-      header: '',
-      width: 92,
-      minWidth: 92,
-      maxWidth: 92,
-      align: 'center',
-      enableHiding: false,
-      enableReorder: false,
-      enableResizing: false,
-      enableSorting: false,
-      cell: (item) =>
-        canEdit ? (
-          <Group gap={4} justify="center" wrap="nowrap">
-            <TableRowAction action="edit" label={t('Змінити кількість')} onClick={() => onEditQty(item)} />
-            <TableRowAction action="delete" label={t('Видалити')} onClick={() => onDelete(item)} />
-          </Group>
-        ) : null,
-    },
-  ]
+  return useMemo<DataTableColumn<SalesUkraineOrderItem>[]>(
+    () => [
+      {
+        id: 'vendorCode',
+        header: t('Код Виробника'),
+        width: 140,
+        accessor: (item) => item.Product?.VendorCode || item.Product?.Articul,
+        cell: (item) => <TableChip tone="product" value={displayValue(item.Product?.VendorCode || item.Product?.Articul)} />,
+      },
+      {
+        id: 'name',
+        header: t('Назва товару'),
+        minWidth: 260,
+        accessor: (item) => item.Product?.NameUA || item.Product?.Name,
+        cell: (item) => displayValue(item.Product?.NameUA || item.Product?.Name),
+      },
+      {
+        id: 'qty',
+        header: t('К-сть'),
+        width: 100,
+        align: 'right',
+        accessor: (item) => getNumber(item.Qty),
+        cell: (item) => displayValue(getNumber(item.Qty)),
+      },
+      {
+        id: 'price',
+        header: t('Ціна'),
+        width: 120,
+        align: 'right',
+        accessor: (item) => getOrderItemUnitPrice(item, useEurToUah),
+        cell: (item) => formatAmount(getOrderItemUnitPrice(item, useEurToUah)),
+      },
+      {
+        id: 'baseDiscount',
+        header: t('Базова знижка'),
+        width: 132,
+        align: 'right',
+        accessor: (item) => getVisibleOrderItemBaseDiscount(item),
+        cell: (item) => <BaseDiscountCell item={item} t={t} />,
+      },
+      {
+        id: 'discount',
+        header: t('Разова знижка'),
+        width: 132,
+        align: 'right',
+        accessor: (item) => getNumber(item.OneTimeDiscount),
+        cell: (item) => formatPercent(getNumber(item.OneTimeDiscount)),
+      },
+      {
+        id: 'total',
+        header: t('Сума'),
+        width: 130,
+        align: 'right',
+        accessor: (item) => (useEurToUah ? getNumber(item.TotalAmountEurToUah) : getNumber(item.TotalAmountLocal) ?? getNumber(item.TotalAmount)),
+        cell: (item) => formatAmount(useEurToUah ? getNumber(item.TotalAmountEurToUah) : getNumber(item.TotalAmountLocal) ?? getNumber(item.TotalAmount)),
+      },
+      {
+        id: 'actions',
+        header: '',
+        width: 92,
+        minWidth: 92,
+        maxWidth: 92,
+        align: 'center',
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (item) =>
+          canEdit ? (
+            <Group gap={4} justify="center" wrap="nowrap">
+              <TableRowAction action="edit" label={t('Змінити кількість')} onClick={() => handlersRef.current.onEditQty(item)} />
+              <TableRowAction action="delete" label={t('Видалити')} onClick={() => handlersRef.current.onDelete(item)} />
+            </Group>
+          ) : null,
+      },
+    ],
+    [canEdit, t, useEurToUah],
+  )
 }
 
 function BaseDiscountCell({

@@ -34,3 +34,7 @@ export function readPhysicalQuantityExceptions(value: unknown): PhysicalQuantity
 export function physicalQuantityValue(row: PhysicalQuantityState, value: number | null | undefined): number | null | undefined {
   return row.QuantityKnown === false || row.QuantityStatus === 'unconfirmed_batch' ? null : value
 }
+export function physicalQuantityExceptionLine(count: number): string {
+  const tail = count % 100 >= 11 && count % 100 <= 14 ? 'рядків' : count % 10 === 1 ? 'рядок' : count % 10 >= 2 && count % 10 <= 4 ? 'рядки' : 'рядків'
+  return `Партію не підтверджено: ${count} ${tail}`
+}

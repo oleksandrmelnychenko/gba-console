@@ -557,14 +557,18 @@ function AdvancedReportsPageContent() {
         </div>
       </Card>
 
-      <AdvancedReportDetailDrawer row={selectedRow} onClose={() => setSelectedRow(null)} />
-      <AdvancedReportDocumentStructureDrawer
-        calculatedOrder={structureCalculatedOrder}
-        calculationError={structureCalculationError}
-        isCalculating={isCalculatingStructure}
-        row={structureRow}
-        onClose={closeDocumentStructure}
-      />
+      {selectedRow ? (
+        <AdvancedReportDetailDrawer row={selectedRow} onClose={() => setSelectedRow(null)} />
+      ) : null}
+      {structureRow ? (
+        <AdvancedReportDocumentStructureDrawer
+          calculatedOrder={structureCalculatedOrder}
+          calculationError={structureCalculationError}
+          isCalculating={isCalculatingStructure}
+          row={structureRow}
+          onClose={closeDocumentStructure}
+        />
+      ) : null}
     </Stack>
   )
 }

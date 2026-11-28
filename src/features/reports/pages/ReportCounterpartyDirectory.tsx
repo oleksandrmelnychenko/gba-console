@@ -37,10 +37,13 @@ const entryId = (value: ReportSelectedValue) => exactId(value.Data) ?? value.Dat
 
 export function ReportCounterpartyDirectory({ role, onClose, choice, onApply, searchPage, multiple = true }: Props) {
   const [saved, setSaved] = useState<Partial<Record<ReportCounterpartyRole, Choice>>>({})
+  const [cachedGoods, setCachedGoods] = useState<Awaited<ReturnType<typeof readGoodsSupplierDirectory>> | null>(null)
   if (role === null) return null
   return <ReportModal opened onClose={onClose} title={REPORT_COUNTERPARTY_ROLES.find(item => item.key === role)?.label} size="lg">
     <DirectoryContents key={role} role={role} initial={choice ?? saved[role] ?? emptyChoice} searchPage={searchPage} multiple={multiple}
       appliesToReport={!!onApply}
+      cachedGoods={cachedGoods}
+      onCacheGoods={setCachedGoods}
       onApply={next => {
         if (onApply) onApply(next)
         else setSaved(current => ({ ...current, [role]: next }))
@@ -49,11 +52,13 @@ export function ReportCounterpartyDirectory({ role, onClose, choice, onApply, se
   </ReportModal>
 }
 
-function DirectoryContents({ role, initial, multiple, onApply, searchPage, appliesToReport }: {
+function DirectoryContents({ role, initial, multiple, onApply, searchPage, appliesToReport, cachedGoods, onCacheGoods }: {
   role: ReportCounterpartyRole
   initial: Choice
   multiple: boolean
   appliesToReport: boolean
+  cachedGoods: Awaited<ReturnType<typeof readGoodsSupplierDirectory>> | null
+  onCacheGoods: (goods: Awaited<ReturnType<typeof readGoodsSupplierDirectory>>) => void
   onApply: (choice: Choice) => void
   searchPage?: SearchPage
 }) {
@@ -61,18 +66,22 @@ function DirectoryContents({ role, initial, multiple, onApply, searchPage, appli
   const { search, setSearch, query, pending } = useReportValueSearch()
   const [offset, setOffset] = useState(0)
   const [attempt, setAttempt] = useState(0)
-  const [result, setResult] = useState<DirectoryResult | null>(null)
   const isGoods = !searchPage && role === 'goods-supplier'
   const isDebouncing = !isGoods && pending
   const remoteQuery = isGoods ? '' : query.trim()
   const remoteOffset = isGoods ? 0 : offset
   const key = JSON.stringify([remoteQuery, remoteOffset, attempt])
+  const [result, setResult] = useState<DirectoryResult | null>(null)
+  const hasCachedGoods = Boolean(isGoods && attempt === 0 && cachedGoods)
 
   useEffect(() => {
-    if (isDebouncing) return
+    if (isDebouncing || hasCachedGoods) return
     const controller = new AbortController()
     const request = searchPage ? searchPage(remoteQuery, remoteOffset, controller.signal).then(page => ({ page }))
-      : role === 'goods-supplier' ? readGoodsSupplierDirectory(controller.signal).then(goods => ({ goods }))
+      : role === 'goods-supplier' ? readGoodsSupplierDirectory(controller.signal).then(goods => {
+        onCacheGoods(goods)
+        return { goods }
+      })
       : searchReportCounterpartyDirectory(role, remoteQuery, remoteOffset, controller.signal).then(page => ({ page }))
     request.then(data => {
       if (!controller.signal.aborted) setResult({ key, ...data })
@@ -80,9 +89,11 @@ function DirectoryContents({ role, initial, multiple, onApply, searchPage, appli
       if (!controller.signal.aborted) setResult({ key, failed: true })
     })
     return () => controller.abort()
-  }, [isDebouncing, isGoods, key, role, remoteQuery, remoteOffset, searchPage])
+  }, [attempt, hasCachedGoods, isDebouncing, key, onCacheGoods, role, remoteQuery, remoteOffset, searchPage])
 
-  const current = !isDebouncing && result?.key === key ? result : null
+  const current: DirectoryResult | null = !isDebouncing
+    ? (hasCachedGoods && cachedGoods ? { key, goods: cachedGoods } : result?.key === key ? result : null)
+    : null
   const page = current && ('goods' in current ? goodsSupplierDirectoryPage(current.goods, search, offset)
     : 'page' in current ? current.page : null)
   const appliesWithoutFilter = appliesToReport && choice.all

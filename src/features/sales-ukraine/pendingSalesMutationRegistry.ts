@@ -610,7 +610,7 @@ function hasSameResolvedControlIdentity(
     left.resolvedAt === right.resolvedAt
 }
 
-/** Test/logout-only reset. Normal business flows must resolve with a fence. */
+  /** Test/logout-only reset. Normal business flows must resolve with a fence. */
 export function clearAllSalesPendingMutations(): void {
   const storage = getStorageOrThrow()
 
@@ -619,6 +619,7 @@ export function clearAllSalesPendingMutations(): void {
       removeStorageItemRequired(storage, key)
     }
   }
+  storageKeyIndexCache.delete(storage)
 
   const legacy = getLegacyStorageOrThrow()
   removeStorageItemRequired(legacy, LEGACY_SESSION_STORAGE_KEY)
@@ -796,36 +797,131 @@ function startLeaseHeartbeat(
   return () => window.clearInterval(timer)
 }
 
+type CachedStorageKeyIndex = {
+  allEntryKeys: Set<string>
+  corruptionKeys: Set<string>
+  entryKeysByScope: Map<string, Set<string>>
+  length: number
+  malformedEntryKeys: Set<string>
+}
+
+const storageKeyIndexCache = new WeakMap<Storage, CachedStorageKeyIndex>()
+
+function addKeyToIndex(index: CachedStorageKeyIndex, key: string): void {
+  if (key.startsWith(CORRUPTION_STORAGE_PREFIX)) {
+    index.corruptionKeys.add(key)
+    return
+  }
+
+  if (!key.startsWith(ENTRY_STORAGE_PREFIX) && !key.startsWith(LEGACY_ENTRY_STORAGE_PREFIX)) {
+    return
+  }
+
+  index.allEntryKeys.add(key)
+  const identity = parseIdentityFromStorageKey(key)
+
+  if (!identity) {
+    index.malformedEntryKeys.add(key)
+    return
+  }
+
+  const scopeKey = encodeScope(identity.scope)
+  let bucket = index.entryKeysByScope.get(scopeKey)
+
+  if (!bucket) {
+    bucket = new Set()
+    index.entryKeysByScope.set(scopeKey, bucket)
+  }
+
+  bucket.add(key)
+}
+
+function removeKeyFromIndex(index: CachedStorageKeyIndex, key: string): void {
+  if (key.startsWith(CORRUPTION_STORAGE_PREFIX)) {
+    index.corruptionKeys.delete(key)
+    return
+  }
+
+  if (!key.startsWith(ENTRY_STORAGE_PREFIX) && !key.startsWith(LEGACY_ENTRY_STORAGE_PREFIX)) {
+    return
+  }
+
+  index.allEntryKeys.delete(key)
+  index.malformedEntryKeys.delete(key)
+  const identity = parseIdentityFromStorageKey(key)
+
+  if (!identity) {
+    return
+  }
+
+  const scopeKey = encodeScope(identity.scope)
+  const bucket = index.entryKeysByScope.get(scopeKey)
+
+  if (bucket) {
+    bucket.delete(key)
+    if (bucket.size === 0) {
+      index.entryKeysByScope.delete(scopeKey)
+    }
+  }
+}
+
+function getStorageKeyIndex(storage: Storage): CachedStorageKeyIndex {
+  const currentLength = getStorageLengthStrict(storage)
+  const cached = storageKeyIndexCache.get(storage)
+
+  if (cached && cached.length === currentLength) {
+    return cached
+  }
+
+  const keys = listStorageKeysStrict(storage)
+  const next: CachedStorageKeyIndex = {
+    allEntryKeys: new Set(),
+    corruptionKeys: new Set(),
+    entryKeysByScope: new Map(),
+    length: keys.length,
+    malformedEntryKeys: new Set(),
+  }
+
+  for (const key of keys) {
+    addKeyToIndex(next, key)
+  }
+
+  storageKeyIndexCache.set(storage, next)
+  return next
+}
+
+function parseEntryFromStorageKey(storage: Storage, key: string): SalesPendingMutationEntry | null {
+  const raw = getStorageItemStrict(storage, key)
+
+  if (raw === null) {
+    return null
+  }
+
+  let parsed: unknown
+
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    persistCorruptionForRawKey(key, 'JSON parse error')
+  }
+
+  const normalized = normalizeStoredEntry(parsed)
+
+  if (!normalized) {
+    persistCorruptionForRawKey(key, 'Invalid pending mutation schema')
+  }
+
+  return readTombstone(normalized, normalized.operationId) ? null : normalized
+}
+
 function readAllEntries(): SalesPendingMutationEntry[] {
   const storage = getStorageOrThrow()
+  const index = getStorageKeyIndex(storage)
   const entries: SalesPendingMutationEntry[] = []
 
-  for (const key of listStorageKeysStrict(storage)) {
-    if (!key.startsWith(ENTRY_STORAGE_PREFIX) && !key.startsWith(LEGACY_ENTRY_STORAGE_PREFIX)) {
-      continue
-    }
-
-    const raw = getStorageItemStrict(storage, key)
-
-    if (raw === null) {
-      continue
-    }
-
-    let parsed: unknown
-
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
-      persistCorruptionForRawKey(key, 'JSON parse error')
-    }
-
-    const normalized = normalizeStoredEntry(parsed)
-
-    if (!normalized) {
-      persistCorruptionForRawKey(key, 'Invalid pending mutation schema')
-    }
-
-    if (!readTombstone(normalized, normalized.operationId)) {
+  for (const key of index.allEntryKeys) {
+    const normalized = parseEntryFromStorageKey(storage, key)
+    if (normalized) {
       entries.push(normalized)
     }
   }
@@ -840,26 +936,75 @@ function readAllEntries(): SalesPendingMutationEntry[] {
 }
 
 function readEntriesForScope(scope: SalesPendingMutationScope): SalesPendingMutationEntry[] {
-  return readAllEntries().filter((entry) => matchesScope(entry, scope))
+  const storage = getStorageOrThrow()
+  const index = getStorageKeyIndex(storage)
+  const entries: SalesPendingMutationEntry[] = []
+
+  for (const key of index.malformedEntryKeys) {
+    const normalized = parseEntryFromStorageKey(storage, key)
+    if (normalized && matchesScope(normalized, scope)) {
+      entries.push(normalized)
+    }
+  }
+
+  const scopedKeys = index.entryKeysByScope.get(encodeScope(scope))
+  if (scopedKeys) {
+    for (const key of scopedKeys) {
+      const normalized = parseEntryFromStorageKey(storage, key)
+      if (normalized && matchesScope(normalized, scope)) {
+        entries.push(normalized)
+      }
+    }
+  }
+
+  for (const entry of readLegacyRegistry()) {
+    if (
+      matchesScope(entry, scope) &&
+      !entries.some((candidate) => getEntryStorageKey(candidate) === getEntryStorageKey(entry))
+    ) {
+      entries.push(entry)
+    }
+  }
+
+  return entries
 }
 
 function readEntryByOperation(
   scope: SalesPendingMutationScope,
   operationId: string,
 ): SalesPendingMutationEntry | null {
-  return readEntriesForScope(scope).find((entry) => entry.operationId === operationId) ?? null
+  const storage = getStorageOrThrow()
+  void getStorageLengthStrict(storage)
+  const exactKey = getEntryStorageKey({ ...scope, operationId })
+  const exactEntry = parseEntryFromStorageKey(storage, exactKey)
+
+  if (exactEntry && matchesScope(exactEntry, scope) && exactEntry.operationId === operationId) {
+    return exactEntry
+  }
+
+  const legacyKey = getLegacyEntryStorageKey({ ...scope, operationId })
+  const legacyEntry = parseEntryFromStorageKey(storage, legacyKey)
+
+  if (legacyEntry && matchesScope(legacyEntry, scope) && legacyEntry.operationId === operationId) {
+    return legacyEntry
+  }
+
+  for (const entry of readLegacyRegistry()) {
+    if (matchesScope(entry, scope) && entry.operationId === operationId) {
+      return entry
+    }
+  }
+
+  return null
 }
 
 function listStoredSalesMutationEntryIdentities(
   storage: Storage,
 ): Array<{ operationId: string; scope: SalesPendingMutationScope }> {
+  const index = getStorageKeyIndex(storage)
   const identities: Array<{ operationId: string; scope: SalesPendingMutationScope }> = []
 
-  for (const key of listStorageKeysStrict(storage)) {
-    if (!key.startsWith(ENTRY_STORAGE_PREFIX) && !key.startsWith(LEGACY_ENTRY_STORAGE_PREFIX)) {
-      continue
-    }
-
+  for (const key of index.allEntryKeys) {
     const identity = parseIdentityFromStorageKey(key)
 
     if (!identity) {
@@ -1078,13 +1223,15 @@ function writeTombstone(tombstone: SalesMutationTombstone): void {
 
 function readCorruptions(): SalesMutationCorruption[] {
   const storage = getStorageOrThrow()
+  const index = getStorageKeyIndex(storage)
+
+  if (index.corruptionKeys.size === 0) {
+    return []
+  }
+
   const values: SalesMutationCorruption[] = []
 
-  for (const key of listStorageKeysStrict(storage)) {
-    if (!key.startsWith(CORRUPTION_STORAGE_PREFIX)) {
-      continue
-    }
-
+  for (const key of [...index.corruptionKeys]) {
     const raw = getStorageItemStrict(storage, key)
 
     if (raw === null) {
@@ -1243,6 +1390,16 @@ function uninstallStorageListener(): void {
 }
 
 function handleStorageEvent(event: StorageEvent): void {
+  if (event.storageArea) {
+    storageKeyIndexCache.delete(event.storageArea)
+  } else if (typeof window !== 'undefined') {
+    try {
+      storageKeyIndexCache.delete(window.localStorage)
+    } catch {
+      // Ignore inaccessible localStorage during external storage events.
+    }
+  }
+
   if (event.key === null || isSalesMutationStorageKey(event.key)) {
     notifySubscribers(event.key, true)
   }
@@ -1268,11 +1425,25 @@ function isSalesMutationStorageKey(key: string): boolean {
 function writeJson(storage: Storage, key: string, value: unknown, required: boolean): void {
   try {
     storage.setItem(key, JSON.stringify(value))
+    const cached = storageKeyIndexCache.get(storage)
+    if (cached) {
+      addKeyToIndex(cached, key)
+      cached.length = storage.length
+    }
     notifySubscribers(key)
   } catch {
+    storageKeyIndexCache.delete(storage)
     if (required) {
       throw new SalesPendingMutationStorageError()
     }
+  }
+}
+
+function getStorageLengthStrict(storage: Storage): number {
+  try {
+    return storage.length
+  } catch {
+    throw new SalesPendingMutationStorageError()
   }
 }
 
@@ -1287,8 +1458,14 @@ function getStorageItemStrict(storage: Storage, key: string): string | null {
 function removeStorageItemRequired(storage: Storage, key: string): void {
   try {
     storage.removeItem(key)
+    const cached = storageKeyIndexCache.get(storage)
+    if (cached) {
+      removeKeyFromIndex(cached, key)
+      cached.length = storage.length
+    }
     notifySubscribers(key)
   } catch {
+    storageKeyIndexCache.delete(storage)
     throw new SalesPendingMutationStorageError()
   }
 }

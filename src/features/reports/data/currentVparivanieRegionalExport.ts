@@ -71,7 +71,58 @@ export function currentRegionalPdfDefinition(result: CurrentVparivanieRegionalRe
       alignment: 'right', margin: [28, 0, 28, 0] }) }
 }
 
+const WORKER_OFFLOAD_ROW_THRESHOLD = 200
+let regionalWorkerRequestId = 0
+
+function canOffloadRegionalExportToWorker(result: CurrentVparivanieRegionalResult): boolean {
+  return typeof Worker !== 'undefined' && result.Rows.length > WORKER_OFFLOAD_ROW_THRESHOLD
+}
+
+function runRegionalExportInWorker(format: 'csv' | 'xlsx', result: CurrentVparivanieRegionalResult): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(
+      new URL('./currentVparivanieRegionalExport.worker.ts', import.meta.url),
+      { type: 'module' },
+    )
+    const id = ++regionalWorkerRequestId
+    const cleanup = () => {
+      worker.onmessage = null
+      worker.onerror = null
+      worker.terminate()
+    }
+    worker.onmessage = (
+      event: MessageEvent<
+        | { id: number; ok: true; buffer: ArrayBuffer; mimeType: string }
+        | { id: number; ok: false; message: string }
+      >,
+    ) => {
+      if (event.data.id !== id) return
+      cleanup()
+      if (event.data.ok) {
+        resolve(new Blob([event.data.buffer], { type: event.data.mimeType }))
+      } else {
+        reject(new Error(event.data.message))
+      }
+    }
+    worker.onerror = (event) => {
+      cleanup()
+      reject(new Error(event.message || 'Не вдалося сформувати файл.'))
+    }
+    worker.postMessage({ id, format, result })
+  })
+}
+
+export async function currentRegionalCsvBlob(result: CurrentVparivanieRegionalResult): Promise<Blob> {
+  if (canOffloadRegionalExportToWorker(result)) {
+    return runRegionalExportInWorker('csv', result)
+  }
+  return new Blob([currentRegionalCsv(result)], { type: 'text/csv;charset=utf-8' })
+}
+
 export async function currentRegionalXlsx(result: CurrentVparivanieRegionalResult): Promise<Blob> {
+  if (canOffloadRegionalExportToWorker(result)) {
+    return runRegionalExportInWorker('xlsx', result)
+  }
   const XLSX = await import('xlsx')
   const sheets = currentRegionalSheets(result), book = XLSX.utils.book_new()
   for (const [name, rows] of Object.entries({ 'Звіт': sheets.matrix, 'Про звіт': sheets.about }))

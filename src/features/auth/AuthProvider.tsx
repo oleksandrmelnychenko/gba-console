@@ -58,7 +58,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const myPermissions = await getMyPermissions()
 
       if (permissionRequestRef.current === requestId) {
-        setRuntimePermissionKeys(myPermissions.permissionKeys)
+        setRuntimePermissionKeys((current) =>
+          arePermissionListsEqual(current, myPermissions.permissionKeys)
+            ? current
+            : myPermissions.permissionKeys,
+        )
       }
     } catch {
       if (clearOnError && permissionRequestRef.current === requestId) {
@@ -253,4 +257,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+function arePermissionListsEqual(left: RuntimePermissionKeys, right: RuntimePermissionKeys): boolean {
+  if (left === right) return true
+  if (!left || !right || left.length !== right.length) return false
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false
+  }
+  return true
 }

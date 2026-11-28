@@ -1,6 +1,6 @@
 import { previewCaptionText, previewSharedNames } from '../data/nativeReportPreview'
 import { Button, Checkbox, CloseButton, Combobox, Group, InputBase, Loader, Paper, ScrollArea, Stack, Text, useCombobox } from '@mantine/core'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { REPORT_VALUE_VISIBLE_PILLS } from './reportValueSearch'
@@ -45,23 +45,46 @@ export function ReportValuePicker({
   const combobox = useCombobox({ onDropdownClose: () => { setSelectedOnly(false); combobox.resetSelectedOption() } })
   const freeText = !!onAddText
   const locked = !!disabled || !!readOnly
-  const keys = new Set(selected.map(item => item.value))
+  const keys = useMemo(() => new Set(selected.map(item => item.value)), [selected])
   const query = search.trim().toLocaleLowerCase('uk')
-  const available = new Map(data.map(item => [item.value, item]))
-  const merged = mode === 'multi' && !query ? [...available.values(), ...selected.filter(item => !available.has(item.value))] : data
+  const available = useMemo(() => new Map(data.map(item => [item.value, item])), [data])
+  const merged = useMemo(
+    () => (mode === 'multi' && !query ? [...available.values(), ...selected.filter(item => !available.has(item.value))] : data),
+    [available, data, mode, query, selected],
+  )
   const options = selectedOnly ? selected : merged
-  const visible = selectedOnly || !remote ? options.filter(item => item.label.toLocaleLowerCase('uk').includes(query)) : options
+  const visible = useMemo(
+    () => (selectedOnly || !remote ? options.filter(item => item.label.toLocaleLowerCase('uk').includes(query)) : options),
+    [options, query, remote, selectedOnly],
+  )
   const busy = !!loading && !selectedOnly
   const paging = !selectedOnly && !busy && !!hasMore && !!onLoadMore
   const failed = !selectedOnly && !busy && !!lookupError
   const retrying = failed && !!onRetry
-  const serverLabels = useRef(new Map<string, string>())
-  for (const item of data) serverLabels.current.set(item.value, item.label)
-  const restored = selected.filter(item => !serverLabels.current.has(item.value))
-  const storedShared = previewSharedNames((ownSelectedLabels ? selected : restored).map(item => item.label))
-  const selectedItems = new Set<ReportValueOption>(selected)
+  const [prevData, setPrevData] = useState(data)
+  const [serverLabels, setServerLabels] = useState<ReadonlyMap<string, string>>(
+    () => new Map(data.map(item => [item.value, item.label])),
+  )
+  if (prevData !== data) {
+    setPrevData(data)
+    let changed = false
+    const next = new Map(serverLabels)
+    for (const item of data) {
+      if (next.get(item.value) !== item.label) {
+        next.set(item.value, item.label)
+        changed = true
+      }
+    }
+    if (changed) setServerLabels(next)
+  }
+  const restored = useMemo(() => selected.filter(item => !serverLabels.has(item.value)), [selected, serverLabels])
+  const storedShared = useMemo(
+    () => previewSharedNames((ownSelectedLabels ? selected : restored).map(item => item.label)),
+    [ownSelectedLabels, restored, selected],
+  )
+  const selectedItems = useMemo(() => new Set<ReportValueOption>(selected), [selected])
   const shown = (item: ReportValueOption) => ownSelectedLabels && selectedItems.has(item) ? previewCaptionText(item.label, storedShared)
-    : available.get(item.value)?.label ?? serverLabels.current.get(item.value) ?? previewCaptionText(item.label, storedShared)
+    : available.get(item.value)?.label ?? serverLabels.get(item.value) ?? previewCaptionText(item.label, storedShared)
 
   function remove(key: string) {
     onChange(selected.filter(item => item.value !== key).map(item => item.value))

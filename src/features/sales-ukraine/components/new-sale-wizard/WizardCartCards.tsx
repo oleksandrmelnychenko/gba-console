@@ -76,7 +76,7 @@ const WizardCartCard = memo(function WizardCartCard({ item, index, agreementNetI
       </Group>
     </div>
     <div className="wizard-cart-card__prices">
-      <table aria-label={`${t('Ціни')} · ${code}`}>
+      <table className="app-static-table" aria-label={`${t('Ціни')} · ${code}`}>
         <thead><tr><th /><th><TableChip tone="source" value="EUR" /></th><th><TableChip tone="source" value={localCurrencyCode} /></th></tr></thead>
         <tbody>
           <tr><th scope="row">{t('Ціна')}</th><td>{money.format(getWizardProductNumber(product?.CurrentPrice) ?? 0)}</td><td>{money.format(getOrderItemLocalPrice(item, useEurToUah))}</td></tr>

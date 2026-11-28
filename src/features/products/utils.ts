@@ -215,7 +215,7 @@ export function isProductRealtimePayloadForProduct(
     return payloadIdentity.id === product.Id
   }
 
-  return !payloadIdentity.netUid && payloadIdentity.id === undefined
+  return false
 }
 
 function readRealtimeProductIdentity(payload: unknown): { id?: number; netUid?: string } {

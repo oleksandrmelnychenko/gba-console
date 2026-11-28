@@ -161,12 +161,28 @@ export function guardUiAction<T>(handler: T): T {
   return wrapped as T
 }
 
+const GUARDED_PROP_NAMES = [
+  'onClick',
+  'onClickCapture',
+  'onDoubleClick',
+  'onDoubleClickCapture',
+  'onSubmit',
+  'onSubmitCapture',
+] as const
+
 /** Includes handlers supplied through JSX spreads, preserving refs and other props. */
 export function guardUiActionProps<T>(props: T): T {
   if (!props || typeof props !== 'object') return props
-  const next = { ...props } as Record<string, unknown>
-  for (const name of ['onClick', 'onClickCapture', 'onDoubleClick', 'onDoubleClickCapture', 'onSubmit', 'onSubmitCapture']) {
-    if (name in next) next[name] = guardUiAction(next[name])
+  const record = props as Record<string, unknown>
+  let next: Record<string, unknown> | null = null
+  for (const name of GUARDED_PROP_NAMES) {
+    if (name in record) {
+      const guarded = guardUiAction(record[name])
+      if (guarded !== record[name]) {
+        next ??= { ...record }
+        next[name] = guarded
+      }
+    }
   }
-  return next as T
+  return (next ?? props) as T
 }

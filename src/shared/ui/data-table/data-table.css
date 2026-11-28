@@ -156,7 +156,9 @@
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 2;
   user-select: none;
   white-space: nowrap;
   text-align: left !important;
@@ -329,18 +331,16 @@
 }
 
 /* Table data has one medium weight, including feature-owned renderers and
-   Mantine inline weights. Keep this scoped to data cells, outside toolbars,
-   headers, and expanded detail forms. */
+   Mantine inline weights. Scoped to direct children to avoid universal `:where(*)`
+   descendant style recalculations across deep cell subtrees. */
 .data-table .data-table-cell,
-.data-table .data-table-cell :where(*) {
+.data-table .data-table-cell > :is(span, div, a, strong, p) {
   font-weight: 500 !important;
 }
 
 /* Prices, monetary totals and currencies share the project's tabular number
-   treatment. Quantities and other operational metrics intentionally keep the
-   regular UI font. The class follows column metadata instead of nth-child. */
-.data-table-numeric-cell,
-.data-table-numeric-cell :where(*) {
+   treatment. Font properties naturally inherit without universal `:where(*)`. */
+.data-table-numeric-cell {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -459,20 +459,29 @@
 
 .data-table-skeleton-line {
   --data-table-skeleton-width: 68%;
+  background: var(--mantine-color-gray-1);
+  border-radius: 999px;
+  display: block;
+  height: 12px;
+  max-width: 100%;
+  opacity: 0.95;
+  overflow: hidden;
+  position: relative;
+  width: var(--data-table-skeleton-width);
+}
+
+.data-table-skeleton-line::after {
   animation: data-table-shimmer 1.2s linear infinite;
   background: linear-gradient(
     90deg,
-    var(--mantine-color-gray-1) 0%,
-    var(--mantine-color-gray-2) 42%,
-    var(--mantine-color-gray-1) 84%
+    transparent 0%,
+    var(--mantine-color-gray-2) 50%,
+    transparent 100%
   );
-  background-size: 220% 100%;
-  border-radius: 999px;
-  display: block;
-  height: 10px;
-  max-width: 100%;
-  opacity: 0.95;
-  width: var(--data-table-skeleton-width);
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: translate3d(-100%, 0, 0);
 }
 
 .data-table-skeleton-line-primary {
@@ -480,23 +489,23 @@
 }
 
 .data-table-skeleton-line-icon {
-  height: 18px;
+  height: 16px;
   margin-inline: auto;
-  width: 18px;
+  width: 16px;
 }
 
 @keyframes data-table-shimmer {
   0% {
-    background-position: 120% 0;
+    transform: translate3d(-100%, 0, 0);
   }
 
   100% {
-    background-position: -120% 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .data-table-skeleton-line {
+  .data-table-skeleton-line::after {
     animation: none;
   }
 }
@@ -519,7 +528,7 @@
   opacity: 0.45;
 }
 
-.data-table-row:nth-child(even) {
+.data-table-row.data-table-row-even {
   --data-table-cell-bg: var(--mantine-color-gray-0);
 }
 
@@ -528,7 +537,7 @@
 }
 
 /* Surfaces may select a neutral interaction palette without changing row geometry. */
-.data-table-row.data-table-row-clickable:hover .data-table-cell {
+.data-table-row.data-table-row-clickable:hover {
   --data-table-cell-bg: var(--data-table-hover-bg, #fffaf5);
 }
 
@@ -536,7 +545,7 @@
   --data-table-cell-bg: var(--data-table-selected-bg, var(--mantine-color-orange-0));
 }
 
-.data-table-row.is-selected.data-table-row-clickable:hover .data-table-cell {
+.data-table-row.is-selected.data-table-row-clickable:hover {
   --data-table-cell-bg: var(--data-table-selected-bg, var(--mantine-color-orange-0));
 }
 
@@ -548,7 +557,9 @@
 }
 
 .data-table-expand-th,
-.data-table-expand-cell {
+.data-table-expand-cell,
+.data-table-select-th,
+.data-table-select-cell {
   background: var(--data-table-cell-bg, var(--mantine-color-white));
   left: 0;
   padding: 0;
@@ -558,11 +569,23 @@
   z-index: 2;
 }
 
-.data-table-expand-th {
+.data-table-expand-th,
+.data-table-select-th {
   --data-table-cell-bg: var(--mantine-color-white);
   background: var(--mantine-color-white);
   border-bottom: 1px solid var(--mantine-color-gray-2);
+  top: 0;
   z-index: 4;
+}
+
+.data-table-select-cell {
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+}
+
+.data-table-select-th .mantine-Checkbox-root,
+.data-table-select-cell .mantine-Checkbox-root {
+  display: inline-flex;
+  justify-content: center;
 }
 
 /* The chevron cell shares the row separator, so the grid line runs to the

@@ -16,6 +16,7 @@ const ACTION_CONTROL_SELECTOR = 'button, a[href], [role="button"], input, .manti
 // actions (e.g. one advance report among 40 payments) wraps its icons onto a
 // second line instead of widening the column for every row.
 const ACTION_FIT_ROW_SHARE = 0.8
+const MAX_ACTION_FIT_SAMPLE_ROWS = 40
 
 /**
  * Width an action column needs for what it actually renders: the horizontal
@@ -30,20 +31,25 @@ export function measureActionColumnFitWidth(
   const cells = root.querySelectorAll<HTMLElement>(
     `td[data-column-id="${CSS.escape(columnId)}"]`,
   )
+  if (cells.length === 0) return null
+
   const spans: number[] = []
   let inlinePadding = ACTION_CELL_INLINE_PADDING
+  // All cells in the same column share identical CSS inline padding — read computed style once.
+  const firstStyle = getComputedStyle(cells[0])
+  const measuredPadding = parseFloat(firstStyle.paddingLeft) + parseFloat(firstStyle.paddingRight)
+  if (Number.isFinite(measuredPadding) && measuredPadding > 0) {
+    inlinePadding = measuredPadding
+  }
 
-  cells.forEach((cell) => {
-    // Use the cell's real padding (some pages pad their actions column).
-    const style = getComputedStyle(cell)
-    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-    if (Number.isFinite(padding) && padding > 0) inlinePadding = padding
-
+  const sampleCount = Math.min(cells.length, MAX_ACTION_FIT_SAMPLE_ROWS)
+  for (let index = 0; index < sampleCount; index += 1) {
+    const cell = cells[index]
     const controls = Array.from(cell.querySelectorAll<HTMLElement>(ACTION_CONTROL_SELECTOR))
       .map((control) => control.getBoundingClientRect())
       .filter((rect) => rect.width > 0)
 
-    if (controls.length === 0) return
+    if (controls.length === 0) continue
 
     // Controls may already wrap onto several lines: measure the widest line.
     const lines = new Map<number, DOMRect[]>()
@@ -57,7 +63,7 @@ export function measureActionColumnFitWidth(
       ),
     )
     spans.push(span)
-  })
+  }
 
   if (spans.length === 0) return null
 

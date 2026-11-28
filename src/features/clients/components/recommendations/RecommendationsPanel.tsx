@@ -17,13 +17,19 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Link as LinkIcon, ShoppingCart } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { AiFeatureBadge } from '../../../../shared/ai/AiFeatureBadge'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { CREATE_ACTION_COLOR } from '../../../../shared/ui/page-header-actions/PageHeaderActions'
 import { useAuth } from '../../../auth/useAuth'
 import { PermissionKeys } from '../../../../shared/auth/permissionKeys'
-import { NewSaleWizard, type NewSaleWizardPrefill } from '../../../sales-ukraine/components/new-sale-wizard/NewSaleWizard'
+import type { NewSaleWizardPrefill } from '../../../sales-ukraine/components/new-sale-wizard/NewSaleWizard'
+
+const LazyNewSaleWizard = lazy(() =>
+  import('../../../sales-ukraine/components/new-sale-wizard/NewSaleWizard').then((m) => ({
+    default: m.NewSaleWizard,
+  })),
+)
 import { RecommendationAgreementScope } from './RecommendationAgreementScope'
 import type { SalesUkraineClientAgreement, SalesUkraineProduct } from '../../../sales-ukraine/types'
 import { OfferLinkModal } from '../../../sales-offers/components/OfferLinkModal'
@@ -254,15 +260,17 @@ function RecommendationsForAgreement({
 
       <OfferLinkModal offer={createdOffer} onClose={clearCreatedOffer} />
 
-      {canCreateSale && (
-        <NewSaleWizard
-          canConvertMergedToBill={hasPermission(PermissionKeys.SalesUkraine.Sale.ConvertMergedToBill)}
-          opened={Boolean(wizardPrefill)}
-          permissionScopedSalesUkraineApi
-          prefill={wizardPrefill}
-          onClose={() => setWizardPrefill(null)}
-          onCreated={() => setWizardPrefill(null)}
-        />
+      {canCreateSale && wizardPrefill && (
+        <Suspense fallback={null}>
+          <LazyNewSaleWizard
+            canConvertMergedToBill={hasPermission(PermissionKeys.SalesUkraine.Sale.ConvertMergedToBill)}
+            opened={Boolean(wizardPrefill)}
+            permissionScopedSalesUkraineApi
+            prefill={wizardPrefill}
+            onClose={() => setWizardPrefill(null)}
+            onCreated={() => setWizardPrefill(null)}
+          />
+        </Suspense>
       )}
     </Stack>
   )

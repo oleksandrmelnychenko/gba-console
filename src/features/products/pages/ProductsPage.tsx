@@ -38,7 +38,7 @@ import { notifications } from '@mantine/notifications'
 import { ExcelIcon } from '../../../shared/ui/ExcelIcon'
 import { PdfIcon } from '../../../shared/ui/PdfIcon'
 import { ArrowDownLeft, ArrowUpRight, Hash, Layers, ArrowLeftRight, Box as BoxIcon, ChevronDown, CircleAlert, ClipboardList, Copy, FileText, History, Image as ImageIcon, Package, Plus, RefreshCw, Save, Settings, Sparkles, SquarePen, Trash2, TriangleAlert, Upload } from 'lucide-react'
-import { lazy, Suspense, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react'
+import { lazy, memo, Suspense, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
@@ -141,11 +141,10 @@ import {
   type ProductSiblingScope,
 } from '../productSiblings'
 import {
-  ProductActionDrawer,
   ProductImageViewerModal,
   ProductStockSummary,
   type ProductDetailPanel,
-} from './ProductDetailPage'
+} from '../components/ProductStockSummary'
 import {
   PRODUCT_ANALYTICS_PERMISSION,
   PRODUCT_BALANCES_PERMISSION,
@@ -159,6 +158,11 @@ import './products.css'
 import './product-import-modals.css'
 import '../../../shared/ui/selection-surface.css'
 
+const LazyProductActionDrawer = lazy(() =>
+  import('./ProductDetailPage').then((module) => ({
+    default: module.ProductActionDrawer,
+  })),
+)
 const InformationalMovementPanel = lazy(() =>
   import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
     default: module.InformationalMovementPanel,
@@ -927,13 +931,21 @@ function ProductsPageContent() {
     }
   }
 
+  const retryReservation = detailState.retryReservation
   const handleRealtimeProductUpdate = useCallback((payload: unknown) => {
     if (isProductRealtimePayloadForProduct(payload, productForView || selectedProduct)) {
-      reloadProductDetail()
+      void retryReservation()
     }
-  }, [productForView, reloadProductDetail, selectedProduct])
+  }, [productForView, retryReservation, selectedProduct])
 
   useRealtimeEvent(realtimeEvents.productReservationUpdated, handleRealtimeProductUpdate)
+
+  const handleOpenInformationalData = useCallback(() => {
+    setInformationalDataOpened(true)
+  }, [])
+  const handleClosePanel = useCallback(() => {
+    setActivePanel(null)
+  }, [setActivePanel])
 
   return (
     <Stack gap={8} className="products-page">
@@ -949,7 +961,7 @@ function ProductsPageContent() {
           searchMode={searchMode}
           sortMode={sortMode}
           onRefresh={selectedProductNetUid ? reloadProductDetail : commitSearch}
-          onOpenInformationalData={() => setInformationalDataOpened(true)}
+          onOpenInformationalData={handleOpenInformationalData}
           onSearchModeChange={setSearchMode}
           onSortModeChange={setSortMode}
           productActions={productForView ? (
@@ -994,16 +1006,18 @@ function ProductsPageContent() {
         </Box>
       </Box>
 
-      {productForView && (
-        <ProductActionDrawer
-          activePanel={activePanel}
-          product={productForView}
-          siblingCards={siblingCards}
-          onClose={() => setActivePanel(null)}
-          onProductSaved={handleProductSaved}
-          onReload={reloadProductDetail}
-        />
-      )}
+      {productForView && activePanel ? (
+        <Suspense fallback={null}>
+          <LazyProductActionDrawer
+            activePanel={activePanel}
+            product={productForView}
+            siblingCards={siblingCards}
+            onClose={handleClosePanel}
+            onProductSaved={handleProductSaved}
+            onReload={reloadProductDetail}
+          />
+        </Suspense>
+      ) : null}
       <AppDrawer
         opened={informationalDataOpened}
         position="right"
@@ -1028,7 +1042,7 @@ function ProductsPageContent() {
   )
 }
 
-function ProductAssortmentFilterBar({
+const ProductAssortmentFilterBar = memo(function ProductAssortmentFilterBar({
   isLoading,
   onOpenInformationalData,
   onRefresh,
@@ -1048,6 +1062,14 @@ function ProductAssortmentFilterBar({
   sortMode: ProductSortMode
 }) {
   const { t } = useI18n()
+  const searchModeData = useMemo(
+    () => SEARCH_MODE_OPTION_VALUES.map((value) => ({ label: t(SEARCH_MODE_LABELS[value]), value })),
+    [t],
+  )
+  const sortModeData = useMemo(
+    () => SORT_MODE_OPTION_VALUES.map((value) => ({ label: t(SORT_MODE_LABELS[value]), value })),
+    [t],
+  )
 
   return (
     <Box className="app-filter-bar product-assortment-filter-scroll">
@@ -1058,7 +1080,7 @@ function ProductAssortmentFilterBar({
           className="product-assortment-filter-select"
           classNames={{ dropdown: 'product-assortment-filter-dropdown', option: 'product-assortment-filter-option' }}
           comboboxProps={{ width: 'max-content', position: 'bottom-start' }}
-          data={SEARCH_MODE_OPTION_VALUES.map((value) => ({ label: t(SEARCH_MODE_LABELS[value]), value }))}
+          data={searchModeData}
           label={t('Поле пошуку')}
           value={searchMode}
           onChange={(value) => onSearchModeChange((value as ProductSearchMode) || DEFAULT_SEARCH_MODE)}
@@ -1069,7 +1091,7 @@ function ProductAssortmentFilterBar({
           className="product-assortment-filter-select"
           classNames={{ dropdown: 'product-assortment-filter-dropdown', option: 'product-assortment-filter-option' }}
           comboboxProps={{ width: 'max-content', position: 'bottom-start' }}
-          data={SORT_MODE_OPTION_VALUES.map((value) => ({ label: t(SORT_MODE_LABELS[value]), value }))}
+          data={sortModeData}
           label={t('Сортування')}
           value={sortMode}
           onChange={(value) => onSortModeChange((value as ProductSortMode) || DEFAULT_SORT_MODE)}
@@ -1089,9 +1111,9 @@ function ProductAssortmentFilterBar({
       </Group>
     </Box>
   )
-}
+})
 
-function ProductAssortmentCarousel({
+const ProductAssortmentCarousel = memo(function ProductAssortmentCarousel({
   bottomProducts,
   isLoading,
   isSelectionMode,
@@ -1207,9 +1229,9 @@ function ProductAssortmentCarousel({
       </Box>
     </Box>
   )
-}
+})
 
-function ProductCarouselRow({
+const ProductCarouselRow = memo(function ProductCarouselRow({
   onSelect,
   product,
   siblingCount,
@@ -1237,9 +1259,9 @@ function ProductCarouselRow({
       </span>
     </button>
   )
-}
+})
 
-function ProductInlineView({
+const ProductInlineView = memo(function ProductInlineView({
   detailError,
   isLoading,
   onOpenPanel,
@@ -1351,7 +1373,7 @@ function ProductInlineView({
                   key={`${image.NetUid || image.ImageUrl || index}`}
                   onClick={() => setPreviewImageUrl(toProxiedAssetUrl(image.ImageUrl) || null)}
                 >
-                  <Image src={toProxiedAssetUrl(image.ImageUrl)} alt={image.FileName || getProductTitle(product)} fit="cover" h="100%" w="100%" />
+                  <Image loading="lazy" decoding="async" src={toProxiedAssetUrl(image.ImageUrl)} alt={image.FileName || getProductTitle(product)} fit="cover" h="100%" w="100%" />
                 </button>
               ))}
             </Group>
@@ -1405,7 +1427,7 @@ function ProductInlineView({
       </Box>
     </Box>
   )
-}
+})
 
 /* Shimmer placeholder mirroring the inline-view layout (title / image / info grid /
    prices / stock bar / tabs) — shown while the product detail loads instead of
@@ -1562,7 +1584,7 @@ function InfoBlock({
   )
 }
 
-function ProductInlineTabs({
+const ProductInlineTabs = memo(function ProductInlineTabs({
   onProductChanged,
   onSelectRelatedProduct,
   product,
@@ -1646,7 +1668,7 @@ function ProductInlineTabs({
       </div>
     </div>
   )
-}
+})
 
 type ProductInlineTab = 'numbers' | 'analogues' | 'components' | 'income' | 'outcome'
 
@@ -1660,7 +1682,7 @@ function ProductOriginalNumbersTab({
   const { t } = useI18n()
   const { hasPermission } = useAuth()
   const productNetUid = product.NetUid?.trim() || ''
-  const originalNumbers = getProductOriginalNumbers(product)
+  const originalNumbers = useMemo(() => getProductOriginalNumbers(product), [product])
   const codeInputRef = useRef<HTMLInputElement>(null)
   const [selectedNetUid, setSelectedNetUid] = useState<string | null>(null)
   const selectedItem = originalNumbers.find((item) => getProductOriginalNumberIdentity(item) === selectedNetUid) || null
@@ -1822,7 +1844,12 @@ function ProductOriginalNumbersTab({
     }
   }
 
-  const numberColumns: DataTableColumn<ProductOriginalNumber>[] = [
+  const makeMainRef = useRef(makeMainOriginalNumber)
+  makeMainRef.current = makeMainOriginalNumber
+  const removeOriginalRef = useRef(removeOriginalNumber)
+  removeOriginalRef.current = removeOriginalNumber
+
+  const numberColumns = useMemo<DataTableColumn<ProductOriginalNumber>[]>(() => [
     {
       id: 'number',
       header: t('Оригінальний номер'),
@@ -1861,7 +1888,7 @@ function ProductOriginalNumbersTab({
               disabled={Boolean(item.IsMainOriginalNumber) || isSaving}
               label={t('Зробити основним')}
               onClick={() => {
-                void makeMainOriginalNumber(item)
+                void makeMainRef.current(item)
               }}
             />
             <TableRowAction
@@ -1869,14 +1896,14 @@ function ProductOriginalNumbersTab({
               disabled={Boolean(item.IsMainOriginalNumber) || isSaving}
               label={t('Видалити')}
               onClick={() => {
-                void removeOriginalNumber(item)
+                void removeOriginalRef.current(item)
               }}
             />
           </Group>
         </PermissionGate>
       ),
     },
-  ]
+  ], [isSaving, t])
 
   return (
     <Stack className="product-inline-table-frame" gap={0} tabIndex={0} onKeyDown={handleOriginalNumbersKeyDown}>
@@ -1976,7 +2003,10 @@ function ProductRelatedProductsTab({
   const [removeIndirectAnalogues, setRemoveIndirectAnalogues] = useState(false)
   const [removingNetUid, setRemovingNetUid] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const rows = type === 'analogues' ? getAnalogueRows(product) : getComponentRows(product)
+  const rows = useMemo(
+    () => (type === 'analogues' ? getAnalogueRows(product) : getComponentRows(product)),
+    [product, type],
+  )
   const canEditRelatedProducts = hasPermission(PRODUCT_EDIT_PERMISSION)
 
   async function removeRelatedProduct(row: RelatedProductRow) {
@@ -2021,7 +2051,12 @@ function ProductRelatedProductsTab({
     })
   }
 
-  const relatedColumns: DataTableColumn<RelatedProductRow>[] = [
+  const removeRelatedRef = useRef(removeRelatedProduct)
+  useEffect(() => {
+    removeRelatedRef.current = removeRelatedProduct
+  })
+
+  const relatedColumns = useMemo<DataTableColumn<RelatedProductRow>[]>(() => [
     {
       id: 'code',
       header: t('Код'),
@@ -2117,13 +2152,13 @@ function ProductRelatedProductsTab({
             label={t('Видалити')}
             loading={removingNetUid === row.product.NetUid}
             onClick={() => {
-              void removeRelatedProduct(row)
+              void removeRelatedRef.current(row)
             }}
           />
         </PermissionGate>
       ),
     },
-  ]
+  ], [removingNetUid, t, type])
 
   return (
     <Stack className="product-inline-table-frame product-related-table-frame" gap={0}>

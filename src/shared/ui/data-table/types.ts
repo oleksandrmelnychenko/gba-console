@@ -68,6 +68,15 @@ export type DataTableLabels = {
   yes?: string
 }
 
+export type DataTableSelection<TData> = {
+  selectedRowIds: ReadonlySet<string>
+  onToggleRow: (row: TData, rowId: string, checked: boolean) => void
+  onToggleAll?: (rows: TData[], checked: boolean) => void
+  isRowSelectable?: (row: TData) => boolean
+  selectAllLabel?: string
+  selectRowLabel?: (row: TData) => string
+}
+
 export type DataTableProps<TData> = {
   columns: DataTableColumn<TData>[]
   data: TData[]
@@ -109,6 +118,12 @@ export type DataTableProps<TData> = {
   stickyHorizontalScrollbar?: boolean
   onRowClick?: (row: TData) => void
   rowClassName?: (row: TData) => string | undefined
+  /** First-class row selection state so checkbox toggles only re-render the affected row. */
+  selection?: DataTableSelection<TData>
+  /** Enables automatic row virtualization when row count exceeds threshold and scroll container has bounded height. Defaults to true. */
+  virtualize?: boolean
+  /** Extra rows rendered above and below the visible scroll window when virtualized. Defaults to 12. */
+  overscan?: number
   /** Groups and inline states may span the visible columns. Return null for a regular row. */
   renderFullWidthRow?: (row: TData) => ReactElement | null
   manualSorting?: boolean

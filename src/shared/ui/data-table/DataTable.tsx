@@ -1,6 +1,6 @@
 import { getPinnedStyle } from './dataTablePinning'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Table } from '@mantine/core'
+import { Checkbox, Table } from '@mantine/core'
 import {
   closestCenter,
   DndContext,
@@ -32,7 +32,7 @@ import {
   type SortingState,
   type VisibilityState,
 } from '@tanstack/react-table'
-import { DataTableBody } from './DataTableBody'
+import { DataTableBody, type DataTableSelectionConfig } from './DataTableBody'
 import {
   clearDataTableLayout,
   createDefaultDataTableLayout,
@@ -63,6 +63,7 @@ import { useI18n } from '../../i18n/useI18n'
 import type { TranslateFunction } from '../../i18n/types'
 import type {
   DataTableColumnMeta,
+  DataTableDefaultLayout,
   DataTableExpandColumnLabels,
   DataTableLabels,
   DataTableProps,
@@ -70,10 +71,11 @@ import type {
 import './data-table.css'
 
 const EXPAND_COLUMN_WIDTH = 40
-// Module-level sensor options keep useSensor/useSensors memoization intact
-// (inline literals re-created the descriptors on every render).
+const SELECT_COLUMN_WIDTH = 36
+// Module-level sensor & modifier options keep memoization intact across renders.
 const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 6 } }
 const KEYBOARD_SENSOR_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates }
+const DND_MODIFIERS = [restrictToHorizontalAxis]
 
 export function DataTable<TData>({
   columns,
@@ -105,6 +107,9 @@ export function DataTable<TData>({
   stickyHorizontalScrollbar = false,
   onRowClick,
   rowClassName,
+  selection,
+  virtualize = true,
+  overscan,
   renderFullWidthRow,
   manualSorting = false,
   sorting: controlledSorting,
@@ -117,6 +122,7 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   const { t } = useI18n()
   const isExpandable = Boolean(renderExpandedRow)
+  const isSelectable = Boolean(selection)
   const expandLabels = useMemo(
     () => createExpandColumnLabels(t, expandColumnLabels),
     [expandColumnLabels, t],
@@ -152,15 +158,23 @@ export function DataTable<TData>({
   // Action columns (pinned right) fit the icons they actually render instead
   // of the width a page guessed: measured after render, only ever narrower.
   const [actionFitWidths, setActionFitWidths] = useState<Record<string, number>>({})
+
+  // Prop-firewall: structurally stabilize inline `defaultLayout={{ ... }}` objects
+  // so parent re-renders never recreate `manuallySizedColumnIds` or `columnWidths` Map.
+  const defaultLayoutKey = defaultLayout ? JSON.stringify(defaultLayout) : ''
+  const stableDefaultLayout = useMemo<DataTableDefaultLayout | undefined>(
+    () => (defaultLayoutKey ? (JSON.parse(defaultLayoutKey) as DataTableDefaultLayout) : undefined),
+    [defaultLayoutKey],
+  )
   const effectiveDefaultLayout = useMemo(
     () =>
       enablePinning
-        ? defaultLayout
+        ? stableDefaultLayout
         : {
-            ...defaultLayout,
+            ...stableDefaultLayout,
             columnPinning: { left: [], right: [] },
           },
-    [defaultLayout, enablePinning],
+    [enablePinning, stableDefaultLayout],
   )
   const normalizedLayoutVersion = normalizeLayoutVersion(layoutVersion)
   const columnIds = useMemo(
@@ -179,11 +193,6 @@ export function DataTable<TData>({
     ),
   )
   const columnSignature = useMemo(() => columnIds.join('::'), [columnIds])
-  // Re-sync the layout when the version or column set changes (the useState
-  // initializer only runs on the first mount, so an HMR/config change would
-  // otherwise keep serving the stale layout). Safe against the old
-  // "stale layout stamped with the new version" corruption because persistence
-  // is write-through on user actions only — this effect never writes storage.
   useEffect(() => {
     setLayout((currentLayout) => {
       const nextLayout = normalizeDataTableLayout(
@@ -192,15 +201,10 @@ export function DataTable<TData>({
         effectiveDefaultLayout,
       )
 
-      // On a plain mount this recomputes exactly what the useState initializer
-      // produced — returning the current object skips a full-table re-render
-      // (visible as columns "re-measuring" right after the screen loads).
       return JSON.stringify(nextLayout) === JSON.stringify(currentLayout)
         ? currentLayout
         : nextLayout
     })
-    // effectiveDefaultLayout is intentionally keyed by layoutVersion; depending on its
-    // object identity would reset pages that build it inline on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [columnSignature, normalizedLayoutVersion, tableId])
   const normalizedLayout = useMemo(
@@ -257,10 +261,6 @@ export function DataTable<TData>({
     })
   }, [actionFitWidths, preparedColumns, enablePinning, labels, t])
 
-  // Persist write-through on USER changes only. A watch-effect used to mirror the
-  // layout state into storage, but on a layoutVersion bump it raced the reset
-  // effect and stamped the STALE layout with the new version — permanently
-  // blocking the new defaults from ever applying.
   function updateLayout(
     updater: (currentLayout: NormalizedDataTableLayout) => NormalizedDataTableLayout,
   ) {
@@ -371,8 +371,6 @@ export function DataTable<TData>({
     manualSorting,
     enableColumnPinning: true,
     enableColumnResizing: true,
-    // 'onEnd': applying the width only on mouseup avoids a full-table re-render
-    // (and a synchronous localStorage write) per mousemove during a resize drag.
     columnResizeMode: 'onEnd',
     onColumnOrderChange: handleColumnOrderChange,
     onColumnPinningChange: handleColumnPinningChange,
@@ -393,26 +391,24 @@ export function DataTable<TData>({
     useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
     useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
   )
-  // Signals every header/toolbar menu to close as soon as a column drag starts —
-  // an open portal dropdown would otherwise hang detached while its column moves.
   const [isColumnDragActive, setIsColumnDragActive] = useState(false)
 
   const expandColumnWidth = isExpandable ? EXPAND_COLUMN_WIDTH : 0
+  const selectColumnWidth = isSelectable ? SELECT_COLUMN_WIDTH : 0
+  const leadingSystemColumnsWidth = expandColumnWidth + selectColumnWidth
   const visibleLeafColumns = table.getVisibleLeafColumns()
   const headerGroups = table.getHeaderGroups()
   const firstHeaderGroupColumns = splitRightPinnedHeaders(headerGroups[0]?.headers ?? [])
-  const baseTableWidth = table.getTotalSize() + expandColumnWidth
+  const baseTableWidth = table.getTotalSize() + leadingSystemColumnsWidth
   const shouldFillAvailableWidth = fillAvailableWidth || distributeAvailableWidth
   const tableWidth = Math.ceil(
     Math.max(
-      minWidth + expandColumnWidth,
+      minWidth + leadingSystemColumnsWidth,
       baseTableWidth,
       scrollViewportWidth,
     ),
   )
   const renderedColumnTableWidth = shouldFillAvailableWidth ? tableWidth : baseTableWidth
-  // Memoized so the widths Map keeps its identity across unrelated re-renders —
-  // it is a prop of every (memoized) body row.
   const { columnWidths, fillColumnId } = useMemo(() => {
     const sizingOptions = {
       distributeAvailableWidth,
@@ -441,15 +437,17 @@ export function DataTable<TData>({
     renderedColumnTableWidth,
     visibleLeafColumns,
   ])
+
+  const tableRef = useRef(table)
+  tableRef.current = table
   useLayoutEffect(() => {
     if (!scrollNode || actionColumnIds.length === 0) return
     setActionFitWidths((current) => {
       let next = current
       actionColumnIds.forEach((columnId) => {
         const fit = measureActionColumnFitWidth(scrollNode, columnId)
-        const column = table.getColumn(columnId)
+        const column = tableRef.current.getColumn(columnId)
         if (fit === null || !column) return
-        // Shrink only, and only when the column is wider than its icons need.
         if (fit < column.getSize() - 1 && current[columnId] !== fit) {
           next = next === current ? { ...current } : next
           next[columnId] = fit
@@ -457,7 +455,8 @@ export function DataTable<TData>({
       })
       return next
     })
-   }, [actionColumnIds, data, effectiveDensity, isLoading, scrollNode, table])
+  }, [actionColumnIds, data, effectiveDensity, isLoading, scrollNode])
+
   baseColumnWidthsRef.current = new Map(
     visibleLeafColumns.map((column) => [column.id, column.getSize()]),
   )
@@ -466,12 +465,9 @@ export function DataTable<TData>({
     (sum, width) => sum + width,
     0,
   )
-  // `tableWidth` already includes the dedicated expand column. Excluding it
-  // here made expandable tables render exactly one chevron-column wider than
-  // their viewport and introduced a pointless horizontal scrollbar.
   const fillerColumnWidth = Math.max(
     0,
-    tableWidth - expandColumnWidth - renderedColumnsWidth,
+    tableWidth - leadingSystemColumnsWidth - renderedColumnsWidth,
   )
   const visibleColumnCount = visibleLeafColumns.length || 1
   const scrollStyle = useMemo(
@@ -479,14 +475,19 @@ export function DataTable<TData>({
     [height, maxHeight, scrollViewportWidth],
   )
   const normalizedEmptyText = typeof emptyText === 'string' ? t(emptyText) : emptyText
-  const isEmpty = !isLoading && table.getRowModel().rows.length === 0
+  const currentRows = table.getRowModel().rows
+  const isEmpty = !isLoading && currentRows.length === 0
 
-  // Identity-stable expand config: pages typically pass renderExpandedRow /
-  // getRowCanExpand as inline arrows, and expandedRowIds changes per toggle —
-  // depending on either would hand every memoized body row a fresh `expand`
-  // prop (all rows re-render on any page render / any single-row toggle).
-  // The callbacks are read through refs; the expanded set is passed to the
-  // body separately so only the toggled row's `isExpanded` prop changes.
+  // Prop-firewall for `onRowClick`: keeps row callback identity constant across
+  // inline parent arrows while preserving exact clickable/non-clickable state.
+  const onRowClickRef = useRef(onRowClick)
+  onRowClickRef.current = onRowClick
+  const hasRowClick = Boolean(onRowClick)
+  const stableOnRowClick = useMemo(
+    () => (hasRowClick ? (row: TData) => onRowClickRef.current?.(row) : undefined),
+    [hasRowClick],
+  )
+
   const renderExpandedRowRef = useRef(renderExpandedRow)
   renderExpandedRowRef.current = renderExpandedRow
   const getRowCanExpandRef = useRef(getRowCanExpand)
@@ -512,6 +513,47 @@ export function DataTable<TData>({
     ],
   )
 
+  const selectionRef = useRef(selection)
+  selectionRef.current = selection
+  const defaultSelectRowLabel = useMemo(() => t('Обрати рядок'), [t])
+  const defaultSelectAllLabel = useMemo(() => t('Обрати всі рядки'), [t])
+  const selectionConfig = useMemo<DataTableSelectionConfig<TData> | undefined>(
+    () =>
+      isSelectable
+        ? {
+            isRowSelectable: (row: TData) => selectionRef.current?.isRowSelectable?.(row) ?? true,
+            onToggleRow: (row: TData, rowId: string, checked: boolean) => {
+              selectionRef.current?.onToggleRow(row, rowId, checked)
+            },
+            selectRowLabel: (row: TData) =>
+              selectionRef.current?.selectRowLabel?.(row) ?? defaultSelectRowLabel,
+          }
+        : undefined,
+    [defaultSelectRowLabel, isSelectable],
+  )
+
+  const headerSelectionState = useMemo(() => {
+    if (!selection || !selection.onToggleAll) {
+      return null
+    }
+    const selectableRows = currentRows.filter(
+      (row) => selection.isRowSelectable?.(row.original) ?? true,
+    )
+    const selectedCount = selectableRows.reduce(
+      (count, row) => count + (selection.selectedRowIds.has(row.id) ? 1 : 0),
+      0,
+    )
+    const allSelected = selectableRows.length > 0 && selectedCount === selectableRows.length
+    const indeterminate = selectedCount > 0 && selectedCount < selectableRows.length
+    return {
+      allSelected,
+      disabled: selectableRows.length === 0,
+      indeterminate,
+      label: selection.selectAllLabel ?? defaultSelectAllLabel,
+      selectableOriginals: selectableRows.map((row) => row.original),
+    }
+  }, [currentRows, defaultSelectAllLabel, selection])
+
   function pinGroupOf(columnId: string): 'left' | 'right' | 'center' {
     if ((normalizedLayout.columnPinning.left ?? []).includes(columnId)) {
       return 'left'
@@ -524,9 +566,6 @@ export function DataTable<TData>({
     return 'center'
   }
 
-  // Sticky pinned headers report their stuck viewport position, so when the table
-  // is horizontally scrolled their rects overlap center columns and closestCenter
-  // resolves drops onto pinned ids. Only collide within the active pin group.
   const collisionDetection: CollisionDetection = (args) => {
     const activeGroup = pinGroupOf(String(args.active.id))
 
@@ -549,9 +588,6 @@ export function DataTable<TData>({
     const overId = String(over.id)
     const activeGroup = pinGroupOf(activeId)
 
-    // TanStack renders pinned headers in the columnPinning array's order (not
-    // columnOrder), so reordering inside a pinned group must move the id within
-    // the pinning array itself — moving columnOrder alone changes nothing visually.
     if (activeGroup !== 'center' && pinGroupOf(overId) === activeGroup) {
       handleColumnPinningChange((currentPinning) => {
         const pinned = currentPinning[activeGroup] ?? []
@@ -600,8 +636,6 @@ export function DataTable<TData>({
         onResetLayout={handleResetLayout}
       />
     ) : null
-  // When a portal target is provided, render the toolbar there (e.g. lifted into a
-  // page's own toolbar) instead of inline above the table.
   const portalToolbar = toolbarPortalTarget !== undefined
 
   return (
@@ -615,7 +649,7 @@ export function DataTable<TData>({
         role={scrollRegionLabel ? 'region' : undefined} aria-label={scrollRegionLabel} tabIndex={scrollRegionLabel ? 0 : undefined}>
         <DndContext
           collisionDetection={collisionDetection}
-          modifiers={[restrictToHorizontalAxis]}
+          modifiers={DND_MODIFIERS}
           sensors={sensors}
           onDragStart={() => setIsColumnDragActive(true)}
           onDragCancel={() => setIsColumnDragActive(false)}
@@ -627,12 +661,15 @@ export function DataTable<TData>({
           <Table
             className="data-table-table"
             highlightOnHover={false}
-            style={{ minWidth: minWidth + expandColumnWidth, width: tableWidth }}
+            style={{ minWidth: minWidth + leadingSystemColumnsWidth, width: tableWidth }}
             withTableBorder={false}
           >
             <colgroup>
               {isExpandable ? (
                 <col style={{ width: EXPAND_COLUMN_WIDTH }} />
+              ) : null}
+              {isSelectable ? (
+                <col style={{ width: SELECT_COLUMN_WIDTH }} />
               ) : null}
               {firstHeaderGroupColumns.leading.map((header) => (
                 <col
@@ -663,29 +700,41 @@ export function DataTable<TData>({
                   fillerColumnWidth={fillerColumnWidth}
                   fillColumnId={fillColumnId}
                   headerGroupId={headerGroup.id}
+                  headerSelectionState={headerSelectionState}
                   headers={headerGroup.headers}
                   isColumnDragActive={isColumnDragActive}
                   isExpandable={isExpandable}
+                  isSelectable={isSelectable}
                   labels={labels}
+                  leadingSystemColumnsWidth={leadingSystemColumnsWidth}
+                  onToggleAll={(checked) => {
+                    if (headerSelectionState && selection?.onToggleAll) {
+                      selection.onToggleAll(headerSelectionState.selectableOriginals, checked)
+                    }
+                  }}
+                  selectColumnWidth={selectColumnWidth}
                   showLayoutControls={showLayoutControls}
                 />
               ))}
             </Table.Thead>
             <DataTableBody
               columnWidths={columnWidths}
+              density={effectiveDensity}
               expand={expandConfig}
               expandedRowIds={expandedRowIds}
               fillerColumnWidth={fillerColumnWidth}
               fillColumnId={fillColumnId}
-              // Hold the skeleton until the viewport width is measured on fill
-              // tables — otherwise the fill column renders narrow (base width)
-              // then jumps wide once measured, reading as a column "sliding" to
-              // full width during load.
               isLoading={isLoading && (!shouldFillAvailableWidth || scrollViewportWidth > 0)}
-              pinnedLeftOffset={expandColumnWidth}
+              overscan={overscan}
+              pinnedLeftOffset={leadingSystemColumnsWidth}
+              scrollElement={scrollNode}
+              selectLeftOffset={expandColumnWidth}
+              selectedRowIds={selection?.selectedRowIds}
+              selection={selectionConfig}
               table={table}
+              virtualize={virtualize}
               visibleColumnCount={visibleColumnCount}
-              onRowClick={onRowClick}
+              onRowClick={stableOnRowClick}
               rowClassName={rowClassName}
               renderFullWidthRow={renderFullWidthRow}
             />
@@ -693,6 +742,7 @@ export function DataTable<TData>({
               <Table.Tfoot>
                 <Table.Tr>
                   {isExpandable && <Table.Td />}
+                  {isSelectable && <Table.Td />}
                   {[
                     ...firstHeaderGroupColumns.leading,
                     ...(fillerColumnWidth > 0 ? [null] : []),
@@ -702,7 +752,7 @@ export function DataTable<TData>({
                       key={header.column.id}
                       className={(header.column.columnDef.meta as DataTableColumnMeta | undefined)?.numeric ? 'data-table-numeric-cell' : undefined}
                       style={{
-                        ...getPinnedStyle(header.column, 1, expandColumnWidth),
+                        ...getPinnedStyle(header.column, 1, leadingSystemColumnsWidth),
                         textAlign: (header.column.columnDef.meta as DataTableColumnMeta | undefined)?.align ?? 'left',
                         fontWeight: 700,
                       }}
@@ -738,10 +788,15 @@ function DataTableHeaderRow<TData>({
   fillerColumnWidth,
   fillColumnId,
   headerGroupId,
+  headerSelectionState,
   headers,
   isColumnDragActive,
   isExpandable,
+  isSelectable,
   labels,
+  leadingSystemColumnsWidth,
+  onToggleAll,
+  selectColumnWidth,
   showLayoutControls,
 }: {
   columnWidths: ReadonlyMap<string, number>
@@ -749,13 +804,28 @@ function DataTableHeaderRow<TData>({
   fillerColumnWidth: number
   fillColumnId?: string
   headerGroupId: string
+  headerSelectionState: {
+    allSelected: boolean
+    disabled: boolean
+    indeterminate: boolean
+    label: string
+    selectableOriginals: TData[]
+  } | null
   headers: Header<TData, unknown>[]
   isColumnDragActive: boolean
   isExpandable: boolean
+  isSelectable: boolean
   labels: Required<DataTableLabels>
+  leadingSystemColumnsWidth: number
+  onToggleAll: (checked: boolean) => void
+  selectColumnWidth: number
   showLayoutControls: boolean
 }) {
   const { leading, rightPinned } = splitRightPinnedHeaders(headers)
+  const sortableItems = useMemo(
+    () => headers.map((header) => header.column.id),
+    [headers],
+  )
 
   function renderHeader(header: Header<TData, unknown>) {
     const pinned = header.column.getIsPinned()
@@ -772,7 +842,7 @@ function DataTableHeaderRow<TData>({
         pinned={pinned}
         pinnedLeftPx={
           pinned === 'left'
-            ? Math.round(header.column.getStart('left')) + expandColumnWidth
+            ? Math.round(header.column.getStart('left')) + leadingSystemColumnsWidth
             : undefined
         }
         pinnedRightPx={
@@ -793,11 +863,29 @@ function DataTableHeaderRow<TData>({
           style={{ width: expandColumnWidth, minWidth: expandColumnWidth }}
         />
       ) : null}
-      {/* Items must mirror the RENDERED data-header sequence (pinned left,
-          center, pinned right; hidden columns excluded). The filler is visual
-          chrome only and is intentionally not sortable/draggable. */}
+      {isSelectable ? (
+        <Table.Th
+          className="data-table-th data-table-select-th"
+          style={{
+            left: `${expandColumnWidth}px`,
+            minWidth: selectColumnWidth,
+            width: selectColumnWidth,
+          }}
+        >
+          {headerSelectionState ? (
+            <Checkbox
+              aria-label={headerSelectionState.label}
+              checked={headerSelectionState.allSelected}
+              disabled={headerSelectionState.disabled}
+              indeterminate={headerSelectionState.indeterminate}
+              size="xs"
+              onChange={(event) => onToggleAll(event.currentTarget.checked)}
+            />
+          ) : null}
+        </Table.Th>
+      ) : null}
       <SortableContext
-        items={headers.map((header) => header.column.id)}
+        items={sortableItems}
         strategy={horizontalListSortingStrategy}
       >
         {leading.map(renderHeader)}

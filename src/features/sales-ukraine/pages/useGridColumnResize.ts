@@ -10,6 +10,10 @@ const MIN_COLUMN_PX = 44
  * persisted per storageKey so the layout survives reloads. Double-click a handle
  * to drop the override back to the fluid default.
  */
+function formatGridTemplate(defaults: string[], widths: (number | null)[]): string {
+  return defaults.map((def, index) => (widths[index] != null ? `${widths[index]}px` : def)).join(' ')
+}
+
 export function useGridColumnResize(defaults: string[], storageKey: string) {
   const [widths, setWidths] = useState<(number | null)[]>(() => {
     try {
@@ -29,6 +33,14 @@ export function useGridColumnResize(defaults: string[], storageKey: string) {
     return defaults.map(() => null)
   })
 
+  const widthsRef = useRef(widths)
+  const defaultsRef = useRef(defaults)
+
+  useEffect(() => {
+    widthsRef.current = widths
+    defaultsRef.current = defaults
+  }, [defaults, widths])
+
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(widths))
@@ -37,7 +49,7 @@ export function useGridColumnResize(defaults: string[], storageKey: string) {
     }
   }, [storageKey, widths])
 
-  const template = defaults.map((def, index) => (widths[index] != null ? `${widths[index]}px` : def)).join(' ')
+  const template = formatGridTemplate(defaults, widths)
 
   const dragRef = useRef<{ index: number; startX: number; startWidth: number } | null>(null)
 
@@ -46,8 +58,19 @@ export function useGridColumnResize(defaults: string[], storageKey: string) {
     event.stopPropagation()
 
     const cell = event.currentTarget.parentElement
+    const grid = cell?.closest('.sales-grid') as HTMLElement | null
     const startWidth = cell ? cell.getBoundingClientRect().width : 0
     dragRef.current = { index, startWidth, startX: event.clientX }
+    let pendingWidths = [...widthsRef.current]
+    let dirty = false
+    let rafId = 0
+
+    const flushDomTemplate = () => {
+      rafId = 0
+      if (grid) {
+        grid.style.setProperty('--sales-grid-columns', formatGridTemplate(defaultsRef.current, pendingWidths))
+      }
+    }
 
     const onMove = (moveEvent: PointerEvent) => {
       const drag = dragRef.current
@@ -58,28 +81,43 @@ export function useGridColumnResize(defaults: string[], storageKey: string) {
 
       const next = Math.max(MIN_COLUMN_PX, Math.round(drag.startWidth + (moveEvent.clientX - drag.startX)))
 
-      setWidths((prev) => {
-        if (prev[drag.index] === next) {
-          return prev
+      if (pendingWidths[drag.index] === next) {
+        return
+      }
+
+      pendingWidths = [...pendingWidths]
+      pendingWidths[drag.index] = next
+      dirty = true
+
+      if (grid) {
+        if (!rafId) {
+          rafId = window.requestAnimationFrame(flushDomTemplate)
         }
-
-        const copy = [...prev]
-        copy[drag.index] = next
-
-        return copy
-      })
+      } else {
+        setWidths(pendingWidths)
+      }
     }
 
-    const onUp = () => {
+    const finishDrag = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
       dragRef.current = null
       window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointerup', finishDrag)
+      window.removeEventListener('pointercancel', finishDrag)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
+
+      if (dirty) {
+        setWidths(pendingWidths)
+      }
     }
 
     window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointerup', finishDrag)
+    window.addEventListener('pointercancel', finishDrag)
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
   }, [])

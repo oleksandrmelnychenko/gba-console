@@ -194,12 +194,27 @@ function parseBounded(raw: string): unknown {
   return value
 }
 
+const encodedSnapshotCache = new WeakMap<ReportWorkspaceSnapshot, Encoded<ReportWorkspaceSnapshot>>()
+const validatedSnapshotStrings = new WeakMap<ReportWorkspaceSnapshot, string>()
+
 export function encodeReportWorkspaceSnapshot(value: ReportWorkspaceSnapshot): Encoded<ReportWorkspaceSnapshot> {
+  const cached = encodedSnapshotCache.get(value)
+  if (cached) return cached
   try {
-    if (!jsonTree(value) || !snapshotShape(value)) return { ok: false, reason: 'invalid' }
+    if (!jsonTree(value) || !snapshotShape(value)) {
+      const invalid: WorkspaceDraftFailure = { ok: false, reason: 'invalid' }
+      return invalid
+    }
     const raw = JSON.stringify(value)
-    if (!withinBytes(raw)) return { ok: false, reason: 'too-large' }
-    return { ok: true, value: raw, data: JSON.parse(raw) as ReportWorkspaceSnapshot }
+    if (!withinBytes(raw)) {
+      return { ok: false, reason: 'too-large' }
+    }
+    const parsed = JSON.parse(raw) as ReportWorkspaceSnapshot
+    validatedSnapshotStrings.set(parsed, raw)
+    const encoded: Encoded<ReportWorkspaceSnapshot> = { ok: true, value: raw, data: parsed }
+    encodedSnapshotCache.set(value, encoded)
+    encodedSnapshotCache.set(parsed, encoded)
+    return encoded
   } catch { return { ok: false, reason: 'invalid' } }
 }
 
@@ -218,15 +233,45 @@ export function decodeReportWorkspaceDraft(raw: string, ownerId: string): { ok: 
     if (record(value) && value.version !== 1) return { ok: false, reason: 'unsupported' }
     if (!envelopeShape(value) || !jsonTree(value)) return { ok: false, reason: 'invalid' }
     if (value.ownerId !== ownerId) return { ok: false, reason: 'owner-mismatch' }
+    validatedSnapshotStrings.set(value.snapshot, JSON.stringify(value.snapshot))
+    if (value.previousSnapshot) {
+      validatedSnapshotStrings.set(value.previousSnapshot, JSON.stringify(value.previousSnapshot))
+    }
     return { ok: true, data: value }
   } catch { return { ok: false, reason: 'invalid' } }
 }
 
 export function encodeReportWorkspaceDraft(value: ReportWorkspaceDraft): Encoded<ReportWorkspaceDraft> {
   try {
+    // Fast path when snapshot (& optional previousSnapshot) already passed bounded validation & JSON round-trip.
+    const snapRaw = validatedSnapshotStrings.get(value.snapshot)
+    const prevRaw = value.previousSnapshot === undefined
+      ? null
+      : validatedSnapshotStrings.get(value.previousSnapshot)
+    if (
+      snapRaw !== undefined
+      && (value.previousSnapshot === undefined || prevRaw !== undefined)
+      && exactKeys(value as unknown as Record<string, unknown>, ['version', 'ownerId', 'savedAt', 'snapshot', 'previousSnapshot'])
+      && value.version === 1
+      && string(value.ownerId) && value.ownerId.length > 0 && value.ownerId.length <= 256
+      && typeof value.savedAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value.savedAt)
+      && !Number.isNaN(Date.parse(value.savedAt)) && new Date(value.savedAt).toISOString() === value.savedAt
+    ) {
+      const raw = prevRaw !== null && prevRaw !== undefined
+        ? `{"version":1,"ownerId":${JSON.stringify(value.ownerId)},"savedAt":${JSON.stringify(value.savedAt)},"snapshot":${snapRaw},"previousSnapshot":${prevRaw}}`
+        : `{"version":1,"ownerId":${JSON.stringify(value.ownerId)},"savedAt":${JSON.stringify(value.savedAt)},"snapshot":${snapRaw}}`
+      if (!withinBytes(raw)) return { ok: false, reason: 'too-large' }
+      return { ok: true, value: raw, data: value }
+    }
+
     if (!jsonTree(value) || !envelopeShape(value)) return { ok: false, reason: 'invalid' }
     const raw = JSON.stringify(value)
     if (!withinBytes(raw)) return { ok: false, reason: 'too-large' }
-    return { ok: true, value: raw, data: JSON.parse(raw) as ReportWorkspaceDraft }
+    const parsed = JSON.parse(raw) as ReportWorkspaceDraft
+    validatedSnapshotStrings.set(parsed.snapshot, JSON.stringify(parsed.snapshot))
+    if (parsed.previousSnapshot) {
+      validatedSnapshotStrings.set(parsed.previousSnapshot, JSON.stringify(parsed.previousSnapshot))
+    }
+    return { ok: true, value: raw, data: parsed }
   } catch { return { ok: false, reason: 'invalid' } }
 }

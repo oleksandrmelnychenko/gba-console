@@ -4,7 +4,7 @@ import { deskCount } from '../data/reportCountPresentation'
 import { ActionIcon, Alert, Button, Checkbox, Group, NumberInput, Select, Stack, Table, Text, Textarea, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, MonitorPlay, Plus, X } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../../shared/api/apiClient'
 import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
 import { ExcelIcon } from '../../../shared/ui/ExcelIcon'
@@ -131,8 +131,8 @@ function useMovementList<T>(enabled: boolean, load: (signal: AbortSignal) => Pro
   return { items: state.items, failed: state.failed, loaded: state.loaded === true, retry: () => setState(current => ({ ...current, failed: false, attempt: current.attempt + 1 })) }
 }
 
-function useMovementAttributes(enabled: boolean) {
-  const tops = useMovementList(enabled, async signal => {
+function useMovementAttributes(enabled: boolean, needsTops: boolean) {
+  const tops = useMovementList(enabled && needsTops, async signal => {
     const codes: string[] = []
     for (let offset = 0; offset <= 10000; offset += 30) {
       const page = await searchCustomerGroupTop('', offset, signal)
@@ -143,7 +143,7 @@ function useMovementAttributes(enabled: boolean) {
   })
   const units = useMovementList(enabled, signal => getStockMovementMeasureUnits(signal))
   return { tops: tops.items, topsFailed: tops.failed, retryTops: tops.retry, units: units.items, unitsFailed: units.failed, retryUnits: units.retry,
-    loaded: tops.loaded && units.loaded }
+    loaded: units.loaded && (!needsTops || tops.loaded) }
 }
 
 function QuantityCell({ value, negativeRed, reason }: { value: number | null; negativeRed: boolean; reason: string }) {
@@ -151,7 +151,7 @@ function QuantityCell({ value, negativeRed, reason }: { value: number | null; ne
     title={value === null ? reason : undefined}>{formatStockQuantity(value)}</Table.Td>
 }
 
-function ResultTable({ run, draftMeasures, negativeRed, grandTotals, busy, onPage }: {
+const ResultTable = memo(function ResultTable({ run, draftMeasures, negativeRed, grandTotals, busy, onPage }: {
   run: Run; draftMeasures: readonly StockMovementMeasure[]; negativeRed: boolean; grandTotals: boolean; busy: boolean; onPage: (offset: number) => void
 }) {
   const { result, request } = run
@@ -210,9 +210,9 @@ function ResultTable({ run, draftMeasures, negativeRed, grandTotals, busy, onPag
       </Group>
     </footer>
   </Stack>
-}
+})
 
-function LevelsEditor({ levels, disabled, onChange }: { levels: StockMovementLevel[]; disabled: boolean; onChange: (levels: StockMovementLevel[]) => void }) {
+const LevelsEditor = memo(function LevelsEditor({ levels, disabled, onChange }: { levels: StockMovementLevel[]; disabled: boolean; onChange: (levels: StockMovementLevel[]) => void }) {
   const ordered = [...levels, ...STOCK_MOVEMENT_LEVELS.filter(level => !levels.includes(level))]
   return <Stack gap={4} role="list" aria-label="Групування рядків">
     {ordered.map(level => {
@@ -229,7 +229,7 @@ function LevelsEditor({ levels, disabled, onChange }: { levels: StockMovementLev
       </Group>
     })}
   </Stack>
-}
+})
 
 export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChange, history }: Props) {
   const [setup, setSetup] = useState<{ value: Setup | null; error: string | null; attempt: number }>({ value: null, error: null, attempt: 0 })
@@ -244,7 +244,14 @@ export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChan
   const active = useRef<AbortController | null>(null)
   const alive = useRef(true)
   const enabled = canGenerate && !!callerKey
-  const attributes = useMovementAttributes(enabled)
+  const historyNeedsTops = Boolean(
+    history && (
+      (history.request.ProductTops?.length ?? 0) > 0
+      || history.request.Filters?.some(filter => filter.Field === 'top')
+    ),
+  )
+  const draftNeedsTops = Boolean(draft?.filterRows.some(row => row.field === 'top'))
+  const attributes = useMovementAttributes(enabled, historyNeedsTops || draftNeedsTops)
   const typed = draft ? stockMovementTypedText(draft) : ''
   const [typedText] = useDebouncedValue(typed, 400)
   const busy = status !== 'idle'

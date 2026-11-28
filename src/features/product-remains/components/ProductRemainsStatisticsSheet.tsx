@@ -78,7 +78,7 @@ export function ProductRemainsStatisticsSheet({
                   {t('Кількість')} <TableChip value={formatAmount(section.qty)} />
                 </span>
               </div>
-              <table className="product-remains-statistics__table" aria-label={section.title}>
+              <table className="app-static-table product-remains-statistics__table" aria-label={section.title}>
                 <thead><tr><th>{t('Валюта')}</th><th>{t('Сума')}</th><th>{t('Бухгалтерська')}</th></tr></thead>
                 <tbody>
                   {section.amounts.map((row) => (

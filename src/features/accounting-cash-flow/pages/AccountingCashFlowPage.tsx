@@ -22,7 +22,7 @@ import {
 import { AppDrawer } from "../../../shared/ui/AppDrawer"
 import { notifications } from '@mantine/notifications'
 import { ArrowDownLeft, ArrowUpRight, CircleAlert, Download, ListFilter, Pencil, RefreshCw, RotateCcw, Search } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -42,11 +42,20 @@ import { ADVANCE_LABEL, getCashFlowAdvanceAmount, getCashFlowStatementNotes } fr
 import { getAccountingCashFlowDrilldownRoute } from '../cashFlowDrilldown'
 import { getIncomeCashflowForAccountingCashFlow } from '../../income-cashflows/api/incomeCashflowsApi'
 import { buildIncomeCashflowRow } from '../../income-cashflows/incomeCashflowRows'
-import { IncomeCashflowDetailDrawer } from '../../income-cashflows/pages/IncomeCashflowsPage'
 import type { IncomePaymentOrder } from '../../income-cashflows/types'
 import { getSalesUkraineSaleDetails } from '../../sales-ukraine/api/salesUkraineApi'
-import { SaleSummaryDrawer } from '../../sales-ukraine/pages/SalesUkrainePage'
 import type { SalesUkraineSale } from '../../sales-ukraine/types'
+
+const LazyIncomeCashflowDetailDrawer = lazy(() =>
+  import('../../income-cashflows/components/IncomeCashflowDetailDrawer').then((m) => ({
+    default: m.IncomeCashflowDetailDrawer,
+  })),
+)
+const LazySaleSummaryDrawer = lazy(() =>
+  import('../../sales-ukraine/components/SaleSummaryDrawer').then((m) => ({
+    default: m.SaleSummaryDrawer,
+  })),
+)
 import './accounting-cash-flow-page.css'
 import type {
   AccountingCashFlow,
@@ -965,21 +974,29 @@ function AccountingCashFlowPageView({ model }: { model: ReturnType<typeof useAcc
         onClose={() => setSelectedItem(null)}
       />
 
-      <SaleSummaryDrawer
-        error={saleDetailError}
-        isLoading={saleDetailLoading}
-        opened={saleDetailOpened}
-        sale={saleDetail}
-        onClose={closeSaleDetail}
-      />
+      {(saleDetailOpened || saleDetailLoading || Boolean(saleDetail) || Boolean(saleDetailError)) && (
+        <Suspense fallback={null}>
+          <LazySaleSummaryDrawer
+            error={saleDetailError}
+            isLoading={saleDetailLoading}
+            opened={saleDetailOpened}
+            sale={saleDetail}
+            onClose={closeSaleDetail}
+          />
+        </Suspense>
+      )}
 
-      <IncomeCashflowDetailDrawer
-        error={incomeDetailError}
-        isLoading={incomeDetailLoading}
-        opened={incomeDetailOpened}
-        row={incomeDetailRow}
-        onClose={closeIncomeDetail}
-      />
+      {(incomeDetailOpened || incomeDetailLoading || Boolean(incomeDetailRow) || Boolean(incomeDetailError)) && (
+        <Suspense fallback={null}>
+          <LazyIncomeCashflowDetailDrawer
+            error={incomeDetailError}
+            isLoading={incomeDetailLoading}
+            opened={incomeDetailOpened}
+            row={incomeDetailRow}
+            onClose={closeIncomeDetail}
+          />
+        </Suspense>
+      )}
 
       <DocumentExportModal
         document={document}

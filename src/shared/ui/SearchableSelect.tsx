@@ -3,7 +3,7 @@ import {
   type AutocompleteProps,
   type ComboboxItem,
 } from '@mantine/core'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 export interface SearchableSelectProps extends AutocompleteProps {
   nothingFoundMessage?: ReactNode
@@ -48,8 +48,17 @@ export function SearchableSelect({
   style,
   value = '',
 }: SearchableSelectProps) {
-  const options = normalizeOptions(data)
-  const selectedOption = findOptionByLabel(options, value)
+  const options = useMemo(() => normalizeOptions(data), [data])
+  const optionByLabel = useMemo(() => {
+    const map = new Map<string, SearchableOption>()
+    for (const option of options) {
+      if (!map.has(option.label)) {
+        map.set(option.label, option)
+      }
+    }
+    return map
+  }, [options])
+  const selectedOption = value ? (optionByLabel.get(value) ?? null) : null
   const resolvedClassName = className
     ? `app-searchable-select ${className}`
     : 'app-searchable-select'
@@ -98,14 +107,6 @@ export function SearchableSelect({
       }}
     />
   )
-}
-
-function findOptionByLabel(options: SearchableOption[], label: string | undefined) {
-  if (!label) {
-    return null
-  }
-
-  return options.find((option) => option.label === label) || null
 }
 
 function normalizeOptions(data: AutocompleteProps['data']): SearchableOption[] {

@@ -5,7 +5,7 @@ import { ReportTableScrollArea } from './ReportTableScrollArea'
 import { effectiveConstructorNumberPresentation, formatReportDecimal, formatReportQuantity, moneyScaleLabel, reportValueUnit } from '../data/reportNumberPresentation'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { settlementAttributeText, type SettlementCounterpartyAttribute } from '../data/settlementSourceAttributes'
-import { Fragment, memo } from 'react'
+import { Fragment, memo, useMemo } from 'react'
 import { Alert, Text } from '@mantine/core'
 import { columnWindowText } from '../data/reportWideColumns'
 import { isPartialColumnWindow, previewColumnWindow, isNegativePreviewScalar, isZeroPreviewScalar, previewAmountText, previewBlanksZero, previewNegativeRed, previewCaptionText, previewCellText, previewNumberText, previewSharedNames, type CurrentVparivanieProduct, type NativeReportPreview, type NativeReportPreviewAxis, type NativeReportPreviewCell, type NativeReportPreviewFilter, type NativeReportPreviewScalar } from '../data/nativeReportPreview'
@@ -23,25 +23,60 @@ import { QUANTITY_BREAKDOWN_PROVENANCE, isNegativeSingleUnitQuantity, isSingleUn
 const UNCONFIRMED_CURRENCY_PROVENANCE = 'unconfirmedCurrency'
 
 export const ReportInlinePreview = memo(function ReportInlinePreview({ preview, embedded = false, showPageNote = true, previewReportProfile }: { preview: NativeReportPreview; embedded?: boolean; showPageNote?: boolean; previewReportProfile?: SalesConstructorProfile }) {
-  const cells = new Map(preview.Cells.map(cell => [`${cell.RowSourceIndex}:${cell.ColumnSourceIndex}`, cell.Value]))
-  const products = preview.CurrentVparivanieProducts
-  const attributes = preview.SettlementCounterpartyAttributes
-  const attributeRows = new Map(attributes?.Rows.map(row => [row.RowSourceIndex, row]))
-  const productRows = new Map(products?.Rows.map(row => [row.RowSourceIndex, row]))
-  const workbook = preview.WorkbookPresentation
-  const workbookRows = new Map(workbook?.rows.map(row => [row.rowSourceIndex, row]))
-  const workbookColumns = workbook?.fields.filter(field => field.placement === 'column') ?? []
-  const inlineFields = workbook?.fields.filter(field => field.placement === 'inline') ?? []
+  const indexed = useMemo(() => {
+    const cells = new Map(preview.Cells.map(cell => [`${cell.RowSourceIndex}:${cell.ColumnSourceIndex}`, cell.Value]))
+    const products = preview.CurrentVparivanieProducts
+    const attributes = preview.SettlementCounterpartyAttributes
+    const attributeRows = new Map(attributes?.Rows.map(row => [row.RowSourceIndex, row]))
+    const productRows = new Map(products?.Rows.map(row => [row.RowSourceIndex, row]))
+    const workbook = preview.WorkbookPresentation
+    const workbookRows = new Map(workbook?.rows.map(row => [row.rowSourceIndex, row]))
+    const workbookColumns = workbook?.fields.filter(field => field.placement === 'column') ?? []
+    const inlineFields = workbook?.fields.filter(field => field.placement === 'inline') ?? []
+    const rowIdentityCaption = dimensionCaptions(preview.RowSchema, preview.Rows)
+    const columnIdentityCaption = dimensionCaptions(preview.ColumnSchema, preview.Columns)
+    const rowCaption = (row: NativeReportPreviewAxis, index: number) => workbookRowCaption(rowIdentityCaption(row, index),
+      index === preview.RowSchema.length - 1, workbookRows.get(row.SourceIndex), workbook?.fields ?? [])
+    const sharedNames = preview.RowSchema.map((_, index) => previewSharedNames(preview.Rows.map(row => rowCaption(row, index))))
+    const amountColumns = new Set(preview.Columns.filter(column => isAmountColumn(column)).map(column => column.SourceIndex))
+    const semanticsByColumn = new Map(preview.valueSemantics?.map(item => [item.columnSourceIndex, item.semantics]))
+    const semanticsByMeasure = new Map(preview.valueSemantics?.map(item => [item.columnSourceIndex, item.measureType]))
+    return {
+      amountColumns,
+      attributeRows,
+      attributes,
+      cells,
+      columnIdentityCaption,
+      inlineFields,
+      productRows,
+      products,
+      rowCaption,
+      semanticsByColumn,
+      semanticsByMeasure,
+      sharedNames,
+      workbook,
+      workbookColumns,
+      workbookRows,
+    }
+  }, [preview])
+  const {
+    amountColumns,
+    attributeRows,
+    attributes,
+    cells,
+    columnIdentityCaption,
+    inlineFields,
+    productRows,
+    products,
+    rowCaption,
+    semanticsByColumn,
+    semanticsByMeasure,
+    sharedNames,
+    workbookColumns,
+    workbookRows,
+  } = indexed
   const sharedGroup = !products && preview.ColumnSchema[0]?.Identity === '$measureGroup' && preview.Columns.length > 1 && preview.Columns.every(column => column.Values.length > 1
     && column.Values[0].Caption === preview.Columns[0].Values[0].Caption)
-  const rowIdentityCaption = dimensionCaptions(preview.RowSchema, preview.Rows)
-  const columnIdentityCaption = dimensionCaptions(preview.ColumnSchema, preview.Columns)
-  const rowCaption = (row: NativeReportPreviewAxis, index: number) => workbookRowCaption(rowIdentityCaption(row, index),
-    index === preview.RowSchema.length - 1, workbookRows.get(row.SourceIndex), workbook?.fields ?? [])
-  const sharedNames = preview.RowSchema.map((_, index) => previewSharedNames(preview.Rows.map(row => rowCaption(row, index))))
-  const amountColumns = new Set(preview.Columns.filter(column => isAmountColumn(column)).map(column => column.SourceIndex))
-  const semanticsByColumn = new Map(preview.valueSemantics?.map(item => [item.columnSourceIndex, item.semantics]))
-  const semanticsByMeasure = new Map(preview.valueSemantics?.map(item => [item.columnSourceIndex, item.measureType]))
   const numberPresentation = effectiveConstructorNumberPresentation(preview.Request?.DataSource, previewReportProfile, preview.numberPresentation)
   const blanksZero = previewBlanksZero(preview.Request?.DataSource)
   const negativeRed = preview.constructorPresentation?.negativeRed ?? previewNegativeRed(preview.Request?.DataSource)

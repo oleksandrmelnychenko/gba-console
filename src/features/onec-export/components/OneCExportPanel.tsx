@@ -296,7 +296,7 @@ export function OneCExportPanel() {
           </Text>
         ) : (
           <Table.ScrollContainer minWidth={640} mt={8}>
-            <Table striped highlightOnHover verticalSpacing={4} fz="sm">
+            <Table className="app-static-table" striped highlightOnHover verticalSpacing={4} fz="sm">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('Дата')}</Table.Th>

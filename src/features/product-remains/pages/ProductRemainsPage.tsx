@@ -118,13 +118,13 @@ function useProductRemainsPageModel() {
   const [selectedStorageValues, setSelectedStorageValues] = useValueState<string[]>([])
   const [supplierOptions, setSupplierOptions] = useValueState<ProductRemainSupplier[]>([])
   const [supplierSearch, setSupplierSearch] = useValueState('')
+  const [debouncedSupplierSearch] = useDebouncedValue(supplierSearch, PRODUCT_SEARCH_DEBOUNCE_MS)
   const [supplierNetId, setSupplierNetId] = useValueState<string | null>(null)
   const [dateFrom, setDateFrom] = useValueState(getDefaultDateFrom)
   const [dateTo, setDateTo] = useValueState(getDefaultDateTo)
   const [productSearchDraft, setProductSearchDraft] = useValueState('')
   const [productSearchValue, setProductSearchValue] = useValueState('')
   const [debouncedProductSearchDraft] = useDebouncedValue(productSearchDraft, PRODUCT_SEARCH_DEBOUNCE_MS)
-  const [committedProductSearchDraft, setCommittedProductSearchDraft] = useValueState('')
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const [isLoadingStorages, setLoadingStorages] = useValueState(true)
@@ -180,14 +180,14 @@ function useProductRemainsPageModel() {
   const batchTotalPages = getTotalPages(batchTotals, pageSize)
   const productTotalPages = getTotalPages(productTotals, pageSize)
 
-  if (debouncedProductSearchDraft !== committedProductSearchDraft) {
-    setCommittedProductSearchDraft(debouncedProductSearchDraft)
-
-    if (debouncedProductSearchDraft.trim() !== productSearchValue) {
+  useEffect(() => {
+    const trimmed = debouncedProductSearchDraft.trim()
+    if (trimmed !== productSearchValue) {
       resetProductData()
-      setProductSearchValue(debouncedProductSearchDraft.trim())
+      setProductSearchValue(trimmed)
     }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedProductSearchDraft])
 
   useEffect(() => {
     const nextActiveTab = getProductRemainsInitialTab(routeTab)
@@ -224,12 +224,13 @@ function useProductRemainsPageModel() {
     setStorages,
     setSupplierResourceError,
     setSupplierOptions,
-    supplierSearch,
+    supplierSearch: debouncedSupplierSearch,
   })
   useProductRemainBatchesLoader({
     batchOffset,
     dateFrom,
     dateTo,
+    enabled: activeTab === 'batches',
     filterError,
     pageSize,
     reloadKey,
@@ -245,6 +246,7 @@ function useProductRemainsPageModel() {
   useProductRemainProductsLoader({
     dateFrom,
     dateTo,
+    enabled: activeTab === 'products',
     filterError,
     pageSize,
     productOffset,
@@ -506,6 +508,7 @@ function useProductRemainBatchesLoader({
   batchOffset,
   dateFrom,
   dateTo,
+  enabled,
   filterError,
   pageSize,
   reloadKey,
@@ -521,6 +524,7 @@ function useProductRemainBatchesLoader({
   batchOffset: number
   dateFrom: string
   dateTo: string
+  enabled: boolean
   filterError: string | null
   pageSize: number
   reloadKey: number
@@ -536,6 +540,9 @@ function useProductRemainBatchesLoader({
   const { t } = useI18n()
 
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     if (filterError) {
       resetBatchesForInvalidFilter()
       return
@@ -586,12 +593,13 @@ function useProductRemainBatchesLoader({
     return () => {
       cancelled = true
     }
-  }, [batchOffset, dateFrom, dateTo, filterError, pageSize, reloadKey, resetBatchesForInvalidFilter, selectedSupplierNetId, setBatchError, setBatchHasMore, setBatchRows, setBatchTotals, setLoadingBatches, storageNetIds, t])
+  }, [batchOffset, dateFrom, dateTo, enabled, filterError, pageSize, reloadKey, resetBatchesForInvalidFilter, selectedSupplierNetId, setBatchError, setBatchHasMore, setBatchRows, setBatchTotals, setLoadingBatches, storageNetIds, t])
 }
 
 function useProductRemainProductsLoader({
   dateFrom,
   dateTo,
+  enabled,
   filterError,
   pageSize,
   productOffset,
@@ -608,6 +616,7 @@ function useProductRemainProductsLoader({
 }: {
   dateFrom: string
   dateTo: string
+  enabled: boolean
   filterError: string | null
   pageSize: number
   productOffset: number
@@ -625,6 +634,9 @@ function useProductRemainProductsLoader({
   const { t } = useI18n()
 
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     if (filterError) {
       resetProductsForInvalidFilter()
       return
@@ -675,7 +687,7 @@ function useProductRemainProductsLoader({
     return () => {
       cancelled = true
     }
-  }, [dateFrom, dateTo, filterError, pageSize, productOffset, productSearchValue, reloadKey, resetProductsForInvalidFilter, selectedSupplierNetId, setLoadingProducts, setProductError, setProductHasMore, setProductRows, setProductTotals, storageNetIds, t])
+  }, [dateFrom, dateTo, enabled, filterError, pageSize, productOffset, productSearchValue, reloadKey, resetProductsForInvalidFilter, selectedSupplierNetId, setLoadingProducts, setProductError, setProductHasMore, setProductRows, setProductTotals, storageNetIds, t])
 }
 
 function hasMoreCollectionPage<TItem>(

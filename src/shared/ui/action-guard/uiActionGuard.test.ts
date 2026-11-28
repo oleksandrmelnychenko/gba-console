@@ -58,7 +58,11 @@ describe('UI action lifetime', () => {
     expect(guardUiAction(callback)).toBe(guarded)
     expect(guardUiAction(guarded)).toBe(guarded)
     expect(guarded('value')).toBe('VALUE')
+    const plainProps = { id: 'header-cell', 'aria-sort': 'ascending' as const }
+    expect(guardUiActionProps(plainProps)).toBe(plainProps)
     expect(guardUiActionProps({ ref, onClick: callback })).toEqual({ ref, onClick: guarded })
+    const alreadyGuardedProps = { ref, onClick: guarded }
+    expect(guardUiActionProps(alreadyGuardedProps)).toBe(alreadyGuardedProps)
     expect(guardUiActionProps(null)).toBeNull()
     expect(trackUiActionResult('unrelated')).toBe('unrelated')
   })

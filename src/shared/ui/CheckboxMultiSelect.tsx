@@ -121,25 +121,27 @@ export function CheckboxMultiSelect({
           />
         )}
         <Combobox.Options>
-          <ScrollArea.Autosize mah={maxDropdownHeight} type="scroll">
-            {!remoteSearch && !search.trim() && (clearOptionLabel || allValues.length > 1) && (
-              <Combobox.Option value="__all__" active={allSelected}>
-                <Group gap="sm" wrap="nowrap">
-                  <Checkbox checked={allSelected} readOnly size="xs" tabIndex={-1} aria-hidden />
-                  <span>{clearOptionLabel ?? t('Всі')}</span>
-                </Group>
-              </Combobox.Option>
-            )}
-            {visibleOptions.map((item) => (
-              <Combobox.Option key={item.value} value={item.value} active={value.includes(item.value)}>
-                <Group gap="sm" wrap="nowrap">
-                  <Checkbox checked={selectedValues.has(item.value)} readOnly size="xs" tabIndex={-1} aria-hidden />
-                  <span>{item.label}</span>
-                </Group>
-              </Combobox.Option>
-            ))}
-            {remoteSearch?.loading ? <Combobox.Empty>{t('Завантаження…')}</Combobox.Empty> : filtered.length === 0 && <Combobox.Empty>{t('Нічого не знайдено')}</Combobox.Empty>}
-          </ScrollArea.Autosize>
+          {combobox.dropdownOpened ? (
+            <ScrollArea.Autosize mah={maxDropdownHeight} type="scroll">
+              {!remoteSearch && !search.trim() && (clearOptionLabel || allValues.length > 1) && (
+                <Combobox.Option value="__all__" active={allSelected}>
+                  <Group gap="sm" wrap="nowrap">
+                    <Checkbox checked={allSelected} readOnly size="xs" tabIndex={-1} aria-hidden />
+                    <span>{clearOptionLabel ?? t('Всі')}</span>
+                  </Group>
+                </Combobox.Option>
+              )}
+              {visibleOptions.map((item) => (
+                <Combobox.Option key={item.value} value={item.value} active={selectedValues.has(item.value)}>
+                  <Group gap="sm" wrap="nowrap">
+                    <Checkbox checked={selectedValues.has(item.value)} readOnly size="xs" tabIndex={-1} aria-hidden />
+                    <span>{item.label}</span>
+                  </Group>
+                </Combobox.Option>
+              ))}
+              {remoteSearch?.loading ? <Combobox.Empty>{t('Завантаження…')}</Combobox.Empty> : filtered.length === 0 && <Combobox.Empty>{t('Нічого не знайдено')}</Combobox.Empty>}
+            </ScrollArea.Autosize>
+          ) : null}
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>

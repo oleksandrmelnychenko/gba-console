@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, type PropsWithChildren } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, type PropsWithChildren } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../shared/auth/permissionKeys'
 import { useAuth } from '../auth/useAuth'
@@ -136,9 +136,26 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     ? state.error
     : null
   const availableModules = useMemo(() => (isMenuReady ? state.modules : []), [isMenuReady, state.modules])
+  const relevantQueryKeys = useMemo(() => collectNavigationQueryKeys(availableModules), [availableModules])
   const routerLocationState = routerLocation.state as NavigationLocationState | null
   const navigationLocation = routerLocationState?.backgroundLocation || routerLocation
-  const routerTarget = `${navigationLocation.pathname}${navigationLocation.search}`
+  const filteredSearch = useMemo(() => {
+    if (!navigationLocation.search || relevantQueryKeys.size === 0) {
+      return ''
+    }
+
+    const source = new URLSearchParams(navigationLocation.search)
+    const filtered = new URLSearchParams()
+    for (const key of relevantQueryKeys) {
+      for (const item of source.getAll(key)) {
+        filtered.append(key, item)
+      }
+    }
+    const serialized = filtered.toString()
+
+    return serialized ? `?${serialized}` : ''
+  }, [navigationLocation.search, relevantQueryKeys])
+  const routerTarget = `${navigationLocation.pathname}${filteredSearch}`
   const activeMatch = useMemo(
     () => findNavigationMatch(availableModules, routerTarget),
     [availableModules, routerTarget],
@@ -160,6 +177,15 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     return null
   }, [activeMatch, availableModules, state.selectedModuleKey])
 
+  const isNodeActive = useCallback(
+    (node: NavigationModule['Children'][number]) => isNavigationNodeActive(node, routerTarget),
+    [routerTarget],
+  )
+  const selectModule = useCallback(
+    (module: NavigationModule) => dispatch({ type: 'moduleSelected', moduleKey: getModuleKey(module) }),
+    [],
+  )
+
   const value = useMemo<NavigationContextValue>(
     () => ({
       error: currentError,
@@ -169,11 +195,40 @@ export function NavigationProvider({ children }: PropsWithChildren) {
       selectedModule,
       selectedNode: activeMatch?.node || null,
       getNodePath: getNavigationNodePath,
-      isNodeActive: (node) => isNavigationNodeActive(node, routerTarget),
-      selectModule: (module) => dispatch({ type: 'moduleSelected', moduleKey: getModuleKey(module) }),
+      isNodeActive,
+      selectModule,
     }),
-    [activeMatch, availableModules, canLoadMenu, currentError, isMenuReady, isPermissionsLoading, routerTarget, selectedModule],
+    [activeMatch, availableModules, canLoadMenu, currentError, isMenuReady, isNodeActive, isPermissionsLoading, selectModule, selectedModule],
   )
 
   return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>
+}
+
+function collectNavigationQueryKeys(modules: NavigationModule[]): ReadonlySet<string> {
+  const keys = new Set<string>()
+  const visitNodes = (nodes: NavigationModule['Children'] | undefined) => {
+    for (const node of nodes || []) {
+      if (node.Route) {
+        const queryIndex = node.Route.indexOf('?')
+        if (queryIndex !== -1) {
+          const hashIndex = node.Route.indexOf('#', queryIndex)
+          const query = hashIndex === -1
+            ? node.Route.slice(queryIndex + 1)
+            : node.Route.slice(queryIndex + 1, hashIndex)
+          for (const key of new URLSearchParams(query).keys()) {
+            keys.add(key)
+          }
+        }
+      }
+      if (node.Children?.length) {
+        visitNodes(node.Children)
+      }
+    }
+  }
+
+  for (const module of modules) {
+    visitNodes(module.Children)
+  }
+
+  return keys
 }

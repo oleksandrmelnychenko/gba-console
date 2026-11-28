@@ -25,7 +25,9 @@ import { CircleAlert, Globe, History, Info, Lock, LockOpen, Pencil, Printer, Rec
 import {
   Fragment,
   isValidElement,
+  lazy,
   memo,
+  Suspense,
   type ReactNode,
   useCallback,
   useEffect,
@@ -33,7 +35,6 @@ import {
   useMemo,
   useReducer,
   useRef,
-  useState,
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -42,12 +43,13 @@ import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
+import { OverflowText } from '../../../shared/ui/OverflowText'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { TransporterNameWithIcon } from '../../../shared/transporter-icons/TransporterIcon'
 import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
 import '../../../shared/ui/console-table-page.css'
-import { SaleAuditDetail, type SaleAuditStatistic } from '../../../shared/sale-audit'
+import type { SaleAuditStatistic } from '../../../shared/sale-audit'
 import {
   confirmSalesUkraineSaleAuditHistory,
   getSalesUkraineSaleAudit,
@@ -70,17 +72,48 @@ import {
   unlockSale,
   updateSalesUkraineConsignmentNoteSetting,
 } from '../../sales-ukraine/api/salesUkraineApi'
-import { ConsignmentNoteSettingsDrawer } from '../../sales-ukraine/components/ConsignmentNoteSettingsDrawer'
-import { SaleDetailsDrawer } from '../../sales-ukraine/components/SaleDetailsDrawer'
-import { SaleDiscountModal } from '../../sales-ukraine/components/SaleDiscountModal'
 import { SaleDocumentsMenu } from '../../sales-ukraine/components/SaleDocumentsMenu'
-import { SaleEditorDrawer } from '../../sales-ukraine/components/SaleEditorDrawer'
-import { SaleExpandContent } from '../../sales-ukraine/components/SaleExpandContent'
+import { reuseSaleSnapshot, reuseSaleSnapshots } from '../../sales-ukraine/saleSnapshot'
 import { isPackingAcceptanceSaleLifecycle } from '../../sales-ukraine/saleStatus'
 import { usePersistentSaleJsonMutationRunner } from '../../sales-ukraine/usePersistentSaleJsonMutation'
 import type { SalesUkraineSale } from '../../sales-ukraine/types'
-import { EcommerceImageSearchPanel } from '../components/EcommerceImageSearchPanel'
 import { getSalesOnlineShop } from '../api/salesOnlineShopApi'
+
+const LazyConsignmentNoteSettingsDrawer = lazy(() =>
+  import('../../sales-ukraine/components/ConsignmentNoteSettingsDrawer').then((m) => ({
+    default: m.ConsignmentNoteSettingsDrawer,
+  })),
+)
+const LazyEcommerceImageSearchPanel = lazy(() =>
+  import('../components/EcommerceImageSearchPanel').then((m) => ({
+    default: m.EcommerceImageSearchPanel,
+  })),
+)
+const LazySaleAuditDetail = lazy(() =>
+  import('../../../shared/sale-audit/SaleAuditDetail').then((m) => ({
+    default: m.SaleAuditDetail,
+  })),
+)
+const LazySaleDetailsDrawer = lazy(() =>
+  import('../../sales-ukraine/components/SaleDetailsDrawer').then((m) => ({
+    default: m.SaleDetailsDrawer,
+  })),
+)
+const LazySaleDiscountModal = lazy(() =>
+  import('../../sales-ukraine/components/SaleDiscountModal').then((m) => ({
+    default: m.SaleDiscountModal,
+  })),
+)
+const LazySaleEditorDrawer = lazy(() =>
+  import('../../sales-ukraine/components/SaleEditorDrawer').then((m) => ({
+    default: m.SaleEditorDrawer,
+  })),
+)
+const LazySaleExpandContent = lazy(() =>
+  import('../../sales-ukraine/components/SaleExpandContent').then((m) => ({
+    default: m.SaleExpandContent,
+  })),
+)
 import type {
   SalesOnlineShopFilters,
   SalesOnlineShopOrderItem,
@@ -244,10 +277,12 @@ function SalesOnlineShopPageContent() {
       {workspace === 'orders'
         ? <SalesOnlineShopOrdersPage />
         : (
-          <EcommerceImageSearchPanel
-            key={selectedImageSearchNetUid ?? 'image-search-list'}
-            initialSelectionNetUid={selectedImageSearchNetUid}
-          />
+          <Suspense fallback={<Text c="dimmed" size="sm">{t('Завантаження')}</Text>}>
+            <LazyEcommerceImageSearchPanel
+              key={selectedImageSearchNetUid ?? 'image-search-list'}
+              initialSelectionNetUid={selectedImageSearchNetUid}
+            />
+          </Suspense>
         )}
     </Stack>
   )
@@ -742,7 +777,12 @@ function SalesOnlineShopOrdersPage() {
         const nextSales = await getSalesOnlineShop(activeFilters, controller.signal)
 
         if (!cancelled) {
-          setSales(nextSales)
+          setSales((previous) =>
+            reuseSaleSnapshots(
+              previous as unknown as SalesUkraineSale[],
+              nextSales as unknown as SalesUkraineSale[],
+            ) as unknown as SalesOnlineShopSale[],
+          )
 
           if (isBackgroundReload) {
             setError(null)
@@ -754,7 +794,7 @@ function SalesOnlineShopOrdersPage() {
           setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити продажі інтернет-магазину'))
         }
       } finally {
-        if (!cancelled && !isBackgroundReload) {
+        if (!cancelled) {
           setLoading(false)
         }
       }
@@ -955,11 +995,13 @@ function SalesOnlineShopOrdersPage() {
                       />
                       {isExpanded && (
                         <div className="sales-grid-expand">
-                          <SaleExpandContent
-                            canEditDiscount={canEditSale}
-                            sale={asUkraineSale(sale)}
-                            onOpenItemDiscount={handleRowItemDiscount}
-                          />
+                          <Suspense fallback={null}>
+                            <LazySaleExpandContent
+                              canEditDiscount={canEditSale}
+                              sale={asUkraineSale(sale)}
+                              onOpenItemDiscount={handleRowItemDiscount}
+                            />
+                          </Suspense>
                         </div>
                       )}
                     </Fragment>
@@ -971,79 +1013,91 @@ function SalesOnlineShopOrdersPage() {
         </Stack>
       </Card>
 
-      <AppDrawer
-        opened={canOpenSale && Boolean(selectedSale)}
-        position="right"
-        size="full"
-        title={t('Деталі продажу')}
-        onClose={() => setSelectedSale(null)}
-      >
-        {canOpenSale && selectedSale && <SaleDetail sale={selectedSale} />}
-      </AppDrawer>
-
-      {canEditSale ? (
-        <SaleDiscountModal
-          loadSale={getSalesUkraineEditDetails}
-          sale={discountSale ? asUkraineSale(discountSale) : null}
-          onClose={() => setDiscountSale(null)}
-          onSaved={() => {
-            setDiscountSale(null)
-            reload()
-          }}
-        />
+      {canOpenSale && selectedSale ? (
+        <AppDrawer
+          opened
+          position="right"
+          size="full"
+          title={t('Деталі продажу')}
+          onClose={() => setSelectedSale(null)}
+        >
+          <SaleDetail sale={selectedSale} />
+        </AppDrawer>
       ) : null}
 
-      {canOpenDeliveryDetails ? (
-        <SaleDetailsDrawer
-          canEdit={canEditSale}
-          loadSale={getSalesUkraineDeliveryDetails}
-          sale={detailsSale ? asUkraineSale(detailsSale) : null}
-          onClose={() => setDetailsSale(null)}
-          onSaved={() => {
-            setDetailsSale(null)
-            reload()
-          }}
-        />
-      ) : null}
-
-      {canPrintConsignmentNote ? (
-        <ConsignmentNoteSettingsDrawer
-          api={SALES_ONLINE_SHOP_CONSIGNMENT_NOTE_API}
-          opened={Boolean(consignmentSale)}
-          sale={consignmentSale ? asUkraineSale(consignmentSale) : null}
-          onClose={() => setConsignmentSale(null)}
-        />
-      ) : null}
-
-      {canEditSale ? (
-        <SaleEditorDrawer
-          loadSale={getSalesUkraineEditDetails}
-          sale={editorSale ? asUkraineSale(editorSale) : null}
-          onClose={() => setEditorSale(null)}
-        />
-      ) : null}
-
-      <AppDrawer
-        opened={canViewAudit && Boolean(auditSale)}
-        position="right"
-        size="min(720px, 100vw)"
-        title={t('Історія редагувань')}
-        onClose={closeAudit}
-      >
-        {canViewAudit ? (
-          <SaleAuditDetail
-            documentApi={SALES_ONLINE_SHOP_AUDIT_DOCUMENT_API}
-            error={auditError}
-            isLoading={auditLoading}
-            showConfirm={canEditSale}
-            statistic={auditStatistic}
-            onConfirmed={() => {
-              closeAudit()
+      {canEditSale && discountSale ? (
+        <Suspense fallback={null}>
+          <LazySaleDiscountModal
+            loadSale={getSalesUkraineEditDetails}
+            sale={asUkraineSale(discountSale)}
+            onClose={() => setDiscountSale(null)}
+            onSaved={() => {
+              setDiscountSale(null)
               reload()
             }}
           />
-        ) : null}
-      </AppDrawer>
+        </Suspense>
+      ) : null}
+
+      {canOpenDeliveryDetails && detailsSale ? (
+        <Suspense fallback={null}>
+          <LazySaleDetailsDrawer
+            canEdit={canEditSale}
+            loadSale={getSalesUkraineDeliveryDetails}
+            sale={asUkraineSale(detailsSale)}
+            onClose={() => setDetailsSale(null)}
+            onSaved={() => {
+              setDetailsSale(null)
+              reload()
+            }}
+          />
+        </Suspense>
+      ) : null}
+
+      {canPrintConsignmentNote && consignmentSale ? (
+        <Suspense fallback={null}>
+          <LazyConsignmentNoteSettingsDrawer
+            api={SALES_ONLINE_SHOP_CONSIGNMENT_NOTE_API}
+            opened
+            sale={asUkraineSale(consignmentSale)}
+            onClose={() => setConsignmentSale(null)}
+          />
+        </Suspense>
+      ) : null}
+
+      {canEditSale && editorSale ? (
+        <Suspense fallback={null}>
+          <LazySaleEditorDrawer
+            loadSale={getSalesUkraineEditDetails}
+            sale={asUkraineSale(editorSale)}
+            onClose={() => setEditorSale(null)}
+          />
+        </Suspense>
+      ) : null}
+
+      {canViewAudit && auditSale ? (
+        <AppDrawer
+          opened
+          position="right"
+          size="min(720px, 100vw)"
+          title={t('Історія редагувань')}
+          onClose={closeAudit}
+        >
+          <Suspense fallback={null}>
+            <LazySaleAuditDetail
+              documentApi={SALES_ONLINE_SHOP_AUDIT_DOCUMENT_API}
+              error={auditError}
+              isLoading={auditLoading}
+              showConfirm={canEditSale}
+              statistic={auditStatistic}
+              onConfirmed={() => {
+                closeAudit()
+                reload()
+              }}
+            />
+          </Suspense>
+        </AppDrawer>
+      ) : null}
 
       <AppModal
         centered
@@ -1426,12 +1480,12 @@ export function SaleDetail({ sale }: { sale: SalesOnlineShopSale }) {
               </>
             )}
           </div>
-          <OverflowTooltipText className="sale-detail-title">
+          <OverflowText className="sale-detail-title">
             {displayValue(getSaleClientDisplayName(sale))}
-          </OverflowTooltipText>
-          <OverflowTooltipText className="sale-detail-subtitle">
+          </OverflowText>
+          <OverflowText className="sale-detail-subtitle">
             {displayValue(saleAgreementLabel(sale.ClientAgreement?.Agreement?.Name))}
-          </OverflowTooltipText>
+          </OverflowText>
           <div className="sale-detail-status-strip">
             <Badge className={`app-role-pill sale-detail-pill ${getSaleStatusPillClass(sale)}`} variant="light">
               {getSaleStatusLabel(sale)}
@@ -1548,92 +1602,8 @@ function SaleDetailMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="sale-detail-metric">
       <span>{label}</span>
-      <OverflowTooltipText strong>{value}</OverflowTooltipText>
+      <OverflowText strong>{value}</OverflowText>
     </div>
-  )
-}
-
-function OverflowTooltipText({
-  children,
-  className,
-  strong = false,
-}: {
-  children: string
-  className?: string
-  strong?: boolean
-}) {
-  const textRef = useRef<HTMLElement | null>(null)
-  const [isOverflowing, setIsOverflowing] = useState(false)
-
-  const commitOverflow = useCallback((nextOverflowing: boolean) => {
-    setIsOverflowing((currentOverflowing) =>
-      currentOverflowing === nextOverflowing ? currentOverflowing : nextOverflowing,
-    )
-  }, [])
-  const measureOverflow = useCallback(() => {
-    const element = textRef.current
-
-    commitOverflow(Boolean(element && element.scrollWidth > element.clientWidth + 1))
-  }, [commitOverflow])
-
-  const setTextRef = useCallback((node: HTMLElement | null) => {
-    textRef.current = node
-  }, [])
-
-  useLayoutEffect(() => {
-    let animationFrameId = 0
-    const scheduleMeasure = () => {
-      if (animationFrameId) {
-        window.cancelAnimationFrame(animationFrameId)
-      }
-
-      animationFrameId = window.requestAnimationFrame(() => {
-        animationFrameId = 0
-        measureOverflow()
-      })
-    }
-
-    scheduleMeasure()
-
-    const element = textRef.current
-
-    if (!element) {
-      return () => {
-        if (animationFrameId) {
-          window.cancelAnimationFrame(animationFrameId)
-        }
-      }
-    }
-
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
-
-    observer?.observe(element)
-    window.addEventListener('resize', scheduleMeasure)
-
-    return () => {
-      if (animationFrameId) {
-        window.cancelAnimationFrame(animationFrameId)
-      }
-
-      observer?.disconnect()
-      window.removeEventListener('resize', scheduleMeasure)
-    }
-  }, [children, measureOverflow])
-
-  const node = strong ? (
-    <strong ref={setTextRef} className={className}>
-      {children}
-    </strong>
-  ) : (
-    <span ref={setTextRef} className={className}>
-      {children}
-    </span>
-  )
-
-  return (
-    <Tooltip disabled={!isOverflowing || children.trim().length === 0} label={children} openDelay={350} withArrow>
-      {node}
-    </Tooltip>
   )
 }
 
@@ -1664,7 +1634,7 @@ function SaleDetailSection({
             {isValidElement(value) ? (
               <div className="sale-detail-row-value">{value}</div>
             ) : (
-              <OverflowTooltipText strong>{displayValue(value)}</OverflowTooltipText>
+              <OverflowText strong>{displayValue(value)}</OverflowText>
             )}
           </div>
         ))}
@@ -1697,12 +1667,12 @@ function SaleDetailProductRow({
           <Tag size={14} />
         </span>
         <div className="sale-detail-product-copy">
-          <OverflowTooltipText className="sale-detail-product-title">
+          <OverflowText className="sale-detail-product-title">
             {displayValue(getOrderItemProductName(item))}
-          </OverflowTooltipText>
-          <OverflowTooltipText className="sale-detail-product-subtitle">
+          </OverflowText>
+          <OverflowText className="sale-detail-product-subtitle">
             {displayValue(getOrderItemProductCode(item))}
-          </OverflowTooltipText>
+          </OverflowText>
         </div>
       </div>
       <span className="sale-detail-product-value is-numeric">{displayValue(qty)}</span>
@@ -2004,7 +1974,14 @@ function needsSaleDetails(sale: SalesOnlineShopSale): boolean {
 }
 
 function replaceSaleInList(sales: SalesOnlineShopSale[], nextSale: SalesOnlineShopSale): SalesOnlineShopSale[] {
-  return sales.map((sale) => (isSameSale(sale, nextSale) ? nextSale : sale))
+  return sales.map((sale) =>
+    isSameSale(sale, nextSale)
+      ? (reuseSaleSnapshot(
+          sale as unknown as SalesUkraineSale,
+          nextSale as unknown as SalesUkraineSale,
+        ) as unknown as SalesOnlineShopSale)
+      : sale,
+  )
 }
 
 function isSameSale(left: SalesOnlineShopSale, right: SalesOnlineShopSale): boolean {

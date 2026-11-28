@@ -142,31 +142,54 @@ async function mapLimited<T, R>(items: readonly T[], limit: number, map: (item: 
   return results
 }
 
+const workbookResolutionCache = new WeakMap<ReportDataset, WeakMap<WorkbookLookup, Map<string, Promise<ResolvedWorkbookFilters>>>>()
+
 /** Resolves the printed workbook filters to current local identities by their stable 1C names. */
 export async function resolveBug1274WorkbookFilters(fileName: string, dataset: ReportDataset,
   lookup: WorkbookLookup): Promise<ResolvedWorkbookFilters> {
-  const fields = new Map(datasetFilters(dataset).map(option => [option.field.Type, option.field]))
-  const selections: ReportSelection[] = []
-  const unresolved: string[] = []
-  for (const target of targets(fileName)) {
-    const field = fields.get(target.field)
-    if (!field) {
-      unresolved.push(...target.names.map(workbookCaption))
-      continue
-    }
-    const found: ReportEntity[][] = target.listQuery !== undefined
-      ? await lookup(dataset.DataSource, target.field, target.listQuery)
-        .then(entities => target.names.map(name => distinct(sourceNames(target, name).map(source => exactMatch(entities, source, target.field)))),
-          () => target.names.map(() => []))
-      : await mapLimited(target.names, LOOKUP_CONCURRENCY, async name => distinct(await Promise.all(sourceNames(target, name)
-        .map(source => lookup(dataset.DataSource, target.field, searchText(source))
-          .then(entities => exactMatch(entities, source, target.field), () => null)))))
-    const values = distinct(found.flat()).map(entity => ({ Data: entity, Name: String(entity.Name), Value: 0 }))
-    unresolved.push(...target.names.filter((_, index) => !found[index].length).map(workbookCaption))
-    if (values.length && (target.condition.Type === 2 || values.length === 1))
-      selections.push({ IsChecked: true, SelectedField: { ...field }, FilterCondition: { ...target.condition }, Values: values })
+  let byLookup = workbookResolutionCache.get(dataset)
+  if (!byLookup) {
+    byLookup = new WeakMap()
+    workbookResolutionCache.set(dataset, byLookup)
   }
-  return { fileName, selections, unresolved }
+  let byFile = byLookup.get(lookup)
+  if (!byFile) {
+    byFile = new Map()
+    byLookup.set(lookup, byFile)
+  }
+  const existing = byFile.get(fileName)
+  if (existing) return existing
+
+  const task = (async (): Promise<ResolvedWorkbookFilters> => {
+    const fields = new Map(datasetFilters(dataset).map(option => [option.field.Type, option.field]))
+    const selections: ReportSelection[] = []
+    const unresolved: string[] = []
+    for (const target of targets(fileName)) {
+      const field = fields.get(target.field)
+      if (!field) {
+        unresolved.push(...target.names.map(workbookCaption))
+        continue
+      }
+      const found: ReportEntity[][] = target.listQuery !== undefined
+        ? await lookup(dataset.DataSource, target.field, target.listQuery)
+          .then(entities => target.names.map(name => distinct(sourceNames(target, name).map(source => exactMatch(entities, source, target.field)))),
+            () => target.names.map(() => []))
+        : await mapLimited(target.names, LOOKUP_CONCURRENCY, async name => distinct(await Promise.all(sourceNames(target, name)
+          .map(source => lookup(dataset.DataSource, target.field, searchText(source))
+            .then(entities => exactMatch(entities, source, target.field), () => null)))))
+      const values = distinct(found.flat()).map(entity => ({ Data: entity, Name: String(entity.Name), Value: 0 }))
+      unresolved.push(...target.names.filter((_, index) => !found[index].length).map(workbookCaption))
+      if (values.length && (target.condition.Type === 2 || values.length === 1))
+        selections.push({ IsChecked: true, SelectedField: { ...field }, FilterCondition: { ...target.condition }, Values: values })
+    }
+    return { fileName, selections, unresolved }
+  })().catch((error) => {
+    byFile.delete(fileName)
+    throw error
+  })
+
+  byFile.set(fileName, task)
+  return task
 }
 
 export function workbookFiltersNotice(resolved: ResolvedWorkbookFilters | undefined): string {

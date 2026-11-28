@@ -97,7 +97,7 @@ function RegisterResult({ result, workbook, search, page, onPageChange }: {
       <Text>{t(showOriginal ? 'Рухи в євро та первинні суми регістру в гривнях' : workbook?.returnsOnly ? 'Повернення у валюті управлінського обліку' : 'Рухи реалізацій і повернень у валюті управлінського обліку')} · {result.World} · {range ? result.From + ' — ' : ''}{result.Day}</Text>
       <Text size="sm" c="dimmed">{t(range ? 'Найраніша звірка за період' : 'Звірено')} {new Date(result.CapturedUtc).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' })} ({t('Київ')})</Text>
       {result.Totals.length === 0 ? <Text>{t(search.trim() ? 'Рухів за цим артикулом або номером немає.' : workbook ? 'За обраний період рухів немає.' : 'За цю дату рухів немає.')}</Text> : <>
-        <Table.ScrollContainer minWidth={850}><Table striped>
+        <Table.ScrollContainer minWidth={850}><Table className="app-static-table" striped>
           <Table.Thead><Table.Tr><Table.Th>{t('Організація')}</Table.Th><Table.Th>{t('Документ')}</Table.Th>{moneyHeaders}</Table.Tr></Table.Thead>
           <Table.Tbody>{result.Totals.map((row, index) => <Table.Tr key={index}>
             <Table.Td>{row.Organization}</Table.Td><Table.Td>{t(kind(row.RecorderType))}</Table.Td>{amountCells(row, showOriginal)}
@@ -105,7 +105,7 @@ function RegisterResult({ result, workbook, search, page, onPageChange }: {
           <Table.Tfoot><Table.Tr><Table.Th colSpan={2}>{t('Разом')}</Table.Th>{amountCells(result.GrandTotal, showOriginal)}</Table.Tr></Table.Tfoot>
         </Table></Table.ScrollContainer>
         <Title order={4}>{t('Рядки документів')} ({result.TotalLines})</Title>
-        <Table.ScrollContainer minWidth={1050}><Table striped>
+        <Table.ScrollContainer minWidth={1050}><Table className="app-static-table" striped>
           <Table.Thead><Table.Tr>{[...(workbook ? ['Дата'] : []), 'Документ', 'Організація', 'Артикул', 'Кількість'].map(label => <Table.Th key={label}>{t(label)}</Table.Th>)}{moneyHeaders}</Table.Tr></Table.Thead>
           <Table.Tbody>{result.Lines.map(row => <Table.Tr key={[row.BusinessDay, row.RecorderType, row.DocumentId, row.ProductId, row.Organization].join('/')}>
             {workbook && <Table.Td>{row.BusinessDay}</Table.Td>}

@@ -101,12 +101,11 @@ export const theme = createTheme({
     Modal: Modal.extend({
       defaultProps: {
         overlayProps: {
-          backgroundOpacity: 0.25,
-          blur: 2,
+          backgroundOpacity: 0.28,
         },
         transitionProps: {
           transition: 'pop',
-          duration: 240,
+          duration: 200,
           timingFunction: 'cubic-bezier(0.32, 0.72, 0, 1)',
         },
       },
@@ -114,8 +113,7 @@ export const theme = createTheme({
     Drawer: Drawer.extend({
       defaultProps: {
         overlayProps: {
-          backgroundOpacity: 0.25,
-          blur: 2,
+          backgroundOpacity: 0.28,
         },
       },
     }),

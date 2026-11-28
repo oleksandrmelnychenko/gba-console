@@ -1,6 +1,6 @@
-import { ActionIcon, Box, Collapse, Group, Loader, Text, ThemeIcon } from '@mantine/core'
+import { ActionIcon, Box, Group, Loader, Text, ThemeIcon } from '@mantine/core'
 import { Check, ChevronRight, Minus } from 'lucide-react'
-import { type CSSProperties, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { memo, type CSSProperties, type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import './tree.css'
 
@@ -95,7 +95,7 @@ type TreeRowProps = {
   t: (value: string) => string
 }
 
-function TreeRow({ node, depth, expanded, onToggleExpand, t }: TreeRowProps) {
+function TreeRowInner({ node, depth, expanded, onToggleExpand, t }: TreeRowProps) {
   const children = node.children || []
   const hasChildren = children.length > 0 || Boolean(node.hasChildren)
   const isOpen = expanded.has(node.id)
@@ -156,27 +156,42 @@ function TreeRow({ node, depth, expanded, onToggleExpand, t }: TreeRowProps) {
         {node.actions ? <div className="app-tree-node-actions">{node.actions}</div> : null}
       </div>
 
-      {hasChildren ? (
-        <Collapse expanded={isOpen}>
-          <div className="app-tree-children">
-            {node.loading ? (
-              <Group className="app-tree-loading" gap="xs">
-                <Loader size="xs" />
-                <Text c="dimmed" size="xs">
-                  {t('Завантаження')}
-                </Text>
-              </Group>
-            ) : children.length > 0 ? (
-              children.map((child) => (
-                <TreeRow key={child.id} depth={depth + 1} expanded={expanded} node={child} onToggleExpand={onToggleExpand} t={t} />
-              ))
-            ) : null}
-          </div>
-        </Collapse>
+      {hasChildren && isOpen ? (
+        <div className="app-tree-children">
+          {node.loading ? (
+            <Group className="app-tree-loading" gap="xs">
+              <Loader size="xs" />
+              <Text c="dimmed" size="xs">
+                {t('Завантаження')}
+              </Text>
+            </Group>
+          ) : children.length > 0 ? (
+            children.map((child) => (
+              <TreeRow key={child.id} depth={depth + 1} expanded={expanded} node={child} onToggleExpand={onToggleExpand} t={t} />
+            ))
+          ) : null}
+        </div>
       ) : null}
     </Box>
   )
 }
+
+const TreeRow = memo(TreeRowInner, (prev, next) => {
+  if (
+    prev.node !== next.node ||
+    prev.depth !== next.depth ||
+    prev.onToggleExpand !== next.onToggleExpand ||
+    prev.t !== next.t
+  ) {
+    return false
+  }
+  const prevOpen = prev.expanded.has(prev.node.id)
+  const nextOpen = next.expanded.has(next.node.id)
+  if (prevOpen !== nextOpen) {
+    return false
+  }
+  return !nextOpen || prev.expanded === next.expanded
+})
 
 type SelectionMarkProps = {
   state: TreeSelectionState

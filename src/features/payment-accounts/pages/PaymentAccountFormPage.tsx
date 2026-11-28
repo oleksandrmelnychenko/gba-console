@@ -1242,6 +1242,15 @@ export function PaymentAccountActivityPanel({
     })
   }
 
+  const accountTransferColumns = useMemo(
+    () => getTransferColumns(account, t, canCancelTransfer ? setCancelTransfer : undefined),
+    [account, canCancelTransfer, setCancelTransfer, t],
+  )
+  const accountExchangeColumns = useMemo(
+    () => getExchangeColumns(t, canCancelExchange ? setCancelExchange : undefined),
+    [canCancelExchange, setCancelExchange, t],
+  )
+
   return (
     <>
       <Card className="app-section-card payment-account-activity" withBorder radius="md">
@@ -1317,6 +1326,7 @@ export function PaymentAccountActivityPanel({
 
           <Tabs
             className="app-drawer-tabs"
+            keepMounted={false}
             value={activeTab}
             onChange={(value) => value && onActiveTabChange(value as PaymentAccountActivityTab)}
           >
@@ -1333,7 +1343,7 @@ export function PaymentAccountActivityPanel({
 
             <Tabs.Panel value="transfers" pt="md">
               <ActivityTable
-                columns={getTransferColumns(account, t, canCancelTransfer ? setCancelTransfer : undefined)}
+                columns={accountTransferColumns}
                 emptyText={t('Перекази відсутні')}
                 getRowKey={(item, index) => getEntityValue(item) || `transfer-${index}`}
                 isLoading={state.isLoading}
@@ -1344,7 +1354,7 @@ export function PaymentAccountActivityPanel({
 
             <Tabs.Panel value="exchanges" pt="md">
               <ActivityTable
-                columns={getExchangeColumns(t, canCancelExchange ? setCancelExchange : undefined)}
+                columns={accountExchangeColumns}
                 emptyText={t('Обмін валют відсутній')}
                 getRowKey={exchangeRowId}
                 isLoading={state.isLoading}
@@ -2056,28 +2066,35 @@ function CancelActivityModal({
 
 function PaymentAccountBalancesView({ account }: { account: PaymentAccount }) {
   const { t } = useI18n()
-  const registers = (account.PaymentCurrencyRegisters || []).filter((register) => !hasSkippedCurrencyCode(register))
+  const registers = useMemo(
+    () => (account.PaymentCurrencyRegisters || []).filter((register) => !hasSkippedCurrencyCode(register)),
+    [account.PaymentCurrencyRegisters],
+  )
+  const balanceColumns = useMemo<ActivityColumn<PaymentCurrencyRegister>[]>(
+    () => [
+      {
+        key: 'currency',
+        header: t('Валюта'),
+        fill: true,
+        minWidth: 180,
+        cell: (register) => renderCurrencyValue(getCurrencyLabel(register)),
+      },
+      {
+        key: 'amount',
+        header: t('Сума'),
+        align: 'right',
+        width: 180,
+        minWidth: 140,
+        cell: (register) => formatMoney(register.Amount),
+      },
+    ],
+    [t],
+  )
 
   return (
     <Stack gap={0}>
       <ActivityTable
-        columns={[
-          {
-            key: 'currency',
-            header: t('Валюта'),
-            fill: true,
-            minWidth: 180,
-            cell: (register) => renderCurrencyValue(getCurrencyLabel(register)),
-          },
-          {
-            key: 'amount',
-            header: t('Сума'),
-            align: 'right',
-            width: 180,
-            minWidth: 140,
-            cell: (register) => formatMoney(register.Amount),
-          },
-        ]}
+        columns={balanceColumns}
         emptyText={t('Валюти відсутні')}
         getRowKey={(item, index) => getEntityValue(item) || `currency-${index}`}
         rows={registers}
@@ -2101,12 +2118,22 @@ export function PaymentCurrencyActivityView({
   const { t } = useI18n()
   const incomeOrders = activity?.PaymentRegister?.IncomePaymentOrders || activity?.IncomePaymentOrders || []
   const outcomeOrders = activity?.OutcomePaymentOrders || activity?.PaymentRegister?.OutcomePaymentOrders || []
+  const transferColumns = useMemo(
+    () => getTransferColumns(activity?.PaymentRegister || null, t, onCancelTransfer),
+    [activity?.PaymentRegister, onCancelTransfer, t],
+  )
+  const incomeColumns = useMemo(() => getIncomeColumns(t), [t])
+  const outcomeColumns = useMemo(() => getOutcomeColumns(t), [t])
+  const exchangeColumns = useMemo(
+    () => getExchangeColumns(t, onCancelExchange),
+    [onCancelExchange, t],
+  )
 
   return (
     <Stack gap="md">
       <Text size="xs" c="dimmed">{t(PAYMENT_BALANCE_SOURCE_NOTE)}</Text>
       <ActivityTable
-        columns={getTransferColumns(activity?.PaymentRegister || null, t, onCancelTransfer)}
+        columns={transferColumns}
         emptyText={t('Перекази відсутні')}
         getRowKey={(item, index) => getEntityValue(item) || `currency-transfer-${index}`}
         isLoading={isLoading}
@@ -2115,7 +2142,7 @@ export function PaymentCurrencyActivityView({
         title={t('Перекази')}
       />
       <ActivityTable
-        columns={getIncomeColumns(t)}
+        columns={incomeColumns}
         emptyText={t('Прихід відсутній')}
         getRowKey={(item, index) => getEntityValue(item) || `income-${index}`}
         isLoading={isLoading}
@@ -2124,7 +2151,7 @@ export function PaymentCurrencyActivityView({
         title={t('Прихід')}
       />
       <ActivityTable
-        columns={getOutcomeColumns(t)}
+        columns={outcomeColumns}
         emptyText={t('Розхід відсутній')}
         getRowKey={(item, index) => getEntityValue(item) || `outcome-${index}`}
         isLoading={isLoading}
@@ -2133,7 +2160,7 @@ export function PaymentCurrencyActivityView({
         title={t('Розхід')}
       />
       <ActivityTable
-        columns={getExchangeColumns(t, onCancelExchange)}
+        columns={exchangeColumns}
         emptyText={t('Обмін валют відсутній')}
         getRowKey={exchangeRowId}
         isLoading={isLoading}

@@ -567,8 +567,12 @@ export function ProductMovementHistoryDrawer({
   requestPaths?: ProductMovementHistoryRequestPaths
   onClose: () => void
 }) {
-  const productNetUid = product?.NetUid?.trim() || ''
-  const productKey = productNetUid || product?.VendorCode || product?.Name || product?.NameUA || 'closed'
+  if (!opened || !product) {
+    return null
+  }
+
+  const productNetUid = product.NetUid?.trim() || ''
+  const productKey = productNetUid || product.VendorCode || product.Name || product.NameUA || 'closed'
 
   return (
     <ProductMovementHistoryDrawerContent
@@ -613,6 +617,7 @@ function ProductMovementHistoryDrawerContent({
         >
         <Tabs
           className="product-movement-history-tabs-root"
+          keepMounted={false}
           value={activeTab}
           onChange={(value) => setActiveTab((value as ProductMovementHistoryTab) || 'movement')}
         >
@@ -661,6 +666,10 @@ export function ProductStorageLocationHistoryDrawer({
   requestPath?: string
   onClose: () => void
 }) {
+  if (!opened) {
+    return null
+  }
+
   const productNetUid = product?.NetUid?.trim() || ''
 
   return (

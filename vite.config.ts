@@ -52,17 +52,38 @@ export default defineConfig(({ mode }) => {
             {
               name: 'vendor-react',
               test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/,
-              priority: 50,
+              priority: 60,
+            },
+            {
+              name: 'vendor-charts',
+              test: /node_modules[\\/](@mantine[\\/]charts|recharts|d3-[^\\/]+|victory-vendor)[\\/]/,
+              priority: 55,
+            },
+            {
+              name: 'vendor-dates',
+              test: /node_modules[\\/](@mantine[\\/]dates|dayjs)[\\/]/,
+              priority: 52,
             },
             {
               name: 'vendor-mantine',
               test: /node_modules[\\/]@mantine[\\/]/,
+              priority: 45,
+            },
+            {
+              name: 'vendor-pdfmake',
+              test: /node_modules[\\/]pdfmake[\\/]/,
               priority: 40,
+              maxSize: 450 * 1024,
             },
             {
               name: 'vendor-xlsx',
-              test: /node_modules[\\/]xlsx[\\/]/,
+              test: /node_modules[\\/](xlsx|read-excel-file)[\\/]/,
               priority: 35,
+            },
+            {
+              name: 'vendor-signalr',
+              test: /node_modules[\\/]@microsoft[\\/]signalr[\\/]/,
+              priority: 32,
             },
             {
               name: 'vendor-table',
@@ -71,7 +92,7 @@ export default defineConfig(({ mode }) => {
             },
             {
               name: 'vendor-icons',
-              test: /node_modules[\\/]@tabler[\\/]icons-react[\\/]/,
+              test: /node_modules[\\/](@tabler[\\/]icons-react|lucide-react)[\\/]/,
               priority: 20,
               maxSize: 180 * 1024,
             },

@@ -377,7 +377,9 @@ export function NewSaleWizard({
     }
 
     const timer = window.setInterval(() => {
-      refreshWizardSplitRecoveryOwnership()
+      if (getWizardSplitRecovery()) {
+        refreshWizardSplitRecoveryOwnership()
+      }
     }, 5_000)
 
     return () => window.clearInterval(timer)
@@ -394,7 +396,7 @@ export function NewSaleWizard({
         closeOnClickOutside={false}
         size="100%"
         padding={0}
-        overlayProps={{ backgroundOpacity: 0.25, blur: 2 }}
+        overlayProps={{ backgroundOpacity: 0.25 }}
         transitionProps={{ transition: 'pop', duration: 200 }}
         styles={{
           inner: { padding: 8 },

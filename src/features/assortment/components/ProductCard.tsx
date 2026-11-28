@@ -211,45 +211,47 @@ export function ProductCard({
       setProductRegions(null)
 
       try {
-        const d = await getProduct(productId, asOfDate, controller.signal)
+        const [productResult, substitutesResult, regionsResult, analyticsResult] = await Promise.allSettled([
+          getProduct(productId, asOfDate, controller.signal),
+          getProductSubstitutes(productId, asOfDate, 20, controller.signal),
+          getProductRegions(productId, asOfDate, regionWindowDays, 8, controller.signal),
+          getProductAnalytics(productId, asOfDate, 12, controller.signal),
+        ])
 
+        if (productResult.status === 'rejected') {
+          throw productResult.reason
+        }
+
+        const d = productResult.value
         if (!controller.signal.aborted) {
           setDetail(d)
         }
 
         if (d.found && !controller.signal.aborted) {
-          const [substitutesResult, regionsResult, analyticsResult] = await Promise.allSettled([
-            getProductSubstitutes(productId, asOfDate, 20, controller.signal),
-            getProductRegions(productId, asOfDate, regionWindowDays, 8, controller.signal),
-            getProductAnalytics(productId, asOfDate, 12, controller.signal),
-          ])
+          if (substitutesResult.status === 'fulfilled') {
+            setSubs(substitutesResult.value)
+          } else {
+            setSubsError(
+              substitutesResult.reason instanceof Error ? substitutesResult.reason.message : t('Замінники недоступні'),
+            )
+          }
 
-          if (!controller.signal.aborted) {
-            if (substitutesResult.status === 'fulfilled') {
-              setSubs(substitutesResult.value)
-            } else {
-              setSubsError(
-                substitutesResult.reason instanceof Error ? substitutesResult.reason.message : t('Замінники недоступні'),
-              )
-            }
+          if (regionsResult.status === 'fulfilled') {
+            setProductRegions(regionsResult.value)
+          } else {
+            setRegionsError(
+              regionsResult.reason instanceof Error ? regionsResult.reason.message : t('Регіональний попит недоступний'),
+            )
+          }
 
-            if (regionsResult.status === 'fulfilled') {
-              setProductRegions(regionsResult.value)
-            } else {
-              setRegionsError(
-                regionsResult.reason instanceof Error ? regionsResult.reason.message : t('Регіональний попит недоступний'),
-              )
-            }
-
-            if (analyticsResult.status === 'fulfilled') {
-              setAnalytics(analyticsResult.value)
-            } else {
-              setAnalyticsError(
-                analyticsResult.reason instanceof Error
-                  ? analyticsResult.reason.message
-                  : t('Динаміка продажів недоступна'),
-              )
-            }
+          if (analyticsResult.status === 'fulfilled') {
+            setAnalytics(analyticsResult.value)
+          } else {
+            setAnalyticsError(
+              analyticsResult.reason instanceof Error
+                ? analyticsResult.reason.message
+                : t('Динаміка продажів недоступна'),
+            )
           }
         }
       } catch (loadError) {
@@ -501,7 +503,7 @@ function SubstitutesPanel({ error, substitutes, t }: {
       ) : (
         <>
           <div className="assort-related-table" data-expanded={expanded} tabIndex={0} role="region" aria-label={t('Доступні замінники')}>
-            <table>
+            <table className="app-static-table">
               <thead><tr><th scope="col">{t('Товар')}</th><th scope="col">{t('Залишок')}</th><th scope="col">{t('Оцінка')}</th></tr></thead>
               <tbody>{visible.map(candidate => (
                 <tr key={candidate.product_id}>
@@ -547,7 +549,7 @@ function RegionsPanel({ error, productRegions, regionId, t }: {
       ) : (
         <>
           <div className="assort-related-table assort-related-table--wrap-head" data-expanded={expanded} tabIndex={0} role="region" aria-label={t('Де купують товар')}>
-            <table>
+            <table className="app-static-table">
               <thead><tr><th scope="col">{t('Регіон')}</th><th scope="col">{t('К-сть')}</th><th scope="col" title={t('Накладні')}>{t('Накл.')}</th><th scope="col">{t('Клієнти')}</th><th scope="col">{t('До повернень')} <TableChip tone="source" value={t('EUR з ПДВ')} /></th><th scope="col">{t('Мінус повернення')} <TableChip tone="source" value={t('EUR з ПДВ')} /></th></tr></thead>
               <tbody>{visible.map(region => (
                 <tr key={region.region_id ?? 'unassigned'} aria-current={(region.region_id ?? 0) === regionId ? 'true' : undefined}>

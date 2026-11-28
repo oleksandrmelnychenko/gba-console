@@ -25,7 +25,7 @@ import {
 import { AppModal, AppModalFooter } from "../../../shared/ui/AppModal"
 import { notifications } from '@mantine/notifications'
 import { Building, CircleAlert, Coins, DatabaseX, MapPin, Package, Plus, ReceiptText, RefreshCw, RotateCcw, Ruler, Save, Search, Star, Trash2, Truck, Upload, Users } from 'lucide-react'
-import { createContext, type ComponentType, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react'
+import { createContext, type ComponentType, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { translate } from '../../../shared/i18n/translate'
@@ -896,6 +896,71 @@ function RegionsPanelView({ model }: { model: ReturnType<typeof useRegionsPanelM
       </PermissionGate>
     </Group>
   )
+  const regionCodeHandlersRef = useRef({ openEditRegionCode, selectedRegion, setDeleteTarget, setFormError })
+  useLayoutEffect(() => {
+    regionCodeHandlersRef.current = { openEditRegionCode, selectedRegion, setDeleteTarget, setFormError }
+  })
+  const regionCodeColumns = useMemo<DataTableColumn<ClientResourceRegionCode>[]>(
+    () => [
+      {
+        id: 'code',
+        header: 'Код',
+        accessor: (code) => code.Value,
+        cell: (code) => <TableChip tone="document" value={code.Value} />,
+        width: 160,
+      },
+      {
+        id: 'city',
+        header: 'Місто',
+        accessor: (code) => code.City,
+        minWidth: 180,
+      },
+      {
+        id: 'district',
+        header: 'Район',
+        accessor: (code) => code.District,
+        minWidth: 180,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 96,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (code) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={REGION_EDIT_PERMISSION}>
+              <TableRowAction
+                action="edit"
+                label={translate("Редагувати код регіону")}
+                onClick={() => {
+                  const region = regionCodeHandlersRef.current.selectedRegion
+                  if (region) {
+                    regionCodeHandlersRef.current.openEditRegionCode(region, code)
+                  }
+                }}
+              />
+            </PermissionGate>
+            <PermissionGate permissionKey={REGION_DELETE_PERMISSION}>
+              <TableRowAction
+                action="delete"
+                disabled={!code.NetUid}
+                label={translate("Видалити код регіону")}
+                onClick={() => {
+                  regionCodeHandlersRef.current.setFormError(null)
+                  regionCodeHandlersRef.current.setDeleteTarget({ type: 'regionCode', regionCode: code })
+                }}
+              />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
 
   return (
     <ResourcePanel action={regionHeaderAction} section={section}>
@@ -968,59 +1033,7 @@ function RegionsPanelView({ model }: { model: ReturnType<typeof useRegionsPanelM
                 ) : null}
               </Group>
               <ResourceDataTable
-                columns={[
-                  {
-                    id: 'code',
-                    header: 'Код',
-                    accessor: (code) => code.Value,
-                    cell: (code) => <TableChip tone="document" value={code.Value} />,
-                    width: 160,
-                  },
-                  {
-                    id: 'city',
-                    header: 'Місто',
-                    accessor: (code) => code.City,
-                    minWidth: 180,
-                  },
-                  {
-                    id: 'district',
-                    header: 'Район',
-                    accessor: (code) => code.District,
-                    minWidth: 180,
-                  },
-                  {
-                    id: 'actions',
-                    header: '',
-                    align: 'right',
-                    width: 96,
-                    enableHiding: false,
-                    enableReorder: false,
-                    enableResizing: false,
-                    enableSorting: false,
-                    cell: (code) => (
-                      <Group gap={4} justify="flex-end" wrap="nowrap">
-                        <PermissionGate permissionKey={REGION_EDIT_PERMISSION}>
-                          <TableRowAction
-                            action="edit"
-                            label={translate("Редагувати код регіону")}
-                            onClick={() => openEditRegionCode(selectedRegion, code)}
-                          />
-                        </PermissionGate>
-                        <PermissionGate permissionKey={REGION_DELETE_PERMISSION}>
-                          <TableRowAction
-                            action="delete"
-                            disabled={!code.NetUid}
-                            label={translate("Видалити код регіону")}
-                            onClick={() => {
-                              setFormError(null)
-                              setDeleteTarget({ type: 'regionCode', regionCode: code })
-                            }}
-                          />
-                        </PermissionGate>
-                      </Group>
-                    ),
-                  },
-                ]}
+                columns={regionCodeColumns}
                 data={selectedRegionCodes}
                 emptyText={translate(selectedRegion?.RegionCodes?.length ? "За цим пошуком кодів немає" : "Кодів регіону немає")}
                 minWidth={620}
@@ -1494,6 +1507,47 @@ function PerfectClientGroup({
   onDelete: (perfectClient: ClientResourcePerfectClient) => void
   onEdit: (perfectClient: ClientResourcePerfectClient) => void
 }) {
+  const handlersRef = useRef({ onDelete, onEdit })
+  useLayoutEffect(() => {
+    handlersRef.current = { onDelete, onEdit }
+  })
+  const perfectClientColumns = useMemo<DataTableColumn<ClientResourcePerfectClient>[]>(
+    () => [
+      {
+        id: 'name',
+        header: translate('Параметр'),
+        accessor: (item) => displayTranslatedEntity(item.Name, item.PerfectClientTranslations) || item.Description || item.Lable,
+        cell: (item) => {
+          const baseName = displayTranslatedEntity(item.Name, item.PerfectClientTranslations)
+          const baseDescription = item.Description?.trim() || displayValue(item.Lable)
+          const name = baseName || baseDescription
+          const description = baseDescription.toLocaleLowerCase() === name.toLocaleLowerCase() ? '' : baseDescription
+          return (
+            <div className="client-resources-perfect-client-text">
+              <Text className="client-resources-perfect-client-name" title={name || undefined}>{name}</Text>
+              {description ? <Text className="client-resources-perfect-client-description">{description}</Text> : null}
+            </div>
+          )
+        },
+      },
+      {
+        id: 'actions', header: '', width: 80, align: 'right',
+        enableSorting: false, enableHiding: false, enableReorder: false, enableResizing: false,
+        cell: (item) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={PERFECT_CLIENT_EDIT_PERMISSION}>
+              <TableRowAction action="edit" label={translate('Редагувати параметр')} onClick={() => handlersRef.current.onEdit(item)} />
+            </PermissionGate>
+            <PermissionGate permissionKey={PERFECT_CLIENT_DELETE_PERMISSION}>
+              <TableRowAction action="delete" disabled={!item.NetUid} label={translate('Видалити параметр')} onClick={() => handlersRef.current.onDelete(item)} />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <Box className="client-resources-perfect-client-column" aria-label={title}>
       <Group className="client-resources-perfect-client-heading" gap={8}>
@@ -1506,39 +1560,7 @@ function PerfectClientGroup({
         minWidth={320}
         data={items}
         emptyText={translate('Записів немає')}
-        columns={[
-          {
-            id: 'name',
-            header: translate('Параметр'),
-            accessor: (item) => displayTranslatedEntity(item.Name, item.PerfectClientTranslations) || item.Description || item.Lable,
-            cell: (item) => {
-              const baseName = displayTranslatedEntity(item.Name, item.PerfectClientTranslations)
-              const baseDescription = item.Description?.trim() || displayValue(item.Lable)
-              const name = baseName || baseDescription
-              const description = baseDescription.toLocaleLowerCase() === name.toLocaleLowerCase() ? '' : baseDescription
-              return (
-                <div className="client-resources-perfect-client-text">
-                  <Text className="client-resources-perfect-client-name" title={name || undefined}>{name}</Text>
-                  {description ? <Text className="client-resources-perfect-client-description">{description}</Text> : null}
-                </div>
-              )
-            },
-          },
-          {
-            id: 'actions', header: '', width: 80, align: 'right',
-            enableSorting: false, enableHiding: false, enableReorder: false, enableResizing: false,
-            cell: (item) => (
-              <Group gap={4} justify="flex-end" wrap="nowrap">
-                <PermissionGate permissionKey={PERFECT_CLIENT_EDIT_PERMISSION}>
-                  <TableRowAction action="edit" label={translate('Редагувати параметр')} onClick={() => onEdit(item)} />
-                </PermissionGate>
-                <PermissionGate permissionKey={PERFECT_CLIENT_DELETE_PERMISSION}>
-                  <TableRowAction action="delete" disabled={!item.NetUid} label={translate('Видалити параметр')} onClick={() => onDelete(item)} />
-                </PermissionGate>
-              </Group>
-            ),
-          },
-        ]}
+        columns={perfectClientColumns}
       />
     </Box>
   )
@@ -2444,6 +2466,106 @@ function OrganizationsPanel({ section }: { section: ClientResourceSection }) {
     </Group>
   )
 
+  const organizationHandlersRef = useRef({ openEditOrganization, setDeleteTarget, setFormError })
+  useLayoutEffect(() => {
+    organizationHandlersRef.current = { openEditOrganization, setDeleteTarget, setFormError }
+  })
+  const organizationColumns = useMemo<DataTableColumn<ClientResourceOrganization>[]>(
+    () => [
+      {
+        id: 'name',
+        header: 'Назва',
+        accessor: (organization) => displayTranslatedEntity(organization.Name, organization.OrganizationTranslations),
+        cell: (organization) => (
+          <TableChip tone="product" value={displayTranslatedEntity(organization.Name, organization.OrganizationTranslations)} />
+        ),
+        maxWidth: 190,
+        width: 190,
+      },
+      {
+        id: 'fullName',
+        header: 'Повна назва',
+        accessor: (organization) => organization.FullName,
+        cell: (organization) => <TruncatedCell value={organization.FullName} />,
+        maxWidth: 230,
+        width: 230,
+      },
+      {
+        id: 'code',
+        header: 'Код',
+        accessor: (organization) => organization.Code,
+        cell: (organization) => <TableChip value={organization.Code} />,
+        maxWidth: 100,
+        width: 100,
+      },
+      {
+        id: 'usreou',
+        header: 'ЄДРПОУ',
+        accessor: (organization) => organization.USREOU,
+        cell: (organization) => <TableChip value={organization.USREOU} />,
+        maxWidth: 120,
+        width: 120,
+      },
+      {
+        id: 'tin',
+        header: 'ІПН',
+        accessor: (organization) => organization.TIN,
+        cell: (organization) => <TableChip value={organization.TIN} />,
+        maxWidth: 120,
+        width: 120,
+      },
+      {
+        id: 'currency',
+        header: 'Валюта',
+        accessor: (organization) => displayCurrency(organization.Currency),
+        cell: (organization) => <TableChip tone="source" value={displayCurrency(organization.Currency)} />,
+        maxWidth: 120,
+        width: 120,
+      },
+      {
+        id: 'taxInspection',
+        header: 'Податкова',
+        accessor: (organization) => organization.TaxInspection?.InspectionName,
+        cell: (organization) => <TruncatedCell value={organization.TaxInspection?.InspectionName} />,
+        maxWidth: 170,
+        width: 170,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 88,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (organization) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={ORGANIZATION_EDIT_PERMISSION}>
+              <TableRowAction
+                action="edit"
+                label={translate("Редагувати організацію")}
+                onClick={() => organizationHandlersRef.current.openEditOrganization(organization)}
+              />
+            </PermissionGate>
+            <PermissionGate permissionKey={ORGANIZATION_DELETE_PERMISSION}>
+              <TableRowAction
+                action="delete"
+                disabled={!organization.NetUid}
+                label={translate("Видалити організацію")}
+                onClick={() => {
+                  organizationHandlersRef.current.setFormError(null)
+                  organizationHandlersRef.current.setDeleteTarget({ type: 'organization', organization })
+                }}
+              />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <ResourcePanel action={organizationHeaderAction} section={section}>
       <PanelToolbar
@@ -2466,98 +2588,7 @@ function OrganizationsPanel({ section }: { section: ClientResourceSection }) {
       ) : null}
       <Loadable renderWhenEmpty state={state} emptyTitle="Організацій не знайдено">
         <ResourceDataTable
-          columns={[
-            {
-              id: 'name',
-              header: 'Назва',
-              accessor: (organization) => displayTranslatedEntity(organization.Name, organization.OrganizationTranslations),
-              cell: (organization) => (
-                <TableChip tone="product" value={displayTranslatedEntity(organization.Name, organization.OrganizationTranslations)} />
-              ),
-              maxWidth: 190,
-              width: 190,
-            },
-            {
-              id: 'fullName',
-              header: 'Повна назва',
-              accessor: (organization) => organization.FullName,
-              cell: (organization) => <TruncatedCell value={organization.FullName} />,
-              maxWidth: 230,
-              width: 230,
-            },
-            {
-              id: 'code',
-              header: 'Код',
-              accessor: (organization) => organization.Code,
-              cell: (organization) => <TableChip value={organization.Code} />,
-              maxWidth: 100,
-              width: 100,
-            },
-            {
-              id: 'usreou',
-              header: 'ЄДРПОУ',
-              accessor: (organization) => organization.USREOU,
-              cell: (organization) => <TableChip value={organization.USREOU} />,
-              maxWidth: 120,
-              width: 120,
-            },
-            {
-              id: 'tin',
-              header: 'ІПН',
-              accessor: (organization) => organization.TIN,
-              cell: (organization) => <TableChip value={organization.TIN} />,
-              maxWidth: 120,
-              width: 120,
-            },
-            {
-              id: 'currency',
-              header: 'Валюта',
-              accessor: (organization) => displayCurrency(organization.Currency),
-              cell: (organization) => <TableChip tone="source" value={displayCurrency(organization.Currency)} />,
-              maxWidth: 120,
-              width: 120,
-            },
-            {
-              id: 'taxInspection',
-              header: 'Податкова',
-              accessor: (organization) => organization.TaxInspection?.InspectionName,
-              cell: (organization) => <TruncatedCell value={organization.TaxInspection?.InspectionName} />,
-              maxWidth: 170,
-              width: 170,
-            },
-            {
-              id: 'actions',
-              header: '',
-              align: 'right',
-              width: 88,
-              enableHiding: false,
-              enableReorder: false,
-              enableResizing: false,
-              enableSorting: false,
-              cell: (organization) => (
-                <Group gap={4} justify="flex-end" wrap="nowrap">
-                  <PermissionGate permissionKey={ORGANIZATION_EDIT_PERMISSION}>
-                    <TableRowAction
-                      action="edit"
-                      label={translate("Редагувати організацію")}
-                      onClick={() => openEditOrganization(organization)}
-                    />
-                  </PermissionGate>
-                  <PermissionGate permissionKey={ORGANIZATION_DELETE_PERMISSION}>
-                    <TableRowAction
-                      action="delete"
-                      disabled={!organization.NetUid}
-                      label={translate("Видалити організацію")}
-                      onClick={() => {
-                        setFormError(null)
-                        setDeleteTarget({ type: 'organization', organization })
-                      }}
-                    />
-                  </PermissionGate>
-                </Group>
-              ),
-            },
-          ]}
+          columns={organizationColumns}
           data={pagination.data}
           emptyText={translate("За цим пошуком немає організацій")}
           layoutVersion="client-resources-organizations-table-2"
@@ -3008,6 +3039,104 @@ function TaxInspectionsPanel({ section }: { section: ClientResourceSection }) {
     </Group>
   )
 
+  const taxInspectionHandlersRef = useRef({ openEditTaxInspection, setDeleteTarget, setFormError })
+  useLayoutEffect(() => {
+    taxInspectionHandlersRef.current = { openEditTaxInspection, setDeleteTarget, setFormError }
+  })
+  const taxInspectionColumns = useMemo<DataTableColumn<ClientResourceTaxInspection>[]>(
+    () => [
+      {
+        id: 'name',
+        header: 'Назва',
+        accessor: (inspection) => inspection.InspectionName,
+        cell: (inspection) => <TruncatedCell value={inspection.InspectionName} />,
+        maxWidth: 210,
+        width: 210,
+      },
+      {
+        id: 'number',
+        header: 'Код ДПІ',
+        accessor: (inspection) => inspection.InspectionNumber,
+        cell: (inspection) => <TableChip value={inspection.InspectionNumber} />,
+        maxWidth: 110,
+        width: 110,
+      },
+      {
+        id: 'regionCode',
+        header: 'Код району',
+        accessor: (inspection) => inspection.InspectionRegionCode,
+        cell: (inspection) => <TableChip tone="document" value={inspection.InspectionRegionCode} />,
+        maxWidth: 130,
+        width: 130,
+      },
+      {
+        id: 'region',
+        header: 'Район',
+        accessor: (inspection) => inspection.InspectionRegionName,
+        cell: (inspection) => <TruncatedCell value={inspection.InspectionRegionName} />,
+        maxWidth: 180,
+        width: 180,
+      },
+      {
+        id: 'type',
+        header: 'Тип',
+        accessor: (inspection) => inspection.InspectionType,
+        cell: (inspection) => <TableChip tone="document" value={inspection.InspectionType} />,
+        maxWidth: 120,
+        width: 120,
+      },
+      {
+        id: 'usreou',
+        header: 'ЄДРПОУ',
+        accessor: (inspection) => inspection.InspectionUSREOU,
+        cell: (inspection) => <TableChip value={inspection.InspectionUSREOU} />,
+        maxWidth: 130,
+        width: 130,
+      },
+      {
+        id: 'address',
+        header: 'Адреса',
+        accessor: (inspection) => inspection.InspectionAddress,
+        cell: (inspection) => <TruncatedCell value={inspection.InspectionAddress} />,
+        maxWidth: 180,
+        width: 180,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 88,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (inspection) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={TAX_INSPECTION_EDIT_PERMISSION}>
+              <TableRowAction
+                action="edit"
+                label={translate("Редагувати податкову інспекцію")}
+                onClick={() => taxInspectionHandlersRef.current.openEditTaxInspection(inspection)}
+              />
+            </PermissionGate>
+            <PermissionGate permissionKey={TAX_INSPECTION_DELETE_PERMISSION}>
+              <TableRowAction
+                action="delete"
+                disabled={!inspection.NetUid}
+                label={translate("Видалити налогову інспекцію")}
+                onClick={() => {
+                  taxInspectionHandlersRef.current.setFormError(null)
+                  taxInspectionHandlersRef.current.setDeleteTarget({ type: 'taxInspection', taxInspection: inspection })
+                }}
+              />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <ResourcePanel action={taxInspectionHeaderAction} section={section}>
       <PanelToolbar
@@ -3019,96 +3148,7 @@ function TaxInspectionsPanel({ section }: { section: ClientResourceSection }) {
       />
       <Loadable renderWhenEmpty state={state} emptyTitle="Налогових інспекцій не знайдено">
         <ResourceDataTable
-          columns={[
-            {
-              id: 'name',
-              header: 'Назва',
-              accessor: (inspection) => inspection.InspectionName,
-              cell: (inspection) => <TruncatedCell value={inspection.InspectionName} />,
-              maxWidth: 210,
-              width: 210,
-            },
-            {
-              id: 'number',
-              header: 'Код ДПІ',
-              accessor: (inspection) => inspection.InspectionNumber,
-              cell: (inspection) => <TableChip value={inspection.InspectionNumber} />,
-              maxWidth: 110,
-              width: 110,
-            },
-            {
-              id: 'regionCode',
-              header: 'Код району',
-              accessor: (inspection) => inspection.InspectionRegionCode,
-              cell: (inspection) => <TableChip tone="document" value={inspection.InspectionRegionCode} />,
-              maxWidth: 130,
-              width: 130,
-            },
-            {
-              id: 'region',
-              header: 'Район',
-              accessor: (inspection) => inspection.InspectionRegionName,
-              cell: (inspection) => <TruncatedCell value={inspection.InspectionRegionName} />,
-              maxWidth: 180,
-              width: 180,
-            },
-            {
-              id: 'type',
-              header: 'Тип',
-              accessor: (inspection) => inspection.InspectionType,
-              cell: (inspection) => <TableChip tone="document" value={inspection.InspectionType} />,
-              maxWidth: 120,
-              width: 120,
-            },
-            {
-              id: 'usreou',
-              header: 'ЄДРПОУ',
-              accessor: (inspection) => inspection.InspectionUSREOU,
-              cell: (inspection) => <TableChip value={inspection.InspectionUSREOU} />,
-              maxWidth: 130,
-              width: 130,
-            },
-            {
-              id: 'address',
-              header: 'Адреса',
-              accessor: (inspection) => inspection.InspectionAddress,
-              cell: (inspection) => <TruncatedCell value={inspection.InspectionAddress} />,
-              maxWidth: 180,
-              width: 180,
-            },
-            {
-              id: 'actions',
-              header: '',
-              align: 'right',
-              width: 88,
-              enableHiding: false,
-              enableReorder: false,
-              enableResizing: false,
-              enableSorting: false,
-              cell: (inspection) => (
-                <Group gap={4} justify="flex-end" wrap="nowrap">
-                  <PermissionGate permissionKey={TAX_INSPECTION_EDIT_PERMISSION}>
-                    <TableRowAction
-                      action="edit"
-                      label={translate("Редагувати податкову інспекцію")}
-                      onClick={() => openEditTaxInspection(inspection)}
-                    />
-                  </PermissionGate>
-                  <PermissionGate permissionKey={TAX_INSPECTION_DELETE_PERMISSION}>
-                    <TableRowAction
-                      action="delete"
-                      disabled={!inspection.NetUid}
-                      label={translate("Видалити налогову інспекцію")}
-                      onClick={() => {
-                        setFormError(null)
-                        setDeleteTarget({ type: 'taxInspection', taxInspection: inspection })
-                      }}
-                    />
-                  </PermissionGate>
-                </Group>
-              ),
-            },
-          ]}
+          columns={taxInspectionColumns}
           data={pagination.data}
           emptyText={translate("За цим пошуком немає інспекцій")}
           layoutVersion="client-resources-tax-inspections-table-2"
@@ -3661,6 +3701,72 @@ function CurrenciesPanel({ section }: { section: ClientResourceSection }) {
     </Group>
   )
 
+  const currencyHandlersRef = useRef({ openEditCurrency, setDeleteTarget, setFormError })
+  useLayoutEffect(() => {
+    currencyHandlersRef.current = { openEditCurrency, setDeleteTarget, setFormError }
+  })
+  const currencyColumns = useMemo<DataTableColumn<ClientResourceCurrency>[]>(
+    () => [
+      {
+        id: 'code',
+        header: 'Код',
+        accessor: (currency) => currency.Code,
+        cell: (currency) => <TableChip tone="source" value={currency.Code} />,
+        maxWidth: 90,
+        width: 90,
+      },
+      {
+        id: 'name',
+        header: 'Назва',
+        accessor: (currency) => currency.Name,
+        cell: (currency) => <TruncatedCell value={currency.Name} />,
+        maxWidth: 190,
+        width: 190,
+      },
+      {
+        id: 'translations',
+        header: 'Переклади',
+        accessor: (currency) => (currency.CurrencyTranslations || []).map((translation) => translation.CultureCode).join(', '),
+        cell: (currency) => displayTranslationBadges(currency.CurrencyTranslations),
+        maxWidth: 180,
+        width: 180,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 88,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (currency) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={CURRENCY_EDIT_PERMISSION}>
+              <TableRowAction
+                action="edit"
+                label={translate("Редагувати валюту")}
+                onClick={() => currencyHandlersRef.current.openEditCurrency(currency)}
+              />
+            </PermissionGate>
+            <PermissionGate permissionKey={CURRENCY_DELETE_PERMISSION}>
+              <TableRowAction
+                action="delete"
+                disabled={!currency.NetUid}
+                label={translate("Видалити валюту")}
+                onClick={() => {
+                  currencyHandlersRef.current.setFormError(null)
+                  currencyHandlersRef.current.setDeleteTarget({ type: 'currency', currency })
+                }}
+              />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <ResourcePanel action={currencyHeaderAction} section={section}>
       <PanelToolbar
@@ -3672,64 +3778,7 @@ function CurrenciesPanel({ section }: { section: ClientResourceSection }) {
       />
       <Loadable renderWhenEmpty state={state} emptyTitle="Валют не знайдено">
         <ResourceDataTable
-          columns={[
-              {
-                id: 'code',
-                header: 'Код',
-                accessor: (currency) => currency.Code,
-                cell: (currency) => <TableChip tone="source" value={currency.Code} />,
-                maxWidth: 90,
-                width: 90,
-              },
-              {
-                id: 'name',
-                header: 'Назва',
-                accessor: (currency) => currency.Name,
-                cell: (currency) => <TruncatedCell value={currency.Name} />,
-                maxWidth: 190,
-                width: 190,
-              },
-              {
-                id: 'translations',
-                header: 'Переклади',
-                accessor: (currency) => (currency.CurrencyTranslations || []).map((translation) => translation.CultureCode).join(', '),
-                cell: (currency) => displayTranslationBadges(currency.CurrencyTranslations),
-                maxWidth: 180,
-                width: 180,
-              },
-              {
-                id: 'actions',
-                header: '',
-                align: 'right',
-                width: 88,
-                enableHiding: false,
-                enableReorder: false,
-                enableResizing: false,
-                enableSorting: false,
-                cell: (currency) => (
-                  <Group gap={4} justify="flex-end" wrap="nowrap">
-                    <PermissionGate permissionKey={CURRENCY_EDIT_PERMISSION}>
-                      <TableRowAction
-                        action="edit"
-                        label={translate("Редагувати валюту")}
-                        onClick={() => openEditCurrency(currency)}
-                      />
-                    </PermissionGate>
-                    <PermissionGate permissionKey={CURRENCY_DELETE_PERMISSION}>
-                      <TableRowAction
-                        action="delete"
-                        disabled={!currency.NetUid}
-                        label={translate("Видалити валюту")}
-                        onClick={() => {
-                          setFormError(null)
-                          setDeleteTarget({ type: 'currency', currency })
-                        }}
-                      />
-                    </PermissionGate>
-                  </Group>
-                ),
-              },
-          ]}
+          columns={currencyColumns}
           data={pagination.data}
           emptyText={translate("За цим пошуком немає валют")}
           layoutVersion="client-resources-currencies-table-2"
@@ -3880,6 +3929,130 @@ function StoragesPanel({ section }: { section: ClientResourceSection }) {
     </Group>
   )
 
+  const storageHandlersRef = useRef({ openEditStorage, setDeleteTarget, setFormError })
+  useLayoutEffect(() => {
+    storageHandlersRef.current = { openEditStorage, setDeleteTarget, setFormError }
+  })
+  const storageColumns = useMemo<DataTableColumn<ClientResourceStorage>[]>(
+    () => [
+      {
+        id: 'storage',
+        header: 'Склад',
+        accessor: (storage) => storage.Name,
+        cell: (storage) => <TableChip tone="storage" value={displayValue(storage.Name)} />,
+        maxWidth: 220,
+        width: 220,
+      },
+      {
+        id: 'organization',
+        header: 'Облікова організація',
+        accessor: (storage) => storage.Organization?.Name,
+        cell: (storage) => <TableChip tone="product" value={getOrganizationDisplayName(storage.Organization)} />,
+        maxWidth: 190,
+        width: 190,
+      },
+      {
+        id: 'saleOrganizations',
+        header: 'Основний для продажу',
+        accessor: (storage) =>
+          storage.Id
+            ? (saleOrganizationsByStorageId.get(storage.Id) || []).join(', ')
+            : '',
+        cell: (storage) => {
+          const names = storage.Id
+            ? saleOrganizationsByStorageId.get(storage.Id) || []
+            : []
+
+          return names.length > 0
+            ? <Group gap={4}>{names.map((name) => <TableChip key={name} tone="product" value={name} />)}</Group>
+            : <Text c="gray.8" size="xs">Не основний</Text>
+        },
+        maxWidth: 240,
+        width: 240,
+      },
+      {
+        id: 'priority',
+        header: 'Пріоритет',
+        accessor: (storage) => storage.RetailPriority,
+        maxWidth: 100,
+        width: 100,
+      },
+      {
+        id: 'defective',
+        header: 'Не для продажу',
+        accessor: (storage) => storage.ForDefective,
+        cell: (storage) => <BooleanBadge value={storage.ForDefective} />,
+        maxWidth: 80,
+        width: 80,
+      },
+      {
+        id: 'vat',
+        header: 'ПДВ',
+        accessor: (storage) => storage.ForVatProducts,
+        cell: (storage) => <BooleanBadge value={storage.ForVatProducts} />,
+        maxWidth: 80,
+        width: 80,
+      },
+      {
+        id: 'ecommerce',
+        header: 'Інтернет-магазин',
+        accessor: (storage) => storage.ForEcommerce,
+        cell: (storage) => <BooleanBadge value={storage.ForEcommerce} />,
+        maxWidth: 140,
+        width: 140,
+      },
+      {
+        id: 'resale',
+        header: 'Перепродаж',
+        accessor: (storage) => storage.AvailableForReSale,
+        cell: (storage) => <BooleanBadge value={storage.AvailableForReSale} />,
+        maxWidth: 120,
+        width: 120,
+      },
+      {
+        id: 'returns',
+        header: 'Склад повернень',
+        accessor: (storage) => storage.IsResale,
+        cell: (storage) => <BooleanBadge value={storage.IsResale} />,
+        maxWidth: 140,
+        width: 140,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 88,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (storage) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={STORAGE_EDIT_PERMISSION}>
+              <TableRowAction
+                action="edit"
+                label={translate("Редагувати склад")}
+                onClick={() => storageHandlersRef.current.openEditStorage(storage)}
+              />
+            </PermissionGate>
+            <PermissionGate permissionKey={STORAGE_DELETE_PERMISSION}>
+              <TableRowAction
+                action="delete"
+                disabled={!storage.NetUid}
+                label={translate("Видалити склад")}
+                onClick={() => {
+                  storageHandlersRef.current.setFormError(null)
+                  storageHandlersRef.current.setDeleteTarget({ type: 'storage', storage })
+                }}
+              />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [saleOrganizationsByStorageId],
+  )
+
   return (
     <ResourcePanel action={storageHeaderAction} section={section}>
       <PanelToolbar
@@ -3909,122 +4082,7 @@ function StoragesPanel({ section }: { section: ClientResourceSection }) {
       ) : null}
       <Loadable renderWhenEmpty state={state} emptyTitle="Складів не знайдено">
         <ResourceDataTable
-          columns={[
-              {
-                id: 'storage',
-                header: 'Склад',
-                accessor: (storage) => storage.Name,
-                cell: (storage) => <TableChip tone="storage" value={displayValue(storage.Name)} />,
-                maxWidth: 220,
-                width: 220,
-              },
-              {
-                id: 'organization',
-                header: 'Облікова організація',
-                accessor: (storage) => storage.Organization?.Name,
-                cell: (storage) => <TableChip tone="product" value={getOrganizationDisplayName(storage.Organization)} />,
-                maxWidth: 190,
-                width: 190,
-              },
-              {
-                id: 'saleOrganizations',
-                header: 'Основний для продажу',
-                accessor: (storage) =>
-                  storage.Id
-                    ? (saleOrganizationsByStorageId.get(storage.Id) || []).join(', ')
-                    : '',
-                cell: (storage) => {
-                  const names = storage.Id
-                    ? saleOrganizationsByStorageId.get(storage.Id) || []
-                    : []
-
-                  return names.length > 0
-                    ? <Group gap={4}>{names.map((name) => <TableChip key={name} tone="product" value={name} />)}</Group>
-                    : <Text c="gray.8" size="xs">Не основний</Text>
-                },
-                maxWidth: 240,
-                width: 240,
-              },
-              {
-                id: 'priority',
-                header: 'Пріоритет',
-                accessor: (storage) => storage.RetailPriority,
-                maxWidth: 100,
-                width: 100,
-              },
-              {
-                id: 'defective',
-                header: 'Не для продажу',
-                accessor: (storage) => storage.ForDefective,
-                cell: (storage) => <BooleanBadge value={storage.ForDefective} />,
-                maxWidth: 80,
-                width: 80,
-              },
-              {
-                id: 'vat',
-                header: 'ПДВ',
-                accessor: (storage) => storage.ForVatProducts,
-                cell: (storage) => <BooleanBadge value={storage.ForVatProducts} />,
-                maxWidth: 80,
-                width: 80,
-              },
-              {
-                id: 'ecommerce',
-                header: 'Інтернет-магазин',
-                accessor: (storage) => storage.ForEcommerce,
-                cell: (storage) => <BooleanBadge value={storage.ForEcommerce} />,
-                maxWidth: 140,
-                width: 140,
-              },
-              {
-                id: 'resale',
-                header: 'Перепродаж',
-                accessor: (storage) => storage.AvailableForReSale,
-                cell: (storage) => <BooleanBadge value={storage.AvailableForReSale} />,
-                maxWidth: 120,
-                width: 120,
-              },
-              {
-                id: 'returns',
-                header: 'Склад повернень',
-                accessor: (storage) => storage.IsResale,
-                cell: (storage) => <BooleanBadge value={storage.IsResale} />,
-                maxWidth: 140,
-                width: 140,
-              },
-              {
-                id: 'actions',
-                header: '',
-                align: 'right',
-                width: 88,
-                enableHiding: false,
-                enableReorder: false,
-                enableResizing: false,
-                enableSorting: false,
-                cell: (storage) => (
-                  <Group gap={4} justify="flex-end" wrap="nowrap">
-                    <PermissionGate permissionKey={STORAGE_EDIT_PERMISSION}>
-                      <TableRowAction
-                        action="edit"
-                        label={translate("Редагувати склад")}
-                        onClick={() => openEditStorage(storage)}
-                      />
-                    </PermissionGate>
-                    <PermissionGate permissionKey={STORAGE_DELETE_PERMISSION}>
-                      <TableRowAction
-                        action="delete"
-                        disabled={!storage.NetUid}
-                        label={translate("Видалити склад")}
-                        onClick={() => {
-                          setFormError(null)
-                          setDeleteTarget({ type: 'storage', storage })
-                        }}
-                      />
-                    </PermissionGate>
-                  </Group>
-                ),
-              },
-          ]}
+          columns={storageColumns}
           data={pagination.data}
           emptyText={translate("За цим пошуком немає складів")}
           layoutVersion="client-resources-storages-table-3"
@@ -4164,6 +4222,72 @@ function MeasureUnitsPanel({ section }: { section: ClientResourceSection }) {
     </Group>
   )
 
+  const measureUnitHandlersRef = useRef({ openEditMeasureUnit, setDeleteTarget, setFormError })
+  useLayoutEffect(() => {
+    measureUnitHandlersRef.current = { openEditMeasureUnit, setDeleteTarget, setFormError }
+  })
+  const measureUnitColumns = useMemo<DataTableColumn<ClientResourceMeasureUnit>[]>(
+    () => [
+      {
+        id: 'codeOneC',
+        header: 'Код 1С',
+        accessor: (measureUnit) => measureUnit.CodeOneC,
+        cell: (measureUnit) => <TableChip value={measureUnit.CodeOneC} />,
+        maxWidth: 120,
+        width: 120,
+      },
+      {
+        id: 'name',
+        header: 'Назва',
+        accessor: (measureUnit) => measureUnit.Name,
+        cell: (measureUnit) => <TableChip tone="source" value={measureUnit.Name} />,
+        maxWidth: 180,
+        width: 180,
+      },
+      {
+        id: 'description',
+        header: 'Повна назва',
+        accessor: (measureUnit) => measureUnit.Description,
+        cell: (measureUnit) => <TruncatedCell value={measureUnit.Description} />,
+        maxWidth: 220,
+        width: 220,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 88,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (measureUnit) => (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <PermissionGate permissionKey={MEASURE_UNIT_EDIT_PERMISSION}>
+              <TableRowAction
+                action="edit"
+                label={translate("Редагувати одиницю")}
+                onClick={() => measureUnitHandlersRef.current.openEditMeasureUnit(measureUnit)}
+              />
+            </PermissionGate>
+            <PermissionGate permissionKey={MEASURE_UNIT_DELETE_PERMISSION}>
+              <TableRowAction
+                action="delete"
+                disabled={!measureUnit.NetUid}
+                label={translate("Видалити одиницю")}
+                onClick={() => {
+                  measureUnitHandlersRef.current.setFormError(null)
+                  measureUnitHandlersRef.current.setDeleteTarget({ type: 'measureUnit', measureUnit })
+                }}
+              />
+            </PermissionGate>
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <ResourcePanel action={measureUnitHeaderAction} section={section}>
       <PanelToolbar
@@ -4175,64 +4299,7 @@ function MeasureUnitsPanel({ section }: { section: ClientResourceSection }) {
       />
       <Loadable renderWhenEmpty state={state} emptyTitle="Одиниць виміру не знайдено">
         <ResourceDataTable
-          columns={[
-              {
-                id: 'codeOneC',
-                header: 'Код 1С',
-                accessor: (measureUnit) => measureUnit.CodeOneC,
-                cell: (measureUnit) => <TableChip value={measureUnit.CodeOneC} />,
-                maxWidth: 120,
-                width: 120,
-              },
-              {
-                id: 'name',
-                header: 'Назва',
-                accessor: (measureUnit) => measureUnit.Name,
-                cell: (measureUnit) => <TableChip tone="source" value={measureUnit.Name} />,
-                maxWidth: 180,
-                width: 180,
-              },
-              {
-                id: 'description',
-                header: 'Повна назва',
-                accessor: (measureUnit) => measureUnit.Description,
-                cell: (measureUnit) => <TruncatedCell value={measureUnit.Description} />,
-                maxWidth: 220,
-                width: 220,
-              },
-              {
-                id: 'actions',
-                header: '',
-                align: 'right',
-                width: 88,
-                enableHiding: false,
-                enableReorder: false,
-                enableResizing: false,
-                enableSorting: false,
-                cell: (measureUnit) => (
-                  <Group gap={4} justify="flex-end" wrap="nowrap">
-                    <PermissionGate permissionKey={MEASURE_UNIT_EDIT_PERMISSION}>
-                      <TableRowAction
-                        action="edit"
-                        label={translate("Редагувати одиницю")}
-                        onClick={() => openEditMeasureUnit(measureUnit)}
-                      />
-                    </PermissionGate>
-                    <PermissionGate permissionKey={MEASURE_UNIT_DELETE_PERMISSION}>
-                      <TableRowAction
-                        action="delete"
-                        disabled={!measureUnit.NetUid}
-                        label={translate("Видалити одиницю")}
-                        onClick={() => {
-                          setFormError(null)
-                          setDeleteTarget({ type: 'measureUnit', measureUnit })
-                        }}
-                      />
-                    </PermissionGate>
-                  </Group>
-                ),
-              },
-          ]}
+          columns={measureUnitColumns}
           data={pagination.data}
           emptyText={translate("За цим пошуком немає одиниць")}
           layoutVersion="client-resources-measure-units-table-2"
@@ -4324,6 +4391,81 @@ function ProductReservePanel({ section }: { section: ClientResourceSection }) {
     }
   }
 
+  const reserveHandlersRef = useRef({ openClientsForRole, setEditor, setFormError })
+  useLayoutEffect(() => {
+    reserveHandlersRef.current = { openClientsForRole, setEditor, setFormError }
+  })
+  const reserveColumns = useMemo<DataTableColumn<ClientResourceClientTypeRole>[]>(
+    () => [
+      {
+        id: 'role',
+        header: 'Роль',
+        accessor: (role) => role.Name,
+        maxWidth: 220,
+        width: 220,
+        cell: (role) => (
+          <button
+            className="client-resources-truncated-cell"
+            disabled={!role.Id}
+            style={{
+              background: 'transparent',
+              border: 0,
+              color: 'inherit',
+              cursor: role.Id ? 'pointer' : 'default',
+              font: 'inherit',
+              padding: 0,
+              textAlign: 'left',
+            }}
+            title={displayValue(role.Name) || undefined}
+            type="button"
+            onClick={() => reserveHandlersRef.current.openClientsForRole(role)}
+          >
+            <TableChip tone="document" value={role.Name} />
+          </button>
+        ),
+      },
+      {
+        id: 'description',
+        header: 'Опис',
+        accessor: (role) => role.Description,
+        cell: (role) => <TruncatedCell value={role.Description} />,
+        maxWidth: 260,
+        width: 260,
+      },
+      {
+        id: 'reserveDays',
+        header: 'Днів резерву',
+        accessor: (role) => role.OrderExpireDays,
+        maxWidth: 120,
+        width: 120,
+        cell: (role) => <TableChip value={role.OrderExpireDays} />,
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        width: 72,
+        enableHiding: false,
+        enableReorder: false,
+        enableResizing: false,
+        enableSorting: false,
+        cell: (role) => (
+          <Group justify="flex-end" wrap="nowrap">
+            <TableRowAction
+              action="edit"
+              label={translate("Редагувати резерв")}
+              onClick={() => {
+                reserveHandlersRef.current.setFormError(null)
+                reserveHandlersRef.current.setEditor({ role })
+              }}
+            />
+          </Group>
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <ResourcePanel section={section}>
       <PanelToolbar
@@ -4335,73 +4477,7 @@ function ProductReservePanel({ section }: { section: ClientResourceSection }) {
       />
       <Loadable renderWhenEmpty state={state} emptyTitle="Ролей клієнтів не знайдено">
         <ResourceDataTable
-            columns={[
-              {
-                id: 'role',
-                header: 'Роль',
-                accessor: (role) => role.Name,
-                maxWidth: 220,
-                width: 220,
-                cell: (role) => (
-                  <button
-                    className="client-resources-truncated-cell"
-                    disabled={!role.Id}
-                    style={{
-                      background: 'transparent',
-                      border: 0,
-                      color: 'inherit',
-                      cursor: role.Id ? 'pointer' : 'default',
-                      font: 'inherit',
-                      padding: 0,
-                      textAlign: 'left',
-                    }}
-                    title={displayValue(role.Name) || undefined}
-                    type="button"
-                    onClick={() => openClientsForRole(role)}
-                  >
-                    <TableChip tone="document" value={role.Name} />
-                  </button>
-                ),
-              },
-              {
-                id: 'description',
-                header: 'Опис',
-                accessor: (role) => role.Description,
-                cell: (role) => <TruncatedCell value={role.Description} />,
-                maxWidth: 260,
-                width: 260,
-              },
-              {
-                id: 'reserveDays',
-                header: 'Днів резерву',
-                accessor: (role) => role.OrderExpireDays,
-                maxWidth: 120,
-                width: 120,
-                cell: (role) => <TableChip value={role.OrderExpireDays} />,
-              },
-              {
-                id: 'actions',
-                header: '',
-                align: 'right',
-                width: 72,
-                enableHiding: false,
-                enableReorder: false,
-                enableResizing: false,
-                enableSorting: false,
-                cell: (role) => (
-                  <Group justify="flex-end" wrap="nowrap">
-                    <TableRowAction
-                      action="edit"
-                      label={translate("Редагувати резерв")}
-                      onClick={() => {
-                        setFormError(null)
-                        setEditor({ role })
-                      }}
-                    />
-                  </Group>
-                ),
-              },
-            ]}
+            columns={reserveColumns}
             data={pagination.data}
             emptyText={translate("Ролей покупців не знайдено")}
             layoutVersion="client-resources-product-reserve-table-2"
@@ -4705,6 +4781,95 @@ function TransporterTable({
   onDelete: (transporter: ClientResourceTransporter) => void
   onEdit: (transporter: ClientResourceTransporter) => void
 }) {
+  const transporterHandlersRef = useRef({ onDelete, onEdit })
+  useLayoutEffect(() => {
+    transporterHandlersRef.current = { onDelete, onEdit }
+  })
+  const transporterColumns = useMemo<DataTableColumn<ClientResourceTransporter>[]>(
+    () => [
+      {
+        id: 'transporter',
+        header: 'Перевізник',
+        accessor: (transporter) => transporter.Name,
+        maxWidth: 240,
+        width: 240,
+        cell: (transporter) => (
+          <Group
+            className="client-resources-transporter-cell"
+            gap="sm"
+            title={displayValue(transporter.Name) || undefined}
+            wrap="nowrap"
+          >
+            <TransporterIcon
+              cssClass={transporter.CssClass}
+              fallback={<Avatar alt={displayValue(transporter.Name)} size="sm" radius="sm"><Truck size={16} /></Avatar>}
+              imageUrl={transporter.ImageUrl}
+              name={displayValue(transporter.Name)}
+              size={26}
+            />
+            <Text fw={600} className="client-resources-truncated-cell">
+              {displayValue(transporter.Name)}
+            </Text>
+          </Group>
+        ),
+      },
+      {
+        id: 'type',
+        header: 'Тип',
+        accessor: (transporter) => transporter.TransporterType?.Name,
+        cell: (transporter) => <TableChip tone="document" value={transporter.TransporterType?.Name} />,
+        maxWidth: 180,
+        width: 180,
+      },
+      {
+        id: 'priority',
+        header: 'Пріоритет',
+        accessor: (transporter) => transporter.Priority,
+        maxWidth: 110,
+        width: 110,
+      },
+      ...(showActions
+        ? [
+            {
+              id: 'actions',
+              header: '',
+              align: 'right' as const,
+              width: 88,
+              enableHiding: false,
+              enableReorder: false,
+              enableResizing: false,
+              enableSorting: false,
+              cell: (transporter: ClientResourceTransporter) => {
+                const isProtected = isProtectedTransporter(transporter)
+
+                return (
+                  <Group gap={4} justify="flex-end" wrap="nowrap">
+                    <PermissionGate permissionKey={TRANSPORTER_EDIT_PERMISSION}>
+                      <TableRowAction
+                        action="edit"
+                        label={translate("Редагувати перевізника")}
+                        onClick={() => transporterHandlersRef.current.onEdit(transporter)}
+                      />
+                    </PermissionGate>
+                    <PermissionGate permissionKey={TRANSPORTER_DELETE_PERMISSION}>
+                      <TableRowAction
+                        action="archive"
+                        disabled={!transporter.NetUid || isProtected}
+                        hint={isProtected ? translate('Системного перевізника не можна архівувати') : undefined}
+                        label={translate("Архівувати перевізника")}
+                        onClick={() => transporterHandlersRef.current.onDelete(transporter)}
+                      />
+                    </PermissionGate>
+                  </Group>
+                )
+              },
+            },
+          ]
+        : []),
+    ],
+    [showActions],
+  )
+
   return (
     <Box className="client-resources-carrier-section">
       <Group className="client-resources-carrier-heading" gap={8}>
@@ -4712,87 +4877,7 @@ function TransporterTable({
         <TableChip tone={showActions ? 'success' : 'neutral'} value={transporters.length} />
       </Group>
       <ResourceDataTable
-        columns={[
-            {
-              id: 'transporter',
-              header: 'Перевізник',
-              accessor: (transporter) => transporter.Name,
-              maxWidth: 240,
-              width: 240,
-              cell: (transporter) => (
-                <Group
-                  className="client-resources-transporter-cell"
-                  gap="sm"
-                  title={displayValue(transporter.Name) || undefined}
-                  wrap="nowrap"
-                >
-                  <TransporterIcon
-                    cssClass={transporter.CssClass}
-                    fallback={<Avatar alt={displayValue(transporter.Name)} size="sm" radius="sm"><Truck size={16} /></Avatar>}
-                    imageUrl={transporter.ImageUrl}
-                    name={displayValue(transporter.Name)}
-                    size={26}
-                  />
-                  <Text fw={600} className="client-resources-truncated-cell">
-                    {displayValue(transporter.Name)}
-                  </Text>
-                </Group>
-              ),
-            },
-            {
-              id: 'type',
-              header: 'Тип',
-              accessor: (transporter) => transporter.TransporterType?.Name,
-              cell: (transporter) => <TableChip tone="document" value={transporter.TransporterType?.Name} />,
-              maxWidth: 180,
-              width: 180,
-            },
-            {
-              id: 'priority',
-              header: 'Пріоритет',
-              accessor: (transporter) => transporter.Priority,
-              maxWidth: 110,
-              width: 110,
-            },
-            ...(showActions
-              ? [
-                  {
-                    id: 'actions',
-                    header: '',
-                    align: 'right' as const,
-                    width: 88,
-                    enableHiding: false,
-                    enableReorder: false,
-                    enableResizing: false,
-                    enableSorting: false,
-                    cell: (transporter: ClientResourceTransporter) => {
-                      const isProtected = isProtectedTransporter(transporter)
-
-                      return (
-                        <Group gap={4} justify="flex-end" wrap="nowrap">
-                          <PermissionGate permissionKey={TRANSPORTER_EDIT_PERMISSION}>
-                            <TableRowAction
-                              action="edit"
-                              label={translate("Редагувати перевізника")}
-                              onClick={() => onEdit(transporter)}
-                            />
-                          </PermissionGate>
-                          <PermissionGate permissionKey={TRANSPORTER_DELETE_PERMISSION}>
-                            <TableRowAction
-                              action="archive"
-                              disabled={!transporter.NetUid || isProtected}
-                              hint={isProtected ? translate('Системного перевізника не можна архівувати') : undefined}
-                              label={translate("Архівувати перевізника")}
-                              onClick={() => onDelete(transporter)}
-                            />
-                          </PermissionGate>
-                        </Group>
-                      )
-                    },
-                  },
-                ]
-              : []),
-        ]}
+        columns={transporterColumns}
         data={transporters}
         emptyText={translate("Записів немає")}
         fillHeight={false}

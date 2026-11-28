@@ -11,15 +11,10 @@
 @keyframes tx-pop-in {
   0% {
     opacity: 0;
-    filter: blur(6px);
     transform: translateY(6px) scale(0.94);
-  }
-  60% {
-    filter: blur(0);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0) scale(1);
   }
 }
@@ -47,12 +42,10 @@
 @keyframes tx-text-swap {
   from {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(4px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0);
   }
 }
@@ -60,12 +53,10 @@
 @keyframes tx-panel-reveal {
   from {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(8px) scale(0.94);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0) scale(1);
   }
 }

@@ -46,6 +46,16 @@ export function ReportHistoryPage() {
   const [opened, setOpened] = useState<string[]>([])
   const [dayStates, setDayStates] = useState<Record<string, HistoryGroupState>>({})
   const generation = useRef(0)
+  const groupingRef = useRef(grouping)
+  groupingRef.current = grouping
+  const dayControllersRef = useRef<Map<string, AbortController>>(new Map())
+  useEffect(() => {
+    const controllers = dayControllersRef.current
+    return () => {
+      controllers.forEach(controller => controller.abort())
+      controllers.clear()
+    }
+  }, [])
   const datasetStorage = useReportDatasets(allowed)
   const datasets = datasetStorage.datasets
   const launches = useMemo(() => availableBug1274WorkbookLaunches(datasets), [datasets])
@@ -68,20 +78,32 @@ export function ReportHistoryPage() {
   useEffect(() => {
     if (!allowed || periodError) return
     const current = ++generation.current
+    dayControllersRef.current.forEach(controller => controller.abort())
+    dayControllersRef.current.clear()
     const controller = new AbortController()
     setDays(null); setError(null); setDayStates({}); setOpened([])
     getReportHistory({ from, to, reports: sources, user, limit: 1 }, controller.signal).then(page => {
       if (current !== generation.current) return
       setDays(page.days); setIsHead(page.isHead)
       setReportCounts(page.reports.map(item => ({ report: item.report, count: item.count })))
-      const first = grouping === 'day' ? page.days[0]?.day : page.reports[0]?.report
+      const first = groupingRef.current === 'day' ? page.days[0]?.day : page.reports[0]?.report
       if (first) setOpened([first])
     }).catch(failure => {
       if (current === generation.current && !controller.signal.aborted)
         setError(failure instanceof Error ? failure.message : t('Історія звітів тимчасово недоступна. Спробуйте ще раз.'))
     })
     return () => controller.abort()
-  }, [allowed, from, to, sources, user, periodError, grouping, reload, t])
+  }, [allowed, from, to, sources, user, periodError, reload, t])
+
+  const changeGrouping = useCallback((nextGrouping: HistoryGrouping) => {
+    if (nextGrouping === grouping) return
+    dayControllersRef.current.forEach(controller => controller.abort())
+    dayControllersRef.current.clear()
+    setGrouping(nextGrouping)
+    setDayStates({})
+    const first = nextGrouping === 'day' ? days?.[0]?.day : reportCounts[0]?.report
+    setOpened(first ? [first] : [])
+  }, [days, grouping, reportCounts])
 
   useEffect(() => {
     if (!allowed || !isHead || periodError) { setUsers([]); return }
@@ -93,18 +115,25 @@ export function ReportHistoryPage() {
   const loadDay = useCallback(async (group: HistoryGroup, offset: number) => {
     const current = generation.current
     const day = group.key
+    dayControllersRef.current.get(day)?.abort()
+    const controller = new AbortController()
+    dayControllersRef.current.set(day, controller)
     setDayStates(state => ({ ...state, [day]: { ...(state[day] ?? { items: [], done: false }), loading: true, error: null } }))
     try {
-      const page = await getReportHistory({ from: group.from, to: group.to, reports: group.reports, user, offset, limit: DAY_PAGE })
-      if (current !== generation.current) return
+      const page = await getReportHistory({ from: group.from, to: group.to, reports: group.reports, user, offset, limit: DAY_PAGE }, controller.signal)
+      if (current !== generation.current || controller.signal.aborted) return
       setDayStates(state => {
         const items = [...(offset ? state[day]?.items ?? [] : []), ...page.items]
         return { ...state, [day]: { items, loading: false, error: null, done: page.items.length < DAY_PAGE || items.length >= page.total } }
       })
     } catch (failure) {
-      if (current !== generation.current) return
+      if (current !== generation.current || controller.signal.aborted) return
       setDayStates(state => ({ ...state, [day]: { ...(state[day] ?? { items: [], done: false }), loading: false,
         error: failure instanceof Error ? failure.message : t('Історія звітів тимчасово недоступна. Спробуйте ще раз.') } }))
+    } finally {
+      if (dayControllersRef.current.get(day) === controller) {
+        dayControllersRef.current.delete(day)
+      }
     }
   }, [user, t])
 
@@ -158,7 +187,7 @@ export function ReportHistoryPage() {
             value={user} onChange={setUser} data={users.map(item => ({ value: item.userNetId, label: userLabels.get(item.userNetId)! }))} /> : null}
           <div className="app-filter-field report-history__grouping">
             <span className="mantine-InputWrapper-label">{t('Групувати')}</span>
-            <SegmentedControl size="xs" aria-label={t('Групувати')} value={grouping} onChange={value => setGrouping(value as HistoryGrouping)}
+            <SegmentedControl size="xs" aria-label={t('Групувати')} value={grouping} onChange={value => changeGrouping(value as HistoryGrouping)}
             data={[{ value: 'day', label: t('за днями') }, { value: 'report', label: t('за звітами') }]} />
           </div>
           <ActionIcon size={32} color="gray" variant="light" disabled={!filtered} aria-label={t('Скинути фільтри')} title={t('Скинути фільтри')}

@@ -33,43 +33,68 @@ export function DataTableStickyScrollbar({ scrollElement }: { scrollElement: HTM
     let frame = 0
     let measuredRange = ''
     let maxScrollLeft = 0
+    let lastBottomInset = ''
     const link = createHorizontalScrollLink(scroll, bar, () => isVisible)
 
     const update = () => {
       frame = 0
+      // 1. Batch all DOM geometry reads first to prevent forced synchronous reflows.
       const barHeight = getHorizontalScrollbarThickness(scroll)
+      const scrollOffsetHeight = scroll.offsetHeight
+      const scrollClientHeight = scroll.clientHeight
+      const scrollClientTop = scroll.clientTop
+      const scrollWidth = scroll.scrollWidth
+      const scrollClientWidth = scroll.clientWidth
+      const scrollOffsetWidth = scroll.offsetWidth
+      const clipRect = getVisibleClipRect(clippingAncestors, {
+        height: view.innerHeight,
+        width: view.innerWidth,
+      })
+      const scrollRect = scroll.getBoundingClientRect()
+      const placed = bar.getBoundingClientRect()
+      const currentBarTop = Number.parseFloat(bar.style.top) || 0
+      const currentBarLeft = Number.parseFloat(bar.style.left) || 0
+
       // macOS overlay scrollbars consume no layout space. Reserve the fixed
       // control's height inside the viewport so it cannot cover the final row.
-      const nativeBarHeight = Math.max(0, scroll.offsetHeight - scroll.clientHeight - scroll.clientTop * 2)
-      const bottomInset = scroll.scrollWidth > scroll.clientWidth
+      const nativeBarHeight = Math.max(0, scrollOffsetHeight - scrollClientHeight - scrollClientTop * 2)
+      const bottomInset = scrollWidth > scrollClientWidth
         ? Math.max(0, barHeight - nativeBarHeight)
         : 0
-      scroll.style.setProperty('--data-table-sticky-scrollbar-inset', `${bottomInset}px`)
+      const bottomInsetCss = `${bottomInset}px`
+
       const layout = getStickyScrollbarLayout({
         barHeight,
-        clientWidth: scroll.clientWidth,
-        clipRect: getVisibleClipRect(clippingAncestors, { height: view.innerHeight, width: view.innerWidth }),
-        scrollRect: scroll.getBoundingClientRect(),
-        scrollWidth: scroll.scrollWidth,
+        clientWidth: scrollClientWidth,
+        clipRect,
+        scrollRect,
+        scrollWidth,
       })
 
       if (!layout.visible) {
+        if (bottomInsetCss !== lastBottomInset) {
+          lastBottomInset = bottomInsetCss
+          scroll.style.setProperty('--data-table-sticky-scrollbar-inset', bottomInsetCss)
+        }
         isVisible = false
         bar.dataset.visible = 'false'
         return
       }
 
-      const range = `${scroll.scrollWidth}:${scroll.clientWidth}:${scroll.offsetWidth}`
-
+      const range = `${scrollWidth}:${scrollClientWidth}:${scrollOffsetWidth}`
       if (range !== measuredRange) {
         measuredRange = range
         maxScrollLeft = measureMaxScrollLeft(scroll)
       }
 
-      const placed = bar.getBoundingClientRect()
-      const originTop = placed.top - (Number.parseFloat(bar.style.top) || 0)
-      const originLeft = placed.left - (Number.parseFloat(bar.style.left) || 0)
+      const originTop = placed.top - currentBarTop
+      const originLeft = placed.left - currentBarLeft
 
+      // 2. Batch all DOM style writes together.
+      if (bottomInsetCss !== lastBottomInset) {
+        lastBottomInset = bottomInsetCss
+        scroll.style.setProperty('--data-table-sticky-scrollbar-inset', bottomInsetCss)
+      }
       bar.style.height = `${barHeight}px`
       bar.style.left = `${layout.left - originLeft}px`
       bar.style.top = `${layout.top - originTop}px`
@@ -86,8 +111,34 @@ export function DataTableStickyScrollbar({ scrollElement }: { scrollElement: HTM
       }
     }
 
+    const bindAncestorScrollListeners = (ancestors: readonly HTMLElement[]) => {
+      ancestors.forEach((ancestor) => {
+        ancestor.addEventListener('scroll', scheduleUpdate, { passive: true })
+      })
+    }
+
+    const unbindAncestorScrollListeners = (ancestors: readonly HTMLElement[]) => {
+      ancestors.forEach((ancestor) => {
+        ancestor.removeEventListener('scroll', scheduleUpdate)
+      })
+    }
+
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleUpdate)
+    const intersectionObserver = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(scheduleUpdate, { threshold: INTERSECTION_THRESHOLDS })
+    const table = scroll.querySelector('table')
+
     const refreshAncestors = () => {
+      unbindAncestorScrollListeners(clippingAncestors)
+      resizeObserver?.disconnect()
       clippingAncestors = getClippingAncestors(scroll)
+      bindAncestorScrollListeners(clippingAncestors)
+      resizeObserver?.observe(scroll)
+      if (table) {
+        resizeObserver?.observe(table)
+      }
+      clippingAncestors.forEach((ancestor) => resizeObserver?.observe(ancestor))
       scheduleUpdate()
     }
 
@@ -105,17 +156,13 @@ export function DataTableStickyScrollbar({ scrollElement }: { scrollElement: HTM
       event.preventDefault()
       target.scrollTop += getWheelDeltaPixels(event, target.clientHeight)
     }
-    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleUpdate)
-    const intersectionObserver = typeof IntersectionObserver === 'undefined'
-      ? null
-      : new IntersectionObserver(scheduleUpdate, { threshold: INTERSECTION_THRESHOLDS })
-    const table = scroll.querySelector('table')
 
     scroll.addEventListener('scroll', link.handleTableScroll, { passive: true })
     bar.addEventListener('scroll', link.handleBarScroll, { passive: true })
     bar.addEventListener('wheel', handleBarWheel, { passive: false })
-    view.addEventListener('scroll', scheduleUpdate, { capture: true, passive: true })
+    view.addEventListener('scroll', scheduleUpdate, { passive: true })
     view.addEventListener('resize', refreshAncestors)
+    bindAncestorScrollListeners(clippingAncestors)
     resizeObserver?.observe(scroll)
     if (table) {
       resizeObserver?.observe(table)
@@ -131,8 +178,9 @@ export function DataTableStickyScrollbar({ scrollElement }: { scrollElement: HTM
       scroll.removeEventListener('scroll', link.handleTableScroll)
       bar.removeEventListener('scroll', link.handleBarScroll)
       bar.removeEventListener('wheel', handleBarWheel)
-      view.removeEventListener('scroll', scheduleUpdate, { capture: true })
+      view.removeEventListener('scroll', scheduleUpdate)
       view.removeEventListener('resize', refreshAncestors)
+      unbindAncestorScrollListeners(clippingAncestors)
       resizeObserver?.disconnect()
       intersectionObserver?.disconnect()
       bar.dataset.visible = 'false'

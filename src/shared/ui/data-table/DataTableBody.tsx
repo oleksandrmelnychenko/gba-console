@@ -1,15 +1,21 @@
 import { Fragment, memo, type CSSProperties, type ReactElement, type ReactNode } from 'react'
-import { ActionIcon, Table } from '@mantine/core'
+import { ActionIcon, Checkbox, Table } from '@mantine/core'
 import { ChevronRight } from 'lucide-react'
 import { flexRender, type Cell, type Column, type Row, type Table as TableInstance } from '@tanstack/react-table'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { getPinnedStyle } from './dataTablePinning'
 import { hasTextSelectionWithin } from './dataTableRowInteraction'
-import type { DataTableColumnMeta, DataTableExpandToggleOptions } from './types'
+import type { DataTableColumnMeta, DataTableDensity, DataTableExpandToggleOptions } from './types'
 
 const SKELETON_ROW_COUNT = 9
 const SKELETON_LINE_WIDTHS = ['78%', '62%', '46%', '70%', '54%', '84%', '58%', '38%'] as const
+const VIRTUALIZATION_ROW_THRESHOLD = 50
+const DEFAULT_VIRTUAL_OVERSCAN = 12
+const COMPACT_ROW_HEIGHT_ESTIMATE = 32
+const NORMAL_ROW_HEIGHT_ESTIMATE = 36
+const EXPANDED_ROW_EXTRA_ESTIMATE = 220
 
-type DataTableExpandConfig<TData> = {
+export type DataTableExpandConfig<TData> = {
   canExpandRow: (row: TData) => boolean
   collapseLabel: string
   expandLabel: string
@@ -18,15 +24,28 @@ type DataTableExpandConfig<TData> = {
   renderExpandToggle?: (options: DataTableExpandToggleOptions) => ReactNode
 }
 
+export type DataTableSelectionConfig<TData> = {
+  isRowSelectable: (row: TData) => boolean
+  onToggleRow: (row: TData, rowId: string, checked: boolean) => void
+  selectRowLabel: (row: TData) => string
+}
+
 type DataTableBodyProps<TData> = {
   columnWidths: ReadonlyMap<string, number>
+  density?: DataTableDensity
   expand?: DataTableExpandConfig<TData>
   expandedRowIds?: ReadonlySet<string>
   fillerColumnWidth: number
   fillColumnId?: string
   isLoading: boolean
+  overscan?: number
   pinnedLeftOffset?: number
+  scrollElement?: HTMLElement | null
+  selectLeftOffset?: number
+  selectedRowIds?: ReadonlySet<string>
+  selection?: DataTableSelectionConfig<TData>
   table: TableInstance<TData>
+  virtualize?: boolean
   visibleColumnCount: number
   onRowClick?: (row: TData) => void
   rowClassName?: (row: TData) => string | undefined
@@ -34,36 +53,48 @@ type DataTableBodyProps<TData> = {
 }
 
 type DataTableBodyRowProps<TData> = {
+  className?: string
   columnWidths: ReadonlyMap<string, number>
   expand?: DataTableExpandConfig<TData>
   fillerColumnWidth: number
   fillColumnId?: string
   /* Boolean per row (not the whole Set) so toggling one row re-renders only it. */
+  isEvenRow: boolean
   isExpanded: boolean
+  isSelected: boolean
+  measureElement?: (node: Element | null) => void
+  onRowClick?: (row: TData) => void
   pinnedLeftOffset: number
   row: Row<TData>
+  rowIndex: number
+  selectLeftOffset: number
+  selection?: DataTableSelectionConfig<TData>
   totalColumnCount: number
-  onRowClick?: (row: TData) => void
-  className?: string
 }
 
-/* Row extracted and memoized: on large pages (500 rows × 30+ columns) the mount
-   sequence re-renders the table several times (viewport width arriving, toolbar
-   portal slot mounting, data landing) — without the memo every pass re-renders
-   every cell, which reads as columns slowly "computing their widths". */
+/* Row extracted and memoized with lightweight native <tr>/<td> elements
+   (preserving .mantine-Table-tr / .mantine-Table-td classes without Mantine Box
+   hook overhead per cell). */
 function DataTableBodyRowInner<TData>({
+  className,
   columnWidths,
   expand,
   fillerColumnWidth,
   fillColumnId,
+  isEvenRow,
   isExpanded,
+  isSelected,
+  measureElement,
+  onRowClick,
   pinnedLeftOffset,
   row,
+  rowIndex,
+  selectLeftOffset,
+  selection,
   totalColumnCount,
-  onRowClick,
-  className,
 }: DataTableBodyRowProps<TData>) {
   const canExpand = expand ? expand.canExpandRow(row.original) : false
+  const isSelectable = selection ? selection.isRowSelectable(row.original) : false
   const { leading, rightPinned } = splitRightPinnedCells(row.getVisibleCells())
 
   function renderCell(cell: Cell<TData, unknown>) {
@@ -73,9 +104,9 @@ function DataTableBodyRowInner<TData>({
     const columnWidth = columnWidths.get(cell.column.id) ?? cell.column.getSize()
 
     return (
-      <Table.Td
+      <td
         key={cell.id}
-        className={createDataCellClassName(meta)}
+        className={`mantine-Table-td ${createDataCellClassName(meta)}`}
         data-column-id={cell.column.id}
         style={{
           ...getPinnedStyle(cell.column, 1, pinnedLeftOffset),
@@ -86,14 +117,27 @@ function DataTableBodyRowInner<TData>({
         }}
       >
         {flexRender(cell.column.columnDef.cell, cell.getContext())}
-      </Table.Td>
+      </td>
     )
   }
 
+  const rowClasses = [
+    'mantine-Table-tr',
+    'data-table-row',
+    isEvenRow ? 'data-table-row-even' : '',
+    isSelected ? 'is-selected' : '',
+    onRowClick ? 'data-table-row-clickable' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <Fragment>
-      <Table.Tr
-        className={`data-table-row ${onRowClick ? 'data-table-row-clickable' : ''} ${className ?? ''}`}
+      <tr
+        ref={measureElement}
+        className={rowClasses}
+        data-index={rowIndex}
         onClick={onRowClick
           ? (event) => {
               if (!hasTextSelectionWithin(event.currentTarget)) {
@@ -103,8 +147,8 @@ function DataTableBodyRowInner<TData>({
           : undefined}
       >
         {expand ? (
-          <Table.Td
-            className={`data-table-expand-cell ${canExpand ? 'is-expandable' : ''}`}
+          <td
+            className={`mantine-Table-td data-table-expand-cell ${canExpand ? 'is-expandable' : ''}`}
             onClick={canExpand
               ? (event) => {
                   event.stopPropagation()
@@ -139,26 +183,41 @@ function DataTableBodyRowInner<TData>({
                 />
               </ActionIcon>
             ) : null}
-          </Table.Td>
+          </td>
+        ) : null}
+        {selection ? (
+          <td
+            className="mantine-Table-td data-table-select-cell"
+            style={{ left: `${selectLeftOffset}px` }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Checkbox
+              aria-label={selection.selectRowLabel(row.original)}
+              checked={isSelected}
+              disabled={!isSelectable}
+              size="xs"
+              onChange={(event) => selection.onToggleRow(row.original, row.id, event.currentTarget.checked)}
+            />
+          </td>
         ) : null}
         {leading.map(renderCell)}
         {fillerColumnWidth > 0 ? (
-          <Table.Td
+          <td
             aria-hidden
-            className="data-table-cell data-table-filler-cell"
+            className="mantine-Table-td data-table-cell data-table-filler-cell"
             style={{ width: fillerColumnWidth, minWidth: fillerColumnWidth }}
           />
         ) : null}
         {rightPinned.map(renderCell)}
-      </Table.Tr>
+      </tr>
       {expand && canExpand && isExpanded ? (
-        <Table.Tr className="data-table-expanded-row">
-          <Table.Td className="data-table-expanded-cell" colSpan={totalColumnCount}>
+        <tr className="mantine-Table-tr data-table-expanded-row">
+          <td className="mantine-Table-td data-table-expanded-cell" colSpan={totalColumnCount}>
             <div className="data-table-expanded-content">
               {expand.renderExpandedRow(row.original)}
             </div>
-          </Table.Td>
-        </Table.Tr>
+          </td>
+        </tr>
       ) : null}
     </Fragment>
   )
@@ -168,20 +227,51 @@ const DataTableBodyRow = memo(DataTableBodyRowInner) as typeof DataTableBodyRowI
 
 export function DataTableBody<TData>({
   columnWidths,
+  density = 'compact',
   expand,
   expandedRowIds,
   fillerColumnWidth,
   fillColumnId,
   isLoading,
+  overscan = DEFAULT_VIRTUAL_OVERSCAN,
   pinnedLeftOffset = 0,
+  scrollElement = null,
+  selectLeftOffset = 0,
+  selectedRowIds,
+  selection,
   table,
+  virtualize = true,
   visibleColumnCount,
   onRowClick,
   rowClassName,
   renderFullWidthRow,
 }: DataTableBodyProps<TData>) {
   const hasFillerColumn = fillerColumnWidth > 0
-  const totalColumnCount = visibleColumnCount + (expand ? 1 : 0) + (hasFillerColumn ? 1 : 0)
+  const totalColumnCount =
+    visibleColumnCount + (expand ? 1 : 0) + (selection ? 1 : 0) + (hasFillerColumn ? 1 : 0)
+  const rows = table.getRowModel().rows
+  const baseRowHeight = density === 'normal' ? NORMAL_ROW_HEIGHT_ESTIMATE : COMPACT_ROW_HEIGHT_ESTIMATE
+  const shouldVirtualize =
+    virtualize &&
+    !isLoading &&
+    !renderFullWidthRow &&
+    rows.length > VIRTUALIZATION_ROW_THRESHOLD &&
+    Boolean(scrollElement && scrollElement.clientHeight > 0)
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const rowVirtualizer = useVirtualizer({
+    count: shouldVirtualize ? rows.length : 0,
+    enabled: shouldVirtualize,
+    estimateSize: (index) => {
+      const row = rows[index]
+      if (row && expand && expandedRowIds?.has(row.id)) {
+        return baseRowHeight + EXPANDED_ROW_EXTRA_ESTIMATE
+      }
+      return baseRowHeight
+    },
+    getScrollElement: () => scrollElement,
+    overscan,
+  })
 
   if (isLoading) {
     const { leading, rightPinned } = splitRightPinnedColumns(table.getVisibleLeafColumns())
@@ -189,14 +279,22 @@ export function DataTableBody<TData>({
     return (
       <Table.Tbody aria-busy="true" className="data-table-skeleton-body">
         {Array.from({ length: SKELETON_ROW_COUNT }, (_, rowIndex) => (
-          <Table.Tr
+          <tr
             key={`loading-row-${rowIndex}`}
-            className="data-table-row data-table-skeleton-row"
+            className={`mantine-Table-tr data-table-row data-table-skeleton-row ${rowIndex % 2 === 1 ? 'data-table-row-even' : ''}`}
           >
             {expand ? (
-              <Table.Td className="data-table-expand-cell data-table-skeleton-cell">
+              <td className="mantine-Table-td data-table-expand-cell data-table-skeleton-cell">
                 <span className="data-table-skeleton-line data-table-skeleton-line-icon" />
-              </Table.Td>
+              </td>
+            ) : null}
+            {selection ? (
+              <td
+                className="mantine-Table-td data-table-select-cell data-table-skeleton-cell"
+                style={{ left: `${selectLeftOffset}px` }}
+              >
+                <span className="data-table-skeleton-line data-table-skeleton-line-icon" />
+              </td>
             ) : null}
             {leading.map((column, columnIndex) => {
               const meta = column.columnDef.meta as
@@ -206,9 +304,9 @@ export function DataTableBody<TData>({
               const columnWidth = columnWidths.get(column.id) ?? column.getSize()
 
               return (
-                <Table.Td
+                <td
                   key={column.id}
-                  className={`${createDataCellClassName(meta)} data-table-skeleton-cell data-table-skeleton-cell-align-${align}`}
+                  className={`mantine-Table-td ${createDataCellClassName(meta)} data-table-skeleton-cell data-table-skeleton-cell-align-${align}`}
                   style={{
                     ...getPinnedStyle(column, 1, pinnedLeftOffset),
                     width: columnWidth,
@@ -221,13 +319,13 @@ export function DataTableBody<TData>({
                     className={`data-table-skeleton-line ${columnIndex === 0 ? 'data-table-skeleton-line-primary' : ''}`}
                     style={createSkeletonLineStyle(rowIndex, columnIndex)}
                   />
-                </Table.Td>
+                </td>
               )
             })}
             {hasFillerColumn ? (
-              <Table.Td
+              <td
                 aria-hidden
-                className="data-table-cell data-table-filler-cell data-table-skeleton-cell"
+                className="mantine-Table-td data-table-cell data-table-filler-cell data-table-skeleton-cell"
                 style={{ width: fillerColumnWidth, minWidth: fillerColumnWidth }}
               />
             ) : null}
@@ -240,9 +338,9 @@ export function DataTableBody<TData>({
               const skeletonColumnIndex = leading.length + columnIndex
 
               return (
-                <Table.Td
+                <td
                   key={column.id}
-                  className={`${createDataCellClassName(meta)} data-table-skeleton-cell data-table-skeleton-cell-align-${align}`}
+                  className={`mantine-Table-td ${createDataCellClassName(meta)} data-table-skeleton-cell data-table-skeleton-cell-align-${align}`}
                   style={{
                     ...getPinnedStyle(column, 1, pinnedLeftOffset),
                     width: columnWidth,
@@ -255,41 +353,106 @@ export function DataTableBody<TData>({
                     className={`data-table-skeleton-line ${skeletonColumnIndex === 0 ? 'data-table-skeleton-line-primary' : ''}`}
                     style={createSkeletonLineStyle(rowIndex, skeletonColumnIndex)}
                   />
-                </Table.Td>
+                </td>
               )
             })}
-          </Table.Tr>
+          </tr>
         ))}
       </Table.Tbody>
     )
   }
 
-  if (!table.getRowModel().rows.length) {
+  if (!rows.length) {
     return <Table.Tbody />
+  }
+
+  if (shouldVirtualize) {
+    const virtualItems = rowVirtualizer.getVirtualItems()
+    const totalSize = rowVirtualizer.getTotalSize()
+    const paddingTop = virtualItems[0]?.start ?? 0
+    const paddingBottom =
+      virtualItems.length > 0
+        ? Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end)
+        : 0
+
+    return (
+      <Table.Tbody>
+        {paddingTop > 0 ? (
+          <tr aria-hidden="true" className="data-table-virtual-spacer">
+            <td colSpan={totalColumnCount} style={{ border: 0, height: paddingTop, padding: 0 }} />
+          </tr>
+        ) : null}
+        {virtualItems.map((virtualRow) => {
+          const row = rows[virtualRow.index]
+          const isExpanded = Boolean(expand && expandedRowIds?.has(row.id))
+          const isSelected = Boolean(selection && selectedRowIds?.has(row.id))
+          const className = rowClassName?.(row.original)
+
+          return (
+            <DataTableBodyRow
+              key={row.id}
+              className={className}
+              columnWidths={columnWidths}
+              expand={expand}
+              fillerColumnWidth={fillerColumnWidth}
+              fillColumnId={fillColumnId}
+              isEvenRow={virtualRow.index % 2 === 1}
+              isExpanded={isExpanded}
+              isSelected={isSelected}
+              measureElement={expand ? rowVirtualizer.measureElement : undefined}
+              onRowClick={onRowClick}
+              pinnedLeftOffset={pinnedLeftOffset}
+              row={row}
+              rowIndex={virtualRow.index}
+              selectLeftOffset={selectLeftOffset}
+              selection={selection}
+              totalColumnCount={totalColumnCount}
+            />
+          )
+        })}
+        {paddingBottom > 0 ? (
+          <tr aria-hidden="true" className="data-table-virtual-spacer">
+            <td colSpan={totalColumnCount} style={{ border: 0, height: paddingBottom, padding: 0 }} />
+          </tr>
+        ) : null}
+      </Table.Tbody>
+    )
   }
 
   return (
     <Table.Tbody>
-      {table.getRowModel().rows.map((row) => {
+      {rows.map((row, rowIndex) => {
         const content = renderFullWidthRow?.(row.original)
         const className = rowClassName?.(row.original)
+        const isSelected = Boolean(selection && selectedRowIds?.has(row.id))
+
         return content ? (
-          <Table.Tr key={row.id} className={`data-table-row ${className ?? ''}`}>
-            <Table.Td className="data-table-cell" colSpan={totalColumnCount}>{content}</Table.Td>
-          </Table.Tr>
-        ) : <DataTableBodyRow
-          key={row.id}
-          columnWidths={columnWidths}
-          expand={expand}
-          fillerColumnWidth={fillerColumnWidth}
-          fillColumnId={fillColumnId}
-          isExpanded={Boolean(expand && expandedRowIds?.has(row.id))}
-          pinnedLeftOffset={pinnedLeftOffset}
-          row={row}
-          totalColumnCount={totalColumnCount}
-          onRowClick={onRowClick}
-          className={className}
-        />
+          <tr
+            key={row.id}
+            className={`mantine-Table-tr data-table-row ${rowIndex % 2 === 1 ? 'data-table-row-even' : ''} ${className ?? ''}`}
+          >
+            <td className="mantine-Table-td data-table-cell" colSpan={totalColumnCount}>{content}</td>
+          </tr>
+        ) : (
+          <DataTableBodyRow
+            key={row.id}
+            className={className}
+            columnWidths={columnWidths}
+            expand={expand}
+            fillerColumnWidth={fillerColumnWidth}
+            fillColumnId={fillColumnId}
+            isEvenRow={rowIndex % 2 === 1}
+            isExpanded={Boolean(expand && expandedRowIds?.has(row.id))}
+            isSelected={isSelected}
+            onRowClick={onRowClick}
+            pinnedLeftOffset={pinnedLeftOffset}
+            row={row}
+            rowIndex={rowIndex}
+            selectLeftOffset={selectLeftOffset}
+            selection={selection}
+            totalColumnCount={totalColumnCount}
+          />
+        )
       })}
     </Table.Tbody>
   )

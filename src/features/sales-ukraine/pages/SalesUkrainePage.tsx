@@ -2,11 +2,7 @@ import { reuseSaleSnapshot, reuseSaleSnapshots } from '../saleSnapshot'
 import { getEurToUahNote } from '../eurToUahNote'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { saleAgreementLabel, saleAgreementTitle } from '../../../shared/saleAgreementLabel'
-import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { TableChip } from '../../../shared/ui/TableChip'
-import { DocumentDetailSummary } from '../../../shared/ui/document-detail/DocumentDetail'
-import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
 import {
   ActionIcon,
   Alert,
@@ -26,11 +22,9 @@ import { notifications } from '@mantine/notifications'
 import { ArrowLeftRight, Check, ChevronDown, CircleAlert, ClipboardList, FileText, Globe, History, Lock, LockOpen, Pencil, Plus, Printer, Receipt, RotateCcw, Search, Tag, TriangleAlert, Truck, X } from 'lucide-react'
 import {
   Fragment,
-  isValidElement,
   lazy,
   memo,
   Suspense,
-  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -270,45 +264,9 @@ const SALES_FILTER_SCROLL_AREA_PROPS = {
   offsetScrollbars: false as const,
 }
 
-export function SaleSummaryDrawer({
-  error = null,
-  isLoading = false,
-  opened,
-  sale,
-  onClose,
-}: {
-  error?: string | null
-  isLoading?: boolean
-  opened: boolean
-  sale: SalesUkraineSale | null
-  onClose: () => void
-}) {
-  const { t } = useI18n()
+import { SaleSummaryDrawer } from '../components/SaleSummaryDrawer'
 
-  return (
-    <AppDrawer
-      opened={opened}
-      position="right"
-      size="full"
-      title={t('Деталі продажу')}
-      onClose={onClose}
-    >
-      {isLoading ? (
-        <Stack align="center" justify="center" mih={220}>
-          <Text c="dimmed" size="sm">
-            {t('Завантаження деталей продажу')}
-          </Text>
-        </Stack>
-      ) : error ? (
-        <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-          {error}
-        </Alert>
-      ) : sale ? (
-        <SaleDetail sale={sale} />
-      ) : null}
-    </AppDrawer>
-  )
-}
+export { SaleSummaryDrawer }
 
 export function SalesUkrainePage() {
   const { t } = useI18n()
@@ -2302,336 +2260,6 @@ function getFloatingMenuAnchor(target: HTMLElement): FloatingMenuAnchor {
   }
 }
 
-function SaleDetail({ sale }: { sale: SalesUkraineSale }) {
-  const { t } = useI18n()
-  const orderItems = Array.isArray(sale.Order?.OrderItems) ? sale.Order.OrderItems : []
-  const positionPlural = new Intl.PluralRules('uk').select(orderItems.length)
-  const date = getSaleDate(sale)
-  const primaryAmount = getNumber(sale.TotalAmountLocal) ?? getNumber(sale.TotalAmount)
-  const secondaryAmount = getSecondaryAmount(sale)
-  const vatAmount = sale.IsVatSale ? getNumber(sale.Order?.TotalVat) : null
-  const currencyCode = getSaleCurrencyCode(sale)
-  const secondaryCurrencyCode = getSecondaryAmountCode(sale)
-  const showUahPrices = currencyCode !== 'UAH'
-  const uahRate = getSaleUahRate(sale)
-  const transporterName = getSaleTransporterName(sale)
-  const transporter = sale.Transporter ?? sale.UpdateDataCarrier?.[0]?.Transporter
-  const transporterValue: ReactNode = transporterName ? (
-    <span
-      style={{
-        alignItems: 'center',
-        display: 'inline-flex',
-        gap: 8,
-        gridColumn: 3,
-        justifyContent: 'flex-end',
-        minWidth: 0,
-      }}
-    >
-      <TransporterIcon
-        cssClass={transporter?.CssClass}
-        imageUrl={getTransporterImageUrl(sale)}
-        name={transporterName}
-        size={18}
-      />
-      <OverflowTooltipText strong>{transporterName}</OverflowTooltipText>
-    </span>
-  ) : (
-    transporterName
-  )
-
-  return (
-    <div className="sale-detail-sheet">
-      <DocumentDetailSummary
-        variant="inventory"
-        eyebrow={t('Продаж')}
-        title={displayValue(getSaleClientDisplayName(sale))}
-        meta={<>
-          <TableChip tone="document" value={sale.SaleNumber?.Value} />
-          {date && <span className="sale-detail-date">{formatDate(date)} {formatTime(date)}</span>}
-          <TableChip value={saleAgreementLabel(sale.ClientAgreement?.Agreement?.Name)} title={saleAgreementTitle(sale.ClientAgreement?.Agreement?.Name)} />
-          <div className="sale-detail-status-strip">
-            <Badge className={`app-role-pill sale-detail-pill ${getSaleStatusPillClass(sale)}`} variant="light">
-              {getSaleStatusLabel(sale)}
-            </Badge>
-            <span className={`app-role-pill sale-detail-pill ${getPaymentStatusPillClass(sale)}`}>
-              {displayValue(`${getPaymentStatusLabel(sale)}${getRetailPaymentSuffix(sale)}`)}
-            </span>
-            {sale.IsFullPayment && <span className="app-role-pill sale-detail-pill is-green">{t('Повна оплата')}</span>}
-            {sale.IsVatSale && <span className="app-role-pill sale-detail-pill">{t('ПДВ')}</span>}
-            {sale.IsLocked && <span className="app-role-pill sale-detail-pill is-red">{t('Заблоковано')}</span>}
-            {sale.IsPrinted && <span className="app-role-pill sale-detail-pill is-gray">{t('Друковано')}</span>}
-          </div>
-        </>}
-        metrics={<div className="document-detail-metric">
-          <span>{t('Сума')}</span>
-          <strong>{formatAmount(primaryAmount)} <TableChip tone="source" value={currencyCode} /></strong>
-        </div>}
-      />
-
-      <div className="sale-detail-metrics">
-        <SaleDetailMetric label={t('Позиції')} value={displayValue(orderItems.length)} />
-        <SaleDetailMetric label={t('ПДВ')} value={formatAmount(vatAmount)} />
-        <SaleDetailMetric
-          label={<TableChip tone="source" value={secondaryCurrencyCode} />}
-          value={isNonVatEurAgreement(sale) ? (
-            <Tooltip label={t(getEurToUahNote(sale))}>
-              <span>{formatAmount(secondaryAmount)}</span>
-            </Tooltip>
-          ) : formatAmount(secondaryAmount)}
-        />
-        <SaleDetailMetric label={t('Менеджер')} value={<TableChip tone="warning" value={getSaleUserName(sale)} />} />
-      </div>
-
-      <div className="sale-detail-sections">
-        <SaleDetailSection
-          icon={<Receipt size={15} />}
-          title={t('Продаж')}
-          rows={[
-            [t('Номер'), <TableChip tone="document" value={sale.SaleNumber?.Value} />],
-            [t('Дата'), date ? `${formatDate(date)} ${formatTime(date)}` : ''],
-            [t('Статус'), getSaleStatusLabel(sale)],
-            [t('Оплата'), getPaymentStatusLabel(sale)],
-          ]}
-        />
-        <SaleDetailSection
-          icon={<Tag size={15} />}
-          title={t('Клієнт і договір')}
-          rows={[
-            [t('Клієнт'), getSaleClientName(sale)],
-            [t('Покупець'), getRetailClientLine(sale)],
-            [t('Договір'), <TableChip value={saleAgreementLabel(sale.ClientAgreement?.Agreement?.Name)} title={saleAgreementTitle(sale.ClientAgreement?.Agreement?.Name)} />],
-            [t('Організація'), <TableChip tone="product" value={getOrganizationDisplayName(sale.ClientAgreement?.Agreement?.Organization)} />],
-            [
-              t('Телефон'),
-              sale.ClientAgreement?.Client?.MobileNumber || sale.ClientAgreement?.Client?.PhoneNumber || sale.ClientAgreement?.Client?.ClientNumber,
-            ],
-          ]}
-        />
-        <SaleDetailSection
-          icon={<Truck size={15} />}
-          title={t('Доставка')}
-          rows={[
-            [t('Перевізник'), transporterValue],
-            [t('Отримувач'), sale.DeliveryRecipient?.FullName],
-            [t('Телефон'), sale.DeliveryRecipient?.MobilePhone],
-            [t('Адреса'), getSaleDeliveryAddress(sale)],
-            [t('ТТН'), <TableChip tone="document" value={sale.CustomersOwnTtn?.Number || sale.TTN} />],
-          ]}
-        />
-      </div>
-
-      {sale.Comment && (
-        <section className="sale-detail-comment">
-          <span>{t('Коментар')}</span>
-          <p>{sale.Comment}</p>
-        </section>
-      )}
-
-      <section className="sale-detail-products">
-        <div className="sale-detail-section-header">
-          <Text className="sale-detail-section-title sale-detail-products-title">
-            {t('Товари')} · {orderItems.length} {t(positionPlural === 'one' ? 'позиція' : positionPlural === 'few' ? 'позиції' : 'позицій')}
-          </Text>
-        </div>
-
-        <SaleDetailProductsTable items={orderItems} currencyCode={currencyCode} showUah={showUahPrices} uahRate={uahRate} />
-      </section>
-    </div>
-  )
-}
-
-function SaleDetailMetric({ label, value }: { label: ReactNode; value: ReactNode }) {
-  return (
-    <div className="sale-detail-metric">
-      <div className="sale-detail-metric-label">{label}</div>
-      {typeof value === 'string' ? <OverflowTooltipText strong>{value}</OverflowTooltipText> : <div>{value}</div>}
-    </div>
-  )
-}
-
-function OverflowTooltipText({
-  children,
-  className,
-  strong = false,
-}: {
-  children: string
-  className?: string
-  strong?: boolean
-}) {
-  const textRef = useRef<HTMLElement | null>(null)
-  const [isOverflowing, setIsOverflowing] = useState(false)
-
-  const commitOverflow = useCallback((nextOverflowing: boolean) => {
-    setIsOverflowing((currentOverflowing) =>
-      currentOverflowing === nextOverflowing ? currentOverflowing : nextOverflowing,
-    )
-  }, [])
-  const measureOverflow = useCallback(() => {
-    const element = textRef.current
-
-    commitOverflow(Boolean(element && element.scrollWidth > element.clientWidth + 1))
-  }, [commitOverflow])
-
-  const setTextRef = useCallback((node: HTMLElement | null) => {
-    textRef.current = node
-  }, [])
-
-  useLayoutEffect(() => {
-    let animationFrameId = 0
-    const scheduleMeasure = () => {
-      if (animationFrameId) {
-        window.cancelAnimationFrame(animationFrameId)
-      }
-
-      animationFrameId = window.requestAnimationFrame(() => {
-        animationFrameId = 0
-        measureOverflow()
-      })
-    }
-
-    scheduleMeasure()
-
-    const element = textRef.current
-
-    if (!element) {
-      return () => {
-        if (animationFrameId) {
-          window.cancelAnimationFrame(animationFrameId)
-        }
-      }
-    }
-
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
-
-    observer?.observe(element)
-    window.addEventListener('resize', scheduleMeasure)
-
-    return () => {
-      if (animationFrameId) {
-        window.cancelAnimationFrame(animationFrameId)
-      }
-
-      observer?.disconnect()
-      window.removeEventListener('resize', scheduleMeasure)
-    }
-  }, [children, measureOverflow])
-
-  const node = strong ? (
-    <strong ref={setTextRef} className={className}>
-      {children}
-    </strong>
-  ) : (
-    <span ref={setTextRef} className={className}>
-      {children}
-    </span>
-  )
-
-  return (
-    <Tooltip disabled={!isOverflowing || children.trim().length === 0} label={children} openDelay={350} withArrow>
-      {node}
-    </Tooltip>
-  )
-}
-
-function SaleDetailSection({
-  icon,
-  rows,
-  title,
-}: {
-  icon: ReactNode
-  rows: Array<[string, unknown]>
-  title: string
-}) {
-  return (
-    <section className="sale-detail-info-section">
-      <div className="sale-detail-section-header">
-        <span className="sale-detail-section-icon" aria-hidden="true">
-          {icon}
-        </span>
-        <div>
-          <Text className="app-section-title sale-detail-section-title">{title}</Text>
-        </div>
-      </div>
-
-      <div className="sale-detail-rows">
-        {rows.map(([label, value]) => (
-          <div key={label} className="sale-detail-row">
-            <span className="sale-detail-row-label">{label}</span>
-            <div className="sale-detail-row-value">{isValidElement(value) ? value : <OverflowTooltipText strong>{displayValue(value)}</OverflowTooltipText>}</div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function SaleDetailProductsTable({
-  currencyCode,
-  items,
-  showUah,
-  uahRate,
-}: {
-  currencyCode: string
-  items: SalesUkraineOrderItem[]
-  showUah: boolean
-  uahRate: number | null
-}) {
-  const { t } = useI18n()
-  const rows = useMemo(() => items.map((item, index) => {
-    const amount = getNumber(item.TotalAmountLocal) ?? getNumber(item.TotalAmount)
-    const qty = getNumber(item.Qty)
-    const uahAmount = showUah ? getOrderItemUahAmount(item, amount, uahRate) : null
-    return {
-      id: String(item.NetUid || item.Id || index),
-      name: getOrderItemProductName(item),
-      code: getOrderItemProductCode(item),
-      qty,
-      price: amount != null && qty ? amount / qty : null,
-      uahPrice: uahAmount != null && qty ? uahAmount / qty : null,
-      amount,
-      uahAmount,
-    }
-  }), [items, showUah, uahRate])
-  const columns = useMemo<DataTableColumn<(typeof rows)[number]>[]>(() => [
-    {
-      id: 'product', header: t('Товар'), width: 360, minWidth: 240, fill: true,
-      accessor: (row) => `${row.name} ${row.code}`,
-      cell: (row) => <div className="sale-detail-product-copy">
-        <OverflowTooltipText className="sale-detail-product-title">{displayValue(row.name)}</OverflowTooltipText>
-        <TableChip tone="product" value={row.code} />
-      </div>,
-    },
-    { id: 'qty', header: t('К-сть'), width: 110, minWidth: 100, align: 'right', numeric: true, accessor: (row) => row.qty },
-    { id: 'price', header: `${t('Ціна')} ${currencyCode}`, width: 130, minWidth: 110, align: 'right', numeric: true,
-      accessor: (row) => row.price, cell: (row) => <span className="sale-detail-money">{formatAmount(row.price)}</span> },
-    ...(showUah ? [{ id: 'uahPrice', header: `${t('Ціна')} UAH`, width: 140, minWidth: 110, align: 'right' as const, numeric: true,
-      accessor: (row: (typeof rows)[number]) => row.uahPrice,
-      cell: (row: (typeof rows)[number]) => <span className="sale-detail-money">{formatAmount(row.uahPrice)}</span> }] : []),
-    { id: 'amount', header: t('Сума'), width: 180, minWidth: 150, align: 'right', numeric: true,
-      accessor: (row) => row.amount,
-      cell: (row) => <div className="sale-detail-money sale-detail-money-total">
-        <span>{formatAmount(row.amount)} <TableChip tone="source" value={currencyCode} /></span>
-        {row.uahAmount != null && <span>{formatAmount(row.uahAmount)} <TableChip tone="source" value="UAH" /></span>}
-      </div>,
-    },
-  ], [currencyCode, showUah, t])
-
-  return <div className="sale-detail-products-table">
-    <DataTable
-      tableId="sale-detail-products"
-      layoutVersion={showUah ? 'uah-1' : 'base-1'}
-      columns={columns}
-      data={rows}
-      getRowId={(row) => row.id}
-      height="auto"
-      maxHeight={420}
-      minWidth={showUah ? 780 : 640}
-      defaultLayout={{ density: 'compact', columnPinning: { left: ['product'] } }}
-      emptyText={t('Товарів не знайдено')}
-    />
-  </div>
-}
-
 function getTotalRows(sales: SalesUkraineSale[]): number {
   for (const sale of sales) {
     const total = getNumber(sale.TotalRowsQty)
@@ -2772,43 +2400,8 @@ function getPaymentStatusColor(sale: SalesUkraineSale): string | undefined {
   }
 }
 
-function getPaymentStatusTone(sale: SalesUkraineSale): string {
-  switch (getStatusTypeKey(sale.BaseSalePaymentStatus?.SalePaymentStatusType)) {
-    case '0':
-      return 'danger'
-    case '1':
-    case '2':
-      return 'success'
-    case '3':
-      return 'warning'
-    case '4':
-      return 'info'
-    default:
-      return 'neutral'
-  }
-}
-
 function getSaleStatusPillClass(sale: SalesUkraineSale): string {
   return getPillClassFromColor(STATUS_COLORS[getSaleStatusKey(sale)])
-}
-
-function getPaymentStatusPillClass(sale: SalesUkraineSale): string {
-  return getPillClassFromTone(getPaymentStatusTone(sale))
-}
-
-function getPillClassFromTone(tone: string): string {
-  switch (tone) {
-    case 'danger':
-      return 'is-red'
-    case 'success':
-      return 'is-green'
-    case 'warning':
-      return 'is-orange'
-    case 'info':
-      return ''
-    default:
-      return 'is-gray'
-  }
 }
 
 function getPillClassFromColor(color?: string): string {
@@ -2851,33 +2444,6 @@ function getSecondaryAmount(sale: SalesUkraineSale): number | null {
 
 function getSecondaryAmountCode(sale: SalesUkraineSale): string {
   return isNonVatEurAgreement(sale) ? 'UAH' : 'EUR'
-}
-
-function getSaleUahRate(sale: SalesUkraineSale): number | null {
-  const currencyCode = getSaleCurrencyCode(sale)
-
-  if (currencyCode === 'UAH') {
-    return null
-  }
-
-  const primaryAmount = getNumber(sale.TotalAmountLocal) ?? getNumber(sale.TotalAmount)
-  const uahAmount = getNumber(sale.TotalAmountEurToUah)
-
-  return primaryAmount && uahAmount ? uahAmount / primaryAmount : null
-}
-
-function getOrderItemUahAmount(
-  item: SalesUkraineOrderItem,
-  primaryAmount: number | null,
-  uahRate?: number | null,
-): number | null {
-  const directAmount = getNumber(item.TotalAmountEurToUah)
-
-  if (directAmount != null) {
-    return directAmount
-  }
-
-  return primaryAmount != null && uahRate ? primaryAmount * uahRate : null
 }
 
 function isNewOrPackagingStatus(sale: SalesUkraineSale): boolean {
@@ -2934,14 +2500,6 @@ function isSameSale(left: SalesUkraineSale, right: SalesUkraineSale): boolean {
   return Boolean(left.Id && right.Id && left.Id === right.Id)
 }
 
-function getOrderItemProductName(item: SalesUkraineOrderItem): string {
-  return item.Product?.NameUA || item.Product?.Name || ''
-}
-
-function getOrderItemProductCode(item: SalesUkraineOrderItem): string {
-  return item.Product?.VendorCode || item.Product?.Articul || item.Product?.MainOriginalNumber || ''
-}
-
 function getSaleTransporterName(sale: SalesUkraineSale): string {
   return (
     sale.Transporter?.Name
@@ -2962,18 +2520,6 @@ function getTransporterImageUrl(sale: SalesUkraineSale): string {
 
 function isSelfCheckoutTransporter(transporter: { CssClass?: string | null } | null | undefined): boolean {
   return transporter?.CssClass === 'self_checkout_item_class'
-}
-
-function getSaleDeliveryAddress(sale: SalesUkraineSale): string {
-  const address = sale.DeliveryRecipientAddress
-  const carrier = sale.UpdateDataCarrier?.[0]
-
-  return (
-    address?.Value
-    || [address?.City, address?.Department].filter(Boolean).join(', ')
-    || [carrier?.City, carrier?.Department].filter(Boolean).join(', ')
-    || ''
-  )
 }
 
 function parseDate(value: unknown): Date | null {

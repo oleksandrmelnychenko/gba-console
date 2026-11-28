@@ -25,6 +25,7 @@ import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
+import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Download, FileDown, Pencil, Plus, RefreshCw, RotateCcw, Search, Truck } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -633,10 +634,11 @@ function NewResalePageContent({
   const storageOptions = useMemo(() => buildStorageOptions(filterOptions?.Storages || []), [filterOptions?.Storages])
   const specificationOptions = useMemo(() => buildSpecificationOptions(filterOptions?.SpecificationCodes || [], t), [filterOptions?.SpecificationCodes, t])
   const generateStorageOptions = useMemo(() => buildGenerateStorageOptions(filterOptions?.Storages || []), [filterOptions?.Storages])
+  const [debouncedAvailabilitySearch] = useDebouncedValue(form.search, 300)
   const dateRangeError = useMemo(() => getDateRangeError(form.from, form.to), [form.from, form.to])
   const payload = useMemo(
-    () => (dateRangeError ? null : buildAvailabilityPayload(form)),
-    [dateRangeError, form],
+    () => (dateRangeError ? null : buildAvailabilityPayload({ ...form, search: debouncedAvailabilitySearch })),
+    [dateRangeError, debouncedAvailabilitySearch, form],
   )
   const selectedRows = useMemo(
     () => availabilities.filter((availability) => selectedKeys.includes(getAvailabilityKey(availability))),
@@ -1237,7 +1239,7 @@ function NewResalePageContent({
           onClose={() => setDownloadModalOpened(false)}
         />
 
-        {canOpenProductDetails && (
+        {canOpenProductDetails && productCardNetId && (
           <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
         )}
       </Stack>
@@ -1301,6 +1303,77 @@ function ResaleDetailContent() {
   const recalcRef = useRef<(itemModels: UpdatedResaleItemModel[]) => void>(() => {})
   const changedToInvoice = isResaleInvoice(model?.ReSale)
   const isCompleted = isResaleCompleted(model?.ReSale)
+  const editFlagsRef = useRef({ canEdit, changedToInvoice, isCompleted })
+  useEffect(() => {
+    editFlagsRef.current = { canEdit, changedToInvoice, isCompleted }
+  })
+
+  const scheduleRecalculate = useCallback((itemModels: UpdatedResaleItemModel[]) => {
+    if (recalcTimerRef.current) {
+      clearTimeout(recalcTimerRef.current)
+    }
+
+    recalcTimerRef.current = setTimeout(() => {
+      recalcTimerRef.current = null
+      recalcRef.current(itemModels)
+    }, 500)
+  }, [])
+
+  const updateRow = useCallback(
+    (index: number, patch: Partial<UpdatedResaleItemModel>) => {
+      const flags = editFlagsRef.current
+      if (!flags.canEdit) {
+        return
+      }
+
+      if (flags.changedToInvoice && typeof patch.QtyToReSale !== 'undefined') {
+        return
+      }
+
+      if (flags.isCompleted && (typeof patch.SalePrice !== 'undefined' || typeof patch.Amount !== 'undefined')) {
+        return
+      }
+
+      setRows((currentRows) => {
+        const nextRows = currentRows.map((row, rowIndex) =>
+          rowIndex === index
+            ? {
+                ...row,
+                ...patch,
+                OldValue: getResaleOldValue(row),
+              }
+            : row,
+        )
+
+        scheduleRecalculate(nextRows)
+
+        return nextRows
+      })
+    },
+    [scheduleRecalculate, setRows],
+  )
+
+  const updateRowQty = useCallback(
+    (index: number, value: number | string) => {
+      updateRow(index, { QtyToReSale: toNumber(value) })
+    },
+    [updateRow],
+  )
+
+  const updateRowSalePrice = useCallback(
+    (index: number, value: number | string) => {
+      updateRow(index, { SalePrice: toNumber(value) })
+    },
+    [updateRow],
+  )
+
+  const updateRowAmount = useCallback(
+    (index: number, value: number | string) => {
+      updateRow(index, { Amount: toNumber(value) })
+    },
+    [updateRow],
+  )
+
   const columns = useResaleDetailColumns({
     isBusy: isSaving || !canEdit,
     isCompleted,
@@ -1484,7 +1557,7 @@ function ResaleDetailContent() {
   }
 
   async function recalculate(itemModels?: UpdatedResaleItemModel[]) {
-    if (!canEdit || !id || isCompleted) {
+    if (!canEdit || !id || isCompleted || isSaving) {
       return
     }
 
@@ -1501,11 +1574,8 @@ function ResaleDetailContent() {
 
     const requestId = detailRequestRef.current + 1
     detailRequestRef.current = requestId
-    const isCurrentRequest = () => detailRequestRef.current === requestId
+    const isCurrentRequest = () => detailRequestRef.current === requestId && recalcTimerRef.current === null
 
-    if (!tryStartSaving()) {
-      return
-    }
     setError(null)
     setWarning(null)
 
@@ -1518,10 +1588,6 @@ function ResaleDetailContent() {
     } catch (saveError) {
       if (isCurrentRequest()) {
         setError(saveError instanceof Error ? saveError.message : t('Не вдалося перерахувати позиції'))
-      }
-    } finally {
-      if (isCurrentRequest()) {
-        setSaving(false)
       }
     }
   }
@@ -1674,59 +1740,6 @@ function ResaleDetailContent() {
     } finally {
       setExporting(false)
     }
-  }
-
-  function updateRowQty(index: number, value: number | string) {
-    updateRow(index, { QtyToReSale: toNumber(value) })
-  }
-
-  function updateRowSalePrice(index: number, value: number | string) {
-    updateRow(index, { SalePrice: toNumber(value) })
-  }
-
-  function updateRowAmount(index: number, value: number | string) {
-    updateRow(index, { Amount: toNumber(value) })
-  }
-
-  function updateRow(index: number, patch: Partial<UpdatedResaleItemModel>) {
-    if (!canEdit) {
-      return
-    }
-
-    if (changedToInvoice && typeof patch.QtyToReSale !== 'undefined') {
-      return
-    }
-
-    if (isCompleted && (typeof patch.SalePrice !== 'undefined' || typeof patch.Amount !== 'undefined')) {
-      return
-    }
-
-    setRows((currentRows) => {
-      const nextRows = currentRows.map((row, rowIndex) =>
-        rowIndex === index
-          ? {
-              ...row,
-              ...patch,
-              OldValue: getResaleOldValue(row),
-            }
-          : row,
-      )
-
-      scheduleRecalculate(nextRows)
-
-      return nextRows
-    })
-  }
-
-  function scheduleRecalculate(itemModels: UpdatedResaleItemModel[]) {
-    if (recalcTimerRef.current) {
-      clearTimeout(recalcTimerRef.current)
-    }
-
-    recalcTimerRef.current = setTimeout(() => {
-      recalcTimerRef.current = null
-      recalcRef.current(itemModels)
-    }, 500)
   }
 
   if (isLoading) {
@@ -2006,7 +2019,7 @@ function ResaleDetailContent() {
         onClose={() => setConsignmentNoteOpened(false)}
       />
 
-      {canOpenProductDetails && (
+      {canOpenProductDetails && productCardNetId && (
         <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
       )}
     </Stack>
@@ -2911,7 +2924,7 @@ function ProcessSelectionConfirmDrawer({
         />
 
       </Stack>
-      {canOpenProductDetails && (
+      {canOpenProductDetails && productCardNetId && (
         <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
       )}
     </AppDrawer>
@@ -3212,7 +3225,7 @@ function ResaleProcessDrawer({
           tableId="resale-process"
         />
       </Stack>
-      {canOpenProductDetails && (
+      {canOpenProductDetails && productCardNetId && (
         <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
       )}
     </AppDrawer>
@@ -3232,6 +3245,7 @@ export function ResaleClientSelect({
 }) {
   const { t } = useI18n()
   const [search, setSearch] = useValueState('')
+  const [debouncedSearch] = useDebouncedValue(search, 200)
   const [clients, setClients] = useValueState<ResaleClient[]>(selectedClient ? [selectedClient] : [])
   const [isLoading, setLoading] = useValueState(false)
   const clientOptions = useMemo(() => buildClientOptions(clients), [clients])
@@ -3245,7 +3259,7 @@ export function ResaleClientSelect({
       setLoading(true)
 
       try {
-        const nextClients = await searchResaleClients(search, controller.signal)
+        const nextClients = await searchResaleClients(debouncedSearch, controller.signal)
 
         if (!cancelled) {
           setClients(mergeClients(selectedClient ? [selectedClient, ...nextClients] : nextClients))
@@ -3267,7 +3281,7 @@ export function ResaleClientSelect({
       cancelled = true
       controller.abort()
     }
-  }, [search, selectedClient, setClients, setLoading])
+  }, [debouncedSearch, selectedClient, setClients, setLoading])
 
   return (
     <Select

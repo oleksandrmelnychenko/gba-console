@@ -93,7 +93,7 @@ import { TableRowAction } from '../../../shared/ui/table-row-action/TableRowActi
 import { requestProfitReadMode } from '../data/profitReadMode'
 import { isSettlementReadModeCapability, requestSettlementReadMode } from '../data/settlementReadMode'
 import { requestCashReadMode } from '../data/cashReadMode'
-import { Suspense, type FormEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Suspense, type FormEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ApiError } from '../../../shared/api/apiClient'
 import { formatKyivBusinessDate } from '../../../shared/date/dateTime'
 import { getReportHistorySettings, type ReportHistorySettings } from '../api/reportHistoryApi'
@@ -418,7 +418,8 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     setTemplateIntent(current => ({ create, revision: current.revision + 1 })); setDeskTemplatesOpened(true)
   }
   const [shownReport, setShownReport] = useState<string | null>(null)
-  const [jobProgress, setJobProgress] = useState<ReportJobProgress | null>(null)
+  const jobProgressStore = useJobProgressStore()
+  const setJobProgress = jobProgressStore.set
   const jobAbort = useRef<AbortController | null>(null)
   useEffect(() => () => jobAbort.current?.abort(REPORT_JOB_DETACHED), [])
   const workbookLaunchToken = useRef(0)
@@ -1254,7 +1255,7 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       </Alert> : workbookRegister ? <SalesRegisterDayPanel key={activeWorkbook}
         workbook={{ from, to, returnsOnly: activeWorkbook === CUSTOMER_RETURN_WORKBOOK }} />
         : <form className="reports-stocks-form workbook-desk__form" onSubmit={submitReport}>
-          {isLoading && jobProgress ? <ReportJobProgressNotice progress={jobProgress} onCancel={() => jobAbort.current?.abort()} /> : null}
+          {isLoading ? <ConnectedReportJobProgressNotice store={jobProgressStore} onCancel={() => jobAbort.current?.abort()} /> : null}
           {constructorContent ? <ConstructorDesk title={activeProfile ? deskTitle : workbookLaunches.find(item => item.fileName === activeWorkbook)?.label ?? dataset?.Name ?? deskTitle} templateName={activeTemplate?.Name ?? ''} resolving={workbookResolving}
             warning={catalogueNotice?.warning ?? null} disabled={comparisonSettingsDisabled}
             period={periodSupported ? { from, to, error: periodError, disabled: isLoading || workbookResolving,
@@ -2669,6 +2670,48 @@ function describeReportError(error: unknown, t: TranslateFunction): string {
   return t('Не вдалося сформувати звіт')
 }
 
+type JobProgressStore = {
+  get: () => ReportJobProgress | null
+  set: (next: ReportJobProgress | null) => void
+  subscribe: (listener: () => void) => () => void
+}
+
+function useJobProgressStore(): JobProgressStore {
+  const [store] = useState<JobProgressStore>(() => {
+    let current: ReportJobProgress | null = null
+    const listeners = new Set<() => void>()
+    return {
+      get: () => current,
+      set: (next) => {
+        if (current === next) return
+        if (
+          current && next
+          && current.state === next.state
+          && current.elapsedSeconds === next.elapsedSeconds
+          && current.queuePosition === next.queuePosition
+        ) {
+          return
+        }
+        current = next
+        listeners.forEach((listener) => listener())
+      },
+      subscribe: (listener) => {
+        listeners.add(listener)
+        return () => {
+          listeners.delete(listener)
+        }
+      },
+    }
+  })
+  return store
+}
+
+function ConnectedReportJobProgressNotice({ store, onCancel }: { store: JobProgressStore; onCancel: () => void }) {
+  const progress = useSyncExternalStore(store.subscribe, store.get, store.get)
+  if (!progress) return null
+  return <ReportJobProgressNotice progress={progress} onCancel={onCancel} />
+}
+
 function ReportJobProgressNotice({ progress, onCancel }: { progress: ReportJobProgress; onCancel: () => void }) {
   const { t } = useI18n()
   const minutes = Math.floor(progress.elapsedSeconds / 60), seconds = progress.elapsedSeconds % 60
@@ -2900,7 +2943,8 @@ async function loadSelectionLookupOptions(
 
 async function loadSaleReturnDocumentCatalogue(): Promise<ReportEntity[]> {
   let offset = 0
-  let documents: ReportEntity[] = []
+  const documents: ReportEntity[] = []
+  const seen = new Set<string>()
 
   while (offset < RETURN_DOCUMENT_CATALOGUE_MAX_ITEMS) {
     const page = await searchSaleReturnReportDocuments({
@@ -2915,11 +2959,18 @@ async function loadSaleReturnDocumentCatalogue(): Promise<ReportEntity[]> {
       break
     }
 
-    const previousCount = documents.length
-    documents = mergeReportEntities([...documents, ...page])
+    let addedCount = 0
+    for (const entity of page) {
+      const key = getReportEntityKey(entity, getEntityDisplayName(entity))
+      if (!seen.has(key)) {
+        seen.add(key)
+        documents.push(entity)
+        addedCount += 1
+      }
+    }
 
     // Also protects the picker from an older endpoint that ignores offset and repeats its first page.
-    if (documents.length === previousCount || page.length < RETURN_DOCUMENT_CATALOGUE_PAGE_SIZE) {
+    if (addedCount === 0 || page.length < RETURN_DOCUMENT_CATALOGUE_PAGE_SIZE) {
       break
     }
 

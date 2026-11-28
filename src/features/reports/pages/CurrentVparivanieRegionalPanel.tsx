@@ -5,12 +5,12 @@ import { movementSelection } from '../data/currentVparivanieMovements'
 import { ReportTableScrollArea } from './ReportTableScrollArea'
 import { Alert, Button, Checkbox, Group, Stack, Text } from '@mantine/core'
 import { Map as MapIcon } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { readCurrentVparivanieRegional } from '../api/currentVparivanieRegionalApi'
 import { CURRENT_VPARIVANIE_PRODUCT_CAPTIONS, currentVparivanieConfigurationError, currentVparivanieFullScopeAvailable } from '../data/currentVparivanie'
 import { currentVparivanieV2CellKey, currentVparivanieV2Columns } from '../data/currentVparivanieV2Export'
 import { currentVparivanieRegionalAvailable, currentVparivanieRegionalRequest, type CurrentVparivanieRegionalResult } from '../data/currentVparivanieRegional'
-import { currentRegionalCellText, currentRegionalColumnCaption, currentRegionalCsv,
+import { currentRegionalCellText, currentRegionalColumnCaption, currentRegionalCsvBlob,
   currentRegionalPdf, currentRegionalXlsx, CURRENT_REGIONAL_TITLE } from '../data/currentVparivanieRegionalExport'
 import type { ReportDataset, ReportRequestBody } from '../types'
 import './report-inline-preview.css'
@@ -21,15 +21,20 @@ function download(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-function RegionalTable({ result }: { result: CurrentVparivanieRegionalResult }) {
+const RegionalTable = memo(function RegionalTable({ result }: { result: CurrentVparivanieRegionalResult }) {
   const [page, setPage] = useState(0)
-  const columns = currentVparivanieV2Columns(result)
+  const columns = useMemo(() => currentVparivanieV2Columns(result), [result])
+  const columnHeadings = useMemo(
+    () => columns.map((key) => ({ key, caption: currentRegionalColumnCaption(key) })),
+    [columns],
+  )
   const currentPage = Math.min(page, Math.max(0, Math.ceil(result.Rows.length / 50) - 1))
   const first = currentPage * 50
-  const visible = result.Rows.slice(first, first + 50)
+  const visible = useMemo(() => result.Rows.slice(first, first + 50), [first, result.Rows])
+
   return <Stack gap="xs"><ReportTableScrollArea minWidth={1100} label="Регіональна форма Аналіз залишків і продажів">
     <table className="app-static-table"><thead><tr>{CURRENT_VPARIVANIE_PRODUCT_CAPTIONS.map(caption => <th scope="col" key={caption}>{caption}</th>)}
-      {columns.map(key => <th scope="col" key={key} className="app-table-cell-number">{currentRegionalColumnCaption(key)}</th>)}</tr></thead>
+      {columnHeadings.map(({ key, caption }) => <th scope="col" key={key} className="app-table-cell-number">{caption}</th>)}</tr></thead>
       <tbody>{visible.map(row => {
         const cells = new Map(row.Cells.map(cell => [currentVparivanieV2CellKey(cell), cell]))
         return <tr key={row.ProductId}>
@@ -40,19 +45,24 @@ function RegionalTable({ result }: { result: CurrentVparivanieRegionalResult }) 
       })}</tbody></table>
   </ReportTableScrollArea>
     <ReportRowPagination total={result.Rows.length} offset={first} onChange={offset => setPage(offset / 50)} /></Stack>
-}
+})
 
 function unknownQuantityLine(result: CurrentVparivanieRegionalResult): string | null {
-  const count = result.Rows.filter(row => row.Cells.some(cell => cell.Quantity === null)).length
+  let count = 0
+  for (let i = 0; i < result.Rows.length; i += 1) {
+    if (result.Rows[i].Cells.some(cell => cell.Quantity === null)) {
+      count += 1
+    }
+  }
   if (!count) return null
   const tail = count % 100 >= 11 && count % 100 <= 14 ? 'рядків' : count % 10 === 1 ? 'рядок' : count % 10 >= 2 && count % 10 <= 4 ? 'рядки' : 'рядків'
   return `Кількість невідома: ${count} ${tail}`
 }
 
-function UnknownQuantityLine({ result }: { result: CurrentVparivanieRegionalResult }) {
-  const line = unknownQuantityLine(result)
+const UnknownQuantityLine = memo(function UnknownQuantityLine({ result }: { result: CurrentVparivanieRegionalResult }) {
+  const line = useMemo(() => unknownQuantityLine(result), [result])
   return line ? <Text size="sm" c="orange.8" role="status">{line}</Text> : null
-}
+})
 
 function RegionalFullScopeCheckbox({ dataset, checked, disabled, onChange }: {
   dataset: ReportDataset | null; checked?: boolean; disabled: boolean
@@ -78,7 +88,7 @@ export function CurrentVparivanieRegionalPanel({ dataset, request: form, enabled
 }) {
   const derived = useMemo(() => currentVparivanieRegionalRequest(form), [form])
   const request = derived.request
-  const requestKey = JSON.stringify(request)
+  const requestKey = useMemo(() => JSON.stringify(request), [request])
   const currentKey = useRef(requestKey)
   const active = useRef<AbortController | null>(null)
   const [snapshot, setSnapshot] = useState<{ key: string; result: CurrentVparivanieRegionalResult } | null>(null)
@@ -125,13 +135,13 @@ export function CurrentVparivanieRegionalPanel({ dataset, request: form, enabled
   }
 
   async function exportDocument(format: 'csv' | 'xlsx' | 'pdf', source: CurrentVparivanieRegionalResult | null = result) {
-    const result = source
-    if (!result || exporting || !enabled || disabled) return
+    const currentResult = source
+    if (!currentResult || exporting || !enabled || disabled) return
     setExportKey(requestKey); setFailure(null)
     try {
-      const blob = format === 'csv' ? new Blob([currentRegionalCsv(result)], { type: 'text/csv;charset=utf-8' })
-        : format === 'xlsx' ? await currentRegionalXlsx(result) : await currentRegionalPdf(result)
-      if (currentKey.current === requestKey) download(blob, `${CURRENT_REGIONAL_TITLE} ${result.From}-${result.To}.${format}`)
+      const blob = format === 'csv' ? await currentRegionalCsvBlob(currentResult)
+        : format === 'xlsx' ? await currentRegionalXlsx(currentResult) : await currentRegionalPdf(currentResult)
+      if (currentKey.current === requestKey) download(blob, `${CURRENT_REGIONAL_TITLE} ${currentResult.From}-${currentResult.To}.${format}`)
     } catch (cause) {
       setFailure({ key: requestKey, message: cause instanceof Error ? cause.message : 'Не вдалося сформувати файл.' })
     } finally { setExportKey(null) }

@@ -20,7 +20,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Link as LinkIcon, RefreshCw, Search, ShoppingCart } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -46,7 +46,13 @@ import type { RecommendationProduct } from '../../clients/recommendationsTypes'
 import { OfferLinkModal } from '../../sales-offers/components/OfferLinkModal'
 import { useOfferFromRecommendations } from '../../sales-offers/useOfferFromRecommendations'
 import type { OfferClientAgreement } from '../../sales-offers/types'
-import { NewSaleWizard, type NewSaleWizardPrefill } from '../../sales-ukraine/components/new-sale-wizard/NewSaleWizard'
+import type { NewSaleWizardPrefill } from '../../sales-ukraine/components/new-sale-wizard/NewSaleWizard'
+
+const LazyNewSaleWizard = lazy(() =>
+  import('../../sales-ukraine/components/new-sale-wizard/NewSaleWizard').then((m) => ({
+    default: m.NewSaleWizard,
+  })),
+)
 import { RecommendationAgreementScope } from '../../clients/components/recommendations/RecommendationAgreementScope'
 import type { SalesUkraineClientAgreement, SalesUkraineProduct } from '../../sales-ukraine/types'
 import { getCockpitClients } from '../api/salesCockpitApi'
@@ -623,15 +629,17 @@ function ClientRecommendationsForAgreement({
 
       <OfferLinkModal offer={createdOffer} onClose={clearCreatedOffer} />
 
-      {canCreateSale && (
-        <NewSaleWizard
-          canConvertMergedToBill={hasPermission(PermissionKeys.SalesUkraine.Sale.ConvertMergedToBill)}
-          opened={Boolean(wizardPrefill)}
-          permissionScopedSalesUkraineApi
-          prefill={wizardPrefill}
-          onClose={() => setWizardPrefill(null)}
-          onCreated={() => { setWizardPrefill(null); onSaleCreated() }}
-        />
+      {canCreateSale && wizardPrefill && (
+        <Suspense fallback={null}>
+          <LazyNewSaleWizard
+            canConvertMergedToBill={hasPermission(PermissionKeys.SalesUkraine.Sale.ConvertMergedToBill)}
+            opened={Boolean(wizardPrefill)}
+            permissionScopedSalesUkraineApi
+            prefill={wizardPrefill}
+            onClose={() => setWizardPrefill(null)}
+            onCreated={() => { setWizardPrefill(null); onSaleCreated() }}
+          />
+        </Suspense>
       )}
     </div>
   )

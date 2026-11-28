@@ -92,9 +92,18 @@ function isAnalysisGroupSelection(value: unknown): value is AnalysisGroupSelecti
   return record(value) && value.version === 1 && value.itemField === 1 && value.itemKind === 'product'
     && value.groupKind === 'productGroup' && Array.isArray(value.mixedConditions) && value.mixedConditions.length === 2 && value.mixedConditions[0] === 3 && value.mixedConditions[1] === 5
 }
+const capabilityCache = new WeakMap<ReportDataset, CurrentVparivanieAnalysisCapability | null>()
+
 export function currentVparivanieAnalysisCapability(dataset: ReportDataset | null | undefined): CurrentVparivanieAnalysisCapability | undefined {
-  const value = record(dataset?.currentVparivanie) ? dataset.currentVparivanie.analysis : undefined
-  if (dataset?.DataSource !== 39 || !record(value) || !scope(value) || value.maximumDimensions !== 8 || value.requiredColumnGrouping !== 74 || value.measure !== 83) return undefined
+  if (!dataset) return undefined
+  if (capabilityCache.has(dataset)) {
+    return capabilityCache.get(dataset) ?? undefined
+  }
+  const value = record(dataset.currentVparivanie) ? dataset.currentVparivanie.analysis : undefined
+  if (dataset.DataSource !== 39 || !record(value) || !scope(value) || value.maximumDimensions !== 8 || value.requiredColumnGrouping !== 74 || value.measure !== 83) {
+    capabilityCache.set(dataset, null)
+    return undefined
+  }
   const fields = (raw: unknown): raw is AnalysisFieldDescriptor[] => Array.isArray(raw) && raw.length <= 128
     && raw.every(f => record(f) && Number.isSafeInteger(f.type) && Number(f.type) >= 0 && typeof f.name === 'string' && !!f.name
       && strings(f.path) && f.path.length <= 5 && ['nativeId', 'sourceRef', 'text', 'documentRef', 'groupRef', 'date'].includes(String(f.valueKind))
@@ -108,7 +117,9 @@ export function currentVparivanieAnalysisCapability(dataset: ReportDataset | nul
       && (f.textEntry == null || f.type === 3 && record(f.textEntry) && f.textEntry.version === 1 && strings(f.textEntry.allowedValues)
         && f.textEntry.allowedValues.length > 0 && f.textEntry.allowedValues.length <= 32 && new Set(f.textEntry.allowedValues).size === f.textEntry.allowedValues.length)
       && ids(f.conditions) && f.conditions.every(c => c <= 7)) && new Set(raw.map(f => f.type)).size === raw.length
-  return fields(value.groupings) && fields(value.filters) ? value as unknown as CurrentVparivanieAnalysisCapability : undefined
+  const parsed = fields(value.groupings) && fields(value.filters) ? value as unknown as CurrentVparivanieAnalysisCapability : null
+  capabilityCache.set(dataset, parsed)
+  return parsed ?? undefined
 }
 export function withCurrentVparivanieAnalysisScope(data: ReportRequestBody): ReportRequestBody {
   if (data.dataSource !== 39) return data

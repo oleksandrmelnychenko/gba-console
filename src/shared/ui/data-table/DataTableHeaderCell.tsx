@@ -1,4 +1,4 @@
-import { memo, type CSSProperties } from 'react'
+import { memo, useState, type CSSProperties } from 'react'
 import {
   ActionIcon,
   Group,
@@ -34,24 +34,32 @@ type DataTableHeaderMenuProps<TData> = {
   labels: Required<DataTableLabels>
 }
 
-/* The kebab menu is extracted and memoized: during a column drag every
-   pointermove re-renders every header cell (dnd-kit context), and re-running a
-   Mantine Menu/Popover hook tree per column per move is the main header cost.
-   The menu is also CONTROLLED so an active drag closes it — otherwise an open
-   dropdown hangs detached while its column moves. */
+/* Lazy-mounted header menu: while closed, renders ONLY a lightweight ActionIcon
+   with zero Mantine Menu/Popover/FloatingUI hook instances per column. Mounting
+   the Menu only on click eliminates 20-35 idle portal trees per table while
+   keeping native target anchoring and keyboard focus management when opened. */
 function DataTableHeaderMenuInner<TData>({
   column,
   isColumnDragActive,
   labels,
 }: DataTableHeaderMenuProps<TData>) {
-  if (isColumnDragActive) {
+  const [opened, setOpened] = useState(false)
+  const effectiveOpened = opened && !isColumnDragActive
+
+  if (!effectiveOpened) {
     return (
       <ActionIcon
+        aria-expanded={false}
+        aria-haspopup="menu"
         aria-label={labels.columns}
         className="data-table-column-menu"
-        disabled
+        disabled={isColumnDragActive}
         size="xs"
         variant="subtle"
+        onClick={(event) => {
+          event.stopPropagation()
+          setOpened(true)
+        }}
       >
         <EllipsisVertical size={14} strokeWidth={1.8} />
       </ActionIcon>
@@ -60,6 +68,8 @@ function DataTableHeaderMenuInner<TData>({
 
   return (
     <Menu
+      opened={effectiveOpened}
+      onChange={setOpened}
       width={180}
       position="bottom-end"
       withArrow
@@ -75,12 +85,15 @@ function DataTableHeaderMenuInner<TData>({
     >
       <Menu.Target>
         <ActionIcon
+          aria-expanded
+          aria-haspopup="menu"
           aria-label={labels.columns}
           className="data-table-column-menu"
           size="xs"
           variant="subtle"
           onClick={(event) => {
             event.stopPropagation()
+            setOpened((current) => !current)
           }}
         >
           <EllipsisVertical size={14} strokeWidth={1.8} />
@@ -91,19 +104,28 @@ function DataTableHeaderMenuInner<TData>({
           <>
             <Menu.Item
               leftSection={<Pin size={15} strokeWidth={1.8} />}
-              onClick={() => column.pin('left')}
+              onClick={() => {
+                setOpened(false)
+                column.pin('left')
+              }}
             >
               {labels.pinLeft}
             </Menu.Item>
             <Menu.Item
               leftSection={<Pin size={15} strokeWidth={1.8} />}
-              onClick={() => column.pin('right')}
+              onClick={() => {
+                setOpened(false)
+                column.pin('right')
+              }}
             >
               {labels.pinRight}
             </Menu.Item>
             <Menu.Item
               leftSection={<PinOff size={15} strokeWidth={1.8} />}
-              onClick={() => column.pin(false)}
+              onClick={() => {
+                setOpened(false)
+                column.pin(false)
+              }}
             >
               {labels.unpin}
             </Menu.Item>
@@ -113,7 +135,10 @@ function DataTableHeaderMenuInner<TData>({
           <Menu.Item
             color="red"
             leftSection={<EyeOff size={15} strokeWidth={1.8} />}
-            onClick={() => column.toggleVisibility(false)}
+            onClick={() => {
+              setOpened(false)
+              column.toggleVisibility(false)
+            }}
           >
             {labels.hideColumn}
           </Menu.Item>
@@ -147,7 +172,8 @@ function createPinnedStyle(
     left: pinned === 'left' ? `${pinnedLeftPx ?? 0}px` : undefined,
     position: 'sticky',
     right: pinned === 'right' ? `${pinnedRightPx ?? 0}px` : undefined,
-    zIndex: 3,
+    top: 0,
+    zIndex: 4,
   }
 }
 
@@ -185,10 +211,12 @@ function DataTableHeaderCellInner<TData>({
     disabled: !canReorder,
   })
 
-  const dragStyle: CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  }
+  const dragStyle: CSSProperties = transform || transition
+    ? {
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }
+    : undefined!
 
   const sortLabel =
     sorted === 'asc'
@@ -197,15 +225,23 @@ function DataTableHeaderCellInner<TData>({
         ? labels.sortDescending
         : labels.sortAscending
 
+  const ariaSort =
+    sorted === 'asc'
+      ? 'ascending'
+      : sorted === 'desc'
+        ? 'descending'
+        : undefined
+
   return (
     <Table.Th
       ref={setNodeRef}
+      aria-sort={ariaSort}
       ta={align}
       className={`data-table-th ${meta?.className ?? ''} ${isDragging ? 'is-dragging' : ''}`}
       data-align={align}
       style={{
         ...createPinnedStyle(pinned, pinnedLeftPx, pinnedRightPx),
-        ...dragStyle,
+        ...(dragStyle ?? {}),
         width: columnWidth,
         minWidth: header.column.columnDef.minSize,
         maxWidth: isFillColumn ? undefined : header.column.columnDef.maxSize,
