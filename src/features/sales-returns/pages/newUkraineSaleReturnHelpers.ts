@@ -1,0 +1,274 @@
+import { formatLocalDate } from '../../../shared/date/dateTime'
+import type { DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
+import type {
+  ReturnOrderItemDraft,
+  SalesReturn,
+  SalesReturnClient,
+  SalesReturnItemStatusValue,
+  SalesReturnOrderItem,
+  SalesReturnSale,
+  SalesReturnStorage,
+} from '../types'
+import { getEntityName, readNumber } from '../utils'
+
+export const SALE_ITEMS_TABLE_LAYOUT = {
+  columnPinning: {
+    left: ['select'],
+    right: ['actions'],
+  },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
+
+export const DETAIL_ITEMS_TABLE_LAYOUT = {
+  columnPinning: {
+    left: ['vendorCode'],
+  },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
+
+export const RETURNS_TABLE_LAYOUT = {
+  columnPinning: {
+    left: ['number', 'client'],
+    // Pin the amount together with the actions — otherwise «Сума» slid under
+    // the pinned actions on horizontal scroll and its tail was cut off.
+    right: ['total', 'actions'],
+  },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
+
+export type SaleItemRow = {
+  item: SalesReturnOrderItem
+  sale: SalesReturnSale
+}
+
+export type ReturnsListState = {
+  isLoading: boolean
+  items: SalesReturn[]
+}
+
+export type SalesSearchState = {
+  isLoading: boolean
+  sales: SalesReturnSale[]
+}
+
+export type ItemEditorState = {
+  draft?: ReturnOrderItemDraft
+  row: SaleItemRow
+}
+
+export function filterReturns(rows: SalesReturn[], value: string): SalesReturn[] {
+  const query = value.trim().toLowerCase()
+
+  if (!query) {
+    return rows
+  }
+
+  return rows.filter((saleReturn) => {
+    const haystack = [
+      saleReturn.Number,
+      saleReturn.Client?.FullName,
+      saleReturn.Client?.Name,
+      saleReturn.ClientAgreement?.Agreement?.Name,
+      saleReturn.ClientAgreement?.Agreement?.Organization?.Name,
+      getReturnUserName(saleReturn.CreatedBy),
+      getSaleNumbers(saleReturn),
+      saleReturn.Storage?.Name,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+
+    return haystack.includes(query)
+  })
+}
+
+export function getReturnUserName(user?: SalesReturn['CreatedBy']): string {
+  return user?.FullName?.trim() || [user?.LastName, user?.Name].filter(Boolean).join(' ').trim()
+}
+
+export function invoicedQuantity(item: SalesReturnOrderItem): number | undefined {
+  // The return search deducts previous returns from Qty.
+  const remaining = readNumber(item.Qty)
+  return remaining === undefined ? undefined : remaining + (readNumber(item.ReturnedQty) ?? 0)
+}
+
+export function getReturnUnavailableReason(row: SaleItemRow): { label: string; hint: string } {
+  if (row.item.HasCompleteReturnMovement !== false) {
+    return {
+      label: 'Складську готовність не підтверджено',
+      hint: 'Сервер не повідомив, чи проведено накладну по складу. Оновіть пошук; до підтвердження повернення недоступне.',
+    }
+  }
+
+  if (row.item.Qty === 0 && (row.item.ReturnedQty ?? 0) > 0) {
+    return {
+      label: 'Повністю повернено',
+      hint: 'Усю кількість за цією позицією вже повернено. Залишок до повернення — 0.',
+    }
+  }
+
+  if (row.sale.IsImported === true) {
+    return {
+      label: 'Немає складського списання',
+      hint: 'Накладну імпортовано з 1С, і для цієї позиції немає повного складського списання або її вже повністю повернено. Повернення за нею недоступне.',
+    }
+  }
+
+  if (row.sale.IsAcceptedToPacking === false) {
+    return {
+      label: 'Не допущено до відвантаження',
+      hint: 'Перевірте стан відвантаження в розділі «Продажі». Повернення доступне після складського списання цієї позиції.',
+    }
+  }
+
+  return {
+    label: 'Складське проведення не завершено',
+    hint: 'Складське списання цієї позиції ще не проведено повністю. Повернення стане доступним після складського проведення накладної.',
+  }
+}
+
+export function flattenSaleItemRows(sales: SalesReturnSale[]): SaleItemRow[] {
+  return sales.flatMap((sale) =>
+    (sale.Order?.OrderItems || []).map((item) => ({
+      item: {
+        ...item,
+        Order: {
+          ...item.Order,
+          Sale: sale,
+        },
+      },
+      sale,
+    })),
+  )
+}
+
+export function groupDraftsByClient(drafts: ReturnOrderItemDraft[]): Array<{
+  key: string
+  clientName: string
+  drafts: ReturnOrderItemDraft[]
+}> {
+  const groups: Array<{ key: string; clientName: string; drafts: ReturnOrderItemDraft[] }> = []
+
+  drafts.forEach((draft) => {
+    const client = draft.orderItem.Order?.Sale?.ClientAgreement?.Client
+    const key = client ? getEntityKey(client) : ''
+    const existing = groups.find((group) => group.key === key)
+
+    if (existing) {
+      existing.drafts.push(draft)
+      return
+    }
+
+    groups.push({
+      clientName: getEntityName(client),
+      drafts: [draft],
+      key,
+    })
+  })
+
+  return groups
+}
+
+export function validateDraft({
+  item,
+  qty,
+  status,
+  storage,
+  t,
+}: {
+  item: SalesReturnOrderItem
+  qty: number | ''
+  status?: SalesReturnItemStatusValue
+  storage: SalesReturnStorage | null
+  t: (value: string) => string
+}) {
+  const numericQty = typeof qty === 'number' ? qty : 0
+  const availableQty = readNumber(item.Qty)
+
+  if (!Number.isFinite(numericQty) || numericQty <= 0) {
+    return t('Кількість повернення має бути більшою за нуль')
+  }
+
+  if (typeof availableQty === 'number' && numericQty > availableQty) {
+    return t('Кількість повернення не може перевищувати кількість у продажу')
+  }
+
+  if (typeof status !== 'number') {
+    return t('Оберіть причину повернення')
+  }
+
+  if (!storage?.Id) {
+    return t('Оберіть склад повернення')
+  }
+
+  return null
+}
+
+export function validateCreatePayload(drafts: ReturnOrderItemDraft[], t: (value: string) => string): string | null {
+  if (!drafts.length) {
+    return t('Оберіть хоча б одну позицію для повернення')
+  }
+
+  const clientNetIds = new Set(
+    drafts.flatMap((draft) => {
+      const netUid = draft.orderItem.Order?.Sale?.ClientAgreement?.Client?.NetUid
+      return netUid ? [netUid] : []
+    }),
+  )
+
+  if (clientNetIds.size > 1) {
+    return t('Повернення можна створити лише для одного клієнта')
+  }
+
+  const invalidDraft = drafts.find((draft) => !draft.storage?.Id || typeof draft.status !== 'number' || draft.qty <= 0)
+
+  if (invalidDraft) {
+    return t('Перевірте кількість, причину та склад у вибраних позиціях')
+  }
+
+  return null
+}
+
+export function getSaleNumbers(saleReturn: SalesReturn): string {
+  const numbers = new Set<string>()
+
+  ;(saleReturn.SaleReturnItems || []).forEach((item) => {
+    const saleNumber = item.OrderItem?.Order?.Sale?.SaleNumber?.Value
+
+    if (saleNumber) {
+      numbers.add(saleNumber)
+    }
+  })
+
+  return [...numbers].join(' ')
+}
+
+export function getOrderItemKey(item: SalesReturnOrderItem): string {
+  return item.NetUid || String(item.Id || '')
+}
+
+export function getEntityKey(entity: { Id?: number; NetUid?: string }): string {
+  return entity.NetUid || String(entity.Id || '')
+}
+
+export function mergeSelectedClient(
+  clients: SalesReturnClient[],
+  selectedClient: SalesReturnClient | null,
+): SalesReturnClient[] {
+  if (!selectedClient || clients.some((client) => getEntityKey(client) === getEntityKey(selectedClient))) {
+    return clients
+  }
+
+  return [selectedClient, ...clients]
+}
+
+export function getClientOptionLabel(client: SalesReturnClient): string {
+  return [client.FullName || client.Name, client.RegionCode?.Value].filter(Boolean).join(' · ')
+}
+
+export function shiftDateInput(days: number): string {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+
+  return formatLocalDate(date)
+}

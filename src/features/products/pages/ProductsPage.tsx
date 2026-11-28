@@ -101,7 +101,7 @@ import '../../../shared/ui/selection-surface.css'
 import { ProductActionDrawer } from './ProductDetailPage'
 
 const InformationalMovementPanel = lazy(() =>
-  import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
+  import('../../../shared/ui/product-movement-history/ProductMovementSecondaryPanels').then((module) => ({
     default: module.InformationalMovementPanel,
   })),
 )

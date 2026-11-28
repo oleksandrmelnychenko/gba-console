@@ -1,7 +1,5 @@
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { saleAgreementLabel, saleAgreementTitle } from '../../../shared/saleAgreementLabel'
-import { TableChip } from '../../../shared/ui/TableChip'
-import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
 import './sales-online-toolbar.css'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
 import {
@@ -20,32 +18,28 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { AppDrawer } from "../../../shared/ui/AppDrawer"
+import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { CircleAlert, Globe, History, Info, Lock, LockOpen, Pencil, Printer, Receipt, ReceiptText, RotateCcw, Search, Tag, TriangleAlert, Truck } from 'lucide-react'
 import {
   Fragment,
-  isValidElement,
   lazy,
   memo,
   Suspense,
-  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { formatLocalDate } from '../../../shared/date/dateTime'
-import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
-import { OverflowText } from '../../../shared/ui/OverflowText'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
-import { TransporterNameWithIcon } from '../../../shared/transporter-icons/TransporterIcon'
 import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
 import '../../../shared/ui/console-table-page.css'
@@ -72,12 +66,48 @@ import {
   unlockSale,
   updateSalesUkraineConsignmentNoteSetting,
 } from '../../sales-ukraine/api/salesUkraineApi'
-import { SaleDocumentsMenu } from '../../sales-ukraine/components/SaleDocumentsMenu'
-import { reuseSaleSnapshot, reuseSaleSnapshots } from '../../sales-ukraine/saleSnapshot'
+import { SaleDocumentsMenu, type SaleDocumentsMenuAnchor } from '../../sales-ukraine/components/SaleDocumentsMenu'
+import { reuseSaleSnapshots } from '../../sales-ukraine/saleSnapshot'
 import { isPackingAcceptanceSaleLifecycle } from '../../sales-ukraine/saleStatus'
 import { usePersistentSaleJsonMutationRunner } from '../../sales-ukraine/usePersistentSaleJsonMutation'
 import type { SalesUkraineSale } from '../../sales-ukraine/types'
 import { getSalesOnlineShop } from '../api/salesOnlineShopApi'
+import type {
+  SalesOnlineShopFilters,
+  SalesOnlineShopSale,
+  SalesOnlineShopStatusFilter,
+  SalesOnlineShopUserFilter,
+} from '../types'
+import {
+  asUkraineSale,
+  displayValue,
+  formatAmount,
+  formatDate,
+  formatTime,
+  getNumber,
+  getOrderItemCount,
+  getPaymentStatusColor,
+  getPaymentStatusLabel,
+  getRetailClientDetails,
+  getRetailPaymentSuffix,
+  getSaleClientDisplayName,
+  getSaleCurrencyCode,
+  getSaleDate,
+  getSaleStatusKey,
+  getSaleStatusLabel,
+  getSaleStatusPillClass,
+  getSaleTransporterName,
+  getSaleUserName,
+  getSecondaryAmount,
+  getSecondaryAmountCode,
+  getTotalRows,
+  isNewOrPackagingStatus,
+  isUnpaidSale,
+  needsSaleDetails,
+  replaceSaleInList,
+  resolveRealtimeSale,
+  STATUS_OPTIONS,
+} from './salesOnlineShopHelpers'
 
 const LazyConsignmentNoteSettingsDrawer = lazy(() =>
   import('../../sales-ukraine/components/ConsignmentNoteSettingsDrawer').then((m) => ({
@@ -87,6 +117,11 @@ const LazyConsignmentNoteSettingsDrawer = lazy(() =>
 const LazyEcommerceImageSearchPanel = lazy(() =>
   import('../components/EcommerceImageSearchPanel').then((m) => ({
     default: m.EcommerceImageSearchPanel,
+  })),
+)
+const LazyOnlineShopSaleDetail = lazy(() =>
+  import('../components/OnlineShopSaleDetail').then((m) => ({
+    default: m.SaleDetail,
   })),
 )
 const LazySaleAuditDetail = lazy(() =>
@@ -114,31 +149,6 @@ const LazySaleExpandContent = lazy(() =>
     default: m.SaleExpandContent,
   })),
 )
-import type {
-  SalesOnlineShopFilters,
-  SalesOnlineShopOrderItem,
-  SalesOnlineShopSale,
-  SalesOnlineShopStatusFilter,
-  SalesOnlineShopUserFilter,
-} from '../types'
-
-function asUkraineSale(sale: SalesOnlineShopSale): SalesUkraineSale {
-  return sale as unknown as SalesUkraineSale
-}
-
-type SalesOnlineShopSaleWithDelivery = SalesOnlineShopSale & {
-  CustomersOwnTtn?: { Number?: string } | null
-  DeliveryRecipient?: { FullName?: string; MobilePhone?: string } | null
-  DeliveryRecipientAddress?: { City?: string; Department?: string; Value?: string } | null
-}
-
-type SalesOnlineShopClientWithRoot = NonNullable<SalesOnlineShopSale['ClientAgreement']>['Client'] & {
-  RootClient?: {
-    FirstName?: string
-    FullName?: string
-    LastName?: string
-  }
-}
 
 type ConfirmState = {
   color?: string
@@ -157,51 +167,15 @@ type FilterDraft = {
   value: string
 }
 
-const STATUS_OPTIONS: Array<{ label: string; value: SalesOnlineShopStatusFilter }> = [
-  { value: 'all', label: 'Усі' },
-  { value: 'New', label: 'Нові' },
-  { value: 'Packaging', label: 'Пакування' },
-  { value: 'InvoiceChanged', label: 'Змінено рахунок' },
-  { value: 'TransporterChanged', label: 'Змінено перевізника' },
-  { value: 'OrderClosed', label: 'Закриті' },
-]
-
-const STATUS_COLORS: Record<string, string> = {
-  Await: 'yellow',
-  InvoiceChanged: 'blue',
-  New: 'green',
-  OrderClosed: 'gray',
-  Packaged: 'orange',
-  Packaging: 'orange',
-  Received: 'teal',
-  Shipping: 'cyan',
-  TransporterChanged: 'blue',
+type OnlineShopDocumentsMenuState = {
+  anchor: SaleDocumentsMenuAnchor
+  sale: SalesUkraineSale
 }
 
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  0: 'Неоплаченно',
-  1: 'Оплачено',
-  2: 'Оплачено',
-  3: 'Оплачено частково',
-  'unknown-retail-payment': 'Статус оплати невідомий',
+type OnlineShopActionsMenuState = {
+  anchor: SaleDocumentsMenuAnchor
+  sale: SalesOnlineShopSale
 }
-
-const STATUS_LABELS: Record<string, string> = {
-  Await: 'Очікування',
-  InvoiceChanged: 'Редаговані накладні',
-  New: 'Рахунок',
-  OrderClosed: 'Закриті рахунки',
-  Packaged: 'Накладна',
-  Packaging: 'Накладна',
-  Received: 'Отримано',
-  Shipping: 'Відправлено',
-  TransporterChanged: 'Редаговані перевізники',
-}
-
-const amountFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-})
 
 const SALES_ONLINE_SHOP_AUDIT_DOCUMENT_API = {
   confirm: confirmSalesUkraineSaleAuditHistory,
@@ -215,6 +189,11 @@ const SALES_ONLINE_SHOP_CONSIGNMENT_NOTE_API = {
   print: printSalesUkraineConsignmentNoteDocument,
   remove: removeSalesUkraineConsignmentNoteSetting,
   update: updateSalesUkraineConsignmentNoteSetting,
+}
+
+function getMenuAnchorFromElement(target: HTMLElement): SaleDocumentsMenuAnchor {
+  const rect = target.getBoundingClientRect()
+  return { left: rect.right, top: rect.bottom + 4 }
 }
 
 export function SalesOnlineShopPage() {
@@ -326,6 +305,8 @@ function SalesOnlineShopOrdersPage() {
   const [sales, setSales] = useValueState<SalesOnlineShopSale[]>([])
   const [expandedKeys, setExpandedKeys] = useValueState<Set<string>>(() => new Set())
   const [selectedSale, setSelectedSale] = useValueState<SalesOnlineShopSale | null>(null)
+  const [documentsMenuState, setDocumentsMenuState] = useState<OnlineShopDocumentsMenuState | null>(null)
+  const [actionsMenuState, setActionsMenuState] = useState<OnlineShopActionsMenuState | null>(null)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [confirmState, setConfirmState] = useValueState<ConfirmState | null>(null)
@@ -343,7 +324,6 @@ function SalesOnlineShopOrdersPage() {
   const realtimeReloadRef = useRef<number | null>(null)
   const backgroundReloadRef = useRef(false)
   const salesRef = useRef<SalesOnlineShopSale[]>(sales)
-  // Debounces the search-text commit (the fetch trigger) — see applySearchValue.
   const searchCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
@@ -615,9 +595,6 @@ function SalesOnlineShopOrdersPage() {
     [t],
   )
 
-  // Identity-stable row handlers: SalesOnlineShopGridRow is React.memo'd, so its
-  // callback props must never change identity. The real handlers capture fresh
-  // state each render — route the calls through a ref.
   const rowHandlersRef = useRef({
     openAudit,
     openConsignment,
@@ -683,6 +660,20 @@ function SalesOnlineShopOrdersPage() {
   }, [])
   const handleRowItemDiscount = useCallback((sale: SalesUkraineSale) => {
     void rowHandlersRef.current.openSaleDiscount(sale as unknown as SalesOnlineShopSale)
+  }, [])
+  const handleRowOpenDocuments = useCallback((sale: SalesOnlineShopSale, target: HTMLElement) => {
+    setActionsMenuState(null)
+    setDocumentsMenuState({
+      anchor: getMenuAnchorFromElement(target),
+      sale: asUkraineSale(sale),
+    })
+  }, [])
+  const handleRowOpenActions = useCallback((sale: SalesOnlineShopSale, target: HTMLElement) => {
+    setDocumentsMenuState(null)
+    setActionsMenuState({
+      anchor: getMenuAnchorFromElement(target),
+      sale,
+    })
   }, [])
 
   async function runConfirm() {
@@ -804,8 +795,6 @@ function SalesOnlineShopOrdersPage() {
 
     return () => {
       cancelled = true
-      // Abort the in-flight request — typing used to leave N concurrent
-      // requests racing (only their state writes were guarded).
       controller.abort()
     }
   }, [activeFilters, reloadKey, setError, setLoading, setSales, t])
@@ -827,9 +816,6 @@ function SalesOnlineShopOrdersPage() {
     })
   }
 
-  // Search text: the draft (input value) updates per keystroke, but the commit
-  // that triggers the fetch waits for a typing pause — typing «motor» used to
-  // fire 5 un-aborted requests and swap the grid to a skeleton each time.
   function applySearchValue(value: string) {
     const nextDraft = { ...filterDraft, value }
 
@@ -929,8 +915,6 @@ function SalesOnlineShopOrdersPage() {
             aria-busy={isLoading || undefined}
             className={`sales-grid sales-online-grid${isLoading && sales.length > 0 ? ' is-reloading' : ''}`}
           >
-            {/* Skeleton only while there is nothing to show — reloads keep the
-                current rows mounted (dimmed) instead of unmounting 20-100 rows. */}
             {isLoading && sales.length === 0 ? (
               <div className="sales-grid-skeleton" aria-label={t('Завантаження продажів')} aria-busy="true">
                 {Array.from({ length: 10 }).map((_, rowIndex) => (
@@ -962,56 +946,66 @@ function SalesOnlineShopOrdersPage() {
                   <span>{t('Документи')}</span>
                   <span>{t('Статус')}</span>
                 </div>
-                {sales.map((sale, index) => {
-                  const key = String(sale.NetUid || sale.Id || index)
-                  const canExpand = canOpenSale && getOrderItemCount(sale) > 0
-                  const isExpanded = expandedKeys.has(key)
-
-                  return (
-                    <Fragment key={key}>
-                      <SalesOnlineShopGridRow
-                        sale={sale}
-                        saleKey={key}
-                        canEditSale={canEditSale}
-                        canOpenDeliveryDetails={canOpenDeliveryDetails}
-                        canOpenSale={canOpenSale}
-                        canExportSaleDocuments={canExportSaleDocuments}
-                        canPrintConsignmentNote={canPrintConsignmentNote}
-                        canUnlock={canUnlock}
-                        canViewAudit={canViewAudit}
-                        canWillNotShip={canWillNotShip}
-                        canExportBeforePacking={canExportBeforePacking}
-                        canExpand={canExpand}
-                        isExpanded={isExpanded}
-                        onToggleExpand={handleRowToggleExpand}
-                        onOpenSale={handleRowOpenSale}
-                        onOpenEditor={handleRowOpenEditor}
-                        onOpenDetails={handleRowOpenDeliveryDetails}
-                        onOpenConsignment={handleRowOpenConsignment}
-                        onOpenAudit={handleRowOpenAudit}
-                        onUnlock={handleRowUnlock}
-                        onWillNotShip={handleRowWillNotShip}
-                        onOpenDiscount={handleRowOpenDiscount}
-                      />
-                      {isExpanded && (
-                        <div className="sales-grid-expand">
-                          <Suspense fallback={null}>
-                            <LazySaleExpandContent
-                              canEditDiscount={canEditSale}
-                              sale={asUkraineSale(sale)}
-                              onOpenItemDiscount={handleRowItemDiscount}
-                            />
-                          </Suspense>
-                        </div>
-                      )}
-                    </Fragment>
-                  )
-                })}
+                <SalesOnlineShopGridRows
+                  sales={sales}
+                  expandedKeys={expandedKeys}
+                  canEditSale={canEditSale}
+                  canOpenDeliveryDetails={canOpenDeliveryDetails}
+                  canOpenSale={canOpenSale}
+                  canExportSaleDocuments={canExportSaleDocuments}
+                  canPrintConsignmentNote={canPrintConsignmentNote}
+                  canUnlock={canUnlock}
+                  canViewAudit={canViewAudit}
+                  canWillNotShip={canWillNotShip}
+                  canExportBeforePacking={canExportBeforePacking}
+                  onToggleExpand={handleRowToggleExpand}
+                  onOpenSale={handleRowOpenSale}
+                  onOpenEditor={handleRowOpenEditor}
+                  onOpenDetails={handleRowOpenDeliveryDetails}
+                  onOpenConsignment={handleRowOpenConsignment}
+                  onOpenAudit={handleRowOpenAudit}
+                  onUnlock={handleRowUnlock}
+                  onWillNotShip={handleRowWillNotShip}
+                  onOpenDiscount={handleRowOpenDiscount}
+                  onOpenDocuments={handleRowOpenDocuments}
+                  onOpenActions={handleRowOpenActions}
+                  onOpenItemDiscount={handleRowItemDiscount}
+                />
               </>
             )}
           </div>
         </Stack>
       </Card>
+
+      {canExportSaleDocuments && (
+        <SaleDocumentsMenu
+          anchor={documentsMenuState?.anchor ?? null}
+          opened={Boolean(documentsMenuState)}
+          sale={documentsMenuState?.sale ?? null}
+          onMenuClose={() => setDocumentsMenuState(null)}
+        />
+      )}
+
+      {actionsMenuState && (
+        <SalesOnlineShopRowActionsMenu
+          anchor={actionsMenuState.anchor}
+          sale={actionsMenuState.sale}
+          canEditSale={canEditSale}
+          canOpenDeliveryDetails={canOpenDeliveryDetails}
+          canPrintConsignmentNote={canPrintConsignmentNote}
+          canUnlock={canUnlock}
+          canViewAudit={canViewAudit}
+          canWillNotShip={canWillNotShip}
+          canExportBeforePacking={canExportBeforePacking}
+          onClose={() => setActionsMenuState(null)}
+          onOpenEditor={handleRowOpenEditor}
+          onOpenDetails={handleRowOpenDeliveryDetails}
+          onOpenConsignment={handleRowOpenConsignment}
+          onWillNotShip={handleRowWillNotShip}
+          onUnlock={handleRowUnlock}
+          onOpenAudit={handleRowOpenAudit}
+        />
+      )}
 
       {canOpenSale && selectedSale ? (
         <AppDrawer
@@ -1021,7 +1015,9 @@ function SalesOnlineShopOrdersPage() {
           title={t('Деталі продажу')}
           onClose={() => setSelectedSale(null)}
         >
-          <SaleDetail sale={selectedSale} />
+          <Suspense fallback={null}>
+            <LazyOnlineShopSaleDetail sale={selectedSale} />
+          </Suspense>
         </AppDrawer>
       ) : null}
 
@@ -1099,14 +1095,14 @@ function SalesOnlineShopOrdersPage() {
         </AppDrawer>
       ) : null}
 
-      <AppModal
-        centered
-        opened={Boolean(confirmState)}
-        size="sm"
-        title={confirmState?.title || ''}
-        onClose={() => (isConfirming ? undefined : setConfirmState(null))}
-      >
-        {confirmState && (
+      {confirmState ? (
+        <AppModal
+          centered
+          opened
+          size="sm"
+          title={confirmState.title}
+          onClose={() => (isConfirming ? undefined : setConfirmState(null))}
+        >
           <Stack className="app-compact-form" gap="md">
             <Text>{confirmState.message}</Text>
             <AppModalFooter>
@@ -1118,11 +1114,109 @@ function SalesOnlineShopOrdersPage() {
               </Button>
             </AppModalFooter>
           </Stack>
-        )}
-      </AppModal>
+        </AppModal>
+      ) : null}
     </Stack>
   )
 }
+
+const SalesOnlineShopGridRows = memo(function SalesOnlineShopGridRows({
+  sales,
+  expandedKeys,
+  canEditSale,
+  canOpenDeliveryDetails,
+  canOpenSale,
+  canExportSaleDocuments,
+  canPrintConsignmentNote,
+  canUnlock,
+  canViewAudit,
+  canWillNotShip,
+  canExportBeforePacking,
+  onToggleExpand,
+  onOpenSale,
+  onOpenEditor,
+  onOpenDetails,
+  onOpenConsignment,
+  onOpenAudit,
+  onUnlock,
+  onWillNotShip,
+  onOpenDiscount,
+  onOpenDocuments,
+  onOpenActions,
+  onOpenItemDiscount,
+}: {
+  sales: SalesOnlineShopSale[]
+  expandedKeys: Set<string>
+  canEditSale: boolean
+  canOpenDeliveryDetails: boolean
+  canOpenSale: boolean
+  canExportSaleDocuments: boolean
+  canPrintConsignmentNote: boolean
+  canUnlock: boolean
+  canViewAudit: boolean
+  canWillNotShip: boolean
+  canExportBeforePacking: boolean
+  onToggleExpand: (key: string, sale: SalesOnlineShopSale) => void
+  onOpenSale: (sale: SalesOnlineShopSale) => void
+  onOpenEditor: (sale: SalesOnlineShopSale) => void
+  onOpenDetails: (sale: SalesOnlineShopSale) => void
+  onOpenConsignment: (sale: SalesOnlineShopSale) => void
+  onOpenAudit: (sale: SalesOnlineShopSale) => void
+  onUnlock: (sale: SalesOnlineShopSale) => void
+  onWillNotShip: (sale: SalesOnlineShopSale) => void
+  onOpenDiscount: (sale: SalesOnlineShopSale) => void
+  onOpenDocuments: (sale: SalesOnlineShopSale, target: HTMLElement) => void
+  onOpenActions: (sale: SalesOnlineShopSale, target: HTMLElement) => void
+  onOpenItemDiscount: (sale: SalesUkraineSale) => void
+}) {
+  return sales.map((sale, index) => {
+    const key = String(sale.NetUid || sale.Id || index)
+    const canExpand = canOpenSale && getOrderItemCount(sale) > 0
+    const isExpanded = expandedKeys.has(key)
+
+    return (
+      <Fragment key={key}>
+        <SalesOnlineShopGridRow
+          sale={sale}
+          saleKey={key}
+          canEditSale={canEditSale}
+          canOpenDeliveryDetails={canOpenDeliveryDetails}
+          canOpenSale={canOpenSale}
+          canExportSaleDocuments={canExportSaleDocuments}
+          canPrintConsignmentNote={canPrintConsignmentNote}
+          canUnlock={canUnlock}
+          canViewAudit={canViewAudit}
+          canWillNotShip={canWillNotShip}
+          canExportBeforePacking={canExportBeforePacking}
+          canExpand={canExpand}
+          isExpanded={isExpanded}
+          onToggleExpand={onToggleExpand}
+          onOpenSale={onOpenSale}
+          onOpenEditor={onOpenEditor}
+          onOpenDetails={onOpenDetails}
+          onOpenConsignment={onOpenConsignment}
+          onOpenAudit={onOpenAudit}
+          onUnlock={onUnlock}
+          onWillNotShip={onWillNotShip}
+          onOpenDiscount={onOpenDiscount}
+          onOpenDocuments={onOpenDocuments}
+          onOpenActions={onOpenActions}
+        />
+        {isExpanded && (
+          <div className="sales-grid-expand">
+            <Suspense fallback={null}>
+              <LazySaleExpandContent
+                canEditDiscount={canEditSale}
+                sale={asUkraineSale(sale)}
+                onOpenItemDiscount={onOpenItemDiscount}
+              />
+            </Suspense>
+          </div>
+        )}
+      </Fragment>
+    )
+  })
+})
 
 type SalesOnlineShopGridRowProps = {
   sale: SalesOnlineShopSale
@@ -1147,11 +1241,58 @@ type SalesOnlineShopGridRowProps = {
   onUnlock: (sale: SalesOnlineShopSale) => void
   onWillNotShip: (sale: SalesOnlineShopSale) => void
   onOpenDiscount: (sale: SalesOnlineShopSale) => void
+  onOpenDocuments?: (sale: SalesOnlineShopSale, target: HTMLElement) => void
+  onOpenActions?: (sale: SalesOnlineShopSale, target: HTMLElement) => void
 }
 
-// Memoized: the page owns ALL grid state (filters, expand, drawers), so without
-// memo every keystroke/drawer/expand re-rendered all 20-100 dense rows. All
-// callback props are identity-stable (ref-routed in the page).
+function getRowActionFlags(
+  sale: SalesOnlineShopSale,
+  permissions: {
+    canEditSale: boolean
+    canExportBeforePacking: boolean
+    canExportSaleDocuments: boolean
+    canOpenDeliveryDetails: boolean
+    canPrintConsignmentNote: boolean
+    canUnlock: boolean
+    canViewAudit: boolean
+    canWillNotShip: boolean
+  },
+) {
+  const lifecycleStatusKey = getSaleStatusKey(sale)
+  const packingAcceptanceLifecycleEligible = isPackingAcceptanceSaleLifecycle(
+    sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name,
+  )
+  const isPackaging = lifecycleStatusKey === 'Packaging' || lifecycleStatusKey === 'Packaged'
+  const packingDocumentsRestricted =
+    Boolean(sale.IsVatSale)
+    && !sale.IsAcceptedToPacking
+    && !permissions.canExportBeforePacking
+  const showDocuments = permissions.canExportSaleDocuments && (lifecycleStatusKey === 'New' || !packingDocumentsRestricted)
+  const showTtn = permissions.canPrintConsignmentNote && Boolean(sale.TransporterId) && isPackaging && !packingDocumentsRestricted
+  const showWillNotShip = packingAcceptanceLifecycleEligible && permissions.canWillNotShip && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking
+  const showUnlock = permissions.canUnlock && Boolean(sale.IsLocked)
+  const showEdit = permissions.canEditSale && (sale.InputSaleMerges?.length ?? 0) === 0
+  const showBang = packingAcceptanceLifecycleEligible && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking
+  const bangClickable = Boolean(sale.ChangedToInvoice) && permissions.canWillNotShip
+  const showActions = showEdit
+    || permissions.canOpenDeliveryDetails
+    || showTtn
+    || showWillNotShip
+    || showUnlock
+    || permissions.canViewAudit
+
+  return {
+    bangClickable,
+    showActions,
+    showBang,
+    showDocuments,
+    showEdit,
+    showTtn,
+    showUnlock,
+    showWillNotShip,
+  }
+}
+
 export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
   sale,
   saleKey,
@@ -1175,6 +1316,8 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
   onUnlock,
   onWillNotShip,
   onOpenDiscount,
+  onOpenDocuments,
+  onOpenActions,
 }: SalesOnlineShopGridRowProps) {
   const { t } = useI18n()
   const date = getSaleDate(sale)
@@ -1187,29 +1330,26 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
   const vat = getNumber(sale.Order?.TotalVat)
   const positions = getOrderItemCount(sale)
   const paymentColor = getPaymentStatusColor(sale)
-  const lifecycleStatusKey = getSaleStatusKey(sale)
-  const packingAcceptanceLifecycleEligible = isPackingAcceptanceSaleLifecycle(
-    sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name,
-  )
-  const isPackaging = lifecycleStatusKey === 'Packaging' || lifecycleStatusKey === 'Packaged'
-  const packingDocumentsRestricted =
-    Boolean(sale.IsVatSale)
-    && !sale.IsAcceptedToPacking
-    && !canExportBeforePacking
-  const showDocuments = canExportSaleDocuments && (lifecycleStatusKey === 'New' || !packingDocumentsRestricted)
-  const showTtn = canPrintConsignmentNote && Boolean(sale.TransporterId) && isPackaging && !packingDocumentsRestricted
-  const showWillNotShip = packingAcceptanceLifecycleEligible && canWillNotShip && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking
-  const showUnlock = canUnlock && Boolean(sale.IsLocked)
-  const showEdit = canEditSale && (sale.InputSaleMerges?.length ?? 0) === 0
-  const showBang = packingAcceptanceLifecycleEligible && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking
-  const bangClickable = Boolean(sale.ChangedToInvoice) && canWillNotShip
+  const {
+    bangClickable,
+    showActions,
+    showBang,
+    showDocuments,
+    showEdit,
+    showTtn,
+    showUnlock,
+    showWillNotShip,
+  } = getRowActionFlags(sale, {
+    canEditSale,
+    canExportBeforePacking,
+    canExportSaleDocuments,
+    canOpenDeliveryDetails,
+    canPrintConsignmentNote,
+    canUnlock,
+    canViewAudit,
+    canWillNotShip,
+  })
   const discountEditable = canEditSale && isNewOrPackagingStatus(sale) && positions > 0
-  const showActions = showEdit
-    || canOpenDeliveryDetails
-    || showTtn
-    || showWillNotShip
-    || showUnlock
-    || canViewAudit
   const openSale = () => onOpenSale(sale)
 
   return (
@@ -1219,7 +1359,13 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
       tabIndex={canOpenSale ? 0 : undefined}
       aria-label={canOpenSale ? t('Відкрити продаж') : undefined}
       onClick={(event) => {
-        if (canOpenSale && !(event.target as HTMLElement).closest('[data-row-stop]')) {
+        const target = event.target as HTMLElement
+
+        if (!event.currentTarget.contains(target)) {
+          return
+        }
+
+        if (canOpenSale && !target.closest('[data-row-stop]')) {
           openSale()
         }
       }}
@@ -1286,7 +1432,7 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
           </div>
 
           <div className="sg-meta">
-            <SaleSourceIcon sale={sale} />
+            <RowSaleSourceIcon sale={sale} />
             <span className="app-table-chip sg-meta-sale-number is-document">{displayValue(sale.SaleNumber?.Value)}</span>
             {date && (
               <>
@@ -1384,45 +1530,51 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
 
       <div className="sg-doc-actions" data-row-stop="true">
         {canOpenSale && <TableRowAction action="details" label={t('Деталі')} onClick={() => onOpenSale(sale)} />}
-        {showDocuments && <SaleDocumentsMenu sale={asUkraineSale(sale)} />}
-        {showActions && <Menu position="bottom-end" shadow="md" withinPortal>
-          <Menu.Target>
-            <TableRowAction action="more" label={t('Дії')} />
-          </Menu.Target>
-          <Menu.Dropdown>
-            {showEdit && (
-              <Menu.Item leftSection={<Pencil size={16} />} onClick={() => onOpenEditor(sale)}>
-                {t('Відкрити продаж')}
-              </Menu.Item>
-            )}
-            {canOpenDeliveryDetails && <Menu.Item leftSection={<Truck size={16} />} onClick={() => onOpenDetails(sale)}>
-              {t('Дані доставки')}
-            </Menu.Item>}
-            {showTtn && (
-              <Menu.Item leftSection={<Receipt size={16} />} onClick={() => onOpenConsignment(sale)}>
-                {t('Друк ТТН')}
-              </Menu.Item>
-            )}
-            {showWillNotShip && (
-              <Menu.Item
-                color="orange"
-                disabled={!sale.ChangedToInvoice}
-                leftSection={<TriangleAlert size={16} />}
-                onClick={() => onWillNotShip(sale)}
-              >
-                {t('Розблокувати для відвантаження')}
-              </Menu.Item>
-            )}
-            {showUnlock && (
-              <Menu.Item color="red" leftSection={<LockOpen size={16} />} onClick={() => onUnlock(sale)}>
-                {t('Розблокувати')}
-              </Menu.Item>
-            )}
-            {canViewAudit && <Menu.Item leftSection={<History size={16} />} onClick={() => onOpenAudit(sale)}>
-              {t('Історія редагувань')}
-            </Menu.Item>}
-          </Menu.Dropdown>
-        </Menu>}
+        {showDocuments && (
+          onOpenDocuments ? (
+            <TableRowAction
+              action="document"
+              aria-haspopup="menu"
+              label={t('Документи')}
+              onClick={(event) => onOpenDocuments(sale, event.currentTarget)}
+            />
+          ) : (
+            <SaleDocumentsMenu sale={asUkraineSale(sale)} />
+          )
+        )}
+        {showActions && (
+          onOpenActions ? (
+            <TableRowAction
+              action="more"
+              aria-haspopup="menu"
+              label={t('Дії')}
+              onClick={(event) => onOpenActions(sale, event.currentTarget)}
+            />
+          ) : (
+            <Menu position="bottom-end" shadow="md" withinPortal>
+              <Menu.Target>
+                <TableRowAction action="more" label={t('Дії')} />
+              </Menu.Target>
+              <Menu.Dropdown>
+                <SalesOnlineShopActionMenuItems
+                  sale={sale}
+                  canOpenDeliveryDetails={canOpenDeliveryDetails}
+                  canViewAudit={canViewAudit}
+                  showEdit={showEdit}
+                  showTtn={showTtn}
+                  showWillNotShip={showWillNotShip}
+                  showUnlock={showUnlock}
+                  onOpenEditor={onOpenEditor}
+                  onOpenDetails={onOpenDetails}
+                  onOpenConsignment={onOpenConsignment}
+                  onWillNotShip={onWillNotShip}
+                  onUnlock={onUnlock}
+                  onOpenAudit={onOpenAudit}
+                />
+              </Menu.Dropdown>
+            </Menu>
+          )
+        )}
       </div>
 
       <div className="sg-status">
@@ -1440,577 +1592,189 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
   )
 })
 
-export function SaleDetail({ sale }: { sale: SalesOnlineShopSale }) {
+function SalesOnlineShopActionMenuItems({
+  sale,
+  canOpenDeliveryDetails,
+  canViewAudit,
+  showEdit,
+  showTtn,
+  showWillNotShip,
+  showUnlock,
+  onOpenEditor,
+  onOpenDetails,
+  onOpenConsignment,
+  onWillNotShip,
+  onUnlock,
+  onOpenAudit,
+}: {
+  sale: SalesOnlineShopSale
+  canOpenDeliveryDetails: boolean
+  canViewAudit: boolean
+  showEdit: boolean
+  showTtn: boolean
+  showWillNotShip: boolean
+  showUnlock: boolean
+  onOpenEditor: (sale: SalesOnlineShopSale) => void
+  onOpenDetails: (sale: SalesOnlineShopSale) => void
+  onOpenConsignment: (sale: SalesOnlineShopSale) => void
+  onWillNotShip: (sale: SalesOnlineShopSale) => void
+  onUnlock: (sale: SalesOnlineShopSale) => void
+  onOpenAudit: (sale: SalesOnlineShopSale) => void
+}) {
   const { t } = useI18n()
-  const orderItems = Array.isArray(sale.Order?.OrderItems) ? sale.Order.OrderItems : []
-  const date = getSaleDate(sale)
-  const primaryAmount = getNumber(sale.TotalAmountLocal) ?? getNumber(sale.TotalAmount)
-  const secondaryAmount = getSecondaryAmount(sale)
-  const vatAmount = getNumber(sale.Order?.TotalVat)
-  const currencyCode = getSaleCurrencyCode(sale)
-  const secondaryCurrencyCode = getSecondaryAmountCode(sale)
-  const deliverySale = sale as SalesOnlineShopSaleWithDelivery
-  const retailClientLine = getRetailClientLine(sale)
-  const showUahPrices = currencyCode !== 'UAH'
-  const uahRate = getSaleUahRate(sale)
-  const clientRows: Array<[string, unknown]> = [
-    [t('Клієнт'), getSaleClientName(sale)],
-    [t('Договір'), saleAgreementLabel(sale.ClientAgreement?.Agreement?.Name)],
-    [t('Організація'), <TableChip tone="product" value={getOrganizationDisplayName(sale.ClientAgreement?.Agreement?.Organization)} />],
-    [t('Телефон'), sale.ClientAgreement?.Client?.MobileNumber || sale.ClientAgreement?.Client?.PhoneNumber],
-  ]
-
-  if (retailClientLine) {
-    clientRows.splice(1, 0, [t('Retail-клієнт'), retailClientLine])
-  }
 
   return (
-    <div className="sale-detail-sheet">
-      <section className="sale-detail-hero">
-        <div className="sale-detail-hero-copy">
-          <div className="sale-detail-kicker">
-            <SaleSourceIcon sale={sale} />
-            <TableChip tone="document" value={sale.SaleNumber?.Value} />
-            {date && (
-              <>
-                <span className="sale-detail-dot" />
-                <span>
-                  {formatDate(date)} {formatTime(date)}
-                </span>
-              </>
-            )}
-          </div>
-          <OverflowText className="sale-detail-title">
-            {displayValue(getSaleClientDisplayName(sale))}
-          </OverflowText>
-          <OverflowText className="sale-detail-subtitle">
-            {displayValue(saleAgreementLabel(sale.ClientAgreement?.Agreement?.Name))}
-          </OverflowText>
-          <div className="sale-detail-status-strip">
-            <Badge className={`app-role-pill sale-detail-pill ${getSaleStatusPillClass(sale)}`} variant="light">
-              {getSaleStatusLabel(sale)}
-            </Badge>
-            <span className={`app-role-pill sale-detail-pill ${getPaymentStatusPillClass(sale)}`}>
-              {displayValue(`${getPaymentStatusLabel(sale)}${getRetailPaymentSuffix(sale)}`)}
-            </span>
-            {sale.IsFullPayment && <span className="app-role-pill sale-detail-pill is-green">{t('Повна оплата')}</span>}
-            {sale.IsVatSale && <span className="app-role-pill sale-detail-pill">{t('ПДВ')}</span>}
-            {sale.IsLocked && <span className="app-role-pill sale-detail-pill is-red">{t('Заблоковано')}</span>}
-            {sale.MisplacedSaleId && <span className="app-role-pill sale-detail-pill is-red">{t('Часткова продажа')}</span>}
-            {sale.IsPrinted && <span className="app-role-pill sale-detail-pill is-gray">{t('Друковано')}</span>}
-          </div>
-        </div>
-
-        <div className={`sale-detail-total${isUnpaidSale(sale) ? ' is-unpaid' : ''}`}>
-          <span className="sale-detail-total-label">{t('Сума')}</span>
-          <strong className="app-money">{formatAmount(primaryAmount)}</strong>
-          <TableChip tone="source" value={currencyCode} />
-        </div>
-      </section>
-
-      <div className="sale-detail-metrics">
-        <SaleDetailMetric label={t('Позиції')} value={displayValue(orderItems.length)} />
-        <SaleDetailMetric label={t('ПДВ')} value={formatAmount(vatAmount)} />
-        <SaleDetailMetric label={displayValue(secondaryCurrencyCode)} value={formatAmount(secondaryAmount)} />
-        <div className="sale-detail-metric"><span>{t('Менеджер')}</span><TableChip tone="warning" value={getSaleUserName(sale)} /></div>
-      </div>
-
-      <div className="sale-detail-sections">
-        <SaleDetailSection
-          icon={<Receipt size={15} />}
-          title={t('Продаж')}
-          rows={[
-            [t('Номер'), <TableChip tone="document" value={sale.SaleNumber?.Value} />],
-            [t('Дата'), date ? `${formatDate(date)} ${formatTime(date)}` : ''],
-            [t('Статус'), getSaleStatusLabel(sale)],
-            [t('Оплата'), getPaymentStatusLabel(sale)],
-          ]}
-        />
-        <SaleDetailSection
-          icon={<Tag size={15} />}
-          title={t('Клієнт і договір')}
-          rows={clientRows}
-        />
-        <SaleDetailSection
-          icon={<Truck size={15} />}
-          title={t('Доставка')}
-          rows={[
-            [
-              t('Перевізник'),
-              <TransporterNameWithIcon
-                cssClass={sale.Transporter?.CssClass}
-                imageUrl={sale.Transporter?.ImageUrl}
-                name={getSaleTransporterName(sale)}
-                size={18}
-              />,
-            ],
-            [t('Отримувач'), deliverySale.DeliveryRecipient?.FullName],
-            [t('Телефон'), deliverySale.DeliveryRecipient?.MobilePhone],
-            [t('Адреса'), getSaleDeliveryAddress(sale)],
-            [t('ТТН'), deliverySale.CustomersOwnTtn?.Number || sale.TTN],
-          ]}
-        />
-      </div>
-
-      {sale.Comment && (
-        <section className="sale-detail-comment">
-          <span>{t('Коментар')}</span>
-          <p>{sale.Comment}</p>
-        </section>
+    <>
+      {showEdit && (
+        <Menu.Item leftSection={<Pencil size={16} />} onClick={() => onOpenEditor(sale)}>
+          {t('Відкрити продаж')}
+        </Menu.Item>
       )}
-
-      <section className="sale-detail-products">
-        <div className="sale-detail-section-header">
-          <div>
-            <Text className="sale-detail-section-title">{t('Товари')}</Text>
-            <Text className="sale-detail-section-subtitle">
-              {orderItems.length} {t('позицій')}
-            </Text>
-          </div>
-        </div>
-
-        <div className="sale-detail-products-table">
-          <div className={`sale-detail-products-head${showUahPrices ? ' has-uah-price' : ''}`}>
-            <span>{t('Товар')}</span>
-            <span>{t('К-сть')}</span>
-            <span>{t('Ціна')}</span>
-            {showUahPrices && <span>{t('Ціна')} UAH</span>}
-            <span>{t('Сума')}</span>
-          </div>
-          <div className="sale-detail-products-body">
-            {orderItems.length > 0 ? (
-              orderItems.map((item, index) => (
-                <SaleDetailProductRow
-                  key={String(item.NetUid || item.Id || index)}
-                  item={item}
-                  currencyCode={currencyCode}
-                  showUah={showUahPrices}
-                  uahRate={uahRate}
-                />
-              ))
-            ) : (
-              <div className="sale-detail-products-empty">{t('Товарів не знайдено')}</div>
-            )}
-          </div>
-        </div>
-      </section>
-    </div>
-  )
-}
-
-function SaleDetailMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="sale-detail-metric">
-      <span>{label}</span>
-      <OverflowText strong>{value}</OverflowText>
-    </div>
-  )
-}
-
-function SaleDetailSection({
-  icon,
-  rows,
-  title,
-}: {
-  icon: ReactNode
-  rows: Array<[string, unknown]>
-  title: string
-}) {
-  return (
-    <section className="sale-detail-info-section">
-      <div className="sale-detail-section-header">
-        <span className="sale-detail-section-icon" aria-hidden="true">
-          {icon}
-        </span>
-        <div>
-          <Text className="app-section-title sale-detail-section-title">{title}</Text>
-        </div>
-      </div>
-
-      <div className="sale-detail-rows">
-        {rows.map(([label, value]) => (
-          <div key={label} className="sale-detail-row">
-            <span className="sale-detail-row-label">{label}</span>
-            {isValidElement(value) ? (
-              <div className="sale-detail-row-value">{value}</div>
-            ) : (
-              <OverflowText strong>{displayValue(value)}</OverflowText>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function SaleDetailProductRow({
-  currencyCode,
-  item,
-  showUah,
-  uahRate,
-}: {
-  currencyCode: string
-  item: SalesOnlineShopOrderItem
-  showUah?: boolean
-  uahRate?: number | null
-}) {
-  const amount = getNumber(item.TotalAmountLocal) ?? getNumber(item.TotalAmount)
-  const qty = getNumber(item.Qty)
-  const unitPrice = amount != null && qty ? amount / qty : null
-  const uahAmount = showUah ? getOrderItemUahAmount(item, amount, uahRate) : null
-  const uahUnitPrice = uahAmount != null && qty ? uahAmount / qty : null
-
-  return (
-    <div className={`sale-detail-product-row${showUah ? ' has-uah-price' : ''}`}>
-      <div className="sale-detail-product-name">
-        <span className="sale-detail-product-icon" aria-hidden="true">
-          <Tag size={14} />
-        </span>
-        <div className="sale-detail-product-copy">
-          <OverflowText className="sale-detail-product-title">
-            {displayValue(getOrderItemProductName(item))}
-          </OverflowText>
-          <OverflowText className="sale-detail-product-subtitle">
-            {displayValue(getOrderItemProductCode(item))}
-          </OverflowText>
-        </div>
-      </div>
-      <span className="sale-detail-product-value is-numeric">{displayValue(qty)}</span>
-      <span className="app-money sale-detail-product-value">{formatAmount(unitPrice)}</span>
-      {showUah && (
-        <span className="app-money sale-detail-product-value is-uah">
-          {formatAmount(uahUnitPrice)} <small>UAH</small>
-        </span>
+      {canOpenDeliveryDetails && (
+        <Menu.Item leftSection={<Truck size={16} />} onClick={() => onOpenDetails(sale)}>
+          {t('Дані доставки')}
+        </Menu.Item>
       )}
-      <span className="app-money sale-detail-product-amount">
-        {formatAmount(amount)} <small>{displayValue(currencyCode)}</small>
-        {uahAmount != null && <small className="sale-detail-product-uah">{formatAmount(uahAmount)} грн</small>}
-      </span>
-    </div>
+      {showTtn && (
+        <Menu.Item leftSection={<Receipt size={16} />} onClick={() => onOpenConsignment(sale)}>
+          {t('Друк ТТН')}
+        </Menu.Item>
+      )}
+      {showWillNotShip && (
+        <Menu.Item
+          color="orange"
+          disabled={!sale.ChangedToInvoice}
+          leftSection={<TriangleAlert size={16} />}
+          onClick={() => onWillNotShip(sale)}
+        >
+          {t('Розблокувати для відвантаження')}
+        </Menu.Item>
+      )}
+      {showUnlock && (
+        <Menu.Item color="red" leftSection={<LockOpen size={16} />} onClick={() => onUnlock(sale)}>
+          {t('Розблокувати')}
+        </Menu.Item>
+      )}
+      {canViewAudit && (
+        <Menu.Item leftSection={<History size={16} />} onClick={() => onOpenAudit(sale)}>
+          {t('Історія редагувань')}
+        </Menu.Item>
+      )}
+    </>
   )
 }
 
-function getTotalRows(sales: SalesOnlineShopSale[]): number {
-  for (const sale of sales) {
-    const total = getNumber(sale.TotalRowsQty)
-
-    if (total) {
-      return total
-    }
-  }
-
-  return sales.length
-}
-
-function getSaleDate(sale: SalesOnlineShopSale): Date | null {
-  return parseDate(sale.ChangedToInvoice || sale.Updated || sale.Created || sale.FromDate)
-}
-
-function getSaleClientName(sale: SalesOnlineShopSale): string {
-  const client = sale.ClientAgreement?.Client
+function SalesOnlineShopRowActionsMenu({
+  anchor,
+  sale,
+  canEditSale,
+  canOpenDeliveryDetails,
+  canPrintConsignmentNote,
+  canUnlock,
+  canViewAudit,
+  canWillNotShip,
+  canExportBeforePacking,
+  onClose,
+  onOpenEditor,
+  onOpenDetails,
+  onOpenConsignment,
+  onWillNotShip,
+  onUnlock,
+  onOpenAudit,
+}: {
+  anchor: SaleDocumentsMenuAnchor
+  sale: SalesOnlineShopSale
+  canEditSale: boolean
+  canOpenDeliveryDetails: boolean
+  canPrintConsignmentNote: boolean
+  canUnlock: boolean
+  canViewAudit: boolean
+  canWillNotShip: boolean
+  canExportBeforePacking: boolean
+  onClose: () => void
+  onOpenEditor: (sale: SalesOnlineShopSale) => void
+  onOpenDetails: (sale: SalesOnlineShopSale) => void
+  onOpenConsignment: (sale: SalesOnlineShopSale) => void
+  onWillNotShip: (sale: SalesOnlineShopSale) => void
+  onUnlock: (sale: SalesOnlineShopSale) => void
+  onOpenAudit: (sale: SalesOnlineShopSale) => void
+}) {
+  const { showEdit, showTtn, showUnlock, showWillNotShip } = getRowActionFlags(sale, {
+    canEditSale,
+    canExportBeforePacking,
+    canExportSaleDocuments: false,
+    canOpenDeliveryDetails,
+    canPrintConsignmentNote,
+    canUnlock,
+    canViewAudit,
+    canWillNotShip,
+  })
 
   return (
-    client?.FullName?.trim()
-    || [client?.LastName, client?.FirstName, client?.MiddleName].filter(Boolean).join(' ').trim()
-    || client?.MobileNumber?.trim()
-    || ''
+    <Menu
+      opened
+      position="bottom-end"
+      shadow="md"
+      withinPortal
+      onChange={(nextOpened) => {
+        if (!nextOpened) {
+          onClose()
+        }
+      }}
+    >
+      <Menu.Target>
+        <span
+          aria-hidden="true"
+          style={{
+            height: 1,
+            left: anchor.left,
+            pointerEvents: 'none',
+            position: 'fixed',
+            top: anchor.top,
+            width: 1,
+          }}
+        />
+      </Menu.Target>
+      <Menu.Dropdown>
+        <SalesOnlineShopActionMenuItems
+          sale={sale}
+          canOpenDeliveryDetails={canOpenDeliveryDetails}
+          canViewAudit={canViewAudit}
+          showEdit={showEdit}
+          showTtn={showTtn}
+          showWillNotShip={showWillNotShip}
+          showUnlock={showUnlock}
+          onOpenEditor={(targetSale) => {
+            onClose()
+            onOpenEditor(targetSale)
+          }}
+          onOpenDetails={(targetSale) => {
+            onClose()
+            onOpenDetails(targetSale)
+          }}
+          onOpenConsignment={(targetSale) => {
+            onClose()
+            onOpenConsignment(targetSale)
+          }}
+          onWillNotShip={(targetSale) => {
+            onClose()
+            onWillNotShip(targetSale)
+          }}
+          onUnlock={(targetSale) => {
+            onClose()
+            onUnlock(targetSale)
+          }}
+          onOpenAudit={(targetSale) => {
+            onClose()
+            onOpenAudit(targetSale)
+          }}
+        />
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
-function getSaleClientDisplayName(sale: SalesOnlineShopSale): string {
-  const baseName = getSaleClientName(sale)
-  const root = (sale.ClientAgreement?.Client as SalesOnlineShopClientWithRoot | undefined)?.RootClient
-  const rootName =
-    root?.FullName?.trim()
-    || [root?.LastName, root?.FirstName].filter(Boolean).join(' ').trim()
-
-  return [rootName, baseName].filter(Boolean).join(' / ') || baseName
-}
-
-function getRetailClientDetails(sale: SalesOnlineShopSale): { name: string; phone: string } {
-  const retailClient = sale.RetailClient
-  const phone = (retailClient?.PhoneNumber || retailClient?.Phone || '').trim()
-  const name =
-    retailClient?.Name
-    || retailClient?.FullName
-    || [retailClient?.LastName, retailClient?.FirstName].filter(Boolean).join(' ').trim()
-
-  return { name: name.trim(), phone }
-}
-
-function getRetailClientLine(sale: SalesOnlineShopSale): string {
-  const { name, phone } = getRetailClientDetails(sale)
-
-  return [phone, name].filter(Boolean).join(' - ')
-}
-
-function getSaleUserName(sale: SalesOnlineShopSale): string {
-  const user = sale.UpdateUser || sale.User
-  // Consistent «Прізвище Ім'я» from structured fields (drop patronymic); the
-  // backend FullName arrives in mixed orders, so it's only a fallback.
-  const surnameFirst = [user?.LastName, user?.FirstName].filter(Boolean).join(' ').trim()
-
-  return (
-    surnameFirst
-    || user?.FullName?.trim()
-    || user?.Name?.trim()
-    || user?.Abbreviation?.trim()
-    || ''
-  )
-}
-
-function getSaleStatusKey(sale: SalesOnlineShopSale): string {
-  const status = sale.BaseLifeCycleStatus?.SaleLifeCycleType
-
-  if (typeof status === 'number') {
-    return lifecycleStatusFromNumber(status)
-  }
-
-  return String(status || sale.BaseLifeCycleStatus?.Name || '')
-}
-
-function resolveRealtimeSale(payload: unknown): { NetUid?: string; SaleNumber?: { Value?: string } } | null {
-  if (!payload || typeof payload !== 'object') {
-    return null
-  }
-
-  const record = payload as { Sale?: unknown }
-  const sale = record.Sale && typeof record.Sale === 'object' ? record.Sale : payload
-
-  return sale as { NetUid?: string; SaleNumber?: { Value?: string } }
-}
-
-function getSaleStatusLabel(sale: SalesOnlineShopSale): string {
-  const statusKey = getSaleStatusKey(sale)
-
-  return translate(STATUS_LABELS[statusKey] || sale.BaseLifeCycleStatus?.Name || displayValue(statusKey))
-}
-
-function getPaymentStatusLabel(sale: SalesOnlineShopSale): string {
-  const key = getPaymentStatusKey(sale)
-
-  return translate(PAYMENT_STATUS_LABELS[key] || sale.BaseSalePaymentStatus?.Name || '')
-}
-
-function isUnpaidSale(sale: SalesOnlineShopSale): boolean {
-  return getPaymentStatusKey(sale) === '0'
-}
-
-function getPaymentStatusKey(sale: SalesOnlineShopSale): string {
-  const accountingStatus = getStatusTypeKey(sale.BaseSalePaymentStatus?.SalePaymentStatusType)
-  const receiptPaid = getNumber(sale.RetailPaidAmountUah)
-  const accountingPaid = getNumber(sale.RetailAccountingPaidAmountUah)
-
-  if (!sale.RetailClient) {
-    return accountingStatus
-  }
-
-  if ((receiptPaid != null && receiptPaid < 0) || (accountingPaid != null && accountingPaid < 0)) {
-    return 'unknown-retail-payment'
-  }
-
-  if (['1', '2', '4'].includes(accountingStatus)) {
-    return accountingStatus
-  }
-
-  const paid = (receiptPaid ?? 0) + (accountingPaid ?? 0)
-
-  if (paid <= 0) {
-    return accountingStatus
-  }
-
-  const totalUah = getSaleCurrencyCode(sale) === 'UAH'
-    ? getNumber(sale.TotalAmountLocal)
-    : getNumber(sale.TotalAmountEurToUah)
-
-  if (totalUah == null || totalUah <= 0) {
-    return 'unknown-retail-payment'
-  }
-
-  return Math.round(paid * 100) >= Math.round(totalUah * 100) ? '1' : '3'
-}
-
-function getPaymentStatusColor(sale: SalesOnlineShopSale): string | undefined {
-  switch (getPaymentStatusKey(sale)) {
-    case '0':
-      return 'red'
-    case '1':
-      return 'green'
-    case '3':
-      return 'orange'
-    default:
-      return undefined
-  }
-}
-
-function getPaymentStatusTone(sale: SalesOnlineShopSale): string {
-  switch (getPaymentStatusKey(sale)) {
-    case '0':
-      return 'danger'
-    case '1':
-    case '2':
-      return 'success'
-    case '3':
-      return 'warning'
-    case '4':
-      return 'info'
-    default:
-      return 'neutral'
-  }
-}
-
-function getSaleStatusPillClass(sale: SalesOnlineShopSale): string {
-  return getPillClassFromColor(STATUS_COLORS[getSaleStatusKey(sale)])
-}
-
-function getPaymentStatusPillClass(sale: SalesOnlineShopSale): string {
-  return getPillClassFromTone(getPaymentStatusTone(sale))
-}
-
-function getPillClassFromTone(tone: string): string {
-  switch (tone) {
-    case 'danger':
-      return 'is-red'
-    case 'success':
-      return 'is-green'
-    case 'warning':
-      return 'is-orange'
-    case 'info':
-      return ''
-    default:
-      return 'is-gray'
-  }
-}
-
-function getPillClassFromColor(color?: string): string {
-  switch (color) {
-    case 'green':
-    case 'teal':
-      return 'is-green'
-    case 'orange':
-      return 'is-orange'
-    case 'yellow':
-      return 'is-yellow'
-    case 'red':
-      return 'is-red'
-    case 'gray':
-      return 'is-gray'
-    default:
-      return ''
-  }
-}
-
-function getRetailPaymentSuffix(sale: SalesOnlineShopSale): string {
-  if (!sale.RetailClient) {
-    return ''
-  }
-
-  return sale.IsFullPayment ? ' (ПО)' : ' (ЧО)'
-}
-
-function getSaleCurrencyCode(sale: SalesOnlineShopSale): string {
-  return sale.ClientAgreement?.Agreement?.Currency?.Code || ''
-}
-
-function isNonVatEurAgreement(sale: SalesOnlineShopSale): boolean {
-  return !sale.ClientAgreement?.Agreement?.WithVATAccounting && getSaleCurrencyCode(sale) === 'EUR'
-}
-
-function getSecondaryAmount(sale: SalesOnlineShopSale): number | null {
-  return isNonVatEurAgreement(sale) ? getNumber(sale.TotalAmountEurToUah) : getNumber(sale.TotalAmount)
-}
-
-function getSecondaryAmountCode(sale: SalesOnlineShopSale): string {
-  return isNonVatEurAgreement(sale) ? 'UAH' : 'EUR'
-}
-
-function getSaleUahRate(sale: SalesOnlineShopSale): number | null {
-  const currencyCode = getSaleCurrencyCode(sale)
-
-  if (currencyCode === 'UAH') {
-    return null
-  }
-
-  const primaryAmount = getNumber(sale.TotalAmountLocal) ?? getNumber(sale.TotalAmount)
-  const uahAmount = getNumber(sale.TotalAmountEurToUah)
-
-  return primaryAmount && uahAmount ? uahAmount / primaryAmount : null
-}
-
-function getOrderItemUahAmount(
-  item: SalesOnlineShopOrderItem,
-  primaryAmount: number | null,
-  uahRate?: number | null,
-): number | null {
-  const directAmount = getNumber(item.TotalAmountEurToUah)
-
-  if (directAmount != null) {
-    return directAmount
-  }
-
-  return primaryAmount != null && uahRate ? primaryAmount * uahRate : null
-}
-
-function isNewOrPackagingStatus(sale: SalesOnlineShopSale): boolean {
-  const status = sale.BaseLifeCycleStatus?.SaleLifeCycleType
-
-  return isStatusType(status, 0) || isStatusType(status, 1)
-}
-
-function getStatusTypeKey(value: number | string | null | undefined): string {
-  return value === null || typeof value === 'undefined' ? '' : String(value)
-}
-
-function isStatusType(value: number | string | null | undefined, expected: number): boolean {
-  return getStatusTypeKey(value) === String(expected)
-}
-
-function getOrderItemCount(sale: SalesOnlineShopSale): number {
-  return sale.Order?.OrderItems?.length || getNumber(sale.TotalPositions) || 0
-}
-
-function needsSaleDetails(sale: SalesOnlineShopSale): boolean {
-  return sale.HasDetails === false
-}
-
-function replaceSaleInList(sales: SalesOnlineShopSale[], nextSale: SalesOnlineShopSale): SalesOnlineShopSale[] {
-  return sales.map((sale) =>
-    isSameSale(sale, nextSale)
-      ? (reuseSaleSnapshot(
-          sale as unknown as SalesUkraineSale,
-          nextSale as unknown as SalesUkraineSale,
-        ) as unknown as SalesOnlineShopSale)
-      : sale,
-  )
-}
-
-function isSameSale(left: SalesOnlineShopSale, right: SalesOnlineShopSale): boolean {
-  if (left.NetUid && right.NetUid) {
-    return left.NetUid === right.NetUid
-  }
-
-  return Boolean(left.Id && right.Id && left.Id === right.Id)
-}
-
-function getOrderItemProductName(item: SalesOnlineShopOrderItem): string {
-  return item.Product?.NameUA || item.Product?.Name || ''
-}
-
-function getOrderItemProductCode(item: SalesOnlineShopOrderItem): string {
-  return item.Product?.VendorCode || item.Product?.Articul || item.Product?.MainOriginalNumber || ''
-}
-
-function getSaleTransporterName(sale: SalesOnlineShopSale): string {
-  return sale.Transporter?.Name || sale.Transporter?.Title || ''
-}
-
-function getSaleDeliveryAddress(sale: SalesOnlineShopSale): string {
-  const address = (sale as SalesOnlineShopSaleWithDelivery).DeliveryRecipientAddress
-
-  return [address?.City, address?.Department, address?.Value].filter(Boolean).join(', ')
-}
-
-function SaleSourceIcon({ sale }: { sale: SalesOnlineShopSale }) {
+function RowSaleSourceIcon({ sale }: { sale: SalesOnlineShopSale }) {
   const { t } = useI18n()
   const source = sale.Order?.OrderSource
   const lifecycleStatusKey = getSaleStatusKey(sale)
@@ -2026,99 +1790,8 @@ function SaleSourceIcon({ sale }: { sale: SalesOnlineShopSale }) {
           : { icon: <Receipt size={14} />, label: t('Рахунок') }
 
   return (
-    <Tooltip label={indicator.label}>
-      <Box c="gray.6" style={{ display: 'inline-flex' }}>
-        {indicator.icon}
-      </Box>
-    </Tooltip>
+    <span className="sg-source-icon" title={indicator.label} style={{ color: 'var(--mantine-color-gray-6)', display: 'inline-flex' }}>
+      {indicator.icon}
+    </span>
   )
-}
-
-function lifecycleStatusFromNumber(status: number): string {
-  switch (status) {
-    case 0:
-      return 'New'
-    case 1:
-      return 'Packaging'
-    case 2:
-      return 'Packaged'
-    case 3:
-      return 'Shipping'
-    case 4:
-      return 'Received'
-    case 5:
-      return 'Await'
-    case 100:
-      return 'OrderClosed'
-    case 101:
-      return 'TransporterChanged'
-    case 102:
-      return 'InvoiceChanged'
-    default:
-      return String(status)
-  }
-}
-
-function parseDate(value: unknown): Date | null {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value
-  }
-
-  if (typeof value !== 'string' || !value) {
-    return null
-  }
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split('-').map(Number)
-    const dateOnly = new Date(year, month - 1, day)
-
-    return Number.isNaN(dateOnly.getTime()) ? null : dateOnly
-  }
-
-  const parsed = new Date(value)
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed
-}
-
-// Module-level formatters: toLocaleDateString/toLocaleTimeString construct a new
-// Intl.DateTimeFormat on every call — measurably slow across 20-100 rows.
-const rowDateFormatter = new Intl.DateTimeFormat('uk-UA')
-const rowTimeFormatter = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' })
-
-function formatDate(value: Date | null): string {
-  return value ? rowDateFormatter.format(value) : ''
-}
-
-function formatTime(value: Date | null): string {
-  return value ? rowTimeFormatter.format(value) : ''
-}
-
-function formatAmount(value: number | null): string {
-  return typeof value === 'number' ? amountFormatter.format(value) : displayValue(value)
-}
-
-function getNumber(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : null
-  }
-
-  if (typeof value === 'string') {
-    const parsed = Number(value)
-
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  return null
-}
-
-function displayValue(value: unknown): string {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : ''
-  }
-
-  if (typeof value === 'string') {
-    return value.trim()
-  }
-
-  return ''
 }

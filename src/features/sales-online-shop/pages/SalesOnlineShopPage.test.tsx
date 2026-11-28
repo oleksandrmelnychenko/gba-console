@@ -3,8 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { theme } from '../../../shared/theme/theme'
+import { SaleDetail } from '../components/OnlineShopSaleDetail'
 import type { SalesOnlineShopSale } from '../types'
-import { SaleDetail, SalesOnlineShopGridRow, SalesOnlineShopPage } from './SalesOnlineShopPage'
+import { SalesOnlineShopGridRow, SalesOnlineShopPage } from './SalesOnlineShopPage'
 
 const { usePermissionsMock } = vi.hoisted(() => ({
   usePermissionsMock: vi.fn(() => ({ can: () => false, isLoading: false })),

@@ -4,33 +4,33 @@
     "inputRecords": 1902,
     "classifiedRecords": 1902,
     "dispositionCounts": {
-      "technical_ui": 821,
+      "technical_ui": 817,
       "covered_existing": 670,
       "duplicate_occurrence": 358,
       "stale_or_aggregated": 16,
-      "needs_human_review": 35,
+      "needs_human_review": 39,
       "business_candidate": 2
     },
-    "reviewCandidates": 37,
-    "technicalExcluded": 821,
+    "reviewCandidates": 41,
+    "technicalExcluded": 817,
     "duplicatesExcluded": 358,
-    "duplicateOccurrencesTotal": 431,
-    "technicalDuplicateOverlap": 73,
+    "duplicateOccurrencesTotal": 430,
+    "technicalDuplicateOverlap": 72,
     "sourceResolved": 1879,
     "sourceUnresolved": 23,
-    "currentActionResolved": 1029,
-    "currentActionUnresolved": 873,
-    "bindingEvidenceResolved": 1322,
-    "bindingEvidenceUnresolved": 580,
+    "currentActionResolved": 1005,
+    "currentActionUnresolved": 897,
+    "bindingEvidenceResolved": 1303,
+    "bindingEvidenceUnresolved": 599,
     "bindingEvidenceCounts": {
       "page_route_binding": 155,
-      "current_action": 1030,
-      "review_override": 145
+      "current_action": 1006,
+      "review_override": 150
     },
     "coveredWithoutBindingEvidence": 0,
-    "currentProductionActions": 2089,
+    "currentProductionActions": 2091,
     "currentPermissionBoundActions": 353,
-    "currentUnboundActions": 1736
+    "currentUnboundActions": 1738
   },
   "invariants": {
     "allInputRecordsClassified": true,
@@ -52883,7 +52883,7 @@
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "route:/sales-online-shop",
           "humanLabel": "/sales-online-shop",
-          "line": 220,
+          "line": 199,
           "permissionKeys": [
             "sales.online_shop_sales.page.view"
           ],
@@ -52893,7 +52893,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 220,
+        "line": 199,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -52922,13 +52922,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-3a39423551f0",
+          "candidateId": "EPC-e890a933aa1a",
           "distance": 50,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути",
-          "line": 895,
+          "line": 881,
           "permissionKeys": [],
           "score": 12
         }
@@ -52936,7 +52936,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 845,
+        "line": 831,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -52965,13 +52965,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-931851421783",
-          "distance": 423,
+          "candidateId": "EPC-b1468a8c2390",
+          "distance": 428,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => setConfirmState(null)}",
           "humanLabel": "Скасувати",
-          "line": 1113,
+          "line": 1109,
           "permissionKeys": [],
           "score": 19
         }
@@ -52979,7 +52979,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 690,
+        "line": 681,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53011,13 +53011,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-899d8535f7b1",
-          "distance": 428,
+          "candidateId": "EPC-932914015f02",
+          "distance": 433,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{runConfirm}",
           "humanLabel": null,
-          "line": 1116,
+          "line": 1112,
           "permissionKeys": [],
           "score": 10
         }
@@ -53025,7 +53025,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 688,
+        "line": 679,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53056,7 +53056,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 220,
+        "line": 199,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53087,13 +53087,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-23eeeb2bdfea",
-          "distance": 93,
+          "candidateId": "EPC-e10a493103b9",
+          "distance": 221,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenEditor(sale)}",
           "humanLabel": "Відкрити продаж",
-          "line": 1236,
+          "line": 1382,
           "permissionKeys": [],
           "score": 14
         }
@@ -53101,7 +53101,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1143,
+        "line": 1161,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53132,13 +53132,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9a69dde45de0",
-          "distance": 92,
+          "candidateId": "EPC-d274af21d456",
+          "distance": 220,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onWillNotShip(sale)}",
           "humanLabel": "Розблокувати для відвантаження",
-          "line": 1240,
+          "line": 1386,
           "permissionKeys": [],
           "score": 15
         }
@@ -53146,7 +53146,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1148,
+        "line": 1166,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53175,13 +53175,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-be35c150d35b",
+          "candidateId": "EPC-acdce47bfe5b",
           "distance": 3,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onToggleExpand(saleKey, sale)}",
           "humanLabel": null,
-          "line": 1256,
+          "line": 1402,
           "permissionKeys": [],
           "score": 23
         }
@@ -53189,7 +53189,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1259,
+        "line": 1405,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53220,13 +53220,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d9eea45a8ed2",
-          "distance": 212,
+          "candidateId": "EPC-1c1291e58d7e",
+          "distance": 340,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenDiscount(sale)}",
           "humanLabel": "Знижка",
-          "line": 1361,
+          "line": 1507,
           "permissionKeys": [],
           "score": 16
         }
@@ -53234,7 +53234,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1149,
+        "line": 1167,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53265,13 +53265,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-3177a3748671",
-          "distance": 231,
+          "candidateId": "EPC-2f22bac756a9",
+          "distance": 359,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenDetails(sale)}",
           "humanLabel": null,
-          "line": 1375,
+          "line": 1521,
           "permissionKeys": [
             "sales.ukraine.sale.open_delivery_details"
           ],
@@ -53281,7 +53281,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1144,
+        "line": 1162,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53312,13 +53312,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-5da53cfbde8f",
-          "distance": 244,
+          "candidateId": "EPC-b649a1449ae7",
+          "distance": 372,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenSale(sale)}",
           "humanLabel": "Деталі",
-          "line": 1386,
+          "line": 1532,
           "permissionKeys": [
             "sales.ukraine.sale.open_details"
           ],
@@ -53328,7 +53328,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1142,
+        "line": 1160,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53357,13 +53357,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-23eeeb2bdfea",
-          "distance": 93,
+          "candidateId": "EPC-e10a493103b9",
+          "distance": 221,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenEditor(sale)}",
           "humanLabel": "Відкрити продаж",
-          "line": 1236,
+          "line": 1382,
           "permissionKeys": [],
           "score": 14
         }
@@ -53371,7 +53371,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1143,
+        "line": 1161,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53402,13 +53402,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-3177a3748671",
-          "distance": 231,
+          "candidateId": "EPC-2f22bac756a9",
+          "distance": 359,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenDetails(sale)}",
           "humanLabel": null,
-          "line": 1375,
+          "line": 1521,
           "permissionKeys": [
             "sales.ukraine.sale.open_delivery_details"
           ],
@@ -53418,7 +53418,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1144,
+        "line": 1162,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53449,13 +53449,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-bf1d55df167c",
-          "distance": 257,
+          "candidateId": "EPC-c7ef8252c6ad",
+          "distance": 476,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenConsignment(sale)}",
           "humanLabel": "Друк ТТН",
-          "line": 1402,
+          "line": 1639,
           "permissionKeys": [],
           "score": 19
         }
@@ -53463,7 +53463,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1145,
+        "line": 1163,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53492,13 +53492,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9a69dde45de0",
-          "distance": 92,
+          "candidateId": "EPC-d274af21d456",
+          "distance": 220,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onWillNotShip(sale)}",
           "humanLabel": "Розблокувати для відвантаження",
-          "line": 1240,
+          "line": 1386,
           "permissionKeys": [],
           "score": 15
         }
@@ -53506,7 +53506,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1148,
+        "line": 1166,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53537,13 +53537,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-5593995ec796",
-          "distance": 853,
+          "candidateId": "EPC-58c9de7c7582",
+          "distance": 1110,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onUnlock(sale)}",
           "humanLabel": "Розблокувати",
-          "line": 1417,
+          "line": 1654,
           "permissionKeys": [],
           "score": 10
         }
@@ -53551,7 +53551,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 564,
+        "line": 544,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53582,13 +53582,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-c055f986b0b7",
-          "distance": 275,
+          "candidateId": "EPC-d1a9a03dc13e",
+          "distance": 495,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenAudit(sale)}",
           "humanLabel": "Історія редагувань",
-          "line": 1421,
+          "line": 1659,
           "permissionKeys": [
             "sales.ukraine.sale.view_audit"
           ],
@@ -53598,7 +53598,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1146,
+        "line": 1164,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -76643,13 +76643,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ca7187c42cd0",
+          "candidateId": "EPC-eea69ace303b",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_ALL)}",
           "humanLabel": "Усі",
-          "line": 1005,
+          "line": 63,
           "permissionKeys": [],
           "score": 27
         }
@@ -76657,7 +76657,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1009,
+        "line": 67,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76688,13 +76688,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-0a095fe5c298",
+          "candidateId": "EPC-1771bd0f5ae0",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_AUTO)}",
           "humanLabel": "Підбір",
-          "line": 1015,
+          "line": 73,
           "permissionKeys": [],
           "score": 28
         }
@@ -76702,7 +76702,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1019,
+        "line": 77,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76731,23 +76731,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-e26d8c12fb05",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{model.resetFilters}",
-          "humanLabel": "Скинути",
-          "line": 1084,
-          "permissionKeys": [],
-          "score": 17
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1084,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76770,29 +76758,17 @@
       "proposedPermission": "orders.orders_ukraine_placement_item.model_refresh_list.button_click",
       "securityLevel": "low",
       "rawStatus": "No permission candidate found",
-      "disposition": "technical_ui",
-      "dispositionReason": "current_source_confirms_local_cancel_or_refresh_control",
+      "disposition": "needs_human_review",
+      "dispositionReason": "insufficient_evidence_for_automatic_permission_or_exclusion",
       "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-03fb50de1323",
-          "distance": 1,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.refreshList()}",
-          "humanLabel": "Оновити",
-          "line": 1087,
-          "permissionKeys": [],
-          "score": 16
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1088,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76821,23 +76797,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-d29bd298d67b",
-          "distance": 5,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.setConfirmCarryOut(true)}",
-          "humanLabel": "Провести і закрити",
-          "line": 1099,
-          "permissionKeys": [],
-          "score": 27
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1104,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76870,21 +76834,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-931a8b80eec6",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01796",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.printShipments()}",
-          "humanLabel": "Друк PDF",
-          "line": 1108,
-          "permissionKeys": [],
-          "score": 19
+          "handler": "model_print_shipments",
+          "humanLabel": "Без видимого тексту",
+          "line": 54,
+          "permissionKeys": [
+            "warehouses.ukraine.shipment.print"
+          ],
+          "reviewReason": "The generated shipment document uses the dedicated shipment-print façade.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1112,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76913,23 +76880,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-c4ff3186a222",
-          "distance": 3,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.setConfirmCarryOut(false)}",
-          "humanLabel": "Ні",
-          "line": 1185,
-          "permissionKeys": [],
-          "score": 28
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1182,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76962,21 +76917,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-98e88d62f682",
+          "candidateId": "review:PE-01798",
           "distance": 0,
-          "evidenceType": "current_action",
+          "evidenceType": "review_override",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.carryOut()}",
-          "humanLabel": "Так",
-          "line": 1188,
-          "permissionKeys": [],
-          "score": 13
+          "handler": "model_carry_out",
+          "humanLabel": "Без видимого тексту",
+          "line": 54,
+          "permissionKeys": [
+            "warehouses.ukraine.shipment.carry_out"
+          ],
+          "reviewReason": "The confirmed IsSent transition uses the independently guarded carry-out endpoint.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1188,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77007,13 +76965,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9127ca69a4d6",
-          "distance": 530,
+          "candidateId": "EPC-edc6b8fc61e5",
+          "distance": 60,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{resetListFilters}",
           "humanLabel": "Скинути",
-          "line": 1962,
+          "line": 328,
           "permissionKeys": [],
           "score": 16
         }
@@ -77021,7 +76979,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1432,
+        "line": 268,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77054,7 +77012,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1031,
+        "line": 96,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77085,13 +77043,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ca7187c42cd0",
-          "distance": 970,
+          "candidateId": "EPC-eea69ace303b",
+          "distance": 46,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_ALL)}",
           "humanLabel": "Усі",
-          "line": 1005,
+          "line": 63,
           "permissionKeys": [],
           "score": 8
         }
@@ -77099,7 +77057,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 35,
+        "line": 17,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77122,29 +77080,17 @@
       "proposedPermission": "orders.orders_ukraine_placement_item.request_close_shipment.button_click",
       "securityLevel": "low",
       "rawStatus": "No permission candidate found",
-      "disposition": "technical_ui",
-      "dispositionReason": "current_source_confirms_local_cancel_or_refresh_control",
+      "disposition": "needs_human_review",
+      "dispositionReason": "insufficient_evidence_for_automatic_permission_or_exclusion",
       "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-08dbaee09523",
-          "distance": 426,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{requestCloseShipment}",
-          "humanLabel": "Скасувати",
-          "line": 2014,
-          "permissionKeys": [],
-          "score": 20
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1588,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77177,21 +77123,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-96b8a0d4b707",
-          "distance": 347,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01803",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{saveSelectedShipment}",
-          "humanLabel": "Зберегти",
-          "line": 2017,
-          "permissionKeys": [],
-          "score": 20
+          "handler": "save_selected_shipment",
+          "humanLabel": "Без видимого тексту",
+          "line": 54,
+          "permissionKeys": [
+            "warehouses.ukraine.shipment.edit"
+          ],
+          "reviewReason": "This is the final mutation that persists changes to an existing shipment.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1670,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77220,23 +77169,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-da1e40266bb2",
-          "distance": 569,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{openManualPicker}",
-          "humanLabel": "Додати накладні",
-          "line": 2064,
-          "permissionKeys": [],
-          "score": 16
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1495,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77269,21 +77206,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-215e6d5c4f31",
-          "distance": 176,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01805",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{printSelectedShipment}",
-          "humanLabel": "Друк PDF",
-          "line": 2074,
-          "permissionKeys": [],
-          "score": 21
+          "handler": "print_selected_shipment",
+          "humanLabel": "Без видимого тексту",
+          "line": 54,
+          "permissionKeys": [
+            "warehouses.ukraine.shipment.print"
+          ],
+          "reviewReason": "Printing a selected shipment calls the shipment-print scoped read.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1898,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77306,29 +77246,17 @@
       "proposedPermission": "orders.orders_ukraine_placement_item.close_manual_picker.button_click",
       "securityLevel": "low",
       "rawStatus": "No permission candidate found",
-      "disposition": "technical_ui",
-      "dispositionReason": "current_source_confirms_local_cancel_or_refresh_control",
+      "disposition": "needs_human_review",
+      "dispositionReason": "insufficient_evidence_for_automatic_permission_or_exclusion",
       "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-49ba49920d16",
-          "distance": 597,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{closeManualPicker}",
-          "humanLabel": "Скасувати",
-          "line": 2114,
-          "permissionKeys": [],
-          "score": 17
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1517,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77357,23 +77285,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-1c68fe884ab0",
-          "distance": 591,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{appendManualSelectedSalesToDraft}",
-          "humanLabel": "Додати",
-          "line": 2117,
-          "permissionKeys": [],
-          "score": 25
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1526,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77402,23 +77318,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-a0579673a973",
-          "distance": 636,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => void loadManualSales(manualFilterDraft)}",
-          "humanLabel": "Оновити",
-          "line": 2150,
-          "permissionKeys": [],
-          "score": 32
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1514,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77451,21 +77355,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-0e172f3537bd",
-          "distance": 1175,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01809",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{(sale) => { const saleKey = getShipmentSaleKey(sale) if (!saleKey || draftSaleKeys.has(saleKey)) { return } setManualSelectedSaleKeys((current) => ({ ...current, [saleKey]: !current[saleKey] })) }}",
-          "humanLabel": null,
-          "line": 2171,
-          "permissionKeys": [],
-          "score": 38
+          "handler": "sale_const_sale_key_get_shipment_sale_key_sale_if_sale_key_draft",
+          "humanLabel": "Без видимого тексту",
+          "line": 54,
+          "permissionKeys": [
+            "warehouses.ukraine.shipments.open"
+          ],
+          "reviewReason": "Opening shipment details uses the tab-level read permission and dedicated details façade.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 996,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77494,23 +77401,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-c3633fd14140",
-          "distance": 656,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => setConfirmCloseShipment(false)}",
-          "humanLabel": "Ні",
-          "line": 2237,
-          "permissionKeys": [],
-          "score": 28
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1581,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77533,29 +77428,17 @@
       "proposedPermission": "orders.orders_ukraine_placement_item.close_shipment.button_click",
       "securityLevel": "low",
       "rawStatus": "No permission candidate found",
-      "disposition": "technical_ui",
-      "dispositionReason": "current_source_confirms_local_cancel_or_refresh_control",
-      "duplicateOf": "PE-01802",
+      "disposition": "needs_human_review",
+      "dispositionReason": "insufficient_evidence_for_automatic_permission_or_exclusion",
+      "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-08dbaee09523",
-          "distance": 791,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{requestCloseShipment}",
-          "humanLabel": "Скасувати",
-          "line": 2014,
-          "permissionKeys": [],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 1223,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77588,7 +77471,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2407,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77621,7 +77504,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2407,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77650,23 +77533,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-760ab59b2152",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.onEditRecipient(item)}",
-          "humanLabel": "Редагувати одержувача",
-          "line": 2739,
-          "permissionKeys": [],
-          "score": 17
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2743,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77695,23 +77566,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-2eebffd51c79",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.onEditAddress(item)}",
-          "humanLabel": "Редагувати адресу доставки",
-          "line": 2745,
-          "permissionKeys": [],
-          "score": 15
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2749,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77740,23 +77599,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-8502f2901281",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.onEditComment(item)}",
-          "humanLabel": "Редагувати коментар",
-          "line": 2751,
-          "permissionKeys": [],
-          "score": 15
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2755,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77785,23 +77632,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-05f3f7f1d452",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.onPrintSale(item)}",
-          "humanLabel": "Друк PDF",
-          "line": 2758,
-          "permissionKeys": [],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2762,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77830,23 +77665,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-e7262c0227c6",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.onRemoveItem(item)}",
-          "humanLabel": "Видалити",
-          "line": 2765,
-          "permissionKeys": [],
-          "score": 14
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2769,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77875,23 +77698,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-d2f1574272c5",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.setActiveModal({ kind: 'recipient', item })}",
-          "humanLabel": "Редагувати одержувача",
-          "line": 2957,
-          "permissionKeys": [],
-          "score": 36
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2961,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77920,23 +77731,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-26b84177c5f1",
-          "distance": 1967,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => { if (!item.Sale.DeliveryRecipient) { notifications.show({ color: 'yellow', message: t('Додайте одержувача для цієї накладної') }) return } model.setActiveModal({ kind: 'address', item }) }}",
-          "humanLabel": "Редагувати адресу доставки",
-          "line": 2963,
-          "permissionKeys": [],
-          "score": 53
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 996,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77965,23 +77764,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-36ecee0ba30e",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-          "handler": "{() => model.setActiveModal({ kind: 'comment', item })}",
-          "humanLabel": "Редагувати коментар",
-          "line": 2977,
-          "permissionKeys": [],
-          "score": 34
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 2981,
+        "line": 54,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -82906,12 +82693,12 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 701,
+        "line": 301,
         "alternatives": [
+          "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
           "src/features/consumable-products/pages/ConsumableProductsPage.tsx",
-          "src/features/product-groups/components/ProductGroupProductsPanel.tsx",
-          "src/features/product-specification-codes/pages/ProductSpecificationCodesPage.tsx",
-          "src/features/product-storages/pages/ProductStoragesPage.tsx"
+          "src/features/product-groups/components/ProductGroupProductsPanel.tsx"
         ]
       }
     },
@@ -82940,21 +82727,21 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6bf1657ac882",
+          "candidateId": "EPC-d793360a4469",
           "distance": 5,
           "evidenceType": "current_action",
-          "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
+          "file": "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
           "handler": "{() => dispatchDrawerState({ type: 'previous-page' })}",
           "humanLabel": "Попередня сторінка",
-          "line": 793,
+          "line": 171,
           "permissionKeys": [],
           "score": 35
         }
       ],
       "source": {
         "status": "resolved",
-        "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 798,
+        "file": "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+        "line": 176,
         "alternatives": []
       }
     },
@@ -82983,21 +82770,21 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ec0db471e106",
+          "candidateId": "EPC-885eb83e875d",
           "distance": 5,
           "evidenceType": "current_action",
-          "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
+          "file": "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
           "handler": "{() => dispatchDrawerState({ type: 'next-page' })}",
           "humanLabel": "Наступна сторінка",
-          "line": 802,
+          "line": 180,
           "permissionKeys": [],
           "score": 31
         }
       ],
       "source": {
         "status": "resolved",
-        "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 807,
+        "file": "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+        "line": 185,
         "alternatives": []
       }
     },
@@ -83028,12 +82815,12 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 701,
+        "line": 301,
         "alternatives": [
+          "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
           "src/features/consumable-products/pages/ConsumableProductsPage.tsx",
-          "src/features/product-groups/components/ProductGroupProductsPanel.tsx",
-          "src/features/product-specification-codes/pages/ProductSpecificationCodesPage.tsx",
-          "src/features/product-storages/pages/ProductStoragesPage.tsx"
+          "src/features/product-groups/components/ProductGroupProductsPanel.tsx"
         ]
       }
     },
@@ -83064,13 +82851,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-33d81a3dd279",
-          "distance": 4,
+          "candidateId": "EPC-5fce5f1b0771",
+          "distance": 8,
           "evidenceType": "current_action",
           "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
           "handler": "{() => void exportMovements()}",
           "humanLabel": "Друк",
-          "line": 986,
+          "line": 471,
           "permissionKeys": [],
           "score": 15
         }
@@ -83078,8 +82865,9 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 990,
+        "line": 479,
         "alternatives": [
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
           "src/features/products/pages/ProductDetailDrawerPanels.tsx"
         ]
       }
@@ -83142,12 +82930,12 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 701,
+        "line": 301,
         "alternatives": [
+          "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
           "src/features/consumable-products/pages/ConsumableProductsPage.tsx",
-          "src/features/product-groups/components/ProductGroupProductsPanel.tsx",
-          "src/features/product-specification-codes/pages/ProductSpecificationCodesPage.tsx",
-          "src/features/product-storages/pages/ProductStoragesPage.tsx"
+          "src/features/product-groups/components/ProductGroupProductsPanel.tsx"
         ]
       }
     },
@@ -83178,12 +82966,12 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 701,
+        "line": 301,
         "alternatives": [
+          "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
           "src/features/consumable-products/pages/ConsumableProductsPage.tsx",
-          "src/features/product-groups/components/ProductGroupProductsPanel.tsx",
-          "src/features/product-specification-codes/pages/ProductSpecificationCodesPage.tsx",
-          "src/features/product-storages/pages/ProductStoragesPage.tsx"
+          "src/features/product-groups/components/ProductGroupProductsPanel.tsx"
         ]
       }
     },
@@ -83213,8 +83001,8 @@
       "bindingEvidence": [],
       "source": {
         "status": "resolved",
-        "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 1312,
+        "file": "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
+        "line": 439,
         "alternatives": []
       }
     },
@@ -83243,21 +83031,21 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-20db43d8c1ff",
+          "candidateId": "EPC-f952667e743b",
           "distance": 5,
           "evidenceType": "current_action",
-          "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
+          "file": "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
           "handler": "{() => setPage((currentPage) => currentPage + 1)}",
           "humanLabel": "Наступна сторінка",
-          "line": 1316,
+          "line": 443,
           "permissionKeys": [],
           "score": 29
         }
       ],
       "source": {
         "status": "resolved",
-        "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 1321,
+        "file": "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
+        "line": 448,
         "alternatives": []
       }
     },
@@ -83288,12 +83076,12 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 787,
+        "line": 464,
         "alternatives": [
-          "src/features/consumable-products/pages/ConsumableProductsPage.tsx",
-          "src/features/product-groups/components/ProductGroupProductsPanel.tsx",
-          "src/features/product-specification-codes/pages/ProductSpecificationCodesPage.tsx",
-          "src/features/product-storages/pages/ProductStoragesPage.tsx"
+          "src/shared/ui/product-movement-history/ProductStorageLocationHistoryDrawer.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSharedUi.tsx",
+          "src/features/consumable-products/pages/ConsumableProductsPage.tsx"
         ]
       }
     },
@@ -83330,7 +83118,7 @@
           "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
           "handler": "on_export",
           "humanLabel": "Без видимого тексту",
-          "line": 920,
+          "line": 380,
           "permissionKeys": [
             "products.assortment.movement.export"
           ],
@@ -83341,12 +83129,12 @@
       "source": {
         "status": "resolved",
         "file": "src/shared/ui/product-movement-history/ProductMovementHistoryDrawers.tsx",
-        "line": 920,
+        "line": 380,
         "alternatives": [
-          "src/features/product-storages/api/productStoragesApi.ts",
-          "src/features/products/api/productsApi.ts",
-          "src/features/products/pages/ProductDetailDrawerPanels.tsx",
-          "src/features/products/pages/ProductInlineSecondaryTabs.tsx"
+          "src/shared/ui/product-movement-history/productMovementHistoryHelpers.ts",
+          "src/shared/ui/product-movement-history/ProductMovementSecondaryPanels.tsx",
+          "src/shared/ui/product-movement-history/ProductMovementSharedUi.tsx",
+          "src/features/product-storages/api/productStoragesApi.ts"
         ]
       }
     },
@@ -84226,7 +84014,11 @@
     "PE-01037",
     "PE-01041",
     "PE-01081",
-    "PE-01247"
+    "PE-01247",
+    "PE-01794",
+    "PE-01802",
+    "PE-01806",
+    "PE-01811"
   ],
   "source": {
     "artifact": "docs/permission-event-matrix-audit-2026-08-14.json",

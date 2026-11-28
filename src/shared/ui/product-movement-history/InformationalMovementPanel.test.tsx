@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiRequest } from '../../api/apiClient'
 import { I18nProvider } from '../../i18n/I18nProvider'
-import { InformationalMovementPanel } from './ProductMovementHistoryDrawers'
+import { InformationalMovementPanel } from './ProductMovementSecondaryPanels'
 import type { InformationalMovement } from './informationalMovements'
 
 vi.mock('../../api/apiClient', async importOriginal => ({

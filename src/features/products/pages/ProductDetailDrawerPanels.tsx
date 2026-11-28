@@ -75,12 +75,12 @@ import {
 } from '../utils'
 
 const HistoricalSourceMovementPanel = lazy(() =>
-  import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
+  import('../../../shared/ui/product-movement-history/ProductMovementSecondaryPanels').then((module) => ({
     default: module.HistoricalSourceMovementPanel,
   })),
 )
 const InformationalMovementPanel = lazy(() =>
-  import('../../../shared/ui/product-movement-history/ProductMovementHistoryDrawers').then((module) => ({
+  import('../../../shared/ui/product-movement-history/ProductMovementSecondaryPanels').then((module) => ({
     default: module.InformationalMovementPanel,
   })),
 )
