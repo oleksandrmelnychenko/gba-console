@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Stack } from '@mantine/core'
 import { ReportValuePicker } from './ReportValuePicker'
 import { reportValueExactId, useReportValueSearch } from './reportValueSearch'
@@ -59,6 +59,7 @@ type Props = {
 type ProductChoice = { key: string; item: NativeSalesProduct; value: ReportSelectedValue }
 type ResolvedNames = { lookupKey: string; names: Record<string, string | null> }
 const RESOLVE_LIMIT = 20
+const EMPTY_PICKER_OPTIONS: { value: string; label: string }[] = []
 function defaultIdentity(data: ReportEntity): string {
   return savedProductId(data) ? `product:${savedProductId(data)}` : `saved:${JSON.stringify(data)}`
 }
@@ -172,31 +173,43 @@ export function NativeSalesProductPicker({
   const sharedSource = binding?.kind === 'report' ? binding.dataSource : undefined
   const options = useNativeSalesProductOptions(mode, exactId ?? query, admitted && !disabled && exactId !== '', sharedSource)
   const multiple = explicitMultiple ?? isMultiValueReportCondition(selection.FilterCondition.Type)
-  const choices = productChoices(options.items, createData, identity)
-  const selectedCaptions = distinctCaptions(
-    selection.Values.map((value) => {
-      const id = savedProductId(value.Data)
-      const resolvedName = !savedName(value) && id ? resolvedNames[id] : null
-      return { id, caption: resolvedName ? selectedLabel({ ...value, Name: resolvedName }) : selectedLabel(value) }
-    }),
+  const choices = useMemo(
+    () => productChoices(options.items, createData, identity),
+    [createData, identity, options.items],
   )
-  const selected = selection.Values.map((value, index) => ({ value: identity(value.Data), label: selectedCaptions[index] }))
-  const optionNames = productOptionNames(choices.map((choice) => choice.item))
-  const change = (keys: string[], chosen?: string) => {
-    if (chosen === undefined) {
-      onChange(changedSelection(selection.Values, choices, keys, identity))
-      return
-    }
-    const choice = choices.find((item) => item.key === chosen)
-    if (choice) onChange([choice.value])
-  }
+  const selected = useMemo(() => {
+    const captions = distinctCaptions(
+      selection.Values.map((value) => {
+        const id = savedProductId(value.Data)
+        const resolvedName = !savedName(value) && id ? resolvedNames[id] : null
+        return { id, caption: resolvedName ? selectedLabel({ ...value, Name: resolvedName }) : selectedLabel(value) }
+      }),
+    )
+    return selection.Values.map((value, index) => ({ value: identity(value.Data), label: captions[index] }))
+  }, [identity, resolvedNames, selectedLabel, selection.Values])
+  const pickerData = useMemo(() => {
+    if (pending) return EMPTY_PICKER_OPTIONS
+    const names = productOptionNames(choices.map((choice) => choice.item))
+    return choices.map((choice, index) => ({ value: choice.key, label: names[index] }))
+  }, [choices, pending])
+  const change = useCallback(
+    (keys: string[], chosen?: string) => {
+      if (chosen === undefined) {
+        onChange(changedSelection(selection.Values, choices, keys, identity))
+        return
+      }
+      const choice = choices.find((item) => item.key === chosen)
+      if (choice) onChange([choice.value])
+    },
+    [choices, identity, onChange, selection.Values],
+  )
   return (
     <Stack gap={8}>
       <ReportValuePicker
         mode={multiple ? 'multi' : 'single'}
         label={label}
         placeholder="Назва, артикул або id:123"
-        data={pending ? [] : choices.map((choice, index) => ({ value: choice.key, label: optionNames[index] }))}
+        data={pickerData}
         selected={selected}
         ownSelectedLabels
         search={search}

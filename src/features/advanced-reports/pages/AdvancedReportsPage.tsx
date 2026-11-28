@@ -1,16 +1,11 @@
-import { DocumentDetailLayout, DocumentDetailSummary, DocumentDetailSection, DocumentDetailRow } from '../../../shared/ui/document-detail/DocumentDetail'
-import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
-import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
-import { TableChip } from '../../../shared/ui/TableChip'
 import {
-  Button,
   Alert,
   Badge,
+  Button,
   Card,
   Group,
   Menu,
   Select,
-  SimpleGrid,
   Stack,
   Text,
   TextInput,
@@ -19,21 +14,35 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Eye, Network, Pencil, RotateCcw, Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
-import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
+import { OverflowText } from '../../../shared/ui/OverflowText'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
-import { PermissionKeys } from '../../../shared/auth/permissionKeys'
+import { TableChip } from '../../../shared/ui/TableChip'
+import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { useAuth } from '../../auth/useAuth'
+import {
+  buildAdvancedReportRows,
+  displayValue,
+  formatDateTime,
+  formatMoney,
+  formatMoneyWithCurrency,
+  getDateRangeError,
+  getDocumentStructureOutcomeToCalculate,
+  getTotalRows,
+  shiftDate,
+  toSelectOptions,
+} from '../advancedReportHelpers'
 import {
   calculateAdvancedReportOrder,
   getAdvancedReportCurrencies,
@@ -45,19 +54,27 @@ import type {
   AdvancedReportRow,
   AdvancedReportsResponse,
   AdvancedReportsSearchParams,
-  AssignedIncomePaymentOrder,
-  AssignedPaymentOrder,
   Currency,
-  NamedEntity,
   OutcomePaymentOrder,
   PaymentMovement,
   PaymentRegister,
 } from '../types'
 import './advanced-reports-page.css'
 
+const AdvancedReportDetailDrawer = lazy(() =>
+  import('../components/AdvancedReportDrawers').then((module) => ({
+    default: module.AdvancedReportDetailDrawer,
+  })),
+)
+
+const AdvancedReportDocumentStructureDrawer = lazy(() =>
+  import('../components/AdvancedReportDrawers').then((module) => ({
+    default: module.AdvancedReportDocumentStructureDrawer,
+  })),
+)
+
 const DEFAULT_PAGE_SIZE = DEFAULT_PAGINATOR_PAGE_SIZE
 const SEARCH_DEBOUNCE_MS = 350
-
 const OUTGOING_CASHFLOW_ROUTE = '/accounting/outgoing-cashflow'
 
 const TABLE_DEFAULT_LAYOUT = {
@@ -68,15 +85,7 @@ const TABLE_DEFAULT_LAYOUT = {
   density: 'compact',
 } satisfies DataTableDefaultLayout
 
-const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
-
-const moneyFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-})
+const getAdvancedReportRowId = (row: AdvancedReportRow) => row.id
 
 export function AdvancedReportsPage() {
   return (
@@ -139,11 +148,27 @@ function AdvancedReportsPageContent() {
   const lookupRequestRef = useRef(0)
   const structureCalculationRequestRef = useRef(0)
 
-  const selectedCurrency = currencyNetId ? currencies.find((currency) => currency.NetUid === currencyNetId) : undefined
+  const selectedCurrency = useMemo(
+    () => (currencyNetId ? currencies.find((currency) => currency.NetUid === currencyNetId) : undefined),
+    [currencies, currencyNetId],
+  )
   const selectedCurrencyCode = selectedCurrency?.Code || selectedCurrency?.Name
   const offset = (page - 1) * pageSize
   const totalRows = getTotalRows(reports)
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize))
+
+  const currencyOptions = useMemo(
+    () => toSelectOptions(currencies, (currency) => currency.Name || currency.Code),
+    [currencies],
+  )
+  const paymentRegisterOptions = useMemo(
+    () => toSelectOptions(paymentRegisters, (register) => register.Name),
+    [paymentRegisters],
+  )
+  const paymentMovementOptions = useMemo(
+    () => toSelectOptions(paymentMovements, (movement) => movement.OperationName),
+    [paymentMovements],
+  )
 
   const activeFilters = useMemo<AdvancedReportsSearchParams>(
     () => ({
@@ -156,7 +181,16 @@ function AdvancedReportsPageContent() {
       to: toDate,
       value: normalizedSearchValue,
     }),
-    [currencyNetId, fromDate, normalizedSearchValue, offset, pageSize, paymentMovementNetId, paymentRegisterNetId, toDate],
+    [
+      currencyNetId,
+      fromDate,
+      normalizedSearchValue,
+      offset,
+      pageSize,
+      paymentMovementNetId,
+      paymentRegisterNetId,
+      toDate,
+    ],
   )
 
   const loadLookups = useCallback(async () => {
@@ -232,7 +266,6 @@ function AdvancedReportsPageContent() {
 
     if (filterError) {
       resetReportsForInvalidFilter()
-
       return () => {
         cancelled = true
       }
@@ -240,10 +273,8 @@ function AdvancedReportsPageContent() {
 
     async function loadReports() {
       startReportsLoading()
-
       try {
         const nextReports = await getAdvancedReports(activeFilters)
-
         if (!cancelled) {
           setReportsLoaded(nextReports)
         }
@@ -294,7 +325,6 @@ function AdvancedReportsPageContent() {
         openAdvanceReport(row)
         return
       }
-
       setSelectedRow(row)
     },
     [openAdvanceReport, setSelectedRow],
@@ -343,11 +373,11 @@ function AdvancedReportsPageContent() {
         })
     },
     [
+      hasPermission,
       setCalculatingStructure,
       setStructureCalculatedOrder,
       setStructureCalculationError,
       setStructureRow,
-      hasPermission,
       t,
     ],
   )
@@ -441,13 +471,22 @@ function AdvancedReportsPageContent() {
     reload()
   }, [loadLookups])
 
+  const closeDetailDrawer = useCallback(() => setSelectedRow(null), [setSelectedRow])
+
   return (
     <Stack className="advanced-reports-page" gap={8}>
       <Card className="app-data-card advanced-reports-card" withBorder radius="md" padding={0}>
         <div className="app-filter-bar advanced-reports-filter-bar">
           <Stack className="advanced-reports-filter-content" gap={8}>
             <Group align="end" gap={8} wrap="nowrap" className="app-filter-fields advanced-reports-filter-row">
-              <ToolbarDateRangeFilter from={fromDate} to={toDate} onChange={({ from, to }) => { changeFromDate(from); changeToDate(to) }} />
+              <ToolbarDateRangeFilter
+                from={fromDate}
+                to={toDate}
+                onChange={({ from, to }) => {
+                  changeFromDate(from)
+                  changeToDate(to)
+                }}
+              />
               <TextInput
                 leftSection={<Search size={16} />}
                 aria-label={t('Пошук')}
@@ -459,7 +498,7 @@ function AdvancedReportsPageContent() {
               <Select
                 clearable
                 searchable
-                data={toSelectOptions(currencies, (currency) => currency.Name || currency.Code)}
+                data={currencyOptions}
                 label={t('Валюта')}
                 placeholder={t('Усі')}
                 value={currencyNetId || null}
@@ -469,7 +508,7 @@ function AdvancedReportsPageContent() {
               <Select
                 clearable
                 searchable
-                data={toSelectOptions(paymentRegisters, (register) => register.Name)}
+                data={paymentRegisterOptions}
                 label={t('Грошовий рахунок')}
                 placeholder={t('Усі')}
                 value={paymentRegisterNetId || null}
@@ -479,7 +518,7 @@ function AdvancedReportsPageContent() {
               <Select
                 clearable
                 searchable
-                data={toSelectOptions(paymentMovements, (movement) => movement.OperationName)}
+                data={paymentMovementOptions}
                 label={t('Стаття руху')}
                 placeholder={t('Усі')}
                 value={paymentMovementNetId || null}
@@ -488,8 +527,15 @@ function AdvancedReportsPageContent() {
               />
               <div className="app-filter-actions">
                 <Tooltip label={t('Скинути фільтри')}>
-                  <Button variant="default" color="gray" aria-label={t('Скинути фільтри')} onClick={resetFilters}
-                    className="advanced-reports-toolbar-caption-action" title={t('Скинути фільтри')} leftSection={<RotateCcw size={17} />}>
+                  <Button
+                    variant="default"
+                    color="gray"
+                    aria-label={t('Скинути фільтри')}
+                    onClick={resetFilters}
+                    className="advanced-reports-toolbar-caption-action"
+                    title={t('Скинути фільтри')}
+                    leftSection={<RotateCcw size={17} />}
+                  >
                     {t('Скинути')}
                   </Button>
                 </Tooltip>
@@ -526,7 +572,7 @@ function AdvancedReportsPageContent() {
             data={rows}
             defaultLayout={TABLE_DEFAULT_LAYOUT}
             emptyText={t('Авансових звітів не знайдено')}
-            getRowId={(row) => row.id}
+            getRowId={getAdvancedReportRowId}
             height="100%"
             isLoading={isTableBusy}
             layoutVersion="advanced-reports-1"
@@ -539,10 +585,16 @@ function AdvancedReportsPageContent() {
                 {selectedCurrency ? (
                   <>
                     <Badge className="app-role-pill is-green" variant="light">
-                      {t('Кредиторська заборгованість')}: <span className="app-money">{formatMoneyWithCurrency(reports.PositiveDifferenceAmount, selectedCurrencyCode)}</span>
+                      {t('Кредиторська заборгованість')}:{' '}
+                      <span className="app-money">
+                        {formatMoneyWithCurrency(reports.PositiveDifferenceAmount, selectedCurrencyCode)}
+                      </span>
                     </Badge>
                     <Badge className="app-role-pill is-red" variant="light">
-                      {t('Дебіторська заборгованість')}: <span className="app-money">{formatMoneyWithCurrency(reports.NegativeDifferenceAmount, selectedCurrencyCode)}</span>
+                      {t('Дебіторська заборгованість')}:{' '}
+                      <span className="app-money">
+                        {formatMoneyWithCurrency(reports.NegativeDifferenceAmount, selectedCurrencyCode)}
+                      </span>
                     </Badge>
                   </>
                 ) : (
@@ -558,16 +610,20 @@ function AdvancedReportsPageContent() {
       </Card>
 
       {selectedRow ? (
-        <AdvancedReportDetailDrawer row={selectedRow} onClose={() => setSelectedRow(null)} />
+        <Suspense fallback={null}>
+          <AdvancedReportDetailDrawer row={selectedRow} onClose={closeDetailDrawer} />
+        </Suspense>
       ) : null}
       {structureRow ? (
-        <AdvancedReportDocumentStructureDrawer
-          calculatedOrder={structureCalculatedOrder}
-          calculationError={structureCalculationError}
-          isCalculating={isCalculatingStructure}
-          row={structureRow}
-          onClose={closeDocumentStructure}
-        />
+        <Suspense fallback={null}>
+          <AdvancedReportDocumentStructureDrawer
+            calculatedOrder={structureCalculatedOrder}
+            calculationError={structureCalculationError}
+            isCalculating={isCalculatingStructure}
+            row={structureRow}
+            onClose={closeDocumentStructure}
+          />
+        </Suspense>
       ) : null}
     </Stack>
   )
@@ -596,15 +652,14 @@ function useAdvancedReportColumns({
         width: 145,
         minWidth: 130,
         accessor: (row) => row.fromDate,
-        cell: (row) => (
-          <Text
-            size="sm"
-            style={{ fontFamily: 'var(--font-mono)', letterSpacing: 0 }}
-            title={formatDateTime(row.fromDate)}
-          >
-            {formatDateTime(row.fromDate)}
-          </Text>
-        ),
+        cell: (row) => {
+          const text = formatDateTime(row.fromDate)
+          return (
+            <Text size="sm" style={{ fontFamily: 'var(--font-mono)', letterSpacing: 0 }} title={text}>
+              {text}
+            </Text>
+          )
+        },
       },
       {
         id: 'number',
@@ -665,7 +720,7 @@ function useAdvancedReportColumns({
         width: 180,
         minWidth: 140,
         accessor: (row) => row.role,
-        cell: (row) => renderSingleLineText(row.role),
+        cell: (row) => <OverflowText>{displayValue(row.role)}</OverflowText>,
       },
       {
         id: 'paymentRegister',
@@ -673,7 +728,7 @@ function useAdvancedReportColumns({
         width: 210,
         minWidth: 160,
         accessor: (row) => row.paymentRegister,
-        cell: (row) => renderSingleLineText(row.paymentRegister),
+        cell: (row) => <OverflowText>{displayValue(row.paymentRegister)}</OverflowText>,
       },
       {
         id: 'paymentMovement',
@@ -681,7 +736,7 @@ function useAdvancedReportColumns({
         width: 220,
         minWidth: 170,
         accessor: (row) => row.paymentMovement,
-        cell: (row) => renderSingleLineText(row.paymentMovement),
+        cell: (row) => <OverflowText>{displayValue(row.paymentMovement)}</OverflowText>,
       },
       {
         id: 'responsible',
@@ -689,7 +744,7 @@ function useAdvancedReportColumns({
         width: 155,
         minWidth: 125,
         accessor: (row) => row.responsible,
-        cell: (row) => renderSingleLineText(row.responsible),
+        cell: (row) => <OverflowText>{displayValue(row.responsible)}</OverflowText>,
       },
       {
         id: 'comment',
@@ -697,7 +752,7 @@ function useAdvancedReportColumns({
         width: 230,
         minWidth: 170,
         accessor: (row) => row.comment,
-        cell: (row) => renderSingleLineText(row.comment),
+        cell: (row) => <OverflowText>{displayValue(row.comment)}</OverflowText>,
       },
       {
         id: 'operations',
@@ -710,39 +765,14 @@ function useAdvancedReportColumns({
         enablePinning: false,
         enableReorder: false,
         cell: (row) => (
-          <Menu position="bottom-end" shadow="md" width={230} withinPortal>
-            <Menu.Target>
-              <TableRowAction
-                action="more"
-                label={t('Операції')}
-                onClick={(event) => event.stopPropagation()}
-              />
-            </Menu.Target>
-
-            <Menu.Dropdown onClick={(event) => event.stopPropagation()}>
-              <Menu.Item leftSection={<Eye size={16} />} onClick={() => onOpen(row)}>
-                {t('Деталі видаткового ордера')}
-              </Menu.Item>
-              {canOpenReport && (
-                <Menu.Item
-                  disabled={!row.isUnderReport || !row.order.NetUid}
-                  leftSection={<Pencil size={16} />}
-                  onClick={() => onEdit(row)}
-                >
-                  {t('Авансовий звіт')}
-                </Menu.Item>
-              )}
-              {canOpenDocumentStructure && (
-                <Menu.Item
-                  disabled={!row.hasDocumentStructure}
-                  leftSection={<Network size={16} />}
-                  onClick={() => onOpenDocumentStructure(row)}
-                >
-                  {row.hasDocumentStructure ? t('Структура документів') : t('Структура документів відсутня')}
-                </Menu.Item>
-              )}
-            </Menu.Dropdown>
-          </Menu>
+          <AdvancedReportRowActionsMenu
+            row={row}
+            canOpenReport={canOpenReport}
+            canOpenDocumentStructure={canOpenDocumentStructure}
+            onOpen={onOpen}
+            onEdit={onEdit}
+            onOpenDocumentStructure={onOpenDocumentStructure}
+          />
         ),
       },
     ],
@@ -750,7 +780,77 @@ function useAdvancedReportColumns({
   )
 }
 
-function PayedToCell({ row }: { row: AdvancedReportRow }) {
+const AdvancedReportRowActionsMenu = memo(function AdvancedReportRowActionsMenu({
+  row,
+  canOpenReport,
+  canOpenDocumentStructure,
+  onOpen,
+  onEdit,
+  onOpenDocumentStructure,
+}: {
+  row: AdvancedReportRow
+  canOpenReport: boolean
+  canOpenDocumentStructure: boolean
+  onOpen: (row: AdvancedReportRow) => void
+  onEdit: (row: AdvancedReportRow) => void
+  onOpenDocumentStructure: (row: AdvancedReportRow) => void
+}) {
+  const { t } = useI18n()
+  const [opened, setOpened] = useState(false)
+
+  if (!opened) {
+    return (
+      <TableRowAction
+        action="more"
+        label={t('Операції')}
+        aria-haspopup="menu"
+        aria-expanded={false}
+        onClick={(event) => {
+          event.stopPropagation()
+          setOpened(true)
+        }}
+      />
+    )
+  }
+
+  return (
+    <Menu opened={opened} onChange={setOpened} position="bottom-end" shadow="md" width={230} withinPortal>
+      <Menu.Target>
+        <TableRowAction
+          action="more"
+          label={t('Операції')}
+          onClick={(event) => event.stopPropagation()}
+        />
+      </Menu.Target>
+
+      <Menu.Dropdown onClick={(event) => event.stopPropagation()}>
+        <Menu.Item leftSection={<Eye size={16} />} onClick={() => onOpen(row)}>
+          {t('Деталі видаткового ордера')}
+        </Menu.Item>
+        {canOpenReport && (
+          <Menu.Item
+            disabled={!row.isUnderReport || !row.order.NetUid}
+            leftSection={<Pencil size={16} />}
+            onClick={() => onEdit(row)}
+          >
+            {t('Авансовий звіт')}
+          </Menu.Item>
+        )}
+        {canOpenDocumentStructure && (
+          <Menu.Item
+            disabled={!row.hasDocumentStructure}
+            leftSection={<Network size={16} />}
+            onClick={() => onOpenDocumentStructure(row)}
+          >
+            {row.hasDocumentStructure ? t('Структура документів') : t('Структура документів відсутня')}
+          </Menu.Item>
+        )}
+      </Menu.Dropdown>
+    </Menu>
+  )
+})
+
+const PayedToCell = memo(function PayedToCell({ row }: { row: AdvancedReportRow }) {
   const { t } = useI18n()
   const title = [
     displayValue(row.payedTo),
@@ -781,526 +881,4 @@ function PayedToCell({ row }: { row: AdvancedReportRow }) {
       )}
     </Group>
   )
-}
-
-function AdvancedReportDetailDrawer({ row, onClose }: { row: AdvancedReportRow | null; onClose: () => void }) {
-  const { t } = useI18n()
-  const relatedOrders = getActiveRelatedConsumableOrders(row?.order)
-
-  return (
-    <AppDrawer opened={Boolean(row)} padding="md" size="xl" title={t('Авансовий звіт')} onClose={onClose}>
-      {row && (
-        <DocumentDetailLayout variant="inventory" summary={
-          <DocumentDetailSummary variant="inventory" eyebrow={t('Авансовий звіт')}
-            title={displayValue(row.number)} meta={formatDateTime(row.fromDate)}
-            metrics={<Group gap={8}><Text className="app-money" fw={500}>{formatMoney(row.amount)}</Text><TableChip tone="source" value={row.currency} /></Group>}
-          />
-        }>
-          <DocumentDetailSection title={t('Реквізити')}>
-            <DetailItem label={t('Дата')} mono value={formatDateTime(row.fromDate)} />
-            <DetailItem tone="document" label={t('Номер')} value={displayValue(row.number)} />
-            <DetailItem tone="document" label={t('Видатковий ордер')} value={displayValue(row.order.Number || row.order.CustomNumber)} />
-            <DetailItem tone="product" label={t('Організація')} value={displayValue(row.organization)} />
-            <DetailItem tone="storage" label={t('Склад')} value={displayValue(row.storage)} />
-            <DetailItem label={t('Сума')} mono value={formatMoney(row.amount)} />
-            <DetailItem tone="source" label={t('Валюта')} mono value={displayValue(row.currency)} />
-            <DetailItem label={t('Курс')} value={displayValue(row.order.ExchangeRate)} />
-            <DetailItem label={t('Сума в EUR')} mono value={hasNumber(row.order.AfterExchangeAmount) ? formatMoney(row.order.AfterExchangeAmount) : displayValue(undefined)} />
-            <DetailItem label={t('ПДВ %')} value={hasNumber(row.order.VatPercent) ? displayValue(row.order.VatPercent) : displayValue(undefined)} />
-            <DetailItem label={t('ПДВ')} mono value={hasNumber(row.order.VAT) ? formatMoney(row.order.VAT) : displayValue(undefined)} />
-            <DetailItem label={t('Кому видано')} value={displayValue(row.payedTo)} />
-            <DetailItem tone="neutral" label={t('Роль')} value={displayValue(row.role)} />
-            <DetailItem label={t('Рахунок')} value={displayValue(row.paymentRegister)} />
-            <DetailItem label={t('Стаття руху')} value={displayValue(row.paymentMovement)} />
-            <DetailItem tone="warning" label={t('Відповідальний')} value={displayValue(row.responsible)} />
-            <DetailItem label={t('Різниця')} mono value={formatMoney(row.differenceAmount)} />
-            <DetailItem label={t('Підзвіт')} value={row.isUnderReport ? t('Так') : t('Ні')} />
-            <DetailItem label={t('Закрито')} value={row.order.IsUnderReportDone ? t('Так') : t('Ні')} />
-            <DetailItem label={t('Бухгалтерський')} value={row.order.IsAccounting ? t('Так') : t('Ні')} />
-            <DetailItem label={t('Управлінський')} value={row.order.IsManagementAccounting ? t('Так') : t('Ні')} />
-            <DetailItem label={t('Вхідний номер')} value={displayValue(row.order.ArrivalNumber)} />
-            <DetailItem label={t('Призначення платежу')} value={displayValue(row.order.PaymentPurpose)} />
-          </DocumentDetailSection>
-
-          <DocumentDetailSection title={t('Коментар')} stacked>
-            <Text size="sm">{displayValue(row.comment)}</Text>
-          </DocumentDetailSection>
-
-          <DocumentDetailSection title={t('Пов’язані документи')} stacked>
-            {relatedOrders.length > 0 ? (
-              relatedOrders.map((item, index) => {
-                const order = item.ConsumablesOrder
-                const itemsCount = order?.ConsumablesOrderItems?.length || 0
-
-                return (
-                  <SimpleGrid key={getRelatedOrderKey(item, index)} cols={{ base: 1, sm: 2 }}>
-                    <DetailItem label={t('Документ')} value={displayValue(order?.Number)} />
-                    <DetailItem label={t('Номер організації')} value={displayValue(order?.OrganizationNumber)} />
-                    <DetailItem label={t('Дата організації')} mono value={formatDateTime(order?.OrganizationFromDate)} />
-                    <DetailItem label={t('Постачальник/отримувач')} value={displayValue(getEntityName(order?.ConsumableProductOrganization))} />
-                    <DetailItem tone="storage" label={t('Склад')} value={displayValue(getEntityName(order?.ConsumablesStorage))} />
-                    <DetailItem label={t('Позицій')} value={String(itemsCount)} />
-                    <DetailItem label={t('Сума без ПДВ')} mono value={formatMoney(order?.TotalAmountWithoutVAT)} />
-                    <DetailItem label={t('Сума з ПДВ')} mono value={formatMoney(order?.TotalAmount)} />
-                  </SimpleGrid>
-                )
-              })
-            ) : (
-              <Text c="dimmed" size="sm">
-                {t('Пов’язаних документів немає')}
-              </Text>
-            )}
-          </DocumentDetailSection>
-        </DocumentDetailLayout>
-      )}
-    </AppDrawer>
-  )
-}
-
-function AdvancedReportDocumentStructureDrawer({
-  calculatedOrder,
-  calculationError,
-  isCalculating,
-  onClose,
-  row,
-}: {
-  calculatedOrder: OutcomePaymentOrder | null
-  calculationError: string | null
-  isCalculating: boolean
-  onClose: () => void
-  row: AdvancedReportRow | null
-}) {
-  const { t } = useI18n()
-  const assignedOrders = getActiveAssignedPaymentOrders(row?.order.AssignedPaymentOrders)
-  const rootAssignedOrder = row?.order.RootAssignedPaymentOrder || null
-  const calculatedTotal = calculatedOrder?.Amount
-
-  return (
-    <AppDrawer opened={Boolean(row)} padding="md" size="xl" title={t('Структура документів')} onClose={onClose}>
-      {row && (
-        <DocumentDetailLayout variant="inventory" summary={
-          <DocumentDetailSummary variant="inventory" eyebrow={t('Структура документів')}
-            title={displayValue(row.order.Number || row.order.CustomNumber || row.number)}
-            meta={formatDateTime(row.fromDate)}
-            metrics={<Group gap={8}><Text className="app-money">{formatMoney(row.amount)}</Text><TableChip tone="source" value={row.currency} /></Group>}
-          />
-        }>
-          {isCalculating && (
-            <Alert color="gray" variant="light">
-              {t('Перерахунок структури документів...')}
-            </Alert>
-          )}
-
-          {calculationError && (
-            <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-              {calculationError}
-            </Alert>
-          )}
-
-          <DocumentDetailSection title={t('Реквізити')}>
-            <DetailItem label={t('Документ')} value={getOutcomePaymentOrderTypeLabel(row.order, t)} />
-            <DetailItem tone="document" label={t('Видатковий ордер')} value={displayValue(row.order.Number || row.order.CustomNumber || row.number)} />
-            <DetailItem label={t('Дата')} mono value={formatDateTime(row.fromDate)} />
-            <DetailItem label={t('Сума')} mono value={formatMoney(row.amount)} />
-            <DetailItem
-              label={t('Перерахована сума')}
-              mono
-              value={hasNumber(calculatedTotal) ? formatMoneyWithCurrency(calculatedTotal, row.currency) : displayValue(undefined)}
-            />
-            <DetailItem tone="source" label={t('Валюта')} mono value={displayValue(row.currency)} />
-            <DetailItem label={t('Курс')} value={displayValue(row.order.ExchangeRate)} />
-            <DetailItem label={t('Сума в EUR')} mono value={hasNumber(row.order.AfterExchangeAmount) ? formatMoney(row.order.AfterExchangeAmount) : displayValue(undefined)} />
-            <DetailItem label={t('ПДВ %')} value={hasNumber(row.order.VatPercent) ? displayValue(row.order.VatPercent) : displayValue(undefined)} />
-            <DetailItem label={t('ПДВ')} mono value={hasNumber(row.order.VAT) ? formatMoney(row.order.VAT) : displayValue(undefined)} />
-            <DetailItem tone="product" label={t('Організація')} value={displayValue(row.organization)} />
-            <DetailItem label={t('Рахунок')} value={displayValue(row.paymentRegister)} />
-            <DetailItem label={t('Стаття руху')} value={displayValue(row.paymentMovement)} />
-            <DetailItem label={t('Вхідний номер')} value={displayValue(row.order.ArrivalNumber)} />
-            <DetailItem label={t('Призначення платежу')} value={displayValue(row.order.PaymentPurpose)} />
-            <DetailItem label={t('Кому видано')} value={displayValue(row.payedTo)} />
-            <DetailItem tone="warning" label={t('Відповідальний')} value={displayValue(row.responsible)} />
-            <DetailItem label={t('Коментар')} value={displayValue(row.comment)} />
-            <DetailItem label={t('Бухгалтерський')} value={row.order.IsAccounting ? t('Так') : t('Ні')} />
-            <DetailItem label={t('Управлінський')} value={row.order.IsManagementAccounting ? t('Так') : t('Ні')} />
-            <DetailItem label={t('Підзвіт')} value={row.isUnderReport ? t('Так') : t('Ні')} />
-            <DetailItem tone="document" label={t('Авансовий звіт')} value={displayValue(row.order.AdvanceNumber || row.number)} />
-          </DocumentDetailSection>
-
-          <DocumentDetailSection title={t('Пов’язані документи')} stacked>
-            {rootAssignedOrder && !rootAssignedOrder.Deleted && (
-              <AssignedPaymentOrderBlock
-                assignedPaymentOrder={rootAssignedOrder}
-                calculatedTotal={calculatedTotal}
-                parentOrder={row.order}
-                title={t('Кореневий документ')}
-              />
-            )}
-
-            {assignedOrders.length > 0 ? (
-              assignedOrders.map((assignedPaymentOrder, index) => (
-                <AssignedPaymentOrderBlock
-                  key={getAssignedPaymentOrderKey(assignedPaymentOrder, index)}
-                  assignedPaymentOrder={assignedPaymentOrder}
-                  calculatedTotal={calculatedTotal}
-                  parentOrder={row.order}
-                  title={`${t('Пов’язаний документ')} ${index + 1}`}
-                />
-              ))
-            ) : !rootAssignedOrder || rootAssignedOrder.Deleted ? (
-              <Text c="dimmed" size="sm">
-                {t('Структура документів відсутня')}
-              </Text>
-            ) : null}
-          </DocumentDetailSection>
-        </DocumentDetailLayout>
-      )}
-    </AppDrawer>
-  )
-}
-
-function AssignedPaymentOrderBlock({
-  assignedPaymentOrder,
-  calculatedTotal,
-  parentOrder,
-  title,
-}: {
-  assignedPaymentOrder: AssignedPaymentOrder
-  calculatedTotal?: number
-  parentOrder: OutcomePaymentOrder
-  title: string
-}) {
-  const { t } = useI18n()
-  const assignedOutcome = assignedPaymentOrder.AssignedOutcomePaymentOrder || assignedPaymentOrder.RootOutcomePaymentOrder
-  const assignedIncome = assignedPaymentOrder.AssignedIncomePaymentOrder || assignedPaymentOrder.RootIncomePaymentOrder
-
-  return (
-    <DocumentDetailSection title={title} stacked>
-      <AdvanceReportStructureSummary
-        assignedPaymentOrder={assignedPaymentOrder}
-        calculatedTotal={calculatedTotal}
-        parentOrder={parentOrder}
-      />
-      {assignedOutcome && <AssignedOutcomeOrderView order={assignedOutcome} />}
-      {assignedIncome && <AssignedIncomeOrderView order={assignedIncome} />}
-      {!assignedOutcome && !assignedIncome && (
-        <Text c="dimmed" size="sm">
-          {t('Пов’язаний документ не завантажено')}
-        </Text>
-      )}
-    </DocumentDetailSection>
-  )
-}
-
-function AdvanceReportStructureSummary({
-  assignedPaymentOrder,
-  calculatedTotal,
-  parentOrder,
-}: {
-  assignedPaymentOrder: AssignedPaymentOrder
-  calculatedTotal?: number
-  parentOrder: OutcomePaymentOrder
-}) {
-  const { t } = useI18n()
-  const assignedOutcome = assignedPaymentOrder.AssignedOutcomePaymentOrder || assignedPaymentOrder.RootOutcomePaymentOrder
-  const assignedIncome = assignedPaymentOrder.AssignedIncomePaymentOrder || assignedPaymentOrder.RootIncomePaymentOrder
-  const currency = assignedIncome?.Currency?.Code
-    || assignedIncome?.Currency?.Name
-    || assignedOutcome?.PaymentCurrencyRegister?.Currency?.Code
-    || assignedOutcome?.PaymentCurrencyRegister?.Currency?.Name
-    || parentOrder.PaymentCurrencyRegister?.Currency?.Code
-    || parentOrder.PaymentCurrencyRegister?.Currency?.Name
-  const advanceReportTotal = hasNumber(calculatedTotal) ? calculatedTotal : parentOrder.Amount
-
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={8} verticalSpacing={8}>
-      <DetailItem tone="document" label={t('Авансовий звіт')} value={displayValue(parentOrder.AdvanceNumber)} />
-      <DetailItem label={t('Дата авансового звіту')} value={formatDateTime(assignedOutcome?.Created || assignedOutcome?.FromDate || parentOrder.FromDate)} />
-      <DetailItem label={t('Сума авансового звіту')} mono value={formatMoneyWithCurrency(advanceReportTotal, currency)} />
-      <DetailItem label={t('Сума зв’язки')} mono value={formatMoneyWithCurrency(assignedPaymentOrder.Amount, currency)} />
-    </SimpleGrid>
-  )
-}
-
-function AssignedOutcomeOrderView({ order }: { order: OutcomePaymentOrder }) {
-  const { t } = useI18n()
-
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={8} verticalSpacing={8}>
-      <DetailItem label={t('Документ')} value={getOutcomePaymentOrderTypeLabel(order, t)} />
-      <DetailItem tone="document" label={t('Номер')} value={displayValue(order.Number || order.CustomNumber || order.AdvanceNumber)} />
-      <DetailItem label={t('Дата')} value={formatDateTime(order.FromDate)} />
-      <DetailItem label={t('Сума')} mono value={formatMoney(order.Amount)} />
-      <DetailItem tone="source" label={t('Валюта')} mono value={displayValue(order.PaymentCurrencyRegister?.Currency?.Code || order.PaymentCurrencyRegister?.Currency?.Name)} />
-      <DetailItem label={t('Отримувач')} value={displayValue(getPayedTo(order))} />
-    </SimpleGrid>
-  )
-}
-
-function AssignedIncomeOrderView({ order }: { order: AssignedIncomePaymentOrder }) {
-  const { t } = useI18n()
-
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={8} verticalSpacing={8}>
-      <DetailItem label={t('Документ')} value={getIncomePaymentOrderTypeLabel(order, t)} />
-      <DetailItem tone="document" label={t('Номер')} value={displayValue(order.Number)} />
-      <DetailItem label={t('Дата')} value={formatDateTime(order.FromDate)} />
-      <DetailItem label={t('Сума')} mono value={formatMoney(order.Amount)} />
-      <DetailItem tone="source" label={t('Валюта')} mono value={displayValue(order.Currency?.Code || order.Currency?.Name)} />
-      <DetailItem label={t('Платник')} value={displayValue(getEntityName(order.Colleague))} />
-    </SimpleGrid>
-  )
-}
-
-/* §5.1: dates, numbers and money render mono — pass `mono` for those values. */
-function DetailItem({ label, mono, tone, value }: { label: string; mono?: boolean; tone?: 'product' | 'source' | 'warning' | 'document' | 'neutral' | 'storage'; value: string }) {
-  return <DocumentDetailRow label={label} mono={mono} value={tone ? <TableChip tone={tone} value={value} /> : value} />
-}
-
-function getTotalRows(reports: AdvancedReportsResponse): number {
-  const total = reports.TotalRowsQty ?? reports.Collection[0]?.TotalRowsQty
-
-  return typeof total === 'number' && Number.isFinite(total) ? total : reports.Collection.length
-}
-
-function buildAdvancedReportRows(orders: OutcomePaymentOrder[]): AdvancedReportRow[] {
-  const rows: AdvancedReportRow[] = []
-
-  for (const order of orders) {
-    if (!order.AdvanceNumber) {
-      continue
-    }
-
-    rows.push(toAdvancedReportRow(order, rows.length))
-  }
-
-  return rows
-}
-
-function toAdvancedReportRow(order: OutcomePaymentOrder, index: number): AdvancedReportRow {
-  const firstConsumablesOrder = order.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder
-
-  return {
-    amount: order.Amount,
-    comment: order.Comment,
-    currency: order.PaymentCurrencyRegister?.Currency?.Code || order.PaymentCurrencyRegister?.Currency?.Name,
-    differenceAmount: order.DifferenceAmount,
-    fromDate: order.FromDate,
-    hasDocumentStructure: hasDocumentStructure(order),
-    id: String(order.NetUid || order.Id || index),
-    isUnderReport: order.IsUnderReport,
-    number: order.AdvanceNumber,
-    order,
-    organization: getOrganizationDisplayName(order.Organization) || undefined,
-    payedTo: getPayedTo(order),
-    paymentMovement: order.PaymentMovementOperation?.PaymentMovement?.OperationName,
-    paymentRegister: order.PaymentCurrencyRegister?.PaymentRegister?.Name,
-    responsible: getEntityName(order.User),
-    role: order.Colleague?.UserRole?.Name,
-    rootAssigned: Boolean(order.RootAssignedPaymentOrder),
-    storage: getEntityName(firstConsumablesOrder?.ConsumablesStorage),
-  }
-}
-
-function getPayedTo(order: OutcomePaymentOrder): string | undefined {
-  const colleagueName = getEntityName(order.Colleague)
-
-  if (colleagueName) {
-    return colleagueName
-  }
-
-  const organizations = getConsumableProductOrganizationNames(order.OutcomePaymentOrderConsumablesOrders || [])
-
-  return unique(organizations).join(' ') || undefined
-}
-
-function getConsumableProductOrganizationNames(
-  items: NonNullable<OutcomePaymentOrder['OutcomePaymentOrderConsumablesOrders']>,
-): string[] {
-  const names: string[] = []
-
-  for (const item of items) {
-    const name = getEntityName(item.ConsumablesOrder?.ConsumableProductOrganization)
-
-    if (name) {
-      names.push(name)
-    }
-  }
-
-  return names
-}
-
-function getEntityName(entity?: NamedEntity | null): string | undefined {
-  return joinTruthyParts(entity?.FirstName, entity?.LastName, entity?.MiddleName)
-    || entity?.LastName
-    || entity?.FullName
-    || entity?.Name
-    || entity?.OperationName
-    || entity?.Code
-    || entity?.Number
-}
-
-function hasDocumentStructure(order: OutcomePaymentOrder): boolean {
-  return Boolean(order.RootAssignedPaymentOrder && !order.RootAssignedPaymentOrder.Deleted) ||
-    Boolean((order.AssignedPaymentOrders || []).some((assignedPaymentOrder) => !assignedPaymentOrder.Deleted))
-}
-
-function getDocumentStructureOutcomeToCalculate(order: OutcomePaymentOrder): OutcomePaymentOrder | null {
-  const rootOutcome = order.RootAssignedPaymentOrder?.AssignedOutcomePaymentOrder
-    || order.RootAssignedPaymentOrder?.RootOutcomePaymentOrder
-    || null
-
-  if (rootOutcome && !rootOutcome.Deleted) {
-    return rootOutcome
-  }
-
-  if (getActiveAssignedPaymentOrders(order.AssignedPaymentOrders).length > 0) {
-    return order
-  }
-
-  return null
-}
-
-function getActiveAssignedPaymentOrders(orders?: AssignedPaymentOrder[]): AssignedPaymentOrder[] {
-  return (orders || []).filter((assignedPaymentOrder) => !assignedPaymentOrder.Deleted)
-}
-
-function getActiveRelatedConsumableOrders(
-  order?: OutcomePaymentOrder | null,
-): NonNullable<OutcomePaymentOrder['OutcomePaymentOrderConsumablesOrders']> {
-  return (order?.OutcomePaymentOrderConsumablesOrders || []).filter(
-    (item) => !item.Deleted && item.ConsumablesOrder && !item.ConsumablesOrder.Deleted,
-  )
-}
-
-function getRelatedOrderKey(
-  item: NonNullable<OutcomePaymentOrder['OutcomePaymentOrderConsumablesOrders']>[number],
-  index: number,
-): string {
-  return String(item.NetUid || item.Id || item.ConsumablesOrder?.NetUid || item.ConsumablesOrder?.Id || `related-${index}`)
-}
-
-function getAssignedPaymentOrderKey(assignedPaymentOrder: AssignedPaymentOrder, index: number): string {
-  return String(
-    assignedPaymentOrder.NetUid ||
-      assignedPaymentOrder.Id ||
-      assignedPaymentOrder.AssignedOutcomePaymentOrder?.NetUid ||
-      assignedPaymentOrder.AssignedIncomePaymentOrder?.NetUid ||
-      `assigned-${index}`,
-  )
-}
-
-function getOutcomePaymentOrderTypeLabel(order: OutcomePaymentOrder, t: (value: string) => string): string {
-  return getPaymentRegisterTypeLabel(order.PaymentCurrencyRegister?.PaymentRegister?.Type, t, 'outcome')
-}
-
-function getIncomePaymentOrderTypeLabel(order: AssignedIncomePaymentOrder, t: (value: string) => string): string {
-  return getPaymentRegisterTypeLabel(order.PaymentRegister?.Type, t, 'income')
-}
-
-function getPaymentRegisterTypeLabel(
-  type: number | undefined,
-  t: (value: string) => string,
-  direction: 'income' | 'outcome',
-): string {
-  if (type === 0) {
-    return direction === 'income' ? t('Прибутковий касовий ордер') : t('Видатковий касовий ордер')
-  }
-
-  if (type === 2) {
-    return direction === 'income' ? t('Прибутковий банківський ордер') : t('Видатковий банківський ордер')
-  }
-
-  return direction === 'income' ? t('Прибутковий картковий ордер') : t('Видатковий картковий ордер')
-}
-
-function unique(values: string[]): string[] {
-  return Array.from(new Set(values))
-}
-
-function joinTruthyParts(...parts: Array<string | undefined>): string {
-  return parts.filter((part): part is string => Boolean(part)).join(' ')
-}
-
-function toSelectOptions<T extends { NetUid?: string }>(items: T[], getLabel: (item: T) => string | undefined) {
-  return items.flatMap((item) => {
-    if (!item.NetUid) {
-      return []
-    }
-
-    return [
-      {
-        label: getLabel(item) || item.NetUid,
-        value: item.NetUid,
-      },
-    ]
-  })
-}
-
-function shiftDate(days: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-
-  return formatLocalDate(date)
-}
-
-function getDateRangeError(fromDate: string, toDate: string): string | null {
-  if (!fromDate || !toDate) {
-    return 'Вкажіть період'
-  }
-
-  if (fromDate > toDate) {
-    return 'Дата початку не може бути пізніше дати завершення'
-  }
-
-  return null
-}
-
-function formatDateTime(value?: string): string {
-  if (!value) {
-    return '—'
-  }
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return dateTimeFormatter.format(date)
-}
-
-function formatMoney(value?: number): string {
-  return typeof value === 'number' && Number.isFinite(value) ? moneyFormatter.format(value) : '—'
-}
-
-function formatMoneyWithCurrency(value?: number, currency?: string): string {
-  if (!hasNumber(value)) {
-    return displayValue(undefined)
-  }
-
-  const formatted = formatMoney(value)
-
-  return currency ? `${formatted} ${currency}` : formatted
-}
-
-function hasNumber(value?: number): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
-function renderSingleLineText(value?: string | number | null) {
-  const text = displayValue(value)
-
-  return (
-    <Text size="sm" title={text}>
-      {text}
-    </Text>
-  )
-}
-
-function displayValue(value?: string | number | null): string {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : '—'
-  }
-
-  return value || '—'
-}
+})

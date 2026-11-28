@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { NativeProductItemPickerContext } from './NativeSalesProductPicker'
 import { AnalysisGroupBrowser } from './AnalysisGroupBrowser'
 import { AnalysisTopEntry } from './AnalysisTopEntry'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Group, SegmentedControl, Stack, Text } from '@mantine/core'
 import { ReportValuePicker } from './ReportValuePicker'
 import { useReportValueSearch } from './reportValueSearch'
@@ -25,6 +25,7 @@ function analysisValueLabel(field: number, value: ReportSelectedValue, itemKind?
 }
 
 const ANALYSIS_MANUFACTURER_FIELD = 75
+const EMPTY_ANALYSIS_OPTIONS: { value: string; label: string }[] = []
 
 function analysisSupplierIds(selections: ReportSelection[]): string[] {
   const ids = selections.filter(s => s.IsChecked !== false && s.SelectedField.Type === 17 && [0, 2, 3].includes(s.FilterCondition.Type))
@@ -106,37 +107,46 @@ export function CurrentVparivanieAnalysisValuePicker({ selection, selections, de
     }
   }
   const multiple = isMultiValueReportCondition(condition) || !!analysisListCondition(condition, descriptor)
-  const encode = (data: ReportEntity): ReportEntity | null => {
+  const encode = useCallback((data: ReportEntity): ReportEntity | null => {
     if (sourceKind) return data
     if (!hierarchy || !groupCondition && field !== 4) return data
     const id = analysisGroupIdentity(data)?.id
     if (id === undefined) return null
     if (choice === 'group') return field === 4 && !mixed ? data : { kind: 'productGroup', id }
     return { kind: hierarchy.itemKind, id }
-  }
-  const optionMatches = new Map<string, string>()
-  const optionValues = (current?.values ?? []).flatMap(item => {
-    const Data = encode(item.data)
-    if (Data && item.matches) optionMatches.set(analysisValueIdentity(field, Data), item.matches)
-    return Data ? [{ Data, Name: item.name, Value: 0 }] : []
-  })
-  const optionMap = new Map(optionValues.map(value => [analysisValueIdentity(field, value.Data), value]))
-  const selectedKeys = selection.Values.map(value => analysisValueIdentity(field, value.Data))
-  const changeMultiple = (keys: string[]) => {
-    const desired = new Set(keys), previous = new Set(selectedKeys)
-    const retained = selection.Values.filter(value => desired.has(analysisValueIdentity(field, value.Data)))
-    const added = keys.filter(key => !previous.has(key)).flatMap(key => optionMap.get(key) ? [optionMap.get(key)!] : [])
-    onChange([...retained, ...added])
-  }
-  const change = (keys: string[], chosen?: string) => {
-    if (chosen === undefined) { changeMultiple(keys); return }
+  }, [choice, field, groupCondition, hierarchy, mixed, sourceKind])
+  const { optionMap, options } = useMemo(() => {
+    const matches = new Map<string, string>()
+    const values = (current?.values ?? []).flatMap(item => {
+      const Data = encode(item.data)
+      if (Data && item.matches) matches.set(analysisValueIdentity(field, Data), item.matches)
+      return Data ? [{ Data, Name: item.name, Value: 0 }] : []
+    })
+    const map = new Map(values.map(value => [analysisValueIdentity(field, value.Data), value]))
+    const list = [...map].map(([value, selected]) => ({
+      value,
+      label: matches.has(value) ? `${selected.Name} · ${matches.get(value)}` : selected.Name,
+    }))
+    return { optionMap: map, options: list }
+  }, [current?.values, encode, field])
+  const itemKind = hierarchy && (groupCondition || field === 4) ? hierarchy.itemKind : undefined
+  const label = useCallback((value: ReportSelectedValue) => analysisValueLabel(field, value, itemKind), [field, itemKind])
+  const selectedOptions = useMemo(
+    () => selection.Values.map(value => ({ value: analysisValueIdentity(field, value.Data), label: label(value) })),
+    [field, label, selection.Values],
+  )
+  const change = useCallback((keys: string[], chosen?: string) => {
+    if (chosen === undefined) {
+      const desired = new Set(keys)
+      const previous = new Set(selection.Values.map(value => analysisValueIdentity(field, value.Data)))
+      const retained = selection.Values.filter(value => desired.has(analysisValueIdentity(field, value.Data)))
+      const added = keys.filter(key => !previous.has(key)).flatMap(key => optionMap.get(key) ? [optionMap.get(key)!] : [])
+      onChange([...retained, ...added])
+      return
+    }
     const value = optionMap.get(chosen)
     if (value) onChange([value])
-  }
-  const options = [...optionMap].map(([value, selected]) => ({ value,
-    label: optionMatches.has(value) ? `${selected.Name} · ${optionMatches.get(value)}` : selected.Name }))
-  const itemKind = hierarchy && (groupCondition || field === 4) ? hierarchy.itemKind : undefined
-  const label = (value: ReportSelectedValue) => analysisValueLabel(field, value, itemKind)
+  }, [field, onChange, optionMap, selection.Values])
   return <Stack gap={8} className="report-analysis-values">
     {mixed && hierarchy && !unavailable ? <SegmentedControl aria-label="Тип значення" value={choiceKind}
       data={[{ value: 'group', label: 'Групи' }, { value: 'item', label: ITEM_LABELS[hierarchy.itemKind][1] }]}
@@ -144,7 +154,7 @@ export function CurrentVparivanieAnalysisValuePicker({ selection, selections, de
     {injectedItem ? renderItemPicker?.({ selection, onChange, multiple, createData: encode, selectedLabel: label, identity: data => analysisValueIdentity(field, data) })
       : unavailable ? <Alert color="yellow">{unavailable}</Alert>
       : <ReportValuePicker mode={multiple ? 'multi' : 'single'} label="Значення"
-          data={pending ? [] : options} ownSelectedLabels selected={selection.Values.map(value => ({ value: analysisValueIdentity(field, value.Data), label: label(value) }))}
+          data={pending ? EMPTY_ANALYSIS_OPTIONS : options} ownSelectedLabels selected={selectedOptions}
           search={search} onSearchChange={setSearch} onChange={change} loading={!current || pending}
           lookupError={pending ? undefined : current?.error} onRetry={() => { if (current?.values.length) void loadMore(); else setAttempt(value => value + 1) }}
           hasMore={!pending && !!current?.hasMore && current.nextOffset < 4080} loadingMore={current?.loadingMore} onLoadMore={() => void loadMore()} />}

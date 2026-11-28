@@ -2,6 +2,7 @@
   --report-table-max-height: clamp(12rem, calc(100dvh - var(--app-shell-header-offset, 88px) - var(--app-shell-footer-offset, 36px) - 180px), 38rem);
   min-width: 0;
   isolation: isolate;
+  contain: layout style;
   border: 1px solid var(--mantine-color-gray-2);
   border-radius: 8px;
   background: var(--mantine-color-gray-0);

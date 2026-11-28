@@ -172,7 +172,7 @@ it.each(['day', 'report'] as const)('loads all 238 reports without losing entrie
     await waitFor(() => expect(getRowCountCells()).toHaveLength(Math.min(offset + 50, 238)))
     expect(getReportHistory).toHaveBeenCalledWith(expect.objectContaining({
       offset, limit: 50, ...(grouping === 'report' ? { reports: ['2'] } : { from: '2026-11-17', to: '2026-11-17' }),
-    }))
+    }), expect.any(AbortSignal))
   }
   expect(screen.queryByRole('button', { name: 'Показати ще' })).toBeNull()
   const cells = getRowCountCells()

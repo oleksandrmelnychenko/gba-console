@@ -1,6 +1,6 @@
 import { Button, Group, Loader, Text, UnstyledButton } from '@mantine/core'
 import { ChevronRight } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
@@ -50,15 +50,16 @@ type Props = {
 const KYIV_DAY = new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' })
 const getRowId = (row: HistoryRow) => row.id
 
-export function ReportHistoryTable({ groups, grouping, opened, groupStates, datasets, launches, userLabels, loading,
+export const ReportHistoryTable = memo(function ReportHistoryTable({ groups, grouping, opened, groupStates, datasets, launches, userLabels, loading,
   onToggleGroup, onLoadGroup, onRun }: Props) {
   const { t } = useI18n()
   const byDay = grouping === 'day'
   const data = useMemo(() => {
     const bySource = new Map(datasets.map(dataset => [dataset.DataSource, dataset]))
+    const openedSet = new Set(opened)
     const rows: HistoryRow[] = []
     for (const group of groups) {
-      const expanded = opened.includes(group.key)
+      const expanded = openedSet.has(group.key)
       rows.push({ id: `group-${group.key}`, kind: 'group', group, expanded })
       if (!expanded) continue
 
@@ -148,7 +149,7 @@ export function ReportHistoryTable({ groups, grouping, opened, groupStates, data
     }))
   }, [byDay, onRun, t, userLabels])
 
-  function renderFullWidthRow(row: HistoryRow) {
+  const renderFullWidthRow = useCallback((row: HistoryRow) => {
     switch (row.kind) {
       case 'entry':
         return null
@@ -174,13 +175,13 @@ export function ReportHistoryTable({ groups, grouping, opened, groupStates, data
         </Group>
       }
     }
-  }
+  }, [onLoadGroup, onToggleGroup, t])
 
   return <DataTable tableId="report-history" columns={columns} data={data} getRowId={getRowId}
     scrollRegionLabel={t('Історія звітів')} renderFullWidthRow={renderFullWidthRow}
     showToolbar={false} showLayoutControls={false} distributeAvailableWidth minWidth={0} height="100%" isLoading={loading}
     emptyText={t('За вибраний період звітів не формували.')} />
-}
+})
 
 function EntryDetails({ row }: { row: EntryRow }) {
   return <>

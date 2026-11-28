@@ -102,6 +102,22 @@ export default defineConfig(({ mode }) => {
               priority: 10,
               maxSize: 240 * 1024,
             },
+            {
+              name: 'reports-domain',
+              test: /src[\\/]features[\\/]reports[\\/](data|api|hooks)[\\/]/,
+              priority: 8,
+              maxSize: 200 * 1024,
+            },
+            {
+              name: 'reports-preview',
+              test: /src[\\/]features[\\/]reports[\\/]pages[\\/](ReportInlinePreview|ReportPreviewPages|ReportTableScrollArea|CurrentProductGroupsValue)/,
+              priority: 7,
+            },
+            {
+              name: 'reports-pickers',
+              test: /src[\\/]features[\\/]reports[\\/]pages[\\/](ReportSelectionsWorkspace|ReportValuePicker|NativeSalesProductPicker|CurrentVparivanieAnalysisValuePicker|ReportCounterpartyDirectory|ReportFieldPicker|CustomerGroup)/,
+              priority: 6,
+            },
           ],
         },
       },

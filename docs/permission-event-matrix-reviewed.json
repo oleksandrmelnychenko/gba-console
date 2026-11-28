@@ -4,33 +4,33 @@
     "inputRecords": 1902,
     "classifiedRecords": 1902,
     "dispositionCounts": {
-      "technical_ui": 823,
+      "technical_ui": 822,
       "covered_existing": 693,
       "duplicate_occurrence": 359,
       "stale_or_aggregated": 16,
       "needs_human_review": 10,
-      "business_candidate": 1
+      "business_candidate": 2
     },
-    "reviewCandidates": 11,
-    "technicalExcluded": 823,
+    "reviewCandidates": 12,
+    "technicalExcluded": 822,
     "duplicatesExcluded": 359,
     "duplicateOccurrencesTotal": 435,
     "technicalDuplicateOverlap": 76,
     "sourceResolved": 1883,
     "sourceUnresolved": 19,
-    "currentActionResolved": 1136,
-    "currentActionUnresolved": 766,
-    "bindingEvidenceResolved": 1404,
-    "bindingEvidenceUnresolved": 498,
+    "currentActionResolved": 1132,
+    "currentActionUnresolved": 770,
+    "bindingEvidenceResolved": 1400,
+    "bindingEvidenceUnresolved": 502,
     "bindingEvidenceCounts": {
       "page_route_binding": 155,
-      "current_action": 1137,
+      "current_action": 1133,
       "review_override": 121
     },
     "coveredWithoutBindingEvidence": 0,
-    "currentProductionActions": 2088,
+    "currentProductionActions": 2089,
     "currentPermissionBoundActions": 357,
-    "currentUnboundActions": 1731
+    "currentUnboundActions": 1732
   },
   "invariants": {
     "allInputRecordsClassified": true,
@@ -2879,7 +2879,7 @@
           "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
           "handler": "route:/accounting/advanced-reports",
           "humanLabel": "/accounting/advanced-reports",
-          "line": 81,
+          "line": 90,
           "permissionKeys": [
             "accounting.advanced_reports.page.view"
           ],
@@ -2889,7 +2889,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 81,
+        "line": 90,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -2918,13 +2918,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-52cbae950689",
-          "distance": 62,
+          "candidateId": "EPC-e3c034c87930",
+          "distance": 71,
           "evidenceType": "current_action",
           "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути фільтри",
-          "line": 491,
+          "line": 530,
           "permissionKeys": [],
           "score": 12
         }
@@ -2932,7 +2932,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 429,
+        "line": 459,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -2964,13 +2964,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-25441c18a444",
-          "distance": 233,
+          "candidateId": "EPC-d84eaf647435",
+          "distance": 248,
           "evidenceType": "current_action",
           "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
           "handler": "{handleRowClick}",
           "humanLabel": null,
-          "line": 524,
+          "line": 570,
           "permissionKeys": [],
           "score": 14
         }
@@ -2978,7 +2978,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 291,
+        "line": 322,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3009,7 +3009,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 718,
+        "line": 822,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3040,7 +3040,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 718,
+        "line": 822,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3071,7 +3071,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 586,
+        "line": 642,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3102,7 +3102,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 585,
+        "line": 641,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3133,13 +3133,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-710b6a5d5247",
-          "distance": 149,
+          "candidateId": "EPC-bb6ae32fe309",
+          "distance": 197,
           "evidenceType": "current_action",
           "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
           "handler": "{() => onOpenDocumentStructure(row)}",
           "humanLabel": null,
-          "line": 736,
+          "line": 840,
           "permissionKeys": [],
           "score": 24
         }
@@ -3147,7 +3147,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 587,
+        "line": 643,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -45725,7 +45725,7 @@
           "file": "src/features/reports/pages/ReportsStocksPage.tsx",
           "handler": "route:/reports/stocks",
           "humanLabel": "/reports/stocks",
-          "line": 317,
+          "line": 294,
           "permissionKeys": [
             "reports.stocks_constructor.page.view"
           ],
@@ -45735,7 +45735,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -45858,13 +45858,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-52cbae950689",
-          "distance": 62,
+          "candidateId": "EPC-e3c034c87930",
+          "distance": 71,
           "evidenceType": "current_action",
           "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути фільтри",
-          "line": 491,
+          "line": 530,
           "permissionKeys": [],
           "score": 12
         }
@@ -45872,7 +45872,7 @@
       "source": {
         "status": "ambiguous",
         "file": "src/features/advanced-reports/pages/AdvancedReportsPage.tsx",
-        "line": 429,
+        "line": 459,
         "alternatives": [
           "src/features/reports/pages/ReportHistoryPage.tsx",
           "src/features/incomplete-sales-online-shop/pages/IncompleteSalesOnlineShopPage.tsx",
@@ -46102,13 +46102,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-21f46c807377",
-          "distance": 691,
+          "candidateId": "EPC-296d2d809194",
+          "distance": 1279,
           "evidenceType": "current_action",
           "file": "src/features/reports/pages/ReportsStocksPage.tsx",
           "handler": "{submitReport}",
           "humanLabel": null,
-          "line": 1257,
+          "line": 2026,
           "permissionKeys": [
             "reports.stocks_constructor.report.generate"
           ],
@@ -46118,7 +46118,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 566,
+        "line": 747,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46157,7 +46157,7 @@
           "file": "src/features/reports/pages/ReportsStocksPage.tsx",
           "handler": "on_submit",
           "humanLabel": "Без видимого тексту",
-          "line": 566,
+          "line": 747,
           "permissionKeys": [
             "reports.stocks_constructor.report.generate"
           ],
@@ -46168,7 +46168,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 566,
+        "line": 747,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46201,7 +46201,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46234,7 +46234,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 693,
+        "line": 920,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46267,7 +46267,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46296,23 +46296,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-890361aac8ae",
-          "distance": 8,
-          "evidenceType": "current_action",
-          "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-          "handler": "{() => setAllMeasurements(onMeasurementsChange, false)}",
-          "humanLabel": "Очистити",
-          "line": 1458,
-          "permissionKeys": [],
-          "score": 8
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1466,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46345,7 +46333,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1514,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46378,7 +46366,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1488,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46411,7 +46399,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46444,7 +46432,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46473,23 +46461,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-5abd138c3a79",
-          "distance": 3,
-          "evidenceType": "current_action",
-          "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-          "handler": "{() => openEditor(index, selection)}",
-          "humanLabel": "Редагувати",
-          "line": 1853,
-          "permissionKeys": [],
-          "score": 24
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1856,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46522,7 +46498,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46545,29 +46521,17 @@
       "proposedPermission": "reports.reports_sale.close_editor.button_click",
       "securityLevel": "high",
       "rawStatus": "No permission candidate found",
-      "disposition": "technical_ui",
-      "dispositionReason": "current_source_confirms_local_cancel_or_refresh_control",
+      "disposition": "business_candidate",
+      "dispositionReason": "security_relevant_event_requires_business_and_api_boundary_review",
       "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-465b0c219e09",
-          "distance": 203,
-          "evidenceType": "current_action",
-          "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-          "handler": "{closeEditor}",
-          "humanLabel": "Скасувати",
-          "line": 1962,
-          "permissionKeys": [],
-          "score": 11
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1759,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46596,23 +46560,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-08b21e7e32a3",
-          "distance": 191,
-          "evidenceType": "current_action",
-          "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-          "handler": "{saveDraft}",
-          "humanLabel": "Зберегти",
-          "line": 1963,
-          "permissionKeys": [],
-          "score": 9
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1772,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46645,7 +46597,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 745,
+        "line": 975,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46678,7 +46630,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 1310,
+        "line": 2223,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46711,7 +46663,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46744,7 +46696,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46777,7 +46729,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46810,7 +46762,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46843,7 +46795,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -46876,7 +46828,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/reports/pages/ReportsStocksPage.tsx",
-        "line": 317,
+        "line": 294,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -85116,6 +85068,7 @@
     "PE-01036",
     "PE-01037",
     "PE-01041",
+    "PE-01081",
     "PE-01247"
   ],
   "source": {

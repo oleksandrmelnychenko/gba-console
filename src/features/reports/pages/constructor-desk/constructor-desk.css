@@ -194,6 +194,7 @@
 
 .constructor-panel--measures .constructor-tree,
 .constructor-grouping-list {
+  contain: layout style;
   max-height: 420px;
   overflow: auto;
 }

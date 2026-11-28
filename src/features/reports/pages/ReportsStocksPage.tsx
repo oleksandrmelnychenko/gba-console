@@ -1,274 +1,270 @@
-import { ReportComparisonSelect } from './ReportComparisonSelect'
-import { SalesRegisterDayPanel } from './workbook-desk/SalesRegisterDayPanel'
-import { CUSTOMER_RETURN_WORKBOOK } from '../data/customerReturnReport'
-import { ReportFilterRow } from './ReportFilterRow'
-import { ReportFilterFieldSelect } from './ReportFilterFieldSelect'
-import { ReportCounterpartyDirectory, type DirectoryFilter } from './ReportCounterpartyDirectory'
-import { REPORT_COUNTERPARTY_PAGE_SIZE, REPORT_COUNTERPARTY_LOOKUP_MAX_OFFSET } from '../data/reportCounterpartyDirectories'
-import { NativePriceFilterValuePicker } from './NativePriceFilterValuePicker'
-import { isNativePriceFilterField, nativePriceFilterSelectionError } from '../data/nativePriceFilterLookup'
-import { productLookupBinding, productLookupCapability } from '../data/productLookupCapability'
-import { NativeSalesProductPicker } from './NativeSalesProductPicker'
-import { editableProductColumnsTemplate } from '../data/workbookPresentation'
-import { StockQuantityFilterPanel } from './StockQuantityFilterPanel'
-import { requestStockQuantityFilter, stockQuantityFilterError } from '../data/stockQuantityFilter'
-import { isReturnItemStatusSelection, returnItemStatusSelectionError, returnItemStatusesError } from '../data/returnItemStatuses'
-import { ReturnItemStatusPicker } from './ReturnItemStatusPicker'
-import { CustomerGroupTopPicker } from './CustomerGroupTopPicker'
-import { CustomerGroupExactChoicePicker } from './CustomerGroupExactChoicePicker'
-import { customerGroupSelectionsError, isCustomerGroupExactSelection } from '../data/customerGroupSelections'
-import { CustomerGroupRegionPicker } from './CustomerGroupRegionPicker'
-import { customerGroupRegionError, isCustomerGroupRegion } from '../data/customerGroupRegion'
-import { CustomerGroupOrganizationPicker } from './CustomerGroupOrganizationPicker'
-import { customerGroupOrganizationError, isCustomerGroupOrganization } from '../data/customerGroupOrganization'
-import { appendBeforeDocumentDetail, DOCUMENT_DETAIL_GROUPING, DOCUMENT_DETAIL_LABEL, documentDetailsError, documentDetailsSupported, hasDocumentDetails } from '../data/reportDocumentDetails'
-import { ReportDocumentDetailsPanel } from './ReportDocumentDetailsPanel'
-import { searchNativeSalesDocuments, usesSalesDocumentLookup, salesDocumentLookupPolicy, salesDocumentSelectedEntity, salesDocumentKey } from '../api/nativeSalesDocumentLookup'
-import { NativePriceComparisonPanel } from './NativePriceComparisonPanel'
-import { nativePriceComparisonError, type NativePriceComparison } from '../data/nativePriceComparison'
-import { CustomerGroupsPanel } from './CustomerGroupsPanel'
-import { customerGroupsError, type CustomerGroups } from '../data/customerGroups'
-import { ConstructorPresentationPanel } from './ConstructorPresentationPanel'
-import { requestConstructorPresentation } from '../data/constructorPresentation'
-import { profileForWorkbook, readReportProfile, requestReportProfile, salesConstructorDataset, salesConstructorTitle, salesConstructorWorkbook } from '../data/salesConstructorProfiles'
-import { searchCurrentFinancialBuyerManagers } from '../api/currentFinancialBuyerManagerLookup'
-import { financialBuyerManagerReference, financialBuyerManagerEntityReference, financialBuyerManagerSelectedEntity, financialBuyerManagerLookupPolicy } from '../data/currentFinancialBuyerManagerFilter'
-import { searchCurrentFinancialDocuments } from '../api/currentFinancialDocumentLookup'
-import { financialDocumentReference, financialDocumentEntityReference, financialDocumentSelectedEntity, financialDocumentKey, financialDocumentLookupPolicy } from '../data/currentFinancialDocumentFilter'
-import { ReportPresentationCurrencyPanel } from './ReportPresentationCurrencyPanel'
-import { requestPresentationCurrency, readPresentationCurrency, presentationCurrencySupported, presentationCurrencyModeSupported, isPresentationCurrencyMoneyMeasure, currencyNeutralMeasureLabel } from '../data/reportPresentationCurrency'
-import { PublishedReportWorkspace } from './lazyReportDialogs'
-import { financialAxesConfigurationError } from '../data/financialAxes'
-import { ReportsNavigation } from './workbook-desk/ReportsNavigation'
-import { ReportsSubmenu } from './workbook-desk/ReportsSubmenu'
-import type { PublishedReportTab } from './workbook-desk/publishedReportTabs'
-import { ReportValuePicker } from './ReportValuePicker'
-import { REPORT_VALUE_LOOKUP_FAILED, REPORT_VALUE_SEARCH_DEBOUNCE_MS } from './reportValueSearch'
-import { WorkbookSectionActions } from './workbook-desk/WorkbookSectionActions'
-import type { ReportFilterCondition } from '../types'
-import { currentVparivanieAnalysisCapability, requestCurrentVparivanieAnalysis, upgradeCurrentVparivanieAnalysis, analysisFilterConditions, analysisListCondition, analysisSelectionValueError, changeAnalysisSelectionCondition, changeAnalysisSelectionValues, analysisConditionUnavailableReason, analysisHierarchy, type AnalysisFieldDescriptor, type AnalysisHierarchyStatus } from '../data/currentVparivanieAnalysis'
-import { useAnalysisHierarchyStatus } from '../hooks/useAnalysisHierarchyStatus'
-import { datasetGroupConditionTypes, datasetGroupSelectionError, datasetHierarchyDescriptor, isDatasetGroupSelection, withDatasetGroupConditions } from '../data/reportHierarchyFilters'
-import type { AnalysisItemSearch } from './CurrentVparivanieAnalysisValuePicker'
-import { ReportFieldPicker } from './ReportFieldPicker'
-import { CurrentVparivanieAnalysisValuePicker } from './CurrentVparivanieAnalysisValuePicker'
-import { CurrentVparivanieMovementSettings } from './CurrentVparivanieMovementSettings'
-import { vparivanieSelectionDataset, vparivanieSelectionRequest } from '../data/vparivanieWorkbookSelection'
-import { EMPTY_MOVEMENT_SELECTION, movementSelection, type CurrentVparivanieMovementSelection } from '../data/currentVparivanieMovements'
-import { ReportPreviewPages } from './ReportPreviewPages'
-import { exactId } from '../data/exactId'
-import { ReportNumberPresentationPanel } from './ReportNumberPresentationPanel'
-import { reportSelectionConditions, reportSelectionEditorCardinalityError, reportSelectionListCondition } from '../data/reportSelectionPolicy'
-import { requestNumberPresentation, readNumberPresentation, readValueSemantics, reportValueUnit } from '../data/reportNumberPresentation'
-import { effectiveReportConfiguration, reportAxesPolicy, reportMaximumDate, returnsOnlyFilterExpressionSupported } from '../data/reportConfiguration'
-import { BUG_1274_ACTIVE_DATA_SOURCES, BUG_1274_DISABLED_MESSAGE } from '../data/reportMigration'
-import { lacksCurrentReadMode, TEMPLATE_WITHOUT_READ_MODE_ERROR } from '../data/currentReadModePolicy'
-import { withoutProductClassification, withUnifiedSource } from '../data/unifiedReportSource'
-import { useWorkbookPresentation } from '../hooks/useWorkbookPresentation'
-import './stocks-workspace.css'
 import {
-  ActionIcon,
   Alert,
-  Badge,
   Button,
-  Card,
-  Checkbox,
   Group,
   Loader,
   SegmentedControl,
-  Select,
   Stack,
-  Switch,
   Text,
-  TextInput,
-  Tooltip,
 } from '@mantine/core'
-import { FINANCIAL_EXPORT_LAYOUT_OPTIONS, financialExportLayoutQuery, financialExportLayoutText, isFinancialExportLayout, supportsFinancialExportLayout,
-  type FinancialExportLayout } from '../data/financialExportLayout'
 import { useDebouncedValue } from '@mantine/hooks'
-import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
-import { CheckCheck, CircleAlert, Ellipsis, Plus, RotateCcw, Save } from 'lucide-react'
-import { TableChip } from '../../../shared/ui/TableChip'
-import { TableRowAction } from '../../../shared/ui/table-row-action/TableRowAction'
-import { requestProfitReadMode } from '../data/profitReadMode'
-import { isSettlementReadModeCapability, requestSettlementReadMode } from '../data/settlementReadMode'
-import { requestCashReadMode } from '../data/cashReadMode'
-import { Suspense, type FormEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { CircleAlert } from 'lucide-react'
+import {
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react'
 import { ApiError } from '../../../shared/api/apiClient'
+import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatKyivBusinessDate } from '../../../shared/date/dateTime'
-import { getReportHistorySettings, type ReportHistorySettings } from '../api/reportHistoryApi'
-import { searchAnalysisValues } from '../api/currentVparivanieAnalysisApi'
-import { clearReportHandoff, droppedSettingsLine, historyReportName, historyReportWorkbook, peekReportHandoff, sanitizeHistorySettings, verifyHistoryValues, type ReportHistoryAction, type ReportHistoryRun } from '../data/reportHistory'
-import type { MovementHistoryRun } from './WarehouseStockMovementPanel'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import type { TranslateFunction } from '../../../shared/i18n/types'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import '../../../shared/ui/selection-surface.css'
-import { AppModalFooter } from '../../../shared/ui/AppModal'
-import { ReportModal } from './ReportModal'
-import { DocumentExportModal, type DocumentExportClick, type DocumentExportFormat } from '../../../shared/ui/document-export-modal/DocumentExportModal'
-import { getDocumentHref } from '../../../shared/url/getDocumentHref'
-import { CREATE_ACTION_COLOR, PageSubmenuActions } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { PermissionKeys } from '../../../shared/auth/permissionKeys'
-import { useAuth } from '../../auth/useAuth'
 import {
+  DocumentExportModal,
+  type DocumentExportClick,
+  type DocumentExportFormat,
+} from '../../../shared/ui/document-export-modal/DocumentExportModal'
+import { PageSubmenuActions } from '../../../shared/ui/page-header-actions/PageHeaderActions'
+import '../../../shared/ui/selection-surface.css'
+import { getDocumentHref } from '../../../shared/url/getDocumentHref'
+import { useAuth } from '../../auth/useAuth'
+import { searchAnalysisValues } from '../api/currentVparivanieAnalysisApi'
+import { getReportHistorySettings, type ReportHistorySettings } from '../api/reportHistoryApi'
+import {
+  REPORT_JOB_DETACHED,
+  ReportResultUnavailableError,
   createStockReport,
   exportStockReportPreview,
   previewStockReport,
-  ReportResultUnavailableError,
-  REPORT_JOB_DETACHED,
-  type ReportJobProgress,
-  getReportClientAgreements,
-  getReportBuyerManagers,
-  getReportClientTypes,
-  getReportOrganizations,
-  getReportPricings,
-  getReportProductGroups,
-  getReportProductTop,
-  getReportRegions,
-  searchReportRegionCodes,
-  searchReportBuyers,
   searchDatasetReportValues,
-  searchReportManufacturers,
-  searchReportProducts,
-  searchReportUsers,
-  searchSaleReturnReportDocuments,
-  searchSalesReportDocuments,
+  type ReportJobProgress,
 } from '../api/reportsApi'
 import {
-  REPORT_FILTER_CONDITIONS,
-  isMultiValueReportCondition,
-  reportSelectionCardinalityError,
+  resolveBug1274WorkbookFilters,
+  resolvesWorkbookFilters,
+  workbookFiltersNotice,
+  type ResolvedWorkbookFilters,
+} from '../data/bug1274WorkbookFilters'
+import {
+  bug1274WorkbookGuide,
+  bug1274WorkbookPeriod,
+  reportPeriodPresets,
+  workbookMenuName,
+} from '../data/bug1274WorkbookGuide'
+import {
+  availableBug1274WorkbookLaunches,
+  bug1274WorkbookRequest,
+  opensOnPreviousDay,
+  type WorkbookLaunch,
+} from '../data/bug1274WorkbookLaunch'
+import { previousKyivDay } from '../data/cashPeriod'
+import { requestCashReadMode } from '../data/cashReadMode'
+import { usesConstructorDesk } from '../data/constructorDesk'
+import { requestConstructorPresentation } from '../data/constructorPresentation'
+import { lacksCurrentReadMode, TEMPLATE_WITHOUT_READ_MODE_ERROR } from '../data/currentReadModePolicy'
+import {
+  currentVparivanieConfigurationError,
+  currentVparivanieFullScope,
+  withCurrentVparivanieMovementScope,
+} from '../data/currentVparivanie'
+import {
+  currentVparivanieAnalysisCapability,
+  upgradeCurrentVparivanieAnalysis,
+} from '../data/currentVparivanieAnalysis'
+import {
+  EMPTY_MOVEMENT_SELECTION,
+  movementSelection,
+  type CurrentVparivanieMovementSelection,
+} from '../data/currentVparivanieMovements'
+import { customerGroupsError, type CustomerGroups } from '../data/customerGroups'
+import { CUSTOMER_RETURN_WORKBOOK } from '../data/customerReturnReport'
+import { requestDayOrganizationBasis } from '../data/dayOrganizationBasis'
+import {
+  financialExportLayoutQuery,
+  supportsFinancialExportLayout,
+  type FinancialExportLayout,
+} from '../data/financialExportLayout'
+import { cashFormDataset, requestGroupedCashPeriod } from '../data/groupedCashPeriod'
+import {
+  defaultGroupedSettlementBuyer,
+  defaultGroupedSettlementPeriod,
+  groupedSettlementPeriod as parseGroupedSettlementPeriod,
+  requestGroupedSettlementPeriod,
+  settlementFormDataset,
+  settlementMaximumDate,
+  settlementModePatch,
+} from '../data/groupedSettlementPeriod'
+import {
+  productClassificationReviewError,
+  requestProductClassification,
+  requestProductServiceFilter,
+  requestSourceBuyerSubtree,
+  requestSourceOrganizations,
+} from '../data/nativeExactFilters'
+import { nativePriceComparisonError, type NativePriceComparison } from '../data/nativePriceComparison'
+import type { NativeReportPreview } from '../data/nativeReportPreview'
+import { hasFixedReportAxes, supportsFullReportDateRange } from '../data/nativeReportProfiles'
+import { requestProfitReadMode } from '../data/profitReadMode'
+import { ABC_CLASS_GROUPING, requestAbcClassification } from '../data/reportAbcClassification'
+import { buildReportBuilderRequest } from '../data/reportBuilderRequest'
+import {
+  effectiveReportConfiguration,
+  reportAxesPolicy,
+  reportMaximumDate,
+  returnsOnlyFilterExpressionSupported,
+} from '../data/reportConfiguration'
+import { reportGroupingPath } from '../data/reportConstructorTree'
+import {
+  datasetConfigurationError,
+  datasetFilters,
+  datasetGroupings,
+  datasetMeasurements,
+  defaultDatasetRequest,
+  withDefaultReadModes,
+} from '../data/reportDatasets'
+import { FULL_REPORT_MAX_DATE, FULL_REPORT_MIN_DATE, isFullRangeReportDate } from '../data/reportDateRange'
+import { reportFileBaseName } from '../data/reportFileName'
+import { canSelectReportFilterField } from '../data/reportFilterFields'
+import { requestFilterExpression } from '../data/reportFilterExpression'
+import {
+  clearReportHandoff,
+  droppedSettingsLine,
+  historyReportName,
+  historyReportWorkbook,
+  peekReportHandoff,
+  sanitizeHistorySettings,
+  verifyHistoryValues,
+  type ReportHistoryAction,
+  type ReportHistoryRun,
+} from '../data/reportHistory'
+import { BUG_1274_ACTIVE_DATA_SOURCES, BUG_1274_DISABLED_MESSAGE } from '../data/reportMigration'
+import { requestNumberPresentation } from '../data/reportNumberPresentation'
+import {
   REPORT_FILTER_FIELD_TYPES,
   createDefaultMeasurementGroups,
-  flattenCheckedMeasurements,
   getReportFieldLabel,
-  nativeConstructorMeasureGroupLabel,
-  measurementGroupCaption,
+  reportSelectionCardinalityError,
 } from '../data/reportOptions'
-import type {
-  ReportDataset,
-  ReportEntity,
-  ReportFilterField,
-  ReportGroupingItem,
-  ReportMeasurementGroup,
-  ReportMeasurementItem,
-  ReportRequestBody,
-  ReportSelection,
-  ReportSelectedValue,
-  ReportSearchParams,
-  ReportTemplate } from '../types'
+import { reportOrderingError, requestOrdering } from '../data/reportOrdering'
+import { requestPresentationCurrency } from '../data/reportPresentationCurrency'
 import {
-  getEntityDisplayName,
-  formatDate,
-} from '../utils'
-import './reports-pages.css'
-import './report-constructor.css'
-import { datasetConfigurationError, datasetFilters, datasetGroupings, datasetMeasurements, defaultDatasetRequest, withDefaultReadModes } from '../data/reportDatasets'
-import { useReportDatasets } from '../hooks/useReportDatasets'
-import { usesNativeReportLookup, supportsFullReportDateRange, hasFixedReportAxes, nativeReportMeasurementUnit } from '../data/nativeReportProfiles'
-import { CURRENT_VPARIVANIE_NOTICE, currentVparivanieConfigurationError, currentVparivanieFilterConditions, currentVparivanieNotice, currentVparivanieFullScope, withCurrentVparivanieMovementScope } from '../data/currentVparivanie'
-import { previousKyivDay } from '../data/cashPeriod'
-import { availableBug1274WorkbookLaunches, bug1274WorkbookRequest, opensOnPreviousDay, type WorkbookLaunch } from '../data/bug1274WorkbookLaunch'
-import { bug1274WorkbookGuide, bug1274WorkbookPeriod, reportPeriodPresets, workbookMenuName } from '../data/bug1274WorkbookGuide'
-import { supportedAnalysisRules } from '../data/supportedAnalysisRules'
-import { reportFileBaseName } from '../data/reportFileName'
-import { resolveBug1274WorkbookFilters, resolvesWorkbookFilters, workbookFiltersNotice, type ResolvedWorkbookFilters } from '../data/bug1274WorkbookFilters'
-import { CashSettlementSettingsPanels } from './CashSettlementSettingsPanels'
-import { cashFormDataset, requestGroupedCashPeriod } from '../data/groupedCashPeriod'
-import { defaultGroupedSettlementBuyer, defaultGroupedSettlementPeriod, groupedSettlementPeriod as parseGroupedSettlementPeriod, requestGroupedSettlementPeriod, settlementFormDataset, settlementAxesDescription, settlementMaximumDate, settlementModePatch, SINGLE_SETTLEMENT_AXES } from '../data/groupedSettlementPeriod'
-import { requestSourceCounterpartyGroups } from '../data/sourceCounterpartyGroups'
-import { useAppliedReportSettings } from '../hooks/useAppliedReportSettings'
-import { useReportRunState } from '../hooks/useReportRunState'
-import { useReportWorkspaceDraft } from '../hooks/useReportWorkspaceDraft'
+  LOOKUP_SEARCH_LIMIT,
+  REPORT_MIN_DATE,
+  cloneReportSelection,
+  createEmptySelection,
+  getSelectionFieldSummary,
+  loadSelectionLookupOptions,
+  selectionConfigurationError,
+  type GroupingOption,
+} from '../data/reportSelectionLookups'
+import {
+  retainStoredGroupingLabels,
+  retainStoredMeasurementLabels,
+  retainStoredTemplateFields,
+} from '../data/reportTemplateDraft'
+import { requestThreshold } from '../data/reportThreshold'
+import { requestTopGroups } from '../data/reportTopGroups'
 import type { ReportWorkspaceSnapshot } from '../data/reportWorkspaceDraft'
 import { reportWorkspaceDraftCompatibility } from '../data/reportWorkspaceDraftCompatibility'
-import { ReportDraftControl } from './ReportDraftControl'
-import { ReportMeasureTree } from './ReportMeasureTree'
-import { reportGroupingPath } from '../data/reportConstructorTree'
-import { ReportGroupingPanel } from './ReportGroupingPanel'
-import { constructorConditionLabel, constructorGroupingCaption, constructorGroupingField, constructorMeasureGroupCaption, constructorMeasureItemCaption, constructorProfile, PROPERTIES_AND_CATEGORIES_UNAVAILABLE, usesConstructorDesk, type ConstructorField } from '../data/constructorDesk'
-import { ConstructorDesk } from './constructor-desk/ConstructorDesk'
-import { ConstructorGroupingPanels } from './constructor-desk/ConstructorGrouping'
-import { ConstructorMeasures } from './constructor-desk/ConstructorMeasures'
-import { ConstructorFilters } from './constructor-desk/ConstructorFilters'
+import { constructorMeasureCaptions } from '../data/reportWorkspaceCaptions'
+import { returnItemStatusesError } from '../data/returnItemStatuses'
 import {
-  COUNTERPARTY_DIRECTORY_OPTIONS, COUNTERPARTY_FILTER_SECTION, REPORT_COUNTERPARTY_ROLES, canSelectReportFilterField,
-  canonicalFilterField, groupCanonicalFilterOptions, reportFilterDirectoryRole, retainedFilterOption, type ReportCounterpartyRole,
-} from '../data/reportFilterFields'
-import { defaultConstructorPresentation, readConstructorPresentation, type ConstructorPresentation } from '../data/constructorPresentation'
-import { reorderReportGrouping, transferReportGrouping, type ReportGroupingAxis } from '../data/reportGroupingLayout'
-
+  profileForWorkbook,
+  readReportProfile,
+  requestReportProfile,
+  salesConstructorDataset,
+  salesConstructorTitle,
+  salesConstructorWorkbook,
+} from '../data/salesConstructorProfiles'
+import { isSettlementReadModeCapability, requestSettlementReadMode } from '../data/settlementReadMode'
+import { requestSourceCounterpartyGroups } from '../data/sourceCounterpartyGroups'
+import { requestStockQuantityFilter, stockQuantityFilterError } from '../data/stockQuantityFilter'
+import {
+  requestSupplierBasis,
+  supplierBasisFormDataset,
+  supplierWarehouseAfterRowEdit,
+} from '../data/supplierBasis'
+import { isSupplierSourceWorldCapability } from '../data/supplierBatchGrossProfit'
+import { supportedAnalysisRules } from '../data/supportedAnalysisRules'
+import { withUnifiedSource, withoutProductClassification } from '../data/unifiedReportSource'
+import { vparivanieSelectionDataset, vparivanieSelectionRequest } from '../data/vparivanieWorkbookSelection'
+import { deskDownloadName, deskPlural, workbookDeskTitle, workbookRequestSummary } from '../data/workbookDesk'
+import { editableProductColumnsTemplate } from '../data/workbookPresentation'
+import { useAppliedReportSettings } from '../hooks/useAppliedReportSettings'
+import { useReportAbcClassification } from '../hooks/useReportAbcClassification'
+import { useReportDatasets } from '../hooks/useReportDatasets'
+import { useReportFilterExpression } from '../hooks/useReportFilterExpression'
+import { useReportGroupingOrdering } from '../hooks/useReportGroupingOrdering'
+import { useReportRunState } from '../hooks/useReportRunState'
+import { useReportWorkspaceDraft } from '../hooks/useReportWorkspaceDraft'
 import { useServerReportTemplates, type TemplateMutationResult } from '../hooks/useServerReportTemplates'
-import { ReportTemplatesPanel } from './ReportTemplatesPanel'
-import { retainStoredGroupingLabels, retainStoredMeasurementLabels, retainStoredTemplateFields } from '../data/reportTemplateDraft'
-
-import { ReportOrderingPanel } from './ReportOrderingPanel'
-import { reportOrderingError, requestOrdering } from '../data/reportOrdering'
-import { chosenGoodsSuppliers } from '../data/manufacturerSupplierFilter'
-import { requestFilterExpression } from '../data/reportFilterExpression'
-import { FULL_REPORT_MAX_DATE, FULL_REPORT_MIN_DATE, isFullRangeReportDate } from '../data/reportDateRange'
-import { buildReportBuilderRequest } from '../data/reportBuilderRequest'
+import { useWorkbookPresentation } from '../hooks/useWorkbookPresentation'
+import type {
+  ReportDataset,
+  ReportGroupingItem,
+  ReportMeasurementGroup,
+  ReportRequestBody,
+  ReportSelection,
+  ReportTemplate,
+} from '../types'
+import { formatDate } from '../utils'
+import { CashSettlementSettingsPanels } from './CashSettlementSettingsPanels'
+import { ConstructorDesk } from './constructor-desk/ConstructorDesk'
+import { ConstructorFilters } from './constructor-desk/ConstructorFilters'
+import { ConstructorMeasures } from './constructor-desk/ConstructorMeasures'
+import { ConstructorPresentationPanel } from './ConstructorPresentationPanel'
+import { CurrentVparivanieMovementSettings } from './CurrentVparivanieMovementSettings'
 import { CurrentVparivanieRegionalPanel } from './CurrentVparivanieRegionalPanel'
-import { type NativeReportPreview } from '../data/nativeReportPreview'
-import { useReportFilterExpression, type ReportSelectionEdit } from '../hooks/useReportFilterExpression'
+import { CustomerGroupsPanel } from './CustomerGroupsPanel'
+import { PublishedReportWorkspace } from './lazyReportDialogs'
+import {
+  ConstructorGroupingWorkspace,
+  ConstructorPresentationParameters,
+  LegacyReportBuilder,
+} from './LegacyReportBuilderWorkspace'
+import { NativePriceComparisonPanel } from './NativePriceComparisonPanel'
+import { DayProfitControls, SupplierProfitControls, type ProfitControlsPart } from './ProfitWorkbookControls'
+import { ReportAbcClassificationPanel } from './ReportAbcClassificationPanel'
+import { ReportDraftControl } from './ReportDraftControl'
 import { ReportFilterExpressionPanel } from './ReportFilterExpressionPanel'
-import { requestThreshold } from '../data/reportThreshold'
+import { ReportModal } from './ReportModal'
+import { ReportNumberPresentationPanel } from './ReportNumberPresentationPanel'
+import { ReportOrderingPanel } from './ReportOrderingPanel'
+import { ReportPresentationCurrencyPanel } from './ReportPresentationCurrencyPanel'
+import { ReportPreviewPages } from './ReportPreviewPages'
+import {
+  InlineReportSelection,
+  ReportSelectionsCard,
+  SelectionValuePicker,
+} from './ReportSelectionsWorkspace'
+import { ReportTemplatesPanel } from './ReportTemplatesPanel'
 import { ReportThresholdPanel } from './ReportThresholdPanel'
 import { ReportTopGroupsPanel } from './ReportTopGroupsPanel'
-import { ABC_CLASS_GROUPING, requestAbcClassification } from '../data/reportAbcClassification'
-import { ReportAbcClassificationPanel } from './ReportAbcClassificationPanel'
-import { useReportAbcClassification } from '../hooks/useReportAbcClassification'
-import { requestTopGroups } from '../data/reportTopGroups'
-import { useReportGroupingOrdering } from '../hooks/useReportGroupingOrdering'
-import type { ReportGroupingLayout } from '../data/reportGroupingLayout'
-import { DayProfitControls, SupplierProfitControls, type ProfitControlsPart } from './ProfitWorkbookControls'
-import { deskDownloadName, deskPlural, workbookDeskTitle, workbookRequestSummary } from '../data/workbookDesk'
-import { WorkbookSwitcher } from './workbook-desk/WorkbookSwitcher'
-import { WorkbookHeader } from './workbook-desk/WorkbookHeader'
+import './report-constructor.css'
+import './reports-pages.css'
+import './stocks-workspace.css'
+import { StockQuantityFilterPanel } from './StockQuantityFilterPanel'
+import type { MovementHistoryRun } from './WarehouseStockMovementPanel'
+import type { PublishedReportTab } from './workbook-desk/publishedReportTabs'
+import { ReportsNavigation } from './workbook-desk/ReportsNavigation'
+import { ReportsSubmenu } from './workbook-desk/ReportsSubmenu'
+import { SalesRegisterDayPanel } from './workbook-desk/SalesRegisterDayPanel'
 import { PENDING_SETTINGS_NOTICE_ID, WorkbookActionBar } from './workbook-desk/WorkbookActionBar'
-import { WorkbookPeriodField, WorkbookSettings, type WorkbookSettingsSection } from './workbook-desk/WorkbookSettings'
-import { WorkbookResult } from './workbook-desk/WorkbookResult'
 import './workbook-desk/workbook-desk.css'
-import { requestDayOrganizationBasis } from '../data/dayOrganizationBasis'
-import { supplierWarehouseAfterRowEdit, requestSupplierBasis, supplierBasisFormDataset } from '../data/supplierBasis'
-import { productClassificationReviewError, requestProductClassification, requestProductServiceFilter, requestSourceOrganizations, requestSourceBuyerSubtree } from '../data/nativeExactFilters'
-import { isSupplierSourceWorldCapability } from '../data/supplierBatchGrossProfit'
-import { savedValueCaptions } from '../data/distinctCaptions'
-const LOOKUP_SEARCH_LIMIT = 30
-const MANUFACTURER_PAGE_SIZE = 50
+import { WorkbookHeader } from './workbook-desk/WorkbookHeader'
+import { WorkbookResult } from './workbook-desk/WorkbookResult'
+import { WorkbookPeriodField, WorkbookSettings, type WorkbookSettingsSection } from './workbook-desk/WorkbookSettings'
+import { WorkbookSwitcher } from './workbook-desk/WorkbookSwitcher'
+
+export { InlineReportSelection, ReportSelectionsCard, SelectionValuePicker }
+
 const DATE_INPUT_DEBOUNCE_MS = 400
-// A native <input type="date"> carries no bounds of its own and reports every intermediate value while the
-// year is edited digit by digit («0002-07-18»), which the engine accepts and then walks for two millennia
-// until the request dies of a timeout. Both ends are clamped, and the same range is re-checked here because
-// min/max only style the input — they do not stop a typed value from reaching the form.
-const REPORT_MIN_DATE = '2000-01-01'
-
-// Only the sale-document lookup narrows its options by the report period; the rest ignore it.
-//
-// «Повернення від клієнта» deliberately does NOT: the report attributes a sale line of the period to the document
-// that returned it, and that document is dated whenever the return happened. Measured on the dev database, the
-// four return documents the 5–6 June sale lines are attributed to are dated 2025-05-08, 2025-07-01, 2026-03-26
-// and 2026-04-06 — every one of them outside the report's own window. A picker scoped to the period would offer
-// none of the documents the report can actually show.
-const PERIOD_SCOPED_FILTER_FIELD_TYPES = new Set<number>([REPORT_FILTER_FIELD_TYPES.saleDocument, REPORT_FILTER_FIELD_TYPES.saleDocumentNumberDate])
-
-// The whole return-document catalogue, which is what «Повернення від клієнта» is picked from. The list endpoint
-// takes a period and nothing else, so it is asked for the widest period the report form itself allows.
-const RETURN_DOCUMENT_CATALOGUE_PAGE_SIZE = 500
-const RETURN_DOCUMENT_CATALOGUE_MAX_ITEMS = 200_000
-
-const SALE_DOCUMENT_STATUS_OPTIONS: Array<{ label: string; value: string }> = [
-  { value: 'All', label: 'Всі' },
-  { value: 'New', label: 'SaleLifeCycleNew' },
-  { value: 'Packaging', label: 'SaleLifeCyclePackaging' },
-  { value: 'InvoiceChanged', label: 'InvoiceChanged' },
-  { value: 'TransporterChanged', label: 'TransporterChanged' },
-  { value: 'OrderClosed', label: 'OrderClosed' },
-]
-
-const defaultCondition = REPORT_FILTER_CONDITIONS[0]
-
 
 // What the finished run was asked for, kept because the response carries none of it back.
 type ReportRunOutcome = {
@@ -285,27 +281,8 @@ type ReportRunOutcome = {
   to: string
 }
 
-type StateSetter<T> = (value: T | ((current: T) => T)) => void
-
-function createEmptySelection(): ReportSelection {
-  return {
-    IsChecked: true,
-    SelectedField: {
-      Name: '',
-      Type: 0,
-    },
-    FilterCondition: {
-      Name: defaultCondition.Name,
-      Type: defaultCondition.Type,
-    },
-    Values: [],
-  }
-}
-
 function shouldLoadDatasetDefaults(dataSource: number, periodSupported: boolean): boolean {
-  return !periodSupported
-    || supportsFullReportDateRange(dataSource)
-    || dataSource === 35
+  return !periodSupported || supportsFullReportDateRange(dataSource) || dataSource === 35
 }
 
 function reportLookupSourceWorld(dataSource: number, groupedSettlement: unknown): 1 | 2 | undefined {
@@ -323,9 +300,7 @@ export function ReportsStocksPage() {
 function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
-  const canGenerateReport = hasPermission(
-    PermissionKeys.ReportsStocks.Report.Generate,
-  )
+  const canGenerateReport = hasPermission(PermissionKeys.ReportsStocks.Report.Generate)
   const today = useMemo(() => formatKyivBusinessDate(), [])
   const [settingsRevision, setSettingsRevision] = useState(0)
   const [from, setFrom] = useValueState(today)
@@ -333,7 +308,8 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const [previousPeriod, setPreviousPeriod] = useValueState({ from: today, to: today })
   const datasetStorage = useReportDatasets(canGenerateReport)
   const [dataSource, setDataSource] = useValueState(0)
-  const [movementQuantities, setMovementQuantities] = useValueState<CurrentVparivanieMovementSelection>(EMPTY_MOVEMENT_SELECTION)
+  const [movementQuantities, setMovementQuantities] =
+    useValueState<CurrentVparivanieMovementSelection>(EMPTY_MOVEMENT_SELECTION)
   const [fullCurrentVparivanie, setFullCurrentVparivanie] = useValueState(false)
   const [exportLayout, setExportLayout] = useState<FinancialExportLayout>('auto')
   function changeMovementQuantities(value: CurrentVparivanieMovementSelection) {
@@ -375,14 +351,28 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const [activeTemplate, setActiveTemplate] = useState<ReportTemplate | null>(null)
   const [restoredData, setRestoredData] = useState<ReportRequestBody | null>(null)
   const retainedData = restoredData ?? activeTemplate?.Data
-  const dataset = datasetStorage.datasets.find(item => item.DataSource === dataSource)
+  const dataset = useMemo(
+    () => datasetStorage.datasets.find((item) => item.DataSource === dataSource),
+    [dataSource, datasetStorage.datasets],
+  )
   const periodSupported = dataset?.PeriodSupported !== false
   const datasetHidden = !BUG_1274_ACTIVE_DATA_SOURCES.has(dataSource)
   const [selectedMeasurements, setMeasurements] = useValueState<ReportMeasurementGroup[]>(createDefaultMeasurementGroups)
   const supplierDataset = useMemo(() => supplierBasisFormDataset(dataset, supplierBasis), [dataset, supplierBasis])
-  const measurements = useMemo(() => retainStoredMeasurementLabels(retainedData, { dataSource, supplierBasis },
-    datasetMeasurements(salesConstructorDataset(supplierDataset, reportProfile), selectedMeasurements.flatMap(group => group.SubList.map(item => ({ ...item, parentName: group.Name }))))),
-  [dataSource, retainedData, reportProfile, selectedMeasurements, supplierBasis, supplierDataset])
+  const measurements = useMemo(
+    () =>
+      retainStoredMeasurementLabels(
+        retainedData,
+        { dataSource, supplierBasis },
+        datasetMeasurements(
+          salesConstructorDataset(supplierDataset, reportProfile),
+          selectedMeasurements.flatMap((group) =>
+            group.SubList.map((item) => ({ ...item, parentName: group.Name })),
+          ),
+        ),
+      ),
+    [dataSource, retainedData, reportProfile, selectedMeasurements, supplierBasis, supplierDataset],
+  )
   const groupingOrdering = useReportGroupingOrdering()
   const { rowGroups, setRowGroups, colGroups, setColGroups, ordering } = groupingOrdering
   const abc = useReportAbcClassification({ Row: rowGroups, Col: colGroups }, groupingOrdering.changeLayout, dataset)
@@ -394,8 +384,13 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const [templateName, setTemplateName] = useValueState('')
   const templateStorage = useServerReportTemplates(canGenerateReport, datasetStorage.datasets, ownerId)
   const [draftRestoreError, setDraftRestoreError] = useState<string | null>(null)
-  const [templateNotice, setTemplateNotice] = useValueState<string | null>(null)
-  const [catalogueNotice, setCatalogueNotice] = useState<{ text: string; failed: boolean; title?: string; warning?: string } | null>(null)
+  const [templateNotice, setTemplateNotice] = useState<string | null>(null)
+  const [catalogueNotice, setCatalogueNotice] = useState<{
+    text: string
+    failed: boolean
+    title?: string
+    warning?: string
+  } | null>(null)
   const [activeWorkbook, setActiveWorkbook] = useState<string | null>(null)
   const [useRegister, setUseRegister] = useState(false)
   const [workbookResolving, setWorkbookResolving] = useState(false)
@@ -405,17 +400,30 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const [regionalHistory, setRegionalHistory] = useState<{ token: number; excel: boolean } | null>(null)
   const [movementHistory, setMovementHistory] = useState<MovementHistoryRun | null>(null)
   const [historyRevision, setHistoryRevision] = useState(0)
-  const [initialWorkbook, setInitialWorkbook] = useState<'pending' | 'opening' | 'settled'>(handoff.history ? 'settled' : 'pending')
+  const [initialWorkbook, setInitialWorkbook] = useState<'pending' | 'opening' | 'settled'>(
+    handoff.history ? 'settled' : 'pending',
+  )
   if (initialWorkbook === 'opening' && !workbookResolving) setInitialWorkbook('settled')
-  const workbookLaunches = useMemo(() => availableBug1274WorkbookLaunches(datasetStorage.datasets), [datasetStorage.datasets])
-  const initialWorkbookLaunch = initialWorkbook === 'pending' && canGenerateReport && datasetHidden && !activeWorkbook
-    && datasetStorage.loaded && !datasetStorage.error
-    ? workbookLaunches.find(item => item.fileName === handoff.workbook) ?? workbookLaunches[0] ?? null : null
+  const workbookLaunches = useMemo(
+    () => availableBug1274WorkbookLaunches(datasetStorage.datasets),
+    [datasetStorage.datasets],
+  )
+  const initialWorkbookLaunch =
+    initialWorkbook === 'pending' &&
+    canGenerateReport &&
+    datasetHidden &&
+    !activeWorkbook &&
+    datasetStorage.loaded &&
+    !datasetStorage.error
+      ? workbookLaunches.find((item) => item.fileName === handoff.workbook) ?? workbookLaunches[0] ?? null
+      : null
   const [deskTemplatesOpened, setDeskTemplatesOpened] = useState(false)
   const [templateIntent, setTemplateIntent] = useState({ create: false, revision: 0 })
   function openDeskTemplates(create: boolean) {
-    setTemplateNotice(null); templateStorage.clearNotice()
-    setTemplateIntent(current => ({ create, revision: current.revision + 1 })); setDeskTemplatesOpened(true)
+    setTemplateNotice(null)
+    templateStorage.clearNotice()
+    setTemplateIntent((current) => ({ create, revision: current.revision + 1 }))
+    setDeskTemplatesOpened(true)
   }
   const [shownReport, setShownReport] = useState<string | null>(null)
   const jobProgressStore = useJobProgressStore()
@@ -423,140 +431,313 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const jobAbort = useRef<AbortController | null>(null)
   useEffect(() => () => jobAbort.current?.abort(REPORT_JOB_DETACHED), [])
   const workbookLaunchToken = useRef(0)
-  const groupingOptions = useMemo(() => datasetGroupings(dataset, { dataSource, profitReadMode, dayOrganizationBasis, reportProfile }).filter(field => field.type !== ABC_CLASS_GROUPING || abcClassification != null), [abcClassification, dataset, dataSource, profitReadMode, dayOrganizationBasis, reportProfile])
+  const groupingOptions = useMemo(
+    () =>
+      datasetGroupings(dataset, { dataSource, profitReadMode, dayOrganizationBasis, reportProfile }).filter(
+        (field) => field.type !== ABC_CLASS_GROUPING || abcClassification != null,
+      ),
+    [abcClassification, dataset, dataSource, profitReadMode, dayOrganizationBasis, reportProfile],
+  )
   const workbook = useWorkbookPresentation({ dataSource, groupingOptions, setRowGroups, setGroupedCashPeriod })
   const groupingSelectData = useMemo(
     () =>
-      groupingOptions.map((item) => ({
-        assignedTo: [
-          ...(rowGroups.some((group) => group.type === item.type) ? ['rows' as const] : []),
-          ...(colGroups.some((group) => group.type === item.type) ? ['columns' as const] : []),
-        ],
-        label: item.label,
-        path: currentVparivanieAnalysisCapability(dataset)?.groupings.find(f => f.type === item.type)?.path ?? reportGroupingPath(item.type),
-        value: String(item.type),
-      }) satisfies GroupingOption),
+      groupingOptions.map(
+        (item) =>
+          ({
+            assignedTo: [
+              ...(rowGroups.some((group) => group.type === item.type) ? ['rows' as const] : []),
+              ...(colGroups.some((group) => group.type === item.type) ? ['columns' as const] : []),
+            ],
+            label: item.label,
+            path:
+              currentVparivanieAnalysisCapability(dataset)?.groupings.find((f) => f.type === item.type)?.path ??
+              reportGroupingPath(item.type),
+            value: String(item.type),
+          }) satisfies GroupingOption,
+      ),
     [colGroups, groupingOptions, rowGroups, dataset],
   )
-  const settlementDataset = useMemo(() => settlementFormDataset(dataset, groupedSettlementPeriod, settlementReadMode), [dataset, groupedSettlementPeriod, settlementReadMode])
-  const cashDataset = useMemo(() => cashFormDataset(settlementDataset, groupedCashPeriod), [settlementDataset, groupedCashPeriod])
-  const reportBody = useMemo<ReportRequestBody>(
-    () => upgradeCurrentVparivanieAnalysis(withCurrentVparivanieMovementScope({ ...(dataSource === 46 ? {nativePriceComparison} : {}), ...(dataSource === 44 ? {customerGroups} : {}), ...(currentVparivanieAnalysisCapability(dataset) ? { currentVparivanieAnalysis: { version: 1 } } : {}), ...buildReportBuilderRequest({ stockQuantityFilter, constructorPresentation, reportProfile, supplierWarehouse, presentationCurrency, numberPresentation, dataSource, returnsOnly, productClassification, productServiceFilter, sourceOrganizations, sourceBuyerSubtree, profitReadMode, dayOrganizationBasis, supplierBasis, settlementPeriod, groupedSettlementPeriod, settlementReadMode, sourceCounterpartyGroups, cashPeriod, groupedCashPeriod, cashReadMode, workbookPresentation: workbook.value, from, to, ordering, filterExpression, topGroups, threshold, abcClassification, rowGroups, colGroups, measurements, selections: withoutEmptyManufacturerRows(selections, filterExpression) }), ...(dataSource === 39 && (movementQuantities.Incoming || movementQuantities.Outgoing) ? { currentVparivanieMovements: movementQuantities } : {}), ...(dataSource === 39 && fullCurrentVparivanie ? { currentVparivanieFullScope: true } : {}) }), dataset),
-    [dataset, nativePriceComparison, stockQuantityFilter, constructorPresentation, customerGroups, reportProfile, supplierWarehouse, presentationCurrency, numberPresentation, movementQuantities, fullCurrentVparivanie, abcClassification, settlementPeriod, groupedSettlementPeriod, settlementReadMode, sourceCounterpartyGroups, cashPeriod, groupedCashPeriod, cashReadMode, workbook.value, colGroups, productClassification, productServiceFilter, sourceOrganizations, sourceBuyerSubtree, profitReadMode, dayOrganizationBasis, supplierBasis, returnsOnly, dataSource, filterExpression, from, measurements, ordering, rowGroups, selections, to, topGroups, threshold],
+  const settlementDataset = useMemo(
+    () => settlementFormDataset(dataset, groupedSettlementPeriod, settlementReadMode),
+    [dataset, groupedSettlementPeriod, settlementReadMode],
   )
-  const effectiveConfiguration = effectiveReportConfiguration(dataset, reportBody)
+  const cashDataset = useMemo(() => cashFormDataset(settlementDataset, groupedCashPeriod), [
+    settlementDataset,
+    groupedCashPeriod,
+  ])
+  const reportBody = useMemo<ReportRequestBody>(
+    () =>
+      upgradeCurrentVparivanieAnalysis(
+        withCurrentVparivanieMovementScope({
+          ...(dataSource === 46 ? { nativePriceComparison } : {}),
+          ...(dataSource === 44 ? { customerGroups } : {}),
+          ...(currentVparivanieAnalysisCapability(dataset) ? { currentVparivanieAnalysis: { version: 1 } } : {}),
+          ...buildReportBuilderRequest({
+            stockQuantityFilter,
+            constructorPresentation,
+            reportProfile,
+            supplierWarehouse,
+            presentationCurrency,
+            numberPresentation,
+            dataSource,
+            returnsOnly,
+            productClassification,
+            productServiceFilter,
+            sourceOrganizations,
+            sourceBuyerSubtree,
+            profitReadMode,
+            dayOrganizationBasis,
+            supplierBasis,
+            settlementPeriod,
+            groupedSettlementPeriod,
+            settlementReadMode,
+            sourceCounterpartyGroups,
+            cashPeriod,
+            groupedCashPeriod,
+            cashReadMode,
+            workbookPresentation: workbook.value,
+            from,
+            to,
+            ordering,
+            filterExpression,
+            topGroups,
+            threshold,
+            abcClassification,
+            rowGroups,
+            colGroups,
+            measurements,
+            selections: withoutEmptyManufacturerRows(selections, filterExpression),
+          }),
+          ...(dataSource === 39 && (movementQuantities.Incoming || movementQuantities.Outgoing)
+            ? { currentVparivanieMovements: movementQuantities }
+            : {}),
+          ...(dataSource === 39 && fullCurrentVparivanie ? { currentVparivanieFullScope: true } : {}),
+        }),
+        dataset,
+      ),
+    [
+      dataset,
+      nativePriceComparison,
+      stockQuantityFilter,
+      constructorPresentation,
+      customerGroups,
+      reportProfile,
+      supplierWarehouse,
+      presentationCurrency,
+      numberPresentation,
+      movementQuantities,
+      fullCurrentVparivanie,
+      abcClassification,
+      settlementPeriod,
+      groupedSettlementPeriod,
+      settlementReadMode,
+      sourceCounterpartyGroups,
+      cashPeriod,
+      groupedCashPeriod,
+      cashReadMode,
+      workbook.value,
+      colGroups,
+      productClassification,
+      productServiceFilter,
+      sourceOrganizations,
+      sourceBuyerSubtree,
+      profitReadMode,
+      dayOrganizationBasis,
+      supplierBasis,
+      returnsOnly,
+      dataSource,
+      filterExpression,
+      from,
+      measurements,
+      ordering,
+      rowGroups,
+      selections,
+      to,
+      topGroups,
+      threshold,
+    ],
+  )
+  const effectiveConfiguration = useMemo(() => effectiveReportConfiguration(dataset, reportBody), [dataset, reportBody])
   const effectiveFilterTypes = effectiveConfiguration?.filters
   const filterFieldOptions = useMemo(() => {
     const allowed = effectiveFilterTypes ? new Set(effectiveFilterTypes) : null
-    return datasetFilters(salesConstructorDataset(cashDataset, reportProfile), reportBody).filter(option => !allowed || allowed.has(option.field.Type))
+    return datasetFilters(salesConstructorDataset(cashDataset, reportProfile), reportBody).filter(
+      (option) => !allowed || allowed.has(option.field.Type),
+    )
   }, [cashDataset, effectiveFilterTypes, reportBody, reportProfile])
-  const maxDate = reportMaximumDate(effectiveConfiguration, today) ?? settlementMaximumDate(dataSource, groupedSettlementPeriod, today, cashReadMode)
-    ?? (supportsFullReportDateRange(dataSource) ? FULL_REPORT_MAX_DATE : `${today.slice(0, 4)}-12-31`)
+  const maxDate =
+    reportMaximumDate(effectiveConfiguration, today) ??
+    settlementMaximumDate(dataSource, groupedSettlementPeriod, today, cashReadMode) ??
+    (supportsFullReportDateRange(dataSource) ? FULL_REPORT_MAX_DATE : `${today.slice(0, 4)}-12-31`)
   const [debouncedFrom] = useDebouncedValue(from, DATE_INPUT_DEBOUNCE_MS)
   const [debouncedTo] = useDebouncedValue(to, DATE_INPUT_DEBOUNCE_MS)
-  const periodError = supportsFullReportDateRange(dataSource) ? (!isFullRangeReportDate(from) || !isFullRangeReportDate(to) || from > to ? 'Оберіть коректний період у межах 1900–9998 років.' : null)
-    : periodSupported ? getPeriodError(from, to, maxDate, t) : null
-  // The value lookups re-query on every keystroke in the date fields, half-typed years included. They follow the
-  // period on a pause, and only once it is a period the server can answer for.
+  const periodError = supportsFullReportDateRange(dataSource)
+    ? !isFullRangeReportDate(from) || !isFullRangeReportDate(to) || from > to
+      ? 'Оберіть коректний період у межах 1900–9998 років.'
+      : null
+    : periodSupported
+      ? getPeriodError(from, to, maxDate, t)
+      : null
   const hasLookupPeriod = !getPeriodError(debouncedFrom, debouncedTo, maxDate, t)
-  const templateBody = useMemo(() => retainedData
-    ? retainStoredTemplateFields(retainedData, { ...reportBody, selections })
-    : { ...reportBody, selections }, [retainedData, reportBody, selections])
-  const draftSnapshot = useMemo<ReportWorkspaceSnapshot>(() => ({
-    name: templateName, data: templateBody, measurements: selectedMeasurements, activeTemplate, previousPeriod,
-  }), [activeTemplate, previousPeriod, selectedMeasurements, templateBody, templateName])
+  const templateBody = useMemo(
+    () => (retainedData ? retainStoredTemplateFields(retainedData, { ...reportBody, selections }) : { ...reportBody, selections }),
+    [retainedData, reportBody, selections],
+  )
+  const draftSnapshot = useMemo<ReportWorkspaceSnapshot>(
+    () => ({
+      name: templateName,
+      data: templateBody,
+      measurements: selectedMeasurements,
+      activeTemplate,
+      previousPeriod,
+    }),
+    [activeTemplate, previousPeriod, selectedMeasurements, templateBody, templateName],
+  )
   const settingsScope = `${dataSource}|${activeWorkbook ?? ''}|${settingsRevision}`
   const appliedSettings = useAppliedReportSettings(settingsScope, draftSnapshot, reportBody)
   const resultRequest = appliedSettings.appliedRequest ?? reportBody
-  const runRequestKey = useMemo(() => JSON.stringify({ request: settingsScope, allowed: canGenerateReport }),
-    [canGenerateReport, settingsScope])
-  const { result, preview, lastRun, error, isLoading, downloadModalOpened, update: updateRun, begin: beginRun, clear: clearRun } = useReportRunState<ReportRunOutcome>(runRequestKey)
+  const runRequestKey = useMemo(
+    () => JSON.stringify({ request: settingsScope, allowed: canGenerateReport }),
+    [canGenerateReport, settingsScope],
+  )
+  const {
+    result,
+    preview,
+    lastRun,
+    error,
+    isLoading,
+    downloadModalOpened,
+    update: updateRun,
+    begin: beginRun,
+    clear: clearRun,
+  } = useReportRunState<ReportRunOutcome>(runRequestKey)
   const comparisonSettingsDisabled = isLoading || workbookResolving || !canGenerateReport
   function changeExportLayout(value: FinancialExportLayout) {
     if (isLoading || value === exportLayout) return
     setExportLayout(value)
     if (!result) return
-    // A layout changes the files, not the applied calculation or its cached preview.
-    updateRun({ result: null, downloadModalOpened: false,
-      ...(lastRun ? { lastRun: { ...lastRun, hasDocument: false, previewNeedsExport: Boolean(preview?.ResultSession) } } : {}) })
+    updateRun({
+      result: null,
+      downloadModalOpened: false,
+      ...(lastRun ? { lastRun: { ...lastRun, hasDocument: false, previewNeedsExport: Boolean(preview?.ResultSession) } } : {}),
+    })
   }
-  const workspaceDraft = useReportWorkspaceDraft({ ownerId, enabled: canGenerateReport,
+  const workspaceDraft = useReportWorkspaceDraft({
+    ownerId,
+    enabled: canGenerateReport,
     ready: datasetStorage.loaded && !datasetStorage.error && !initialWorkbookLaunch && initialWorkbook !== 'opening',
-    snapshot: draftSnapshot })
-  const configurationError = (dataSource === 46 ? nativePriceComparisonError(nativePriceComparison) : null) ?? (dataSource === 44 ? customerGroupsError(customerGroups) : null) ?? (!BUG_1274_ACTIVE_DATA_SOURCES.has(dataSource) ? BUG_1274_DISABLED_MESSAGE : null) ?? datasetStorage.error ?? (!datasetStorage.loaded ? t('Завантаження наборів даних…') : datasetConfigurationError(templateBody, dataset, 'workspace'))
-    ?? (null)
+    snapshot: draftSnapshot,
+  })
+  const configurationError =
+    (dataSource === 46 ? nativePriceComparisonError(nativePriceComparison) : null) ??
+    (dataSource === 44 ? customerGroupsError(customerGroups) : null) ??
+    (!BUG_1274_ACTIVE_DATA_SOURCES.has(dataSource) ? BUG_1274_DISABLED_MESSAGE : null) ??
+    datasetStorage.error ??
+    (!datasetStorage.loaded ? t('Завантаження наборів даних…') : datasetConfigurationError(templateBody, dataset, 'workspace')) ??
+    null
   const checkedMeasurements = reportBody.sorted.Measurements.length
-  // The report engine lays the sheet out from the row groupings; without one it fails deep
-  // inside the spreadsheet writer («Column out of range»), so the form has to require it.
   const missingRowGrouping = rowGroups.length === 0
-  // A row whose field is chosen but whose value list is still empty is not «no filter»: the engine compares the
-  // column against nothing, so «Дорівнює» empties the report and «Не дорівнює» drops the filter altogether. The
-  // sheet that comes back looks plausible either way, so the row has to be finished before the request goes out.
-  const incompleteSelectionIndex = selections.findIndex(selection => (isIncompleteSelection(selection)
-    && !(filterExpression == null && isEmptyManufacturerRow(selection)))
-    || selection.IsChecked !== false && !selection.SelectedField.Name)
+  const incompleteSelectionIndex = selections.findIndex(
+    (selection) =>
+      (isIncompleteSelection(selection) && !(filterExpression == null && isEmptyManufacturerRow(selection))) ||
+      (selection.IsChecked !== false && !selection.SelectedField.Name),
+  )
   const incompleteSelectionMessage =
     incompleteSelectionIndex < 0
       ? ''
       : !selections[incompleteSelectionIndex].SelectedField.Name
         ? t('Умова відбору {position}: оберіть поле або зніміть галочку', { position: incompleteSelectionIndex + 1 })
         : t('Умова відбору {position} ({field}): додайте значення або зніміть галочку', {
-          field: getReportFieldLabel(selections[incompleteSelectionIndex].SelectedField.Name),
-          position: incompleteSelectionIndex + 1,
-        })
+            field: getReportFieldLabel(selections[incompleteSelectionIndex].SelectedField.Name),
+            position: incompleteSelectionIndex + 1,
+          })
   const currentMatrixError = currentVparivanieConfigurationError(reportBody, dataset)
-  const receiptWarehouseCardinalityError = dataSource === 3
-    ? selections.filter(selection => selection.IsChecked !== false
-      && selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.warehouse)
-      .map(reportSelectionCardinalityError).find(Boolean) ?? null
-    : null
+  const receiptWarehouseCardinalityError =
+    dataSource === 3
+      ? selections
+          .filter(
+            (selection) =>
+              selection.IsChecked !== false && selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.warehouse,
+          )
+          .map(reportSelectionCardinalityError)
+          .find(Boolean) ?? null
+      : null
   const organizationConfigurationError = selectionConfigurationError(dataSource, selections, dataset)
   const returnStatusError = returnItemStatusesError(reportBody, dataset)
   const stockQuantityError = stockQuantityFilterError(templateBody, dataset)
-  const templateConfigurationError = stockQuantityError ?? configurationError ?? organizationConfigurationError ?? returnStatusError
-  const generationConfigurationError = stockQuantityError ?? configurationError ?? currentMatrixError ?? receiptWarehouseCardinalityError
-    ?? organizationConfigurationError ?? returnStatusError
-  const nativePriceMissing = dataSource === 46 && !!generationConfigurationError && generationConfigurationError === nativePriceComparisonError(nativePriceComparison)
-  const nativePriceUntouched = nativePriceMissing && !nativePriceComparisonChanged
-    && !nativePriceComparison?.PricingId && !nativePriceComparison?.PriceTypeId
-  const reportIsReady = !generationConfigurationError && !periodError && !incompleteSelectionMessage && checkedMeasurements > 0 && !missingRowGrouping
+  const templateConfigurationError =
+    stockQuantityError ?? configurationError ?? organizationConfigurationError ?? returnStatusError
+  const generationConfigurationError =
+    stockQuantityError ??
+    configurationError ??
+    currentMatrixError ??
+    receiptWarehouseCardinalityError ??
+    organizationConfigurationError ??
+    returnStatusError
+  const nativePriceMissing =
+    dataSource === 46 &&
+    !!generationConfigurationError &&
+    generationConfigurationError === nativePriceComparisonError(nativePriceComparison)
+  const nativePriceUntouched =
+    nativePriceMissing &&
+    !nativePriceComparisonChanged &&
+    !nativePriceComparison?.PricingId &&
+    !nativePriceComparison?.PriceTypeId
+  const reportIsReady =
+    !generationConfigurationError &&
+    !periodError &&
+    !incompleteSelectionMessage &&
+    checkedMeasurements > 0 &&
+    !missingRowGrouping
   const canSubmit = canGenerateReport && reportIsReady
   const submitBlockedReason = !canGenerateReport
     ? t('Немає права формувати звіт залишків')
     : generationConfigurationError
-      ? nativePriceUntouched ? '' : generationConfigurationError
+      ? nativePriceUntouched
+        ? ''
+        : generationConfigurationError
       : periodError
-      ? periodError
-      : checkedMeasurements === 0
-        ? t('Виберіть хоча б один показник')
-        : missingRowGrouping
-          ? t('Додайте хоча б одне групування рядків')
-          : incompleteSelectionMessage
+        ? periodError
+        : checkedMeasurements === 0
+          ? t('Виберіть хоча б один показник')
+          : missingRowGrouping
+            ? t('Додайте хоча б одне групування рядків')
+            : incompleteSelectionMessage
   const filesStale = appliedSettings.pending && Boolean(lastRun)
   const pendingSettingsNotice = (action: string) => {
     if (!appliedSettings.pending) return null
     const blockedBy = canSubmit ? '' : submitBlockedReason || generationConfigurationError
-    return <Alert id={PENDING_SETTINGS_NOTICE_ID} color="yellow" role="status">
-      {blockedBy ? t('Налаштування змінено. Звіт поки не можна сформувати: {reason}', { reason: blockedBy })
-        : workbookResolving ? t('Налаштування змінено.') : t('Налаштування змінено. Натисніть «{action}», щоб оновити звіт.', { action: t(action) })}
-      {filesStale ? ' ' + t('Excel і PDF будуть за новими налаштуваннями після оновлення звіту.') : null}
-    </Alert>
+    return (
+      <Alert id={PENDING_SETTINGS_NOTICE_ID} color="yellow" role="status">
+        {blockedBy
+          ? t('Налаштування змінено. Звіт поки не можна сформувати: {reason}', { reason: blockedBy })
+          : workbookResolving
+            ? t('Налаштування змінено.')
+            : t('Налаштування змінено. Натисніть «{action}», щоб оновити звіт.', { action: t(action) })}
+        {filesStale ? ' ' + t('Excel і PDF будуть за новими налаштуваннями після оновлення звіту.') : null}
+      </Alert>
+    )
   }
   const emptyRunNotice =
     lastRun && !lastRun.hasDocument && !preview
-      ? !lastRun.periodSupported ? t('Сервер не повернув файл поточних залишків. Спробуйте послабити умови відбору.')
-      : t('За період {from} – {to} сервер не повернув файл звіту. Спробуйте інший період або послабте умови відбору.', {
-          from: formatDate(lastRun.from),
-          to: formatDate(lastRun.to),
-        })
+      ? !lastRun.periodSupported
+        ? t('Сервер не повернув файл поточних залишків. Спробуйте послабити умови відбору.')
+        : t('За період {from} – {to} сервер не повернув файл звіту. Спробуйте інший період або послабте умови відбору.', {
+            from: formatDate(lastRun.from),
+            to: formatDate(lastRun.to),
+          })
       : null
 
-  const runHistoryAction = useEffectEvent((action: ReportHistoryAction) => { void runReport(action === 'open', { fresh: true }) })
+  const runHistoryAction = useEffectEvent((action: ReportHistoryAction) => {
+    void runReport(action === 'open', { fresh: true })
+  })
   useEffect(() => {
     const action = historyAction.current
     if (!action || workbookResolving || isLoading) return
     if (!reportIsReady || !canGenerateReport) {
-      const timer = setTimeout(() => { if (historyAction.current === action) historyAction.current = null }, 1500)
+      const timer = setTimeout(() => {
+        if (historyAction.current === action) historyAction.current = null
+      }, 1500)
       return () => clearTimeout(timer)
     }
     historyAction.current = null
@@ -571,17 +752,30 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const onReportDownload: DocumentExportClick = (event, format) => {
     const query = new URLSearchParams(event.currentTarget.search)
     const expires = query.get('exp')
-    if (!expires || !query.get('sig') || !query.get('uid')
-      || !/^\d+$/.test(expires) || Number(expires) * 1000 > Date.now()) return
+    if (
+      !expires ||
+      !query.get('sig') ||
+      !query.get('uid') ||
+      !/^\d+$/.test(expires) ||
+      Number(expires) * 1000 > Date.now()
+    ) {
+      return
+    }
 
     event.preventDefault()
     void runReport(false, { downloadFormat: format })
   }
 
-  async function runReport(showPreview: boolean, { fresh = false, downloadFormat }: {
-    fresh?: boolean
-    downloadFormat?: DocumentExportFormat
-  } = {}) {
+  async function runReport(
+    showPreview: boolean,
+    {
+      fresh = false,
+      downloadFormat,
+    }: {
+      fresh?: boolean
+      downloadFormat?: DocumentExportFormat
+    } = {},
+  ) {
     const renewingFile = downloadFormat !== undefined
     const staleFiles = !showPreview && filesStale && !renewingFile
     if (staleFiles && !fresh) return
@@ -592,11 +786,17 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
 
     const request = exportingApplied ? resultRequest : appliedSettings.apply()
     const selectedCurrency = requestPresentationCurrency(request) != null
-    const existingPreview = !showPreview && !staleFiles && (exportingApplied || !selectedCurrency && !preview?.Request?.presentationCurrency) ? preview : null
+    const existingPreview =
+      !showPreview && !staleFiles && (exportingApplied || (!selectedCurrency && !preview?.Request?.presentationCurrency))
+        ? preview
+        : null
     const updateAttempt = beginRun()
 
     try {
-      const layout = supportsFinancialExportLayout(dataset) && request.sorted.Col.length > 0 ? financialExportLayoutQuery(exportLayout) : undefined
+      const layout =
+        supportsFinancialExportLayout(dataset) && request.sorted.Col.length > 0
+          ? financialExportLayoutQuery(exportLayout)
+          : undefined
       const retainedPreviewRequired = selectedCurrency || layout !== undefined
       const controller = new AbortController()
       jobAbort.current = controller
@@ -608,15 +808,20 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
           ...(forceFresh ? { fresh: true } : {}),
         })
         setJobProgress(null)
-        if (retainedPreviewRequired && !calculated.preview.ResultSession) throw new Error(selectedCurrency
-          ? 'Сервер не підтвердив збережений результат для вибраної валюти. Файл не сформовано.'
-          : 'Сервер не підтвердив збережений результат для вибраного вигляду файла. Файл не сформовано.')
+        if (retainedPreviewRequired && !calculated.preview.ResultSession) {
+          throw new Error(
+            selectedCurrency
+              ? 'Сервер не підтвердив збережений результат для вибраної валюти. Файл не сформовано.'
+              : 'Сервер не підтвердив збережений результат для вибраного вигляду файла. Файл не сформовано.',
+          )
+        }
         return calculated
       }
       const exportPreview = (session: NonNullable<NativeReportPreview['ResultSession']>) =>
         layout ? exportStockReportPreview(session, layout) : exportStockReportPreview(session)
 
-      const needsPreview = showPreview || !existingPreview?.ResultSession && (retainedPreviewRequired || (renewingFile && existingPreview))
+      const needsPreview =
+        showPreview || (!existingPreview?.ResultSession && (retainedPreviewRequired || (renewingFile && existingPreview)))
       let previewResult = needsPreview ? await calculatePreview(fresh || renewingFile) : null
       const session = previewResult?.preview.ResultSession ?? existingPreview?.ResultSession
       let nextResult = previewResult?.result
@@ -633,31 +838,51 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       }
       nextResult ??= await createStockReport(request, dataset)
       controller.signal.throwIfAborted()
-      const outcome: ReportRunOutcome = exportingApplied ? { ...lastRun!,
-        hasDocument: Boolean(nextResult.document.DocumentURL || nextResult.document.PdfDocumentURL), previewNeedsExport: false } : {
-        periodSupported,
-        colGroupings: colGroups.map((group) => group.label || getReportFieldLabel(group.key)),
-        from,
-        hasDocument: Boolean(nextResult.document.DocumentURL || nextResult.document.PdfDocumentURL),
-        previewNeedsExport: Boolean(showPreview && previewResult?.preview.ResultSession),
-        measures: selectedCurrency && previewResult?.preview.Request?.Measures ? previewResult.preview.Request.Measures
-          : reportBody.sorted.Measurements.map((measurement) => measurement.Label || getReportFieldLabel(measurement.Name)),
-        name: templateName.trim(),
-        fileName: reportFileBaseName(activeWorkbook ?? dataset?.Name ?? '', from, to, periodSupported),
-        title: activeWorkbook && bug1274WorkbookGuide(activeWorkbook)
-          ? t(bug1274WorkbookGuide(activeWorkbook)!.title) : dataset?.Name ?? '',
-        rowGroupings: rowGroups.map((group) => group.label || getReportFieldLabel(group.key)),
-        to,
-      }
+      const outcome: ReportRunOutcome = exportingApplied
+        ? {
+            ...lastRun!,
+            hasDocument: Boolean(nextResult.document.DocumentURL || nextResult.document.PdfDocumentURL),
+            previewNeedsExport: false,
+          }
+        : {
+            periodSupported,
+            colGroupings: colGroups.map((group) => group.label || getReportFieldLabel(group.key)),
+            from,
+            hasDocument: Boolean(nextResult.document.DocumentURL || nextResult.document.PdfDocumentURL),
+            previewNeedsExport: Boolean(showPreview && previewResult?.preview.ResultSession),
+            measures:
+              selectedCurrency && previewResult?.preview.Request?.Measures
+                ? previewResult.preview.Request.Measures
+                : reportBody.sorted.Measurements.map(
+                    (measurement) => measurement.Label || getReportFieldLabel(measurement.Name),
+                  ),
+            name: templateName.trim(),
+            fileName: reportFileBaseName(activeWorkbook ?? dataset?.Name ?? '', from, to, periodSupported),
+            title:
+              activeWorkbook && bug1274WorkbookGuide(activeWorkbook)
+                ? t(bug1274WorkbookGuide(activeWorkbook)!.title)
+                : dataset?.Name ?? '',
+            rowGroupings: rowGroups.map((group) => group.label || getReportFieldLabel(group.key)),
+            to,
+          }
 
-      const downloadUrl = downloadFormat === 'excel' ? nextResult.document.DocumentURL : nextResult.document.PdfDocumentURL
-      if (downloadFormat && !downloadUrl) throw new Error(t('Сервер не повернув файл {format} для цього звіту.', {
-        format: downloadFormat === 'excel' ? 'Excel' : 'PDF',
-      }))
+      const downloadUrl =
+        downloadFormat === 'excel' ? nextResult.document.DocumentURL : nextResult.document.PdfDocumentURL
+      if (downloadFormat && !downloadUrl) {
+        throw new Error(
+          t('Сервер не повернув файл {format} для цього звіту.', {
+            format: downloadFormat === 'excel' ? 'Excel' : 'PDF',
+          }),
+        )
+      }
       const downloadHref = downloadFormat && downloadUrl ? new URL(getDocumentHref(downloadUrl), window.location.href) : null
       const directDownload = downloadHref?.origin === window.location.origin
-      updateAttempt({ result: nextResult, preview: previewResult?.preview ?? existingPreview ?? null, lastRun: outcome,
-        downloadModalOpened: !showPreview && outcome.hasDocument && !directDownload })
+      updateAttempt({
+        result: nextResult,
+        preview: previewResult?.preview ?? existingPreview ?? null,
+        lastRun: outcome,
+        downloadModalOpened: !showPreview && outcome.hasDocument && !directDownload,
+      })
       if (previewResult) setShownReport(`${activeWorkbook ?? ''}|${dataSource}`)
       if (directDownload && downloadFormat && downloadUrl) {
         const link = document.createElement('a')
@@ -669,9 +894,11 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       }
     } catch (submitError) {
       const keepPrevious = existingPreview?.ResultSession || renewingFile
-      updateAttempt({ result: keepPrevious ? result : null,
+      updateAttempt({
+        result: keepPrevious ? result : null,
         ...(keepPrevious ? { preview: existingPreview, lastRun } : {}),
-        error: describeReportError(submitError, t) })
+        error: describeReportError(submitError, t),
+      })
     } finally {
       jobAbort.current = null
       setJobProgress(null)
@@ -692,8 +919,8 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
 
   function resetReport() {
     setNativePriceComparisonChanged(false)
-    setSettingsRevision(value => value + 1)
-    const workbookLaunch = activeWorkbook ? workbookLaunches.find(item => item.fileName === activeWorkbook) : undefined
+    setSettingsRevision((value) => value + 1)
+    const workbookLaunch = activeWorkbook ? workbookLaunches.find((item) => item.fileName === activeWorkbook) : undefined
     if (workbookLaunch && openWorkbook(workbookLaunch)) return
     setActiveWorkbook(null)
     setFullCurrentVparivanie(false)
@@ -704,9 +931,10 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     setDraftRestoreError(null)
     setActiveTemplate(null)
     const resetDay = opensOnPreviousDay(dataSource) ? previousKyivDay(today) : today
-    const snapshotDefaults = dataset && shouldLoadDatasetDefaults(dataSource, periodSupported)
-      ? defaultDatasetRequest(dataset, resetDay, resetDay)
-      : null
+    const snapshotDefaults =
+      dataset && shouldLoadDatasetDefaults(dataSource, periodSupported)
+        ? defaultDatasetRequest(dataset, resetDay, resetDay)
+        : null
     setProductClassification(undefined)
     setProductServiceFilter(undefined)
     setSourceOrganizations(undefined)
@@ -730,9 +958,11 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     workbook.reset(snapshotDefaults)
     setFrom(periodSupported ? resetDay : '')
     setTo(periodSupported ? resetDay : '')
-    setMeasurements(snapshotDefaults ? datasetMeasurements(dataset, snapshotDefaults.sorted.Measurements) : createDefaultMeasurementGroups())
+    setMeasurements(
+      snapshotDefaults ? datasetMeasurements(dataset, snapshotDefaults.sorted.Measurements) : createDefaultMeasurementGroups(),
+    )
     setRowGroups(snapshotDefaults?.sorted.Row ?? [])
-    setColGroups((dataSource === 40 || dataSource === 41) ? snapshotDefaults?.sorted.Col ?? [] : [])
+    setColGroups(dataSource === 40 || dataSource === 41 ? snapshotDefaults?.sorted.Col ?? [] : [])
     filterLogic.load([])
     setTopGroups(undefined)
     setThreshold(undefined)
@@ -774,10 +1004,17 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   }
 
   function applyTemplate(template: ReportTemplate): boolean {
-    const nextDataset = datasetStorage.datasets.find(item => item.DataSource === (template.Data.dataSource ?? 0))
-    template = { ...template, Data: upgradeCurrentVparivanieAnalysis(withUnifiedSource(template.Data, nextDataset), nextDataset) }
-    const reviewed = productClassificationReviewError(template.Data, nextDataset) ? withoutProductClassification(template.Data) : template.Data
-    const incompatible = (!BUG_1274_ACTIVE_DATA_SOURCES.has(template.Data.dataSource ?? 0) ? BUG_1274_DISABLED_MESSAGE : null) ?? datasetConfigurationError(editableProductColumnsTemplate(reviewed, nextDataset), nextDataset, 'workspace')
+    const nextDataset = datasetStorage.datasets.find((item) => item.DataSource === (template.Data.dataSource ?? 0))
+    template = {
+      ...template,
+      Data: upgradeCurrentVparivanieAnalysis(withUnifiedSource(template.Data, nextDataset), nextDataset),
+    }
+    const reviewed = productClassificationReviewError(template.Data, nextDataset)
+      ? withoutProductClassification(template.Data)
+      : template.Data
+    const incompatible =
+      (!BUG_1274_ACTIVE_DATA_SOURCES.has(template.Data.dataSource ?? 0) ? BUG_1274_DISABLED_MESSAGE : null) ??
+      datasetConfigurationError(editableProductColumnsTemplate(reviewed, nextDataset), nextDataset, 'workspace')
     if (incompatible || !nextDataset) {
       setTemplateNotice(incompatible)
       return false
@@ -788,65 +1025,124 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       return false
     }
     applyConfiguration({ ...template, Data: data }, nextDataset)
-    setActiveWorkbook(readReportProfile(requestReportProfile(data)) ? salesConstructorWorkbook(readReportProfile(requestReportProfile(data))!) : null)
+    setActiveWorkbook(
+      readReportProfile(requestReportProfile(data))
+        ? salesConstructorWorkbook(readReportProfile(requestReportProfile(data))!)
+        : null,
+    )
     setActiveTemplate(structuredClone(template))
     return true
   }
 
-  async function applyHistory(source: ReportRequestBody, action: ReportHistoryAction, regional: boolean, workbookFile: string | null = null) {
-    const nextDataset = datasetStorage.datasets.find(item => item.DataSource === (source.dataSource ?? 0))
+  async function applyHistory(
+    source: ReportRequestBody,
+    action: ReportHistoryAction,
+    regional: boolean,
+    workbookFile: string | null = null,
+  ) {
+    const nextDataset = datasetStorage.datasets.find((item) => item.DataSource === (source.dataSource ?? 0))
     if (!nextDataset || !BUG_1274_ACTIVE_DATA_SOURCES.has(nextDataset.DataSource)) {
       setCatalogueNotice({ text: t('Цей звіт більше не можна відкрити.'), failed: true })
       return
     }
     const unified = upgradeCurrentVparivanieAnalysis(withUnifiedSource(source, nextDataset), nextDataset)
     const structural = sanitizeHistorySettings(unified, nextDataset)
-    const lookupMode = (nextDataset.DataSource === 35 || nextDataset.DataSource === 38) && nextDataset.profitReadModeLookup === true
-      && (requestProfitReadMode(structural.data) === 0 || requestProfitReadMode(structural.data) === 1) ? requestProfitReadMode(structural.data) as 0 | 1 : undefined
+    const lookupMode =
+      (nextDataset.DataSource === 35 || nextDataset.DataSource === 38) &&
+      nextDataset.profitReadModeLookup === true &&
+      (requestProfitReadMode(structural.data) === 0 || requestProfitReadMode(structural.data) === 1)
+        ? (requestProfitReadMode(structural.data) as 0 | 1)
+        : undefined
     const fieldLabels = datasetFilters(nextDataset, structural.data)
     const analysisLookup = nextDataset.DataSource === 39 && !!currentVparivanieAnalysisCapability(nextDataset)
-    const checked = await verifyHistoryValues(structural.data, (field, text) => analysisLookup
-      ? searchAnalysisValues(field, text, structural.data.from, structural.data.to).then(items => items.map(item => item.data))
-      : loadSelectionLookupOptions(nextDataset.DataSource, field, text,
-      structural.data.from, structural.data.to, undefined, undefined, reportLookupSourceWorld(nextDataset.DataSource, requestGroupedSettlementPeriod(structural.data)),
-      lookupMode), LOOKUP_SEARCH_LIMIT,
-      selection => fieldLabels.find(option => option.field.Type === selection.SelectedField.Type)?.label ?? selection.SelectedField.Name)
+    const checked = await verifyHistoryValues(
+      structural.data,
+      (field, text) =>
+        analysisLookup
+          ? searchAnalysisValues(field, text, structural.data.from, structural.data.to).then((items) =>
+              items.map((item) => item.data),
+            )
+          : loadSelectionLookupOptions(
+              nextDataset.DataSource,
+              field,
+              text,
+              structural.data.from,
+              structural.data.to,
+              undefined,
+              undefined,
+              reportLookupSourceWorld(nextDataset.DataSource, requestGroupedSettlementPeriod(structural.data)),
+              lookupMode,
+            ),
+      LOOKUP_SEARCH_LIMIT,
+      (selection) =>
+        fieldLabels.find((option) => option.field.Type === selection.SelectedField.Type)?.label ??
+        selection.SelectedField.Name,
+    )
     const sanitized = { data: checked.data, dropped: [...structural.dropped, ...checked.dropped] }
-    const reviewed = productClassificationReviewError(sanitized.data, nextDataset) ? withoutProductClassification(sanitized.data) : sanitized.data
+    const reviewed = productClassificationReviewError(sanitized.data, nextDataset)
+      ? withoutProductClassification(sanitized.data)
+      : sanitized.data
     const data = withCurrentVparivanieMovementScope(withDefaultReadModes(reviewed, nextDataset))
-    const incompatible = datasetConfigurationError(editableProductColumnsTemplate(data, nextDataset), nextDataset, 'workspace')
-      ?? (lacksCurrentReadMode(data, nextDataset) ? TEMPLATE_WITHOUT_READ_MODE_ERROR : null)
+    const incompatible =
+      datasetConfigurationError(editableProductColumnsTemplate(data, nextDataset), nextDataset, 'workspace') ??
+      (lacksCurrentReadMode(data, nextDataset) ? TEMPLATE_WITHOUT_READ_MODE_ERROR : null)
     if (incompatible) {
       setCatalogueNotice({ text: t(incompatible), failed: true })
       return
     }
     applyConfiguration({ Name: '', Data: data }, nextDataset)
     const profile = readReportProfile(requestReportProfile(data))
-    setActiveWorkbook(profile ? salesConstructorWorkbook(profile)
-      : workbookLaunches.some(launch => launch.fileName === workbookFile && launch.dataset.DataSource === nextDataset.DataSource) ? workbookFile : null)
+    setActiveWorkbook(
+      profile
+        ? salesConstructorWorkbook(profile)
+        : workbookLaunches.some(
+              (launch) => launch.fileName === workbookFile && launch.dataset.DataSource === nextDataset.DataSource,
+            )
+          ? workbookFile
+          : null,
+    )
     const line = droppedSettingsLine(sanitized.dropped)
     if (line) setCatalogueNotice({ text: '', failed: false, warning: line })
     if (regional) {
-      setRegionalHistory(current => ({ token: (current?.token ?? 0) + 1, excel: action === 'excel' }))
+      setRegionalHistory((current) => ({ token: (current?.token ?? 0) + 1, excel: action === 'excel' }))
       return
     }
     historyAction.current = action
-    setHistoryRevision(value => value + 1)
+    setHistoryRevision((value) => value + 1)
   }
 
-  function openHistoryMovement(settings: Extract<ReportHistorySettings, { kind: 'movement' }>, action: ReportHistoryAction) {
-    setMovementHistory(current => ({ token: (current?.token ?? 0) + 1, action, request: settings.movement,
-      products: settings.products, groups: settings.groups, storedNames: settings.storedNames }))
+  function openHistoryMovement(
+    settings: Extract<ReportHistorySettings, { kind: 'movement' }>,
+    action: ReportHistoryAction,
+  ) {
+    setMovementHistory((current) => ({
+      token: (current?.token ?? 0) + 1,
+      action,
+      request: settings.movement,
+      products: settings.products,
+      groups: settings.groups,
+      storedNames: settings.storedNames,
+    }))
     openPublishedReport('movement')
   }
 
   const loadHistoryRun = useEffectEvent((run: ReportHistoryRun) => {
-    getReportHistorySettings(run.id).then(settings => settings.kind === 'movement' ? openHistoryMovement(settings, run.action)
-      : applyHistory(settings.data, run.action, settings.kind === 'regional', historyReportWorkbook(run.report))).catch(failure => {
-      setCatalogueNotice({ text: failure instanceof Error ? failure.message : t('Цей звіт більше не можна відкрити.'), failed: true })
-    })
+    getReportHistorySettings(run.id)
+      .then((settings) =>
+        settings.kind === 'movement'
+          ? openHistoryMovement(settings, run.action)
+          : applyHistory(settings.data, run.action, settings.kind === 'regional', historyReportWorkbook(run.report)),
+      )
+      .catch((failure) => {
+        setCatalogueNotice({
+          text: failure instanceof Error ? failure.message : t('Цей звіт більше не можна відкрити.'),
+          failed: true,
+        })
+      })
   })
-  useEffect(() => { clearReportHandoff() }, [])
+  useEffect(() => {
+    clearReportHandoff()
+  }, [])
   useEffect(() => {
     const run = historyRun.current
     if (!run || !canGenerateReport || !datasetStorage.loaded || datasetStorage.error) return
@@ -856,7 +1152,7 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
 
   function applyConfiguration(template: ReportTemplate, nextDataset: ReportDataset) {
     setUseRegister(false)
-    setSettingsRevision(value => value + 1)
+    setSettingsRevision((value) => value + 1)
     workbookLaunchToken.current += 1
     setWorkbookResolving(false)
     setCatalogueNotice(null)
@@ -893,16 +1189,28 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     setNumberPresentation(structuredClone(requestNumberPresentation(data)))
     workbook.restore(data)
     groupingOrdering.loadOrdering(requestOrdering(data))
-    const groupingByType = new Map(datasetGroupings(nextDataset, data).map(item => [item.type, item]))
+    const groupingByType = new Map(datasetGroupings(nextDataset, data).map((item) => [item.type, item]))
     if (periodSupported && !getPeriodError(from, to, maxDate, t)) setPreviousPeriod({ from, to })
     setDataSource(nextDataset.DataSource)
     setTemplateName(template.Name)
     setFrom(nextDataset.PeriodSupported === false ? '' : data.from || today)
     setTo(nextDataset.PeriodSupported === false ? '' : data.to || today)
-    setRowGroups(retainStoredGroupingLabels(data, nextDataset.DataSource, 'Row',
-      data.sorted.Row.map(item => groupingByType.get(item.type)!)))
-    setColGroups(retainStoredGroupingLabels(data, nextDataset.DataSource, 'Col',
-      data.sorted.Col.map(item => groupingByType.get(item.type)!)))
+    setRowGroups(
+      retainStoredGroupingLabels(
+        data,
+        nextDataset.DataSource,
+        'Row',
+        data.sorted.Row.map((item) => groupingByType.get(item.type)!),
+      ),
+    )
+    setColGroups(
+      retainStoredGroupingLabels(
+        data,
+        nextDataset.DataSource,
+        'Col',
+        data.sorted.Col.map((item) => groupingByType.get(item.type)!),
+      ),
+    )
     filterLogic.load(data.selections, requestFilterExpression(data))
     setTopGroups(structuredClone(requestTopGroups(data)))
     setThreshold(structuredClone(requestThreshold(data)))
@@ -914,9 +1222,12 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
 
   function restoreWorkspace(snapshot: ReportWorkspaceSnapshot, cancelDraft = false): boolean {
     if (!canGenerateReport || !datasetStorage.loaded) return false
-    const nextDataset = datasetStorage.datasets.find(item => item.DataSource === (snapshot.data.dataSource ?? 0))
+    const nextDataset = datasetStorage.datasets.find((item) => item.DataSource === (snapshot.data.dataSource ?? 0))
     const unified = withUnifiedSource(snapshot.data, nextDataset)
-    snapshot = { ...snapshot, data: upgradeCurrentVparivanieAnalysis(withDefaultReadModes(unified, nextDataset), nextDataset) }
+    snapshot = {
+      ...snapshot,
+      data: upgradeCurrentVparivanieAnalysis(withDefaultReadModes(unified, nextDataset), nextDataset),
+    }
     const incompatible = reportWorkspaceDraftCompatibility(snapshot, nextDataset)
     if (incompatible || !nextDataset) {
       setDraftRestoreError(incompatible)
@@ -926,7 +1237,10 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     setFullCurrentVparivanie(currentVparivanieFullScope(data))
     setMovementQuantities(movementSelection(data) ?? EMPTY_MOVEMENT_SELECTION)
     setCatalogueNotice(null)
-    if (!cancelDraft) { setActiveWorkbook(null); setSettingsRevision(value => value + 1) }
+    if (!cancelDraft) {
+      setActiveWorkbook(null)
+      setSettingsRevision((value) => value + 1)
+    }
     setRestoredData(data)
     setActiveTemplate(structuredClone(snapshot.activeTemplate))
     setTemplateName(snapshot.name)
@@ -973,14 +1287,27 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     return true
   }
 
-  function changeDataset(nextDataset: ReportDataset, workbook?: WorkbookLaunch, resolved?: ResolvedWorkbookFilters) {
+  function changeDataset(nextDataset: ReportDataset, workbookItem?: WorkbookLaunch, resolved?: ResolvedWorkbookFilters) {
     if (!BUG_1274_ACTIVE_DATA_SOURCES.has(nextDataset.DataSource)) return
     const period = periodSupported ? { from, to } : previousPeriod
     const day = opensOnPreviousDay(nextDataset.DataSource) ? previousKyivDay(today) : null
-    const opened = (workbook ? bug1274WorkbookPeriod(workbook.fileName, today) : null) ?? { from: day ?? period.from, to: day ?? period.to }
-    const request = bug1274WorkbookRequest(defaultDatasetRequest(nextDataset, opened.from, opened.to), workbook, resolved)
-    applyConfiguration({ Name: '', Data: workbook?.fileName === 'Впарювання.xls'
-      ? vparivanieSelectionRequest(request, nextDataset) : request }, nextDataset)
+    const opened =
+      (workbookItem ? bug1274WorkbookPeriod(workbookItem.fileName, today) : null) ?? {
+        from: day ?? period.from,
+        to: day ?? period.to,
+      }
+    const request = bug1274WorkbookRequest(
+      defaultDatasetRequest(nextDataset, opened.from, opened.to),
+      workbookItem,
+      resolved,
+    )
+    applyConfiguration(
+      {
+        Name: '',
+        Data: workbookItem?.fileName === 'Впарювання.xls' ? vparivanieSelectionRequest(request, nextDataset) : request,
+      },
+      nextDataset,
+    )
   }
 
   function openWorkbook(item: WorkbookLaunch): boolean {
@@ -997,18 +1324,38 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     }
     setWorkbookResolving(true)
     setActiveWorkbook(item.fileName)
-    setCatalogueNotice({ text: guide ? t('Застосовуються відбори книги…') : `${item.fileName}: ${t('застосовуються відбори книги…')}`, title, failed: false })
+    setCatalogueNotice({
+      text: guide ? t('Застосовуються відбори книги…') : `${item.fileName}: ${t('застосовуються відбори книги…')}`,
+      title,
+      failed: false,
+    })
     const profitLookup = item.dataset.DataSource === 38 && item.dataset.profitReadModeLookup === true ? 0 : undefined
-    void resolveBug1274WorkbookFilters(item.fileName, item.dataset, (source, field, value) => searchDatasetReportValues(source, field,
-      { value, offset: 0, limit: LOOKUP_SEARCH_LIMIT }, undefined, undefined, undefined, undefined, profitLookup))
-      .then(resolved => {
+    void resolveBug1274WorkbookFilters(item.fileName, item.dataset, (source, field, value) =>
+      searchDatasetReportValues(
+        source,
+        field,
+        { value, offset: 0, limit: LOOKUP_SEARCH_LIMIT },
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        profitLookup,
+      ),
+    )
+      .then((resolved) => {
         if (token !== workbookLaunchToken.current) return
         changeDataset(item.dataset, item, resolved)
         setActiveWorkbook(item.fileName)
-        setCatalogueNotice({ text: `${notice}${workbookFiltersNotice(resolved)}`, title, failed: false,
-          warning: workbookFiltersNotice(resolved).trim() || undefined })
+        setCatalogueNotice({
+          text: `${notice}${workbookFiltersNotice(resolved)}`,
+          title,
+          failed: false,
+          warning: workbookFiltersNotice(resolved).trim() || undefined,
+        })
       })
-      .finally(() => { if (token === workbookLaunchToken.current) setWorkbookResolving(false) })
+      .finally(() => {
+        if (token === workbookLaunchToken.current) setWorkbookResolving(false)
+      })
     return true
   }
 
@@ -1023,53 +1370,160 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     openInitialWorkbook(initialWorkbookLaunch)
   }, [initialWorkbookLaunch])
 
-  const analysisRules = supportedAnalysisRules(templateBody, dataset, settlementDataset)
-  const lookup: { from: string; to: string; profitReadMode: 0 | 1 | undefined; profitUnavailable: boolean
-    sourceWorld: number | undefined } = {
-    from: hasLookupPeriod ? debouncedFrom : '',
-    to: hasLookupPeriod ? debouncedTo : '',
-    profitReadMode: (dataSource === 35 || dataSource === 38) && dataset?.profitReadModeLookup === true
-      && (profitReadMode === 0 || profitReadMode === 1) ? profitReadMode : undefined,
-    profitUnavailable: dataSource === 38 && profitReadMode === 0 && dataset?.profitReadModeLookup !== true,
-    sourceWorld: reportLookupSourceWorld(dataSource, groupedSettlementPeriod),
-  }
-  const cashSettlementPanels = (part?: 'source' | 'filters' | 'form') => <CashSettlementSettingsPanels dataSource={dataSource} part={part}
-    cash={{ dataset, grouped: groupedCashPeriod, rows: rowGroups,
-      available: groupingOptions, onRowsChange: workbook.changeCashRows, disabled: comparisonSettingsDisabled,
-      readMode: cashReadMode, onReadModeChange: setCashReadMode }}
-    settlement={{ dataset, grouped: groupedSettlementPeriod, groups: sourceCounterpartyGroups, rows: rowGroups,
-      available: groupingOptions, disabled: comparisonSettingsDisabled, enabled: canGenerateReport,
-      onModeChange: changeSettlementMode,
-      onRowsChange: setRowGroups, onGroupsChange: setSourceCounterpartyGroups,
-      readMode: settlementReadMode, onReadModeChange: mode => {
-        setSettlementReadMode(mode)
-        if (mode == null) return
-        setGroupedSettlementPeriod(defaultGroupedSettlementPeriod())
-        setSourceBuyerSubtree(defaultGroupedSettlementBuyer())
-      } }}
-    onGroupedCashChange={workbook.changeGroupedCash} onExactCashChange={setCashPeriod}
-    onCashMeasurementsChange={setMeasurements} onClearCashFilters={() => filterLogic.load([])} />
-  const dayProfitControls = (part?: ProfitControlsPart) => <DayProfitControls part={part} dataset={dataset}
-    disabled={comparisonSettingsDisabled} profitReadMode={profitReadMode}
-    dayOrganizationBasis={dayOrganizationBasis} productClassification={productClassification} productServiceFilter={productServiceFilter}
-    sourceOrganizations={sourceOrganizations} sourceBuyerSubtree={sourceBuyerSubtree} setProfitReadMode={setProfitReadMode}
-    setDayOrganizationBasis={setDayOrganizationBasis} setProductClassification={setProductClassification} setProductServiceFilter={setProductServiceFilter}
-    setSourceOrganizations={setSourceOrganizations} setSourceBuyerSubtree={setSourceBuyerSubtree} />
-  const supplierProfitControls = (part?: ProfitControlsPart) => <SupplierProfitControls part={part} dataset={dataset}
-    disabled={comparisonSettingsDisabled} profitReadMode={profitReadMode}
-    supplierBasis={supplierBasis} sourceBuyerSubtree={sourceBuyerSubtree}
-    groupingOptions={groupingOptions} setProfitReadMode={setProfitReadMode} setSupplierBasis={value => { setSupplierBasis(value); if (value === 0 && supplierWarehouse !== undefined) setSupplierWarehouse(78) }}
-    setSourceBuyerSubtree={setSourceBuyerSubtree} setRowGroups={setRowGroups} />
+  const analysisRules = useMemo(
+    () => supportedAnalysisRules(templateBody, dataset, settlementDataset),
+    [dataset, settlementDataset, templateBody],
+  )
+  const lookup = useMemo<{
+    from: string
+    to: string
+    profitReadMode: 0 | 1 | undefined
+    profitUnavailable: boolean
+    sourceWorld: number | undefined
+  }>(
+    () => ({
+      from: hasLookupPeriod ? debouncedFrom : '',
+      to: hasLookupPeriod ? debouncedTo : '',
+      profitReadMode:
+        (dataSource === 35 || dataSource === 38) &&
+        dataset?.profitReadModeLookup === true &&
+        (profitReadMode === 0 || profitReadMode === 1)
+          ? profitReadMode
+          : undefined,
+      profitUnavailable: dataSource === 38 && profitReadMode === 0 && dataset?.profitReadModeLookup !== true,
+      sourceWorld: reportLookupSourceWorld(dataSource, groupedSettlementPeriod),
+    }),
+    [
+      dataSource,
+      dataset?.profitReadModeLookup,
+      debouncedFrom,
+      debouncedTo,
+      groupedSettlementPeriod,
+      hasLookupPeriod,
+      profitReadMode,
+    ],
+  )
+
+  const cashSettlementPanels = (part?: 'source' | 'filters' | 'form') => (
+    <CashSettlementSettingsPanels
+      dataSource={dataSource}
+      part={part}
+      cash={{
+        dataset,
+        grouped: groupedCashPeriod,
+        rows: rowGroups,
+        available: groupingOptions,
+        onRowsChange: workbook.changeCashRows,
+        disabled: comparisonSettingsDisabled,
+        readMode: cashReadMode,
+        onReadModeChange: setCashReadMode,
+      }}
+      settlement={{
+        dataset,
+        grouped: groupedSettlementPeriod,
+        groups: sourceCounterpartyGroups,
+        rows: rowGroups,
+        available: groupingOptions,
+        disabled: comparisonSettingsDisabled,
+        enabled: canGenerateReport,
+        onModeChange: changeSettlementMode,
+        onRowsChange: setRowGroups,
+        onGroupsChange: setSourceCounterpartyGroups,
+        readMode: settlementReadMode,
+        onReadModeChange: (mode) => {
+          setSettlementReadMode(mode)
+          if (mode == null) return
+          setGroupedSettlementPeriod(defaultGroupedSettlementPeriod())
+          setSourceBuyerSubtree(defaultGroupedSettlementBuyer())
+        },
+      }}
+      onGroupedCashChange={workbook.changeGroupedCash}
+      onExactCashChange={setCashPeriod}
+      onCashMeasurementsChange={setMeasurements}
+      onClearCashFilters={() => filterLogic.load([])}
+    />
+  )
+  const dayProfitControls = (part?: ProfitControlsPart) => (
+    <DayProfitControls
+      part={part}
+      dataset={dataset}
+      disabled={comparisonSettingsDisabled}
+      profitReadMode={profitReadMode}
+      dayOrganizationBasis={dayOrganizationBasis}
+      productClassification={productClassification}
+      productServiceFilter={productServiceFilter}
+      sourceOrganizations={sourceOrganizations}
+      sourceBuyerSubtree={sourceBuyerSubtree}
+      setProfitReadMode={setProfitReadMode}
+      setDayOrganizationBasis={setDayOrganizationBasis}
+      setProductClassification={setProductClassification}
+      setProductServiceFilter={setProductServiceFilter}
+      setSourceOrganizations={setSourceOrganizations}
+      setSourceBuyerSubtree={setSourceBuyerSubtree}
+    />
+  )
+  const supplierProfitControls = (part?: ProfitControlsPart) => (
+    <SupplierProfitControls
+      part={part}
+      dataset={dataset}
+      disabled={comparisonSettingsDisabled}
+      profitReadMode={profitReadMode}
+      supplierBasis={supplierBasis}
+      sourceBuyerSubtree={sourceBuyerSubtree}
+      groupingOptions={groupingOptions}
+      setProfitReadMode={setProfitReadMode}
+      setSupplierBasis={(value) => {
+        setSupplierBasis(value)
+        if (value === 0 && supplierWarehouse !== undefined) setSupplierWarehouse(78)
+      }}
+      setSourceBuyerSubtree={setSourceBuyerSubtree}
+      setRowGroups={setRowGroups}
+    />
+  )
 
   const analysisPanels = {
-    abc: !analysisRules.abc ? null : <ReportAbcClassificationPanel data={templateBody} dataset={dataset} disabled={comparisonSettingsDisabled} onChange={abc.change} />,
-    threshold: !analysisRules.threshold ? null : <ReportThresholdPanel data={templateBody} dataset={dataset} disabled={comparisonSettingsDisabled} onChange={setThreshold} />,
-    topGroups: !analysisRules.topGroups ? null : <ReportTopGroupsPanel data={templateBody} dataset={dataset} disabled={comparisonSettingsDisabled} onChange={setTopGroups} />,
-    filterExpression: !analysisRules.filterExpression ? null : <ReportFilterExpressionPanel data={templateBody} dataset={settlementDataset} disabled={comparisonSettingsDisabled}
-      notice={filterLogic.notice} onChange={filterLogic.change} />,
-    ordering: !analysisRules.ordering ? null : <ReportOrderingPanel data={templateBody} dataset={dataset} disabled={comparisonSettingsDisabled}
-      showError={!appliedSettings.pending || reportOrderingError(templateBody, dataset) !== submitBlockedReason}
-      onChange={groupingOrdering.changeOrdering} />,
+    abc: !analysisRules.abc ? null : (
+      <ReportAbcClassificationPanel
+        data={templateBody}
+        dataset={dataset}
+        disabled={comparisonSettingsDisabled}
+        onChange={abc.change}
+      />
+    ),
+    threshold: !analysisRules.threshold ? null : (
+      <ReportThresholdPanel
+        data={templateBody}
+        dataset={dataset}
+        disabled={comparisonSettingsDisabled}
+        onChange={setThreshold}
+      />
+    ),
+    topGroups: !analysisRules.topGroups ? null : (
+      <ReportTopGroupsPanel
+        data={templateBody}
+        dataset={dataset}
+        disabled={comparisonSettingsDisabled}
+        onChange={setTopGroups}
+      />
+    ),
+    filterExpression: !analysisRules.filterExpression ? null : (
+      <ReportFilterExpressionPanel
+        data={templateBody}
+        dataset={settlementDataset}
+        disabled={comparisonSettingsDisabled}
+        notice={filterLogic.notice}
+        onChange={filterLogic.change}
+      />
+    ),
+    ordering: !analysisRules.ordering ? null : (
+      <ReportOrderingPanel
+        data={templateBody}
+        dataset={dataset}
+        disabled={comparisonSettingsDisabled}
+        showError={!appliedSettings.pending || reportOrderingError(templateBody, dataset) !== submitBlockedReason}
+        onChange={groupingOrdering.changeOrdering}
+      />
+    ),
   }
   const exportModal = (
     <DocumentExportModal
@@ -1092,123 +1546,370 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const selectionOnly = activeWorkbook === 'Впарювання.xls' || (dataSource === 2 && returnsOnly === true)
   const activeProfile = readReportProfile(reportProfile)
   const deskTitle = activeProfile ? salesConstructorTitle(activeProfile) : workbookDeskTitle(activeWorkbook, dataSource)
-  const openedLaunch = workbookLaunches.find(item => item.fileName === activeWorkbook)
-  const runTitle = activeProfile ? deskTitle : openedLaunch ? workbookMenuName(openedLaunch)
-    : historyReportName(reportBody, dataSource, datasetStorage.datasets, workbookLaunches)
+  const openedLaunch = workbookLaunches.find((item) => item.fileName === activeWorkbook)
+  const runTitle = activeProfile
+    ? deskTitle
+    : openedLaunch
+      ? workbookMenuName(openedLaunch)
+      : historyReportName(reportBody, dataSource, datasetStorage.datasets, workbookLaunches)
   const deskReportKey = `${activeWorkbook ?? ''}|${dataSource}`
-  const deskSummary = workbookRequestSummary(reportBody, dataset, selection => getSelectionFieldSummary(selection, filterFieldOptions, t))
+  const deskSummary = useMemo(
+    () =>
+      workbookRequestSummary(reportBody, dataset, (selection) =>
+        getSelectionFieldSummary(selection, filterFieldOptions, t),
+      ),
+    [dataset, filterFieldOptions, reportBody, t],
+  )
+  const resultSummary = useMemo(
+    () =>
+      resultRequest === reportBody
+        ? deskSummary
+        : workbookRequestSummary(resultRequest, dataset, (selection) =>
+            getSelectionFieldSummary(selection, filterFieldOptions, t),
+          ),
+    [dataset, deskSummary, filterFieldOptions, reportBody, resultRequest, t],
+  )
+  const periodPresets = useMemo(() => reportPeriodPresets(dataSource, today), [dataSource, today])
   const builder = {
-    inlineSelections: true, selectionKeys: filterLogic.selectionKeys, dataset, request: reportBody, dataSource, colGroups, filterFieldOptions, groupingOptions, groupingSelectData, measurements, rowGroups, selections,
-    lookupFrom: lookup.from, lookupTo: lookup.to, lookupProfitReadMode: lookup.profitReadMode,
-    lookupProfitUnavailable: lookup.profitUnavailable, lookupSourceWorld: lookup.sourceWorld,
-    onColGroupsChange: (value: ReportGroupingItem[] | ((current: ReportGroupingItem[]) => ReportGroupingItem[])) => groupingOrdering.changeAxis('Col', value),
+    inlineSelections: true,
+    selectionKeys: filterLogic.selectionKeys,
+    dataset,
+    request: reportBody,
+    dataSource,
+    colGroups,
+    filterFieldOptions,
+    groupingOptions,
+    groupingSelectData,
+    measurements,
+    rowGroups,
+    selections,
+    lookupFrom: lookup.from,
+    lookupTo: lookup.to,
+    lookupProfitReadMode: lookup.profitReadMode,
+    lookupProfitUnavailable: lookup.profitUnavailable,
+    lookupSourceWorld: lookup.sourceWorld,
+    onColGroupsChange: (value: ReportGroupingItem[] | ((current: ReportGroupingItem[]) => ReportGroupingItem[])) =>
+      groupingOrdering.changeAxis('Col', value),
     onRowGroupsChange: (value: ReportGroupingItem[] | ((current: ReportGroupingItem[]) => ReportGroupingItem[])) => {
       const next = typeof value === 'function' ? value(rowGroups) : value
       if (dataSource === 38) setSupplierWarehouse(supplierWarehouseAfterRowEdit(supplierWarehouse, rowGroups, next))
       groupingOrdering.changeAxis('Row', next)
     },
-    onMeasurementsChange: setMeasurements, onSelectionsChange: filterLogic.editSelection, onGroupingLayoutChange: groupingOrdering.changeLayout,
-    exportLayout, onExportLayoutChange: changeExportLayout,
+    onMeasurementsChange: setMeasurements,
+    onSelectionsChange: filterLogic.editSelection,
+    onGroupingLayoutChange: groupingOrdering.changeLayout,
+    exportLayout,
+    onExportLayoutChange: changeExportLayout,
   }
   const supplierControls = dataSource === 38 && isSupplierSourceWorldCapability(dataset?.supplierSourceWorld)
-  const sharedFilters = <ConstructorFilters count={selections.length} rowKeys={filterLogic.selectionKeys} disabled={comparisonSettingsDisabled}
+  const sharedFilters = (
+    <ConstructorFilters
+      count={selections.length}
+      rowKeys={filterLogic.selectionKeys}
+      disabled={comparisonSettingsDisabled}
       onAdd={() => filterLogic.editSelection({ kind: 'append', selection: createEmptySelection() })}
-      onDelete={index => filterLogic.editSelection({ kind: 'delete', index })}
-      canCopy={index => canSelectReportFilterField(selections[index].SelectedField.Type)}
-      onCopy={index => { if (selections[index]) filterLogic.editSelection({ kind: 'append', selection: cloneReportSelection(selections[index], dataSource) }) }}
-      footer={<><StockQuantityFilterPanel dataset={dataset} request={templateBody} disabled={comparisonSettingsDisabled} onChange={setStockQuantityFilter} />{returnsOnly !== true || returnsOnlyFilterExpressionSupported(dataset) ? analysisPanels.filterExpression : null}</>}
-      renderRow={({ index, selected, onSelect }) => <InlineReportSelection variant="row" selected={selected} onSelect={onSelect} dataset={activeWorkbook === 'Впарювання.xls' ? vparivanieSelectionDataset(dataset) : dataset} request={reportBody}
-        selection={selections[index]} selections={selections} index={index} dataSource={dataSource} from={lookup.from} to={lookup.to}
-        filterFieldOptions={filterFieldOptions} lookupProfitReadMode={lookup.profitReadMode} lookupProfitUnavailable={lookup.profitUnavailable}
-        lookupSourceWorld={lookup.sourceWorld}
-        onChange={filterLogic.editSelection} />} />
-  const filtersContent = <>
-    {dataSource === 35 ? <div className="workbook-desk__group">{dayProfitControls('organizations')}</div> : null}
-    {dataSource === 46 ? <NativePriceComparisonPanel value={nativePriceComparison} onChange={changeNativePriceComparison} disabled={comparisonSettingsDisabled} missing={nativePriceMissing && (!nativePriceUntouched || appliedSettings.pending)} /> : null}
-    {dataSource === 44 ? <CustomerGroupsPanel value={customerGroups} onChange={setCustomerGroups} disabled={comparisonSettingsDisabled} /> : null}
-    {dataSource === 35 ? <div className="workbook-desk__group">{dayProfitControls('filters')}</div> : null}
-    {supplierControls ? <div className="workbook-desk__group">{supplierProfitControls('filters')}</div> : null}
-    {dataSource === 41 ? cashSettlementPanels('filters') : null}
-    {sharedFilters}
-  </>
-  const groupingContent = <>
-    {dataSource === 40 || dataSource === 41 ? cashSettlementPanels('form') : null}
-    <LegacyReportBuilder part="grouping" {...builder} />
-  </>
-  const regionalPanel = dataSource === 39 ? <CurrentVparivanieRegionalPanel dataset={dataset ?? null} request={reportBody}
-    enabled={canGenerateReport} disabled={comparisonSettingsDisabled}
-    fullScope={currentVparivanieFullScope(reportBody)} onFullScopeChange={setFullCurrentVparivanie} historyRun={regionalHistory} /> : null
-  const advancedContent = <div className="workbook-advanced">
-    {workbook.panel(dataset, reportBody, comparisonSettingsDisabled)}
-    {dataSource === 35 ? <div className="workbook-desk__group">{dayProfitControls('source')}</div> : null}
-    {supplierControls ? <div className="workbook-desk__group">{supplierProfitControls('source')}</div> : null}
-    {dataSource === 40 || dataSource === 41 ? cashSettlementPanels('source') : null}
-    {regionalPanel}
-    {!hasFixedReportAxes(dataSource) ? <>
-      {analysisPanels.topGroups}
-      {analysisPanels.threshold}
-      {analysisPanels.abc}
-      {analysisPanels.ordering}
-    </> : null}
-  </div>
-  const constructorDesk = usesConstructorDesk(dataset, reportBody) && !selectionOnly
-  const constructorCaptions = constructorMeasureCaptions(dataset, reportBody, dataSource, t)
-  const constructorReportSettings = dataSource === 46 ? <NativePriceComparisonPanel value={nativePriceComparison} onChange={changeNativePriceComparison} disabled={comparisonSettingsDisabled} missing={nativePriceMissing && (!nativePriceUntouched || appliedSettings.pending)} />
-    : dataSource === 44 ? <CustomerGroupsPanel value={customerGroups} onChange={setCustomerGroups} disabled={comparisonSettingsDisabled} /> : null
-  const constructorContent = constructorDesk ? {
-    parameters: <>
-      <ConstructorPresentationParameters dataset={dataset} request={reportBody} disabled={comparisonSettingsDisabled}
-        onPresentationChange={setConstructorPresentation} onLayoutChange={groupingOrdering.changeLayout} />
-      {constructorReportSettings ? <div className="constructor-parameters__report">{constructorReportSettings}</div> : null}
-    </>,
-    panels: <ConstructorGroupingWorkspace {...builder} disabled={comparisonSettingsDisabled}
-      measures={<ConstructorMeasures groups={measurements} onChange={setMeasurements} disabled={comparisonSettingsDisabled} {...constructorCaptions} />} />,
-    filters: sharedFilters,
-    extras: <>
-      <div className="constructor-extras__item"><ReportNumberPresentationPanel value={numberPresentation} dataset={dataset} disabled={comparisonSettingsDisabled} onChange={setNumberPresentation} /></div>
-      <ReportPresentationCurrencyPanel dataset={dataset} request={reportBody} disabled={comparisonSettingsDisabled} onChange={setPresentationCurrency} />
+      onDelete={(index) => filterLogic.editSelection({ kind: 'delete', index })}
+      canCopy={(index) => canSelectReportFilterField(selections[index].SelectedField.Type)}
+      onCopy={(index) => {
+        if (selections[index]) {
+          filterLogic.editSelection({
+            kind: 'append',
+            selection: cloneReportSelection(selections[index], dataSource),
+          })
+        }
+      }}
+      footer={
+        <>
+          <StockQuantityFilterPanel
+            dataset={dataset}
+            request={templateBody}
+            disabled={comparisonSettingsDisabled}
+            onChange={setStockQuantityFilter}
+          />
+          {returnsOnly !== true || returnsOnlyFilterExpressionSupported(dataset)
+            ? analysisPanels.filterExpression
+            : null}
+        </>
+      }
+      renderRow={({ index, selected, onSelect }) => (
+        <InlineReportSelection
+          variant="row"
+          selected={selected}
+          onSelect={onSelect}
+          dataset={activeWorkbook === 'Впарювання.xls' ? vparivanieSelectionDataset(dataset) : dataset}
+          request={reportBody}
+          selection={selections[index]}
+          selections={selections}
+          index={index}
+          dataSource={dataSource}
+          from={lookup.from}
+          to={lookup.to}
+          filterFieldOptions={filterFieldOptions}
+          lookupProfitReadMode={lookup.profitReadMode}
+          lookupProfitUnavailable={lookup.profitUnavailable}
+          lookupSourceWorld={lookup.sourceWorld}
+          onChange={filterLogic.editSelection}
+        />
+      )}
+    />
+  )
+  const filtersContent = (
+    <>
+      {dataSource === 35 ? <div className="workbook-desk__group">{dayProfitControls('organizations')}</div> : null}
+      {dataSource === 46 ? (
+        <NativePriceComparisonPanel
+          value={nativePriceComparison}
+          onChange={changeNativePriceComparison}
+          disabled={comparisonSettingsDisabled}
+          missing={nativePriceMissing && (!nativePriceUntouched || appliedSettings.pending)}
+        />
+      ) : null}
+      {dataSource === 44 ? (
+        <CustomerGroupsPanel
+          value={customerGroups}
+          onChange={setCustomerGroups}
+          disabled={comparisonSettingsDisabled}
+        />
+      ) : null}
+      {dataSource === 35 ? <div className="workbook-desk__group">{dayProfitControls('filters')}</div> : null}
+      {supplierControls ? <div className="workbook-desk__group">{supplierProfitControls('filters')}</div> : null}
+      {dataSource === 41 ? cashSettlementPanels('filters') : null}
+      {sharedFilters}
+    </>
+  )
+  const groupingContent = (
+    <>
+      {dataSource === 40 || dataSource === 41 ? cashSettlementPanels('form') : null}
+      <LegacyReportBuilder part="grouping" {...builder} />
+    </>
+  )
+  const regionalPanel =
+    dataSource === 39 ? (
+      <CurrentVparivanieRegionalPanel
+        dataset={dataset ?? null}
+        request={reportBody}
+        enabled={canGenerateReport}
+        disabled={comparisonSettingsDisabled}
+        fullScope={currentVparivanieFullScope(reportBody)}
+        onFullScopeChange={setFullCurrentVparivanie}
+        historyRun={regionalHistory}
+      />
+    ) : null
+  const advancedContent = (
+    <div className="workbook-advanced">
       {workbook.panel(dataset, reportBody, comparisonSettingsDisabled)}
-      {!hasFixedReportAxes(dataSource) ? <>
-        {analysisPanels.topGroups}
-        {analysisPanels.threshold}
-        {analysisPanels.abc}
-        {analysisPanels.ordering}
-      </> : null}
-    </>,
-  } : null
-  const filterChips = deskSummary.chips.filter(chip => chip.kind === 'filter')
-  const organizationSummary = deskSummary.organizations && deskSummary.organizations !== t('Усі')
-    ? `${t('Організації')}: ${deskSummary.organizations}` : null
-  const filterSummary = [organizationSummary, ...filterChips.map(chip => chip.label)].filter(Boolean).join('; ')
-  const groupingLabels = (groups: ReportGroupingItem[]) => groups.map(group => group.label || getReportFieldLabel(group.key)).join(' → ')
+      {dataSource === 35 ? <div className="workbook-desk__group">{dayProfitControls('source')}</div> : null}
+      {supplierControls ? <div className="workbook-desk__group">{supplierProfitControls('source')}</div> : null}
+      {dataSource === 40 || dataSource === 41 ? cashSettlementPanels('source') : null}
+      {regionalPanel}
+      {!hasFixedReportAxes(dataSource) ? (
+        <>
+          {analysisPanels.topGroups}
+          {analysisPanels.threshold}
+          {analysisPanels.abc}
+          {analysisPanels.ordering}
+        </>
+      ) : null}
+    </div>
+  )
+  const constructorDesk = usesConstructorDesk(dataset, reportBody) && !selectionOnly
+  const constructorCaptions = useMemo(
+    () => constructorMeasureCaptions(dataset, reportBody, dataSource, t),
+    [dataSource, dataset, reportBody, t],
+  )
+  const constructorReportSettings =
+    dataSource === 46 ? (
+      <NativePriceComparisonPanel
+        value={nativePriceComparison}
+        onChange={changeNativePriceComparison}
+        disabled={comparisonSettingsDisabled}
+        missing={nativePriceMissing && (!nativePriceUntouched || appliedSettings.pending)}
+      />
+    ) : dataSource === 44 ? (
+      <CustomerGroupsPanel
+        value={customerGroups}
+        onChange={setCustomerGroups}
+        disabled={comparisonSettingsDisabled}
+      />
+    ) : null
+  const constructorContent = constructorDesk
+    ? {
+        parameters: (
+          <>
+            <ConstructorPresentationParameters
+              dataset={dataset}
+              request={reportBody}
+              disabled={comparisonSettingsDisabled}
+              onPresentationChange={setConstructorPresentation}
+              onLayoutChange={groupingOrdering.changeLayout}
+            />
+            {constructorReportSettings ? (
+              <div className="constructor-parameters__report">{constructorReportSettings}</div>
+            ) : null}
+          </>
+        ),
+        panels: (
+          <ConstructorGroupingWorkspace
+            {...builder}
+            disabled={comparisonSettingsDisabled}
+            measures={
+              <ConstructorMeasures
+                groups={measurements}
+                onChange={setMeasurements}
+                disabled={comparisonSettingsDisabled}
+                {...constructorCaptions}
+              />
+            }
+          />
+        ),
+        filters: sharedFilters,
+        extras: (
+          <>
+            <div className="constructor-extras__item">
+              <ReportNumberPresentationPanel
+                value={numberPresentation}
+                dataset={dataset}
+                disabled={comparisonSettingsDisabled}
+                onChange={setNumberPresentation}
+              />
+            </div>
+            <ReportPresentationCurrencyPanel
+              dataset={dataset}
+              request={reportBody}
+              disabled={comparisonSettingsDisabled}
+              onChange={setPresentationCurrency}
+            />
+            {workbook.panel(dataset, reportBody, comparisonSettingsDisabled)}
+            {!hasFixedReportAxes(dataSource) ? (
+              <>
+                {analysisPanels.topGroups}
+                {analysisPanels.threshold}
+                {analysisPanels.abc}
+                {analysisPanels.ordering}
+              </>
+            ) : null}
+          </>
+        ),
+      }
+    : null
+  const filterChips = deskSummary.chips.filter((chip) => chip.kind === 'filter')
+  const organizationSummary =
+    deskSummary.organizations && deskSummary.organizations !== t('Усі')
+      ? `${t('Організації')}: ${deskSummary.organizations}`
+      : null
+  const filterSummary = [organizationSummary, ...filterChips.map((chip) => chip.label)].filter(Boolean).join('; ')
+  const groupingLabels = (groups: ReportGroupingItem[]) =>
+    groups.map((group) => group.label || getReportFieldLabel(group.key)).join(' → ')
+  const axesPolicy = useMemo(() => reportAxesPolicy(dataset, reportBody), [dataset, reportBody])
   const deskSections: WorkbookSettingsSection[] = [
-    { id: 'filters', title: 'Фільтри', summary: filterSummary || t('Фільтрів немає'),
-      compactSummary: String(filterChips.length + (organizationSummary ? 1 : 0)), content: filtersContent },
-    { id: 'measures', title: 'Показники', summary: checkedMeasurements
-      ? `${checkedMeasurements} ${deskPlural(checkedMeasurements, ['показник', 'показники', 'показників'])}` : t('Не вибрано жодного'),
-      compactSummary: String(checkedMeasurements), content: <>{dataSource === 39 ? <CurrentVparivanieMovementSettings dataset={dataset} value={movementQuantities} onChange={changeMovementQuantities} disabled={comparisonSettingsDisabled} /> : null}<LegacyReportBuilder part="measures" {...builder} /><ReportPresentationCurrencyPanel dataset={dataset} request={reportBody} disabled={comparisonSettingsDisabled} onChange={setPresentationCurrency} /><ConstructorPresentationPanel dataset={dataset} request={reportBody} disabled={comparisonSettingsDisabled} onChange={setConstructorPresentation} /><ReportNumberPresentationPanel value={numberPresentation} dataset={dataset} disabled={comparisonSettingsDisabled} onChange={setNumberPresentation} /></> },
-    { id: 'grouping', title: 'Групування', summary: reportAxesPolicy(dataset, reportBody).fixed ? t('За формою')
-      : rowGroups.length ? `${groupingLabels(rowGroups)}${colGroups.length ? ` · ${t('стовпці')}: ${groupingLabels(colGroups)}` : ''}` : t('Не вибрано'),
-      compactSummary: reportAxesPolicy(dataset, reportBody).fixed ? t('За формою')
-        : colGroups.length ? `${rowGroups.length} ${t('ряд.')} · ${colGroups.length} ${t('стовп.')}`
-        : rowGroups.length ? `${rowGroups.length} ${deskPlural(rowGroups.length, ['рівень', 'рівні', 'рівнів'])}` : t('Немає'),
-      content: groupingContent },
+    {
+      id: 'filters',
+      title: 'Фільтри',
+      summary: filterSummary || t('Фільтрів немає'),
+      compactSummary: String(filterChips.length + (organizationSummary ? 1 : 0)),
+      content: filtersContent,
+    },
+    {
+      id: 'measures',
+      title: 'Показники',
+      summary: checkedMeasurements
+        ? `${checkedMeasurements} ${deskPlural(checkedMeasurements, ['показник', 'показники', 'показників'])}`
+        : t('Не вибрано жодного'),
+      compactSummary: String(checkedMeasurements),
+      content: (
+        <>
+          {dataSource === 39 ? (
+            <CurrentVparivanieMovementSettings
+              dataset={dataset}
+              value={movementQuantities}
+              onChange={changeMovementQuantities}
+              disabled={comparisonSettingsDisabled}
+            />
+          ) : null}
+          <LegacyReportBuilder part="measures" {...builder} />
+          <ReportPresentationCurrencyPanel
+            dataset={dataset}
+            request={reportBody}
+            disabled={comparisonSettingsDisabled}
+            onChange={setPresentationCurrency}
+          />
+          <ConstructorPresentationPanel
+            dataset={dataset}
+            request={reportBody}
+            disabled={comparisonSettingsDisabled}
+            onChange={setConstructorPresentation}
+          />
+          <ReportNumberPresentationPanel
+            value={numberPresentation}
+            dataset={dataset}
+            disabled={comparisonSettingsDisabled}
+            onChange={setNumberPresentation}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'grouping',
+      title: 'Групування',
+      summary: axesPolicy.fixed
+        ? t('За формою')
+        : rowGroups.length
+          ? `${groupingLabels(rowGroups)}${colGroups.length ? ` · ${t('стовпці')}: ${groupingLabels(colGroups)}` : ''}`
+          : t('Не вибрано'),
+      compactSummary: axesPolicy.fixed
+        ? t('За формою')
+        : colGroups.length
+          ? `${rowGroups.length} ${t('ряд.')} · ${colGroups.length} ${t('стовп.')}`
+          : rowGroups.length
+            ? `${rowGroups.length} ${deskPlural(rowGroups.length, ['рівень', 'рівні', 'рівнів'])}`
+            : t('Немає'),
+      content: groupingContent,
+    },
   ]
-  const submenuProps = { onTemplates: () => openDeskTemplates(false), templatesDisabled: !canGenerateReport || isLoading || !!publishedTab,
-    templatesOpened: deskTemplatesOpened, onCatalogue: () => setPublishedTab(null), catalogueDisabled: isLoading || publishedBusy,
-    published: !!publishedTab }
-  const quietActions = <>
-    {canGenerateReport && ownerId ? <ReportDraftControl renderTrigger={trigger => <ReportsSubmenu {...submenuProps} onDraft={trigger.onOpen} draftDisabled={trigger.disabled} draftOpened={trigger.opened} />}
-      pending={workspaceDraft.recovery === 'pending' || workspaceDraft.recovery === 'blocked'}
-      canRestore={workspaceDraft.recovery === 'pending' && datasetStorage.loaded && !datasetStorage.error}
-      canUndo={Boolean(workspaceDraft.previousSnapshot)} disabled={isLoading || !datasetStorage.loaded || !!publishedTab}
-      savedAt={workspaceDraft.savedAt} error={draftRestoreError ?? workspaceDraft.message}
-      onRestore={() => workspaceDraft.restore(restoreWorkspace)} onUndo={() => workspaceDraft.undo(restoreWorkspace)}
-      onDiscard={() => { const discarded = workspaceDraft.discardRecovery(); if (discarded) setDraftRestoreError(null); return discarded }} /> : <ReportsSubmenu {...submenuProps} />}
-  </>
+  const submenuProps = {
+    onTemplates: () => openDeskTemplates(false),
+    templatesDisabled: !canGenerateReport || isLoading || !!publishedTab,
+    templatesOpened: deskTemplatesOpened,
+    onCatalogue: () => setPublishedTab(null),
+    catalogueDisabled: isLoading || publishedBusy,
+    published: !!publishedTab,
+  }
+  const quietActions = (
+    <>
+      {canGenerateReport && ownerId ? (
+        <ReportDraftControl
+          renderTrigger={(trigger) => (
+            <ReportsSubmenu
+              {...submenuProps}
+              onDraft={trigger.onOpen}
+              draftDisabled={trigger.disabled}
+              draftOpened={trigger.opened}
+            />
+          )}
+          pending={workspaceDraft.recovery === 'pending' || workspaceDraft.recovery === 'blocked'}
+          canRestore={workspaceDraft.recovery === 'pending' && datasetStorage.loaded && !datasetStorage.error}
+          canUndo={Boolean(workspaceDraft.previousSnapshot)}
+          disabled={isLoading || !datasetStorage.loaded || !!publishedTab}
+          savedAt={workspaceDraft.savedAt}
+          error={draftRestoreError ?? workspaceDraft.message}
+          onRestore={() => workspaceDraft.restore(restoreWorkspace)}
+          onUndo={() => workspaceDraft.undo(restoreWorkspace)}
+          onDiscard={() => {
+            const discarded = workspaceDraft.discardRecovery()
+            if (discarded) setDraftRestoreError(null)
+            return discarded
+          }}
+        />
+      ) : (
+        <ReportsSubmenu {...submenuProps} />
+      )}
+    </>
+  )
   const navigationDisabled = isLoading || workbookResolving || !canGenerateReport || publishedBusy
-  const registerAvailable = activeWorkbook === CUSTOMER_RETURN_WORKBOOK || activeWorkbook === 'ВП.xls'
-    || Boolean(profileForWorkbook(activeWorkbook))
+  const registerAvailable =
+    activeWorkbook === CUSTOMER_RETURN_WORKBOOK ||
+    activeWorkbook === 'ВП.xls' ||
+    Boolean(profileForWorkbook(activeWorkbook))
   const workbookRegister = registerAvailable && useRegister
   const openNavigationWorkbook = (item: WorkbookLaunch) => {
     setPublishedTab(null)
@@ -1216,1367 +1917,316 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   }
   const openPublishedReport = (tab: PublishedReportTab) => {
     setPublishedTab(tab)
-    setVisitedPublished(current => current.includes(tab) ? current : [...current, tab])
+    setVisitedPublished((current) => (current.includes(tab) ? current : [...current, tab]))
   }
   const excelUrl = result?.document.DocumentURL || null
   const pdfUrl = result?.document.PdfDocumentURL || null
+
   return (
     <Stack className="reports-stocks-page workbook-desk" gap={8}>
       <PageSubmenuActions>
-        <ReportsNavigation launches={workbookLaunches} active={publishedTab ? null : activeWorkbook} movement={publishedTab === 'movement'}
-          disabled={navigationDisabled} onOpen={openNavigationWorkbook} onStocks={() => openPublishedReport('movement')}
-          salesRegisterActive={publishedTab === 'sales-register'} onSalesRegister={() => openPublishedReport('sales-register')} />
+        <ReportsNavigation
+          launches={workbookLaunches}
+          active={publishedTab ? null : activeWorkbook}
+          movement={publishedTab === 'movement'}
+          disabled={navigationDisabled}
+          onOpen={openNavigationWorkbook}
+          onStocks={() => openPublishedReport('movement')}
+          salesRegisterActive={publishedTab === 'sales-register'}
+          onSalesRegister={() => openPublishedReport('sales-register')}
+        />
       </PageSubmenuActions>
-      {canGenerateReport && catalogueNotice?.failed ? <Alert color="red" className="workbook-desk__notice" icon={<CircleAlert size={18} />}
-        title={catalogueNotice.title ?? t('Не вдалося відкрити звіт')}
-        withCloseButton closeButtonLabel={t('Закрити повідомлення')} onClose={() => setCatalogueNotice(null)}>{catalogueNotice.text}</Alert> : null}
-      <WorkbookSwitcher compact launches={workbookLaunches} active={publishedTab ? null : activeWorkbook} disabled={navigationDisabled}
-        published={publishedTab} onOpenPublished={openPublishedReport} extra={workbookRegister && !publishedTab ? undefined : quietActions} onOpen={openNavigationWorkbook} />
-      {canGenerateReport && ownerId ? visitedPublished.map(tab => <div key={tab} style={{ display: publishedTab === tab ? undefined : 'none' }}>
-        <Suspense fallback={<Group role="status" gap="xs"><Loader size="sm" /><Text>{t('Завантаження звіту…')}</Text></Group>}>
-          <PublishedReportWorkspace tab={tab} callerKey={ownerId} onBusyChange={setPublishedBusy} history={movementHistory} />
-        </Suspense>
-      </div>) : null}
-      <div style={{ display: publishedTab && canGenerateReport ? 'none' : undefined }}>
-      {registerAvailable && canGenerateReport && !datasetHidden && datasetStorage.loaded && !datasetStorage.error &&
-        <SegmentedControl mb="sm" aria-label={t('Джерело даних звіту')} disabled={navigationDisabled}
-          value={workbookRegister ? 'register' : 'gba'} onChange={value => setUseRegister(value === 'register')}
-          data={[{ value: 'gba', label: t('Документи GBA') }, { value: 'register', label: t('Регістр 1С') }]} />}
-      {!canGenerateReport ? <Alert color="yellow" icon={<CircleAlert size={18} />} title={t('Немає доступу до звітів')}>
-        {t('Ваша роль не дозволяє формувати звіти. Зверніться до адміністратора.')}
-      </Alert> : datasetStorage.error ? <Alert color="red" icon={<CircleAlert size={18} />} title={t('Не вдалося завантажити список звітів')}>
-        <Text size="sm">{datasetStorage.error}</Text>
-        <Button variant="default" size="xs" mt="xs" onClick={datasetStorage.retry}>{t('Спробувати ще раз')}</Button>
-      </Alert> : !datasetStorage.loaded || (datasetHidden && workbookResolving) ? <Group justify="center" p="xl" role="status">
-        <Loader size="sm" /><Text size="sm">{t('Завантаження звіту…')}</Text>
-      </Group> : datasetHidden ? <Alert color="gray" icon={<CircleAlert size={18} />} title={t('Звіти зараз недоступні')}>
-        {t('Оберіть доступний звіт у вкладках або спробуйте оновити список.')}
-        <Button variant="default" size="xs" mt="xs" onClick={datasetStorage.retry}>{t('Оновити')}</Button>
-      </Alert> : workbookRegister ? <SalesRegisterDayPanel key={activeWorkbook}
-        workbook={{ from, to, returnsOnly: activeWorkbook === CUSTOMER_RETURN_WORKBOOK }} />
-        : <form className="reports-stocks-form workbook-desk__form" onSubmit={submitReport}>
-          {isLoading ? <ConnectedReportJobProgressNotice store={jobProgressStore} onCancel={() => jobAbort.current?.abort()} /> : null}
-          {constructorContent ? <ConstructorDesk title={activeProfile ? deskTitle : workbookLaunches.find(item => item.fileName === activeWorkbook)?.label ?? dataset?.Name ?? deskTitle} templateName={activeTemplate?.Name ?? ''} resolving={workbookResolving}
-            warning={catalogueNotice?.warning ?? null} disabled={comparisonSettingsDisabled}
-            period={periodSupported ? { from, to, error: periodError, disabled: isLoading || workbookResolving,
-              minDate: effectiveConfiguration?.period.minimumDate ?? (supportsFullReportDateRange(dataSource) ? FULL_REPORT_MIN_DATE : REPORT_MIN_DATE), maxDate,
-              onChange: range => { setFrom(range.from); setTo(range.to) } } : null}
-            currentStateNotice={<Text size="sm">{t('Поточний стан на час читання даних. Історичний період не застосовується.')}</Text>}
-            parameters={constructorContent.parameters} panels={constructorContent.panels} filters={constructorContent.filters} extras={constructorContent.extras}
-            notices={pendingSettingsNotice('Сформувати')}
-            actions={{ canSubmit: canSubmit && !workbookResolving, isLoading, blockedReason: workbookResolving ? null : submitBlockedReason || null,
-              ran: Boolean(result), previewNeedsExport: Boolean(lastRun?.previewNeedsExport), filesStale, excelUrl, pdfUrl, fileBaseName: lastRun?.fileName ?? null,
-              pending: appliedSettings.pending, canExport: Boolean(lastRun) || canSubmit && !workbookResolving, resetDisabled: !canGenerateReport || isLoading,
-              onPreview: () => void runReport(true), onGenerate: () => void runReport(false), onDownload: onReportDownload, onReset: resetReport,
-              onCancel: () => { restoreWorkspace(appliedSettings.cancelSnapshot(activeTemplate), true) },
-              onSaveTemplate: () => openDeskTemplates(true), onLoadTemplate: () => openDeskTemplates(false) }} /> : <>
-          <WorkbookHeader title={deskTitle} showTitle={!activeWorkbook} templateName={activeTemplate?.Name ?? ''}
-            resolving={workbookResolving} warning={catalogueNotice?.warning ?? null} />
-          <WorkbookSettings unified sections={selectionOnly ? deskSections.filter(section => section.id === 'filters') : deskSections}
-            advanced={selectionOnly ? null : advancedContent} disabled={comparisonSettingsDisabled}
-            period={periodSupported ? <WorkbookPeriodField from={from} to={to}
-              minDate={effectiveConfiguration?.period.minimumDate ?? (supportsFullReportDateRange(dataSource) ? FULL_REPORT_MIN_DATE : REPORT_MIN_DATE)} maxDate={maxDate}
-              presets={reportPeriodPresets(dataSource, today)} error={periodError} disabled={isLoading || workbookResolving}
-              onFromChange={setFrom} onToChange={setTo} />
-              : <Text size="sm">{t('Поточний стан на час читання даних. Історичний період не застосовується.')}</Text>} />
-          {selectionOnly && regionalPanel ? <div className="workbook-desk__group">{regionalPanel}</div> : null}
-          {pendingSettingsNotice('Застосувати й показати')}
-          <WorkbookActionBar canSubmit={canSubmit && !workbookResolving} isLoading={isLoading}
-            blockedReason={workbookResolving ? null : submitBlockedReason || null}
-            ran={Boolean(result)} previewNeedsExport={Boolean(lastRun?.previewNeedsExport)} filesStale={filesStale} excelUrl={excelUrl} pdfUrl={pdfUrl} fileBaseName={lastRun?.fileName ?? null}
-            resetDisabled={!canGenerateReport || isLoading} onPreview={() => void runReport(true)}
-            onGenerate={() => void runReport(false)} onDownload={onReportDownload} onReset={resetReport}
-            pending={appliedSettings.pending} canExport={Boolean(lastRun) || canSubmit && !workbookResolving} onCancel={() => { restoreWorkspace(appliedSettings.cancelSnapshot(activeTemplate), true) }}
-            onSaveTemplate={() => openDeskTemplates(true)}
-            applyLabel="Застосувати й показати" /></>}
-          {lastRun ? <Text size="sm" role="status">{t('Період показаного результату')}: {workbookRequestSummary(resultRequest, dataset, selection => getSelectionFieldSummary(selection, filterFieldOptions, t)).period}</Text> : null}
-          <WorkbookResult dataSource={dataSource} title={runTitle} period={workbookRequestSummary(resultRequest, dataset, selection => getSelectionFieldSummary(selection, filterFieldOptions, t)).period} isLoading={isLoading}
-            error={error} emptyRun={emptyRunNotice} generated={Boolean(lastRun?.hasDocument && !preview)}
-            stale={!preview && !lastRun && !isLoading && !error && shownReport === deskReportKey}
-            table={preview ? <ReportPreviewPages key={preview.ResultSession?.ResultId ?? preview.ResultSha256} initial={preview} request={resultRequest} embedded /> : null}
-            excelUrl={excelUrl} pdfUrl={pdfUrl} fileBaseName={lastRun?.fileName ?? null} onDownload={onReportDownload} />
-        </form>}
-      </div>
-      <ReportModal centered classNames={{ body: 'reports-stocks-template-modal__body', title: 'reports-stocks-modal-title' }}
-        opened={deskTemplatesOpened} closeOnClickOutside={!templateStorage.busy} closeOnEscape={!templateStorage.busy}
-        closeButtonProps={{ disabled: templateStorage.busy }} size={820} title={t('Шаблони звіту')}
-        onClose={() => setDeskTemplatesOpened(false)}>
-        <ReportTemplatesPanel storage={templateStorage} datasets={datasetStorage.datasets}
-          callerKey={ownerId} configurationReady={!templateConfigurationError && !workbookResolving}
-          configurationName={deskTitle} key={`${ownerId}:${templateIntent.revision}`} initiallyCreating={templateIntent.create}
-          notice={templateNotice ?? templateStorage.notice} templateName={templateName} activeTemplate={activeTemplate}
-          disabled={!canGenerateReport || isLoading} onRenamed={renamedTemplate} onClearNotice={() => { setTemplateNotice(null); templateStorage.clearNotice() }}
-          onApply={template => { if (applyTemplate(template)) setDeskTemplatesOpened(false) }}
-          onDeleted={deletedTemplate} onNameChange={setTemplateName} onRefresh={loadTemplates}
-          onSave={saveTemplate} onUpdate={updateTemplate} />
-      </ReportModal>
-      {exportModal}
-    </Stack>
-  )
-}
-
-type LegacyReportBuilderPart = 'measures' | 'grouping' | 'selections'
-
-type LegacyReportBuilderProps = {
-  inlineSelections?: boolean
-  selectionKeys?: string[]
-  dataset?: ReportDataset
-  request?: ReportRequestBody
-  part?: LegacyReportBuilderPart
-  selectionFilter?: (selection: ReportSelection) => boolean
-  newSelection?: () => ReportSelection
-  selectionTitle?: string
-  addSelectionLabel?: string
-  filterExpressionPanel?: ReactNode
-  onGroupingLayoutChange: (layout: ReportGroupingLayout) => void
-  dataSource: number
-  colGroups: ReportGroupingItem[]
-  filterFieldOptions: FilterFieldOption[]
-  groupingOptions: ReportGroupingItem[]
-  groupingSelectData: GroupingOption[]
-  lookupFrom: string
-  lookupTo: string
-  lookupProfitReadMode?: 0 | 1
-  lookupProfitUnavailable?: boolean
-  lookupSourceWorld?: number
-  measurements: ReportMeasurementGroup[]
-  rowGroups: ReportGroupingItem[]
-  selections: ReportSelection[]
-  onColGroupsChange: StateSetter<ReportGroupingItem[]>
-  onMeasurementsChange: StateSetter<ReportMeasurementGroup[]>
-  onRowGroupsChange: StateSetter<ReportGroupingItem[]>
-  onSelectionsChange: (edit: ReportSelectionEdit) => void
-  exportLayout?: FinancialExportLayout
-  onExportLayoutChange?: (layout: FinancialExportLayout) => void
-}
-
-const fixedAxesDescription: Partial<Record<number, string>> = {
-  41: SINGLE_SETTLEMENT_AXES,
-  40: 'Організація → Каса / рахунок (усі валюти) → Каса / рахунок → Валюта або Каса / рахунок (усі валюти) → Тип рахунку → Організація. Початковий залишок, надходження, видаток і кінцевий залишок у валюті рахунку.',
-  39: `Товар → сім атрибутів. Колонки: Остатки, Продажи та Контрагенты; один показник «Результат». ${CURRENT_VPARIVANIE_NOTICE}`,
-  15: 'Клас XYZ → Товар. Показники у стовпцях; структура цього звіту фіксована.',
-  16: 'Клієнт → Договір. Показники у стовпцях; структура цього звіту фіксована.',
-  17: 'Клієнт → Договір. Показники у стовпцях; структура цього звіту фіксована.',
-  18: 'Клієнт → Договір. Показники у стовпцях; структура цього звіту фіксована.',
-  19: 'Одна точна валютна пара і серія. Показники у стовпцях; підсумки не обчислюються.',
-  20: 'Клієнт → Договір. Показники у стовпцях; структура цього звіту фіксована.',
-  21: 'Валюта → Клієнт → Договір. Показники у стовпцях; структура цього звіту фіксована.',
-  26: 'ABC-клас → Товар. Показники у стовпцях; структура цього звіту фіксована.',
-}
-
-function LegacyReportBuilder({
-  inlineSelections = false,
-  selectionKeys,
-  dataset, request,
-  part,
-  selectionFilter,
-  newSelection,
-  selectionTitle,
-  addSelectionLabel,
-  onGroupingLayoutChange,
-  dataSource,
-  colGroups,
-  filterFieldOptions,
-  groupingOptions,
-  groupingSelectData,
-  lookupFrom,
-  lookupTo,
-  lookupProfitReadMode,
-  lookupProfitUnavailable,
-  lookupSourceWorld,
-  measurements,
-  rowGroups,
-  selections,
-  onColGroupsChange,
-  onMeasurementsChange,
-  onRowGroupsChange,
-  onSelectionsChange,
-  exportLayout = 'auto',
-  onExportLayoutChange,
-}: LegacyReportBuilderProps) {
-  const { t } = useI18n()
-  const [groupingPickerTarget, setGroupingPickerTarget] = useState<'rows' | 'columns' | null>(null)
-  const checkedMeasurements = flattenCheckedMeasurements(measurements).length
-  const groupingLayout = { Row: rowGroups, Col: colGroups }
-  const policy = reportAxesPolicy(dataset, request ?? { dataSource, from: '', to: '', selections, sorted: { ...groupingLayout, Measurements: [] } })
-  const analysis = !!currentVparivanieAnalysisCapability(dataset) && !!request && !!requestCurrentVparivanieAnalysis(request)
-  const fixedAxes = policy.fixed
-  const rowsOnly = policy.rowsOnly
-  const currentAxesError = request ? financialAxesConfigurationError(request, dataset) : null
-  const allowedGroupingTypes = new Set(groupingOptions.map(item => item.type))
-  const lockedGroupingTypes = new Set([DOCUMENT_DETAIL_GROUPING, ...(analysis ? [74] : [])])
-  const selectedGroupingTypes = new Set([...rowGroups, ...colGroups].map(item => item.type))
-
-  const transferGrouping = (axis: ReportGroupingAxis, type: number) => {
-    if (rowsOnly || fixedAxes || lockedGroupingTypes.has(type)) return
-    const next = transferReportGrouping(groupingLayout, axis, type, allowedGroupingTypes)
-    if (next === groupingLayout) return
-    onGroupingLayoutChange(next)
-  }
-
-  const closeGroupingPicker = () => setGroupingPickerTarget(null)
-
-  const addGroupingFromPicker = (value: string) => {
-    const item = groupingOptions.find((option) => String(option.type) === value)
-    if (fixedAxes || !item || item.type === DOCUMENT_DETAIL_GROUPING || !groupingPickerTarget || (rowsOnly && groupingPickerTarget === 'columns') || selectedGroupingTypes.has(item.type) || (groupingPickerTarget === 'columns' && item.type === ABC_CLASS_GROUPING)) return
-
-    if (groupingPickerTarget === 'rows') {
-      onRowGroupsChange((current) => addGrouping(current, item))
-    } else {
-      onColGroupsChange((current) => addGrouping(current, item))
-    }
-
-    closeGroupingPicker()
-  }
-
-  const { measurementLabel, measurementUnit, groupCaption } = measureCaptionFunctions(dataset, request, dataSource, t)
-
-  const selectionPanel = <section className="reports-stocks-legacy__selections">
-    <ReportSelectionsCard inline={inlineSelections} selectionKeys={selectionKeys} dataset={dataset} dataSource={dataSource} description={null} filterFieldOptions={filterFieldOptions}
-      request={request} from={lookupFrom} lookupProfitReadMode={lookupProfitReadMode} lookupProfitUnavailable={lookupProfitUnavailable} lookupSourceWorld={lookupSourceWorld} selections={selections} title={selectionTitle ?? t('Умови відбору')} to={lookupTo} onChange={onSelectionsChange}
-      filter={selectionFilter} newSelection={newSelection} addLabel={addSelectionLabel} />
-  </section>
-
-  const measuresSection = (
-    <section className="app-section-card reports-stocks-legacy-panel reports-stocks-legacy-measurements">
-      <div className="reports-stocks-legacy-panel__header">
-        <Group className="reports-stocks-legacy-panel__title" gap={8} wrap="nowrap">
-          <Text className="app-section-title" component="h2" fw={600} size="sm">{t('Показники')}</Text>
-          <TableChip value={checkedMeasurements} tone="neutral" />
-        </Group>
-        <WorkbookSectionActions><Group gap={4} wrap="nowrap">
-          <Button
-            color={CREATE_ACTION_COLOR}
-            size="compact-xs"
-            type="button"
-            variant="default"
-            leftSection={<CheckCheck size={14} aria-hidden="true" />}
-            onClick={() => setAllMeasurements(onMeasurementsChange, true)}
-          >
-            Усі
-          </Button>
-          <Button
-            color="gray"
-            size="compact-xs"
-            type="button"
-            variant="default"
-            leftSection={<RotateCcw size={14} aria-hidden="true" />}
-            onClick={() => setAllMeasurements(onMeasurementsChange, false)}
-          >
-            Очистити
-          </Button>
-        </Group></WorkbookSectionActions>
-      </div>
-
-      <ReportMeasureTree groups={measurements} onChange={onMeasurementsChange}
-        groupLabel={groupCaption}
-        itemLabel={item => measurementLabel(item.Type, item.Label || getReportFieldLabel(item.Name))}
-        itemUnit={item => measurementUnit(item.Type, item.Label || getReportFieldLabel(item.Name))} />
-    </section>
-  )
-
-  const groupingSection = fixedAxes && part === 'grouping' && (dataSource === 40 || dataSource === 41) ? null : (
-    <section className="app-section-card reports-stocks-structure">
-      <Text className="app-section-title" component="h2" fw={600} size="sm">{t('Групування')}</Text>
-      {request ? <ReportDocumentDetailsPanel dataset={dataset} request={request} onChange={onGroupingLayoutChange} /> : null}
-      {fixedAxes ? part === 'grouping' ? (dataSource === 39
-        ? <Text size="sm">Товари у рядках; залишки, продажі й контрагенти у стовпцях.</Text> : dataSource === 40 || dataSource === 41 ? null : <Text size="sm">{rowGroups.map(group => group.label).join(' → ')}</Text>)
-        : <Text size="sm">{dataSource === 39
-        ? `Товар → сім атрибутів. Колонки: Остатки, Продажи та Контрагенты; один показник «Результат». ${currentVparivanieNotice(filterFieldOptions.some(option => option.field.Type === 60))}`
-        : dataSource === 41 ? settlementAxesDescription(rowGroups) : fixedAxesDescription[dataSource] ?? rowGroups.map(group => group.label).join(' → ')}</Text> : <ReportGroupingPanel locked={lockedGroupingTypes} layout={groupingLayout} axis="Row" allowed={allowedGroupingTypes} transferSupported={!rowsOnly}
-        onOpenPicker={() => setGroupingPickerTarget('rows')}
-        onRemove={(index) => onRowGroupsChange((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-        onReorder={(type, direction) => onRowGroupsChange(current => reorderReportGrouping(current, type, direction, allowedGroupingTypes))}
-        onTransfer={type => transferGrouping('Row', type)} />}
-      {fixedAxes ? null : !rowsOnly ? <ReportGroupingPanel locked={lockedGroupingTypes} layout={groupingLayout} axis="Col" allowed={allowedGroupingTypes}
-        onOpenPicker={() => setGroupingPickerTarget('columns')}
-        onRemove={(index) => onColGroupsChange((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-        onReorder={(type, direction) => onColGroupsChange(current => reorderReportGrouping(current, type, direction, allowedGroupingTypes))}
-        onTransfer={type => transferGrouping('Col', type)} /> : null}
-      {supportsFinancialExportLayout(dataset) && colGroups.length > 0 ? <div className="reports-stocks-export-layout">
-        {onExportLayoutChange ? <SegmentedControl size="xs" aria-label={t('Файл Excel')} value={exportLayout}
-          data={FINANCIAL_EXPORT_LAYOUT_OPTIONS.map(option => ({ value: option.value, label: t(option.label) }))}
-          onChange={value => { if (isFinancialExportLayout(value)) onExportLayoutChange(value) }} /> : null}
-        <Text size="sm" c="dimmed">{financialExportLayoutText(colGroups[0].type, exportLayout, dataset?.DataSource)}</Text>
-        {dataset?.DataSource === 46 ? <Text size="sm" c="dimmed">{t('Для друку PDF оберіть окремі аркуші: кожен розділ містить свої показники й назви рядків.')}</Text> : null}
-      </div> : null}
-      {currentAxesError ? <Alert color="orange" title="Перевірте групування">{currentAxesError}</Alert> : null}
-    </section>
-  )
-
-  const pickerAllowed = policy.config ? new Set(groupingPickerTarget === 'columns' ? policy.config.allowedColumns : policy.config.allowedRows) : null
-  const pickerExcluded = new Set(policy.config?.mutuallyExclusiveRows.filter(group => group.some(type => selectedGroupingTypes.has(type))).flat())
-  const pickerOptions = groupingSelectData.filter(item => Number(item.value) !== DOCUMENT_DETAIL_GROUPING && !selectedGroupingTypes.has(Number(item.value))
-    && (!analysis || Number(item.value) !== 74) && (!pickerAllowed || pickerAllowed.has(Number(item.value)))
-    && !pickerExcluded.has(Number(item.value)) && (groupingPickerTarget !== 'columns' || Number(item.value) !== ABC_CLASS_GROUPING))
-  const groupingPicker = <ReportFieldPicker key={groupingPickerTarget ?? 'closed'}
-    opened={groupingPickerTarget !== null}
-    title={`Додати поле · ${groupingPickerTarget === 'rows' ? 'Групування рядків' : 'Групування стовпців'}`}
-    options={pickerOptions.map(item => ({ ...item, path: item.path ?? reportGroupingPath(Number(item.value)) }))}
-    onSelect={addGroupingFromPicker}
-    onSelectMany={values => {
-      if (fixedAxes || !groupingPickerTarget || (rowsOnly && groupingPickerTarget === 'columns')) return
-      const allowed = new Set(pickerOptions.map(item => item.value))
-      const added = values.filter(value => allowed.has(value)).flatMap(value => groupingOptions.filter(item => String(item.type) === value))
-      const change = groupingPickerTarget === 'rows' ? onRowGroupsChange : onColGroupsChange
-      change(current => added.reduce((result, item) => addGrouping(result, item), current))
-      closeGroupingPicker()
-    }} onClose={closeGroupingPicker} />
-
-  if (part === 'measures') return measuresSection
-  if (part === 'grouping') return <>{groupingSection}{groupingPicker}</>
-  if (part === 'selections') return selectionPanel
-
-  return (
-    <section className="reports-stocks-legacy" aria-label="Налаштування звіту">
-      <div className="reports-stocks-legacy__columns">
-        {measuresSection}
-        {groupingSection}
-        {selectionPanel}
-      </div>
-
-
-      {groupingPicker}
-
-    </section>
-  )
-}
-
-function measureCaptionFunctions(dataset: ReportDataset | undefined, request: ReportRequestBody | undefined, dataSource: number, t: TranslateFunction) {
-  const useReportCurrency = !!request && !!readPresentationCurrency(requestPresentationCurrency(request))
-    && presentationCurrencySupported(dataset) && presentationCurrencyModeSupported(request)
-  const measurementLabel = (type: number | undefined, label: string) => useReportCurrency && isPresentationCurrencyMoneyMeasure(type)
-    ? currencyNeutralMeasureLabel(label) : label
-  const measurementUnit = (type: number | undefined, label: string) => {
-    const semantics = readValueSemantics(dataset?.Measurements.find(field => field.Type === type)?.valueSemantics)
-    const unit = semantics ? reportValueUnit(semantics, readNumberPresentation(request?.numberPresentation))
-      : nativeReportMeasurementUnit(dataSource, label, type) ?? t('Без поділу за ПДВ')
-    return measurementLabel(type, unit)
-  }
-  const groupCaption = (group: ReportMeasurementGroup) => {
-    const label = group.Label || nativeConstructorMeasureGroupLabel(dataSource, group.Name) || getReportFieldLabel(group.Name)
-    return measurementGroupCaption(group.Name, useReportCurrency && group.SubList.every(item => isPresentationCurrencyMoneyMeasure(item.Type)) ? currencyNeutralMeasureLabel(label) : label)
-  }
-  return { measurementLabel, measurementUnit, groupCaption }
-}
-
-function constructorMeasureCaptions(dataset: ReportDataset | undefined, request: ReportRequestBody, dataSource: number, t: TranslateFunction) {
-  const { measurementLabel, measurementUnit, groupCaption } = measureCaptionFunctions(dataset, request, dataSource, t)
-  const fullItem = (item: ReportMeasurementItem) => measurementLabel(item.Type, item.Label || getReportFieldLabel(item.Name))
-  const groupLabel = (group: ReportMeasurementGroup) => constructorMeasureGroupCaption(request, group, groupCaption(group))
-  const itemLabel = (group: ReportMeasurementGroup, item: ReportMeasurementItem) => {
-    const caption = constructorMeasureItemCaption(request, group, item)
-    if (caption) return caption
-    if (group.SubList.length === 1) return groupLabel(group)
-    return item.Name.endsWith('WithoutVAT') ? 'Без ПДВ' : item.Name.endsWith('WithVAT') ? 'З ПДВ' : item.Name.endsWith('VAT') ? 'ПДВ' : fullItem(item)
-  }
-  const itemAccessibleLabel = (group: ReportMeasurementGroup, item: ReportMeasurementItem) => {
-    const caption = constructorMeasureItemCaption(request, group, item)
-    if (caption) return `${groupLabel(group)}, ${caption}`
-    return constructorProfile(request) && group.SubList.length === 1 ? groupLabel(group) : fullItem(item)
-  }
-  const leafHint = (group: ReportMeasurementGroup) => measurementUnit(group.SubList[0]?.Type, group.SubList[0] ? fullItem(group.SubList[0]) : '')
-  return { groupLabel, itemLabel, itemAccessibleLabel, leafHint }
-}
-
-function ConstructorPresentationParameters({ dataset, request, disabled, onPresentationChange, onLayoutChange }: {
-  dataset?: ReportDataset; request: ReportRequestBody; disabled: boolean
-  onPresentationChange: (value: ConstructorPresentation) => void; onLayoutChange: (layout: ReportGroupingLayout) => void
-}) {
-  const value = readConstructorPresentation(requestConstructorPresentation(request))
-    ?? (request.dataSource !== undefined && [3, 44, 45, 46].includes(request.dataSource) ? { ...defaultConstructorPresentation, negativeRed: false } : defaultConstructorPresentation)
-  const details = hasDocumentDetails(request)
-  const detailsSupported = documentDetailsSupported(dataset, request)
-  const enabledLayout = { Row: [...request.sorted.Row, { type: DOCUMENT_DETAIL_GROUPING, key: 'GbaDocumentDetail', label: DOCUMENT_DETAIL_LABEL }], Col: request.sorted.Col }
-  const detailsError = details || detailsSupported ? documentDetailsError(details ? request : { ...request, sorted: { ...request.sorted, ...enabledLayout } }, dataset) : null
-  const detailsReason = !details && !detailsSupported ? 'Детальні записи доступні лише у звітах продажів і валового прибутку.'
-    : detailsError && !details ? `${detailsError} Налаштування не змінено.`
-    : 'Окремі рядки документів.'
-  return <>
-    <Checkbox size="xs" label="Від’ємне червоним" checked={value.negativeRed} disabled={disabled}
-      onChange={event => onPresentationChange({ ...value, negativeRed: event.currentTarget.checked })} />
-    <Checkbox size="xs" label="Виводити загальні підсумки" checked={value.grandTotals} disabled={disabled}
-      onChange={event => onPresentationChange({ ...value, grandTotals: event.currentTarget.checked })} />
-    <Tooltip label={detailsReason} multiline w={320}><span className="constructor-parameter">
-      <Checkbox size="xs" label="Виводити детальні записи" checked={details} aria-describedby="constructor-details-reason"
-        disabled={disabled || !details && (!detailsSupported || !!detailsError)}
-        onChange={event => onLayoutChange(event.currentTarget.checked ? enabledLayout : {
-          Row: request.sorted.Row.filter(row => row.type !== DOCUMENT_DETAIL_GROUPING), Col: request.sorted.Col.filter(row => row.type !== DOCUMENT_DETAIL_GROUPING),
-        })} />
-      <span id="constructor-details-reason" hidden>{detailsReason}</span>
-    </span></Tooltip>
-    <Tooltip label={PROPERTIES_AND_CATEGORIES_UNAVAILABLE} multiline w={320}><span className="constructor-parameter">
-      <Checkbox size="xs" label="Використовувати властивості і категорії" checked={false} disabled aria-describedby="constructor-properties-reason" />
-      <span id="constructor-properties-reason" hidden>{PROPERTIES_AND_CATEGORIES_UNAVAILABLE}</span>
-    </span></Tooltip>
-  </>
-}
-
-function ConstructorGroupingWorkspace({ dataset, request, dataSource, rowGroups, colGroups, groupingOptions, groupingSelectData, selections,
-  onRowGroupsChange, onColGroupsChange, onGroupingLayoutChange, measures, disabled }: Pick<LegacyReportBuilderProps, 'dataset' | 'request' | 'dataSource' | 'rowGroups'
-  | 'colGroups' | 'groupingOptions' | 'groupingSelectData' | 'selections' | 'onRowGroupsChange' | 'onColGroupsChange' | 'onGroupingLayoutChange'> & { measures: ReactNode; disabled: boolean }) {
-  const layout = { Row: rowGroups, Col: colGroups }
-  const body = request ?? { dataSource, from: '', to: '', selections, sorted: { ...layout, Measurements: [] } }
-  const policy = reportAxesPolicy(dataset, body)
-  const analysis = !!currentVparivanieAnalysisCapability(dataset) && !!request && !!requestCurrentVparivanieAnalysis(request)
-  const allowed = new Set(groupingOptions.map(item => item.type))
-  const locked = new Set([DOCUMENT_DETAIL_GROUPING, ...(analysis ? [74] : [])])
-  const used = new Set([...rowGroups, ...colGroups].map(item => item.type))
-  const rowsOnly = policy.rowsOnly || policy.fixed
-  function available(axis: ReportGroupingAxis): ConstructorField[] {
-    if (policy.fixed || rowsOnly && axis === 'Col') return []
-    const permitted = policy.config ? new Set(axis === 'Col' ? policy.config.allowedColumns : policy.config.allowedRows) : null
-    const excluded = new Set(policy.config?.mutuallyExclusiveRows.filter(group => group.some(type => used.has(type))).flat())
-    return groupingSelectData.filter(item => {
-      const type = Number(item.value)
-      return type !== DOCUMENT_DETAIL_GROUPING && !used.has(type) && (!analysis || type !== 74) && (!permitted || permitted.has(type))
-        && !excluded.has(type) && (axis !== 'Col' || type !== ABC_CLASS_GROUPING)
-    }).map(item => constructorGroupingField(body, Number(item.value), item.label))
-  }
-  function add(axis: ReportGroupingAxis, types: number[]) {
-    const permitted = new Set(available(axis).map(field => field.type))
-    const added = types.filter(type => permitted.has(type)).flatMap(type => groupingOptions.filter(item => item.type === type))
-    if (!added.length) return
-    const change = axis === 'Row' ? onRowGroupsChange : onColGroupsChange
-    change(current => added.reduce((result, item) => addGrouping(result, item), current))
-  }
-  const axesError = request ? financialAxesConfigurationError(request, dataset) : null
-  return <>
-    <ConstructorGroupingPanels layout={layout} allowed={allowed} locked={locked} rowsOnly={rowsOnly} disabled={disabled} measures={measures}
-      caption={item => constructorGroupingCaption(body, item.type, item.label || getReportFieldLabel(item.key))}
-      available={available} onAdd={add}
-      onRemove={(axis, index) => (axis === 'Row' ? onRowGroupsChange : onColGroupsChange)(current => current.filter((_, position) => position !== index))}
-      onReorder={(axis, type, direction) => (axis === 'Row' ? onRowGroupsChange : onColGroupsChange)(current => reorderReportGrouping(current, type, direction, allowed))}
-      onTransfer={(axis, type) => {
-        if (rowsOnly || locked.has(type)) return
-        const next = transferReportGrouping(layout, axis, type, allowed)
-        if (next !== layout) onGroupingLayoutChange(next)
-      }} />
-    {axesError ? <Alert color="orange" title="Перевірте групування" className="constructor-desk__axes-error">{axesError}</Alert> : null}
-  </>
-}
-
-type GroupingOption = {
-  path?: string[]
-  assignedTo: Array<'rows' | 'columns'>
-  label: string
-  value: string
-}
-
-type FilterFieldOption = {
-  field: ReportFilterField
-  label: string
-  value: string
-}
-
-function scopedSelectionValueError(source: number, selection: ReportSelection, dataset?: ReportDataset) {
-  return nativePriceFilterSelectionError(source, [selection], dataset) ?? customerGroupSelectionsError(source, [selection], dataset)
-}
-function selectionConfigurationError(source: number, selections: ReportSelection[], dataset: ReportDataset | undefined) {
-  return customerGroupOrganizationError(source, selections) ?? customerGroupRegionError(source, selections)
-    ?? customerGroupSelectionsError(source, selections, dataset) ?? nativePriceFilterSelectionError(source, selections, dataset)
-}
-
-type ReportSelectionsCardProps = {
-  request?: ReportRequestBody
-  inline?: boolean
-  selectionKeys?: string[]
-  dataset?: ReportDataset
-
-  dataSource: number
-  lookupProfitReadMode?: 0 | 1
-  lookupProfitUnavailable?: boolean
-  lookupSourceWorld?: number
-  description?: string | null
-  filterFieldOptions: FilterFieldOption[]
-  from: string
-  selections: ReportSelection[]
-  title?: string
-  to: string
-  onChange: (edit: ReportSelectionEdit) => void
-  filter?: (selection: ReportSelection) => boolean
-  newSelection?: () => ReportSelection
-  addLabel?: string
-}
-
-export function ReportSelectionsCard({
-  request,
-  inline = false,
-  selectionKeys,
-  dataset,
-  filter,
-  newSelection,
-  addLabel,
-  dataSource,
-  lookupProfitReadMode,
-  lookupProfitUnavailable,
-  lookupSourceWorld,
-  description,
-  filterFieldOptions,
-  from,
-  selections,
-  title,
-  to,
-  onChange,
-}: ReportSelectionsCardProps) {
-  const { t } = useI18n()
-  const [editorIndex, setEditorIndex] = useState<number | null>(null)
-  const [draftSelection, setDraftSelection] = useState<ReportSelection | null>(null)
-  const [fieldPickerOpen, setFieldPickerOpen] = useState(false)
-  const [directoryRole, setDirectoryRole] = useState<ReportCounterpartyRole>()
-  const analysis = currentVparivanieAnalysisCapability(dataset)
-  const managerLookup = financialBuyerManagerLookupPolicy(dataset, request, draftSelection?.SelectedField.Type, lookupProfitReadMode, lookupProfitUnavailable)
-  const documentLookup = financialDocumentLookupPolicy(dataset, request, draftSelection?.SelectedField.Type, managerLookup.mode, managerLookup.unavailable)
-  const draftField = draftSelection?.SelectedField.Type
-  const allowedConditions = reportSelectionConditions(dataSource, dataset, request, draftField)
-  const filterConditions = isReturnItemStatusSelection(request, draftField ?? -1) ? REPORT_FILTER_CONDITIONS.filter(condition => [0, 1, 2, 4].includes(condition.Type) || condition.Type === draftSelection?.FilterCondition.Type) : analysis ? analysisFilterConditions(dataset, draftField ?? 0) : dataSource === 39 ? currentVparivanieFilterConditions(draftField ?? 0)
-    : withCurrentGroupCondition(withDatasetGroupConditions(dataset, draftField, allowedConditions ? REPORT_FILTER_CONDITIONS.filter(condition => (allowedConditions.has(condition.Type) || condition.Type === draftSelection?.FilterCondition.Type)) : REPORT_FILTER_CONDITIONS,
-      allowedConditions ?? REPORT_FILTER_CONDITIONS.map(condition => condition.Type)), draftSelection)
-  const admittedConditions = allowedConditions ? new Set([...allowedConditions, ...datasetGroupConditionTypes(dataset, draftField, allowedConditions)]) : null
-  const draftDescriptor = analysis ? analysis.filters.find(field => field.type === draftField)
-    : draftSelection ? datasetHierarchyDescriptor(dataset, draftSelection.SelectedField.Type, draftSelection.SelectedField.Name) : undefined
-  const hierarchyStatus = useAnalysisHierarchyStatus(needsHierarchyStatus(draftDescriptor))
-  const draftItemSearch = useDatasetItemSearch(dataSource, draftField, documentLookup.mode)
-  const draftValueError = draftSelection ? returnItemStatusSelectionError(request, dataset, draftSelection) ?? (analysis
-    ? hierarchyStatusError(draftDescriptor, draftSelection.FilterCondition.Type, hierarchyStatus) ?? analysisSelectionValueError(draftSelection, draftDescriptor)
-    : scopedSelectionValueError(dataSource, draftSelection, dataset) ?? hierarchyStatusError(draftDescriptor, draftSelection.FilterCondition.Type, hierarchyStatus) ?? reportSelectionEditorCardinalityError(dataSource, request, draftSelection)
-      ?? datasetGroupSelectionError(dataset, draftSelection)) : null
-  const visibleCount = filter ? selections.filter(filter).length : selections.length
-  const resolvedDescription = description === undefined
-    ? t('Необов’язково: звузьте звіт до клієнта, товару, документа або іншої ознаки.')
-    : description
-  const editorSelections = draftSelection
-    ? editorIndex === -1
-      ? [...selections, draftSelection]
-      : selections.map((selection, index) => (index === editorIndex ? draftSelection : selection))
-    : selections
-
-  const draftPartyRole = draftSelection && counterpartyListRole(dataSource, draftSelection, filterFieldOptions, analysis)
-  const directoryFilter = (role: ReportCounterpartyRole) => draftSelection
-    ? fieldDirectoryFilter(role, dataSource, dataset, request, filterFieldOptions, draftSelection, setDraftSelection)
-    : undefined
-
-  function closeEditor() {
-    setDraftSelection(null)
-    setEditorIndex(null)
-    setFieldPickerOpen(false)
-    setDirectoryRole(undefined)
-  }
-
-  function openEditor(index: number, selection: ReportSelection) {
-    setEditorIndex(index)
-    setDraftSelection(cloneReportSelection(selection, dataSource))
-  }
-
-  const allCounterparties = !!draftPartyRole && draftSelection?.IsChecked === false
-  function saveDraft() {
-    if (!draftSelection || editorIndex === null || !draftSelection.SelectedField.Name || !allCounterparties && (!draftSelection.Values.length || draftValueError)) {
-      return
-    }
-
-    const savedSelection = cloneReportSelection(draftSelection, dataSource)
-    onChange(editorIndex === -1 ? { kind: 'append', selection: savedSelection } : { kind: 'replace', index: editorIndex, selection: savedSelection })
-    closeEditor()
-  }
-
-  const analysisFieldOptions = analysis?.filters.map(field => {
-    const canonical = canonicalFilterField(dataSource, field.type, field.name)
-    const isCounterparty = canonical.section === COUNTERPARTY_FILTER_SECTION
-    return {
-      type: field.type,
-      value: String(field.type),
-      label: isCounterparty ? canonical.label : field.name,
-      path: isCounterparty ? [COUNTERPARTY_FILTER_SECTION] : field.path,
-      disabled: field.available === false,
-      reason: field.unavailabilityReason,
-    }
-  }) ?? []
-  const isCounterpartyOption = (option: (typeof analysisFieldOptions)[number]) => option.path[0] === COUNTERPARTY_FILTER_SECTION
-  const selectableAnalysisFields = analysisFieldOptions.filter(option => canSelectReportFilterField(option.type))
-  const selectedAnalysisField = draftSelection?.SelectedField.Name
-    ? analysisFieldOptions.find(option => option.value === String(draftField)) : undefined
-  return (
-    <>
-      <Card className="app-section-card reports-stocks-selection-card" withBorder radius="md" padding="md">
-        <div className="reports-stocks-legacy-panel__header">
-          <div className="reports-stocks-legacy-panel__title">
-            <Group gap={8} wrap="nowrap">
-              <Text className="app-section-title" component="h2" fw={600} size="sm">
-                {title ?? t('Умови відбору')}
-              </Text>
-              {visibleCount ? <Badge className="app-role-pill is-gray" variant="light">{visibleCount}</Badge> : null}
-            </Group>
-          </div>
-          <WorkbookSectionActions>
-          <Button
-            className="reports-stocks-legacy-panel__add"
-            color={CREATE_ACTION_COLOR}
-            leftSection={<Plus size={14} />}
-            size="xs"
-            type="button"
-            onClick={() => { const selection = newSelection ? newSelection() : createEmptySelection(); if (inline) onChange({ kind: 'append', selection }); else openEditor(-1, selection) }}
-          >
-            {addLabel ?? t('Додати умову')}
-          </Button>
-          </WorkbookSectionActions>
-        </div>
-
-        {resolvedDescription ? <Text className="reports-stocks-panel-description">{resolvedDescription}</Text> : null}
-        {visibleCount ? (
-          <div className="reports-stocks-selection-list">
-            {selections.map((selection, index) => {
-              if (filter && !filter(selection)) return null
-              if (inline) return <InlineReportSelection key={selectionKeys?.[index]} dataset={dataset} request={request}
-                selection={selection} selections={selections} index={index} dataSource={dataSource} from={from} to={to}
-                filterFieldOptions={filterFieldOptions} lookupProfitReadMode={lookupProfitReadMode} lookupProfitUnavailable={lookupProfitUnavailable}
-                lookupSourceWorld={lookupSourceWorld}
-                onChange={onChange} />
-              const fieldLabel = getSelectionFieldSummary(selection, filterFieldOptions, t)
-
-              return (
-                <div className="reports-stocks-selection-summary app-selection-surface" data-selected={hasFixedReportAxes(dataSource) ? selection.IsChecked !== false : selection.IsChecked} key={getSelectionRenderKey(selection, index)}>
-                  <Checkbox
-                    aria-label={`${t('Умова відбору')} ${index + 1}`}
-                    checked={hasFixedReportAxes(dataSource) ? selection.IsChecked !== false : selection.IsChecked}
-                    onChange={() => onChange({ kind: 'replace', index, selection: { ...selection, IsChecked: hasFixedReportAxes(dataSource) ? selection.IsChecked === false : !selection.IsChecked } })}
-                  />
-                  <Text className="reports-stocks-selection-summary__copy">
-                    <span className="reports-stocks-selection-summary__field">{fieldLabel}</span>
-                    <span className="reports-stocks-selection-summary__condition">
-                      {selection.FilterCondition.Name}
-                    </span>
-                    <span className="reports-stocks-selection-summary__value">
-                      <TableChip value={getSelectionValuesSummary(selection, t)} tone="document" />
-                    </span>
-                  </Text>
-                  <Group className="reports-stocks-selection-summary__actions" gap={4} wrap="nowrap">
-                    <TableRowAction
-                      action="edit"
-                      label={t('Редагувати')}
-                      onClick={() => openEditor(index, selection)}
-                    />
-                    <TableRowAction
-                      action="delete"
-                      label={t('Видалити')}
-                      onClick={() => onChange({ kind: 'delete', index })}
-                    />
+      {canGenerateReport && catalogueNotice?.failed ? (
+        <Alert
+          color="red"
+          className="workbook-desk__notice"
+          icon={<CircleAlert size={18} />}
+          title={catalogueNotice.title ?? t('Не вдалося відкрити звіт')}
+          withCloseButton
+          closeButtonLabel={t('Закрити повідомлення')}
+          onClose={() => setCatalogueNotice(null)}
+        >
+          {catalogueNotice.text}
+        </Alert>
+      ) : null}
+      <WorkbookSwitcher
+        compact
+        launches={workbookLaunches}
+        active={publishedTab ? null : activeWorkbook}
+        disabled={navigationDisabled}
+        published={publishedTab}
+        onOpenPublished={openPublishedReport}
+        extra={workbookRegister && !publishedTab ? undefined : quietActions}
+        onOpen={openNavigationWorkbook}
+      />
+      {canGenerateReport && ownerId
+        ? visitedPublished.map((tab) => (
+            <div key={tab} style={{ display: publishedTab === tab ? undefined : 'none' }}>
+              <Suspense
+                fallback={
+                  <Group role="status" gap="xs">
+                    <Loader size="sm" />
+                    <Text>{t('Завантаження звіту…')}</Text>
                   </Group>
-                </div>
-              )
-            })}
-          </div>
-        ) : null}
-      </Card>
-
-      <ReportModal
-        centered
-        className="reports-stocks-selection-modal"
-        opened={Boolean(draftSelection)}
-        size="lg"
-        title={editorIndex === -1 ? t('Додати умову відбору') : t('Редагувати умову відбору')}
-        onClose={closeEditor}
-      >
-        {draftSelection ? (
-          <Stack gap={8}>
-            {analysis ? <><Text size="sm">Поле</Text><Button variant="default" onClick={() => setFieldPickerOpen(true)}>
-              {selectedAnalysisField?.label ?? 'Оберіть поле'}</Button>
-              <ReportFieldPicker opened={fieldPickerOpen} title="Поле відбору" options={[
-                ...selectableAnalysisFields.filter(option => !isCounterpartyOption(option)),
-                ...COUNTERPARTY_DIRECTORY_OPTIONS.map(option => ({ ...option, path: [COUNTERPARTY_FILTER_SECTION] })),
-              ]}
-                onClose={() => setFieldPickerOpen(false)} onSelect={value => {
-                  const role = reportFilterDirectoryRole(value)
-                  if (role) {
-                    setFieldPickerOpen(false)
-                    setDirectoryRole(role)
-                    return
-                  }
-                  const field = analysis.filters.find(f => String(f.type) === value)
-                  if (!field || field.available === false || !canSelectReportFilterField(field.type)) return
-                  setDraftSelection(current => current ? { ...current, SelectedField: { Type: field.type, Name: field.name },
-                    FilterCondition: analysisFilterConditions(dataset, field.type)[0], Values: [] } : current)
-                  setFieldPickerOpen(false)
-                }} /></> : <ReportFilterFieldSelect
-              directoryFilter={directoryFilter}
-              data={groupCanonicalFilterOptions(dataSource, filterFieldOptions)}
-              label={t('Поле')}
-              placeholder={t('Оберіть поле')}
-              searchable
-              value={draftSelection.SelectedField.Name ? String(draftSelection.SelectedField.Type) : null}
-              retainedOption={retainedFilterOption(dataSource, draftSelection.SelectedField)}
-              onChange={(value) => {
-                const option = filterFieldOptions.find((item) => item.value === value)
-                if (value !== null && (!option || !canSelectReportFilterField(option.field.Type))) return
-                setDraftSelection((current) => current ? {
-                  ...current,
-                  SelectedField: option?.field || { Name: '', Type: 0 },
-                  ...(dataSource === 39 ? { FilterCondition: currentVparivanieFilterConditions(option?.field.Type ?? 0)[0] } : {}),
-                  Values: [],
-                } : current)
-              }}
-            />}
-            <div className="reports-stocks-selection-modal__controls">
-              <ReportComparisonSelect
-                allowDeselect={false}
-                data={filterConditions.filter(condition => condition.Type === draftSelection.FilterCondition.Type || !analysisConditionUnavailableReason(draftDescriptor, condition.Type, hierarchyStatus)).map((condition) => ({
-                  label: constructorConditionLabel(condition.Type, condition.Name),
-                  value: String(condition.Type),
-                  disabled: admittedConditions !== null && !admittedConditions.has(condition.Type)
-                    || !!analysisConditionUnavailableReason(draftDescriptor, condition.Type, hierarchyStatus),
-                }))}
-                label={t('Умова')}
-                description={groupConditionsNotice(draftDescriptor, draftSelection.FilterCondition.Type)}
-                value={String(draftSelection.FilterCondition.Type)}
-                onChange={(value) => {
-                  const condition = filterConditions.find((item) => String(item.Type) === value) || filterConditions[0]
-                  setDraftSelection(current => current ? analysis || draftDescriptor?.hierarchy
-                    ? changeAnalysisSelectionCondition(current, condition)
-                    : { ...current, FilterCondition: condition } : current)
+                }
+              >
+                <PublishedReportWorkspace
+                  tab={tab}
+                  callerKey={ownerId}
+                  onBusyChange={setPublishedBusy}
+                  history={movementHistory}
+                />
+              </Suspense>
+            </div>
+          ))
+        : null}
+      <div style={{ display: publishedTab && canGenerateReport ? 'none' : undefined }}>
+        {registerAvailable && canGenerateReport && !datasetHidden && datasetStorage.loaded && !datasetStorage.error && (
+          <SegmentedControl
+            mb="sm"
+            aria-label={t('Джерело даних звіту')}
+            disabled={navigationDisabled}
+            value={workbookRegister ? 'register' : 'gba'}
+            onChange={(value) => setUseRegister(value === 'register')}
+            data={[
+              { value: 'gba', label: t('Документи GBA') },
+              { value: 'register', label: t('Регістр 1С') },
+            ]}
+          />
+        )}
+        {!canGenerateReport ? (
+          <Alert color="yellow" icon={<CircleAlert size={18} />} title={t('Немає доступу до звітів')}>
+            {t('Ваша роль не дозволяє формувати звіти. Зверніться до адміністратора.')}
+          </Alert>
+        ) : datasetStorage.error ? (
+          <Alert color="red" icon={<CircleAlert size={18} />} title={t('Не вдалося завантажити список звітів')}>
+            <Text size="sm">{datasetStorage.error}</Text>
+            <Button variant="default" size="xs" mt="xs" onClick={datasetStorage.retry}>
+              {t('Спробувати ще раз')}
+            </Button>
+          </Alert>
+        ) : !datasetStorage.loaded || (datasetHidden && workbookResolving) ? (
+          <Group justify="center" p="xl" role="status">
+            <Loader size="sm" />
+            <Text size="sm">{t('Завантаження звіту…')}</Text>
+          </Group>
+        ) : datasetHidden ? (
+          <Alert color="gray" icon={<CircleAlert size={18} />} title={t('Звіти зараз недоступні')}>
+            {t('Оберіть доступний звіт у вкладках або спробуйте оновити список.')}
+            <Button variant="default" size="xs" mt="xs" onClick={datasetStorage.retry}>
+              {t('Оновити')}
+            </Button>
+          </Alert>
+        ) : workbookRegister ? (
+          <SalesRegisterDayPanel
+            key={activeWorkbook}
+            workbook={{ from, to, returnsOnly: activeWorkbook === CUSTOMER_RETURN_WORKBOOK }}
+          />
+        ) : (
+          <form className="reports-stocks-form workbook-desk__form" onSubmit={submitReport}>
+            {isLoading ? (
+              <ConnectedReportJobProgressNotice store={jobProgressStore} onCancel={() => jobAbort.current?.abort()} />
+            ) : null}
+            {constructorContent ? (
+              <ConstructorDesk
+                title={
+                  activeProfile
+                    ? deskTitle
+                    : workbookLaunches.find((item) => item.fileName === activeWorkbook)?.label ??
+                      dataset?.Name ??
+                      deskTitle
+                }
+                templateName={activeTemplate?.Name ?? ''}
+                resolving={workbookResolving}
+                warning={catalogueNotice?.warning ?? null}
+                disabled={comparisonSettingsDisabled}
+                period={
+                  periodSupported
+                    ? {
+                        from,
+                        to,
+                        error: periodError,
+                        disabled: isLoading || workbookResolving,
+                        minDate:
+                          effectiveConfiguration?.period.minimumDate ??
+                          (supportsFullReportDateRange(dataSource) ? FULL_REPORT_MIN_DATE : REPORT_MIN_DATE),
+                        maxDate,
+                        onChange: (range) => {
+                          setFrom(range.from)
+                          setTo(range.to)
+                        },
+                      }
+                    : null
+                }
+                currentStateNotice={
+                  <Text size="sm">{t('Поточний стан на час читання даних. Історичний період не застосовується.')}</Text>
+                }
+                parameters={constructorContent.parameters}
+                panels={constructorContent.panels}
+                filters={constructorContent.filters}
+                extras={constructorContent.extras}
+                notices={pendingSettingsNotice('Сформувати')}
+                actions={{
+                  canSubmit: canSubmit && !workbookResolving,
+                  isLoading,
+                  blockedReason: workbookResolving ? null : submitBlockedReason || null,
+                  ran: Boolean(result),
+                  previewNeedsExport: Boolean(lastRun?.previewNeedsExport),
+                  filesStale,
+                  excelUrl,
+                  pdfUrl,
+                  fileBaseName: lastRun?.fileName ?? null,
+                  pending: appliedSettings.pending,
+                  canExport: Boolean(lastRun) || (canSubmit && !workbookResolving),
+                  resetDisabled: !canGenerateReport || isLoading,
+                  onPreview: () => void runReport(true),
+                  onGenerate: () => void runReport(false),
+                  onDownload: onReportDownload,
+                  onReset: resetReport,
+                  onCancel: () => {
+                    restoreWorkspace(appliedSettings.cancelSnapshot(activeTemplate), true)
+                  },
+                  onSaveTemplate: () => openDeskTemplates(true),
+                  onLoadTemplate: () => openDeskTemplates(false),
                 }}
               />
-              {analysis ? draftSelection.SelectedField.Name ? <CurrentVparivanieAnalysisValuePicker selection={draftSelection} selections={editorSelections} descriptor={draftDescriptor} status={hierarchyStatus} from={from} to={to}
-                onChange={Values => setDraftSelection(current => current ? changeAnalysisSelectionValues(current, Values, analysis.filters.find(field => field.type === current.SelectedField.Type)) : current)} /> : <Text size="sm">Оберіть поле відбору.</Text>
-                : isReturnItemStatusSelection(request, draftSelection.SelectedField.Type) ? <ReturnItemStatusPicker dataset={dataset} selection={draftSelection}
-                  onChange={Values => setDraftSelection(current => current ? { ...current, Values } : current)} />
-                : isDatasetGroupSelection(dataset, draftSelection) ? <CurrentVparivanieAnalysisValuePicker selection={draftSelection} selections={editorSelections}
-                  descriptor={draftDescriptor} status={hierarchyStatus} from={from} to={to} searchItems={draftItemSearch} renderItemPicker={nativeProductItemRenderer(dataSource, dataset, draftSelection)}
-                  onChange={Values => setDraftSelection(current => current ? { ...current, Values } : current)} /> : <SelectionValuePicker request={request}
-                dataSource={dataSource}
-                dataset={dataset}
-                lookupProfitReadMode={documentLookup.mode} lookupProfitUnavailable={documentLookup.unavailable} lookupSourceWorld={lookupSourceWorld}
-                from={from}
-                label={t('Значення')}
-                selection={draftSelection}
-                selections={editorSelections}
-                to={to}
-                width="100%"
-                onSelectionChange={next => setDraftSelection(current => current ? { ...current, Values: next.Values, FilterCondition: next.FilterCondition } : current)}
-                onChange={(values) => setDraftSelection((current) => current ? { ...current, Values: values } : current)}
-              />}
-            </div>
-            {draftPartyRole && draftSelection && <CounterpartyFilterAction role={draftPartyRole} selection={draftSelection}
-              dataSource={dataSource} dataset={dataset} request={request} onChange={setDraftSelection} from={from} to={to} analysisField={analysis && draftDescriptor}
-              lookupSourceWorld={lookupSourceWorld} lookupProfitReadMode={documentLookup.mode} disabled={documentLookup.unavailable} />}
-            {draftValueError ? <Alert color="yellow">{draftValueError}</Alert> : null}
-            <AppModalFooter>
-              <Button color="gray" type="button" variant="default" onClick={closeEditor}>{t('Скасувати')}</Button>
-              <Button
-                color={CREATE_ACTION_COLOR}
-                disabled={!draftSelection.SelectedField.Name || !allCounterparties && (!draftSelection.Values.length || !!draftValueError)}
-                leftSection={<Save size={16} />}
-                type="button"
-                onClick={saveDraft}
-              >
-                {t('Зберегти')}
-              </Button>
-            </AppModalFooter>
-          </Stack>
+            ) : (
+              <>
+                <WorkbookHeader
+                  title={deskTitle}
+                  showTitle={!activeWorkbook}
+                  templateName={activeTemplate?.Name ?? ''}
+                  resolving={workbookResolving}
+                  warning={catalogueNotice?.warning ?? null}
+                />
+                <WorkbookSettings
+                  unified
+                  sections={selectionOnly ? deskSections.filter((section) => section.id === 'filters') : deskSections}
+                  advanced={selectionOnly ? null : advancedContent}
+                  disabled={comparisonSettingsDisabled}
+                  period={
+                    periodSupported ? (
+                      <WorkbookPeriodField
+                        from={from}
+                        to={to}
+                        minDate={
+                          effectiveConfiguration?.period.minimumDate ??
+                          (supportsFullReportDateRange(dataSource) ? FULL_REPORT_MIN_DATE : REPORT_MIN_DATE)
+                        }
+                        maxDate={maxDate}
+                        presets={periodPresets}
+                        error={periodError}
+                        disabled={isLoading || workbookResolving}
+                        onFromChange={setFrom}
+                        onToChange={setTo}
+                      />
+                    ) : (
+                      <Text size="sm">
+                        {t('Поточний стан на час читання даних. Історичний період не застосовується.')}
+                      </Text>
+                    )
+                  }
+                />
+                {selectionOnly && regionalPanel ? <div className="workbook-desk__group">{regionalPanel}</div> : null}
+                {pendingSettingsNotice('Застосувати й показати')}
+                <WorkbookActionBar
+                  canSubmit={canSubmit && !workbookResolving}
+                  isLoading={isLoading}
+                  blockedReason={workbookResolving ? null : submitBlockedReason || null}
+                  ran={Boolean(result)}
+                  previewNeedsExport={Boolean(lastRun?.previewNeedsExport)}
+                  filesStale={filesStale}
+                  excelUrl={excelUrl}
+                  pdfUrl={pdfUrl}
+                  fileBaseName={lastRun?.fileName ?? null}
+                  resetDisabled={!canGenerateReport || isLoading}
+                  onPreview={() => void runReport(true)}
+                  onGenerate={() => void runReport(false)}
+                  onDownload={onReportDownload}
+                  onReset={resetReport}
+                  pending={appliedSettings.pending}
+                  canExport={Boolean(lastRun) || (canSubmit && !workbookResolving)}
+                  onCancel={() => {
+                    restoreWorkspace(appliedSettings.cancelSnapshot(activeTemplate), true)
+                  }}
+                  onSaveTemplate={() => openDeskTemplates(true)}
+                  applyLabel="Застосувати й показати"
+                />
+              </>
+            )}
+            {lastRun ? (
+              <Text size="sm" role="status">
+                {t('Період показаного результату')}: {resultSummary.period}
+              </Text>
+            ) : null}
+            <WorkbookResult
+              dataSource={dataSource}
+              title={runTitle}
+              period={resultSummary.period}
+              isLoading={isLoading}
+              error={error}
+              emptyRun={emptyRunNotice}
+              generated={Boolean(lastRun?.hasDocument && !preview)}
+              stale={!preview && !lastRun && !isLoading && !error && shownReport === deskReportKey}
+              table={
+                preview ? (
+                  <ReportPreviewPages
+                    key={preview.ResultSession?.ResultId ?? preview.ResultSha256}
+                    initial={preview}
+                    request={resultRequest}
+                    embedded
+                  />
+                ) : null
+              }
+              excelUrl={excelUrl}
+              pdfUrl={pdfUrl}
+              fileBaseName={lastRun?.fileName ?? null}
+              onDownload={onReportDownload}
+            />
+          </form>
+        )}
+      </div>
+      <ReportModal
+        centered
+        classNames={{ body: 'reports-stocks-template-modal__body', title: 'reports-stocks-modal-title' }}
+        opened={deskTemplatesOpened}
+        closeOnClickOutside={!templateStorage.busy}
+        closeOnEscape={!templateStorage.busy}
+        closeButtonProps={{ disabled: templateStorage.busy }}
+        size={820}
+        title={t('Шаблони звіту')}
+        onClose={() => setDeskTemplatesOpened(false)}
+      >
+        {deskTemplatesOpened ? (
+          <ReportTemplatesPanel
+            storage={templateStorage}
+            datasets={datasetStorage.datasets}
+            callerKey={ownerId}
+            configurationReady={!templateConfigurationError && !workbookResolving}
+            configurationName={deskTitle}
+            key={`${ownerId}:${templateIntent.revision}`}
+            initiallyCreating={templateIntent.create}
+            notice={templateNotice ?? templateStorage.notice}
+            templateName={templateName}
+            activeTemplate={activeTemplate}
+            disabled={!canGenerateReport || isLoading}
+            onRenamed={renamedTemplate}
+            onClearNotice={() => {
+              setTemplateNotice(null)
+              templateStorage.clearNotice()
+            }}
+            onApply={(template) => {
+              if (applyTemplate(template)) setDeskTemplatesOpened(false)
+            }}
+            onDeleted={deletedTemplate}
+            onNameChange={setTemplateName}
+            onRefresh={loadTemplates}
+            onSave={saveTemplate}
+            onUpdate={updateTemplate}
+          />
         ) : null}
       </ReportModal>
-      <ReportCounterpartyDirectory role={directoryRole ?? null} onClose={() => setDirectoryRole(undefined)}
-        {...(directoryRole && directoryFilter(directoryRole))} />
-    </>
-  )
-}
-
-export function InlineReportSelection({ dataset, request, selection, selections, index, dataSource, from, to, filterFieldOptions,
-  lookupProfitReadMode, lookupProfitUnavailable, lookupSourceWorld, onChange,
-  variant = 'card', selected = false, onSelect,
-}: Pick<ReportSelectionsCardProps, 'dataset' | 'request' | 'selections' | 'dataSource' | 'from' | 'to' | 'filterFieldOptions' | 'lookupProfitReadMode'
-  | 'lookupProfitUnavailable' | 'lookupSourceWorld' | 'onChange'> & { selection: ReportSelection; index: number
-  variant?: 'card' | 'row'; selected?: boolean; onSelect?: () => void }) {
-  const { t } = useI18n()
-  const analysis = currentVparivanieAnalysisCapability(dataset)
-  const managerLookup = financialBuyerManagerLookupPolicy(dataset, request, selection.SelectedField.Type, lookupProfitReadMode, lookupProfitUnavailable)
-  const documentLookup = financialDocumentLookupPolicy(dataset, request, selection.SelectedField.Type, managerLookup.mode, managerLookup.unavailable)
-  const allowedConditions = reportSelectionConditions(dataSource, dataset, request, selection.SelectedField.Type)
-  const conditions = isReturnItemStatusSelection(request, selection.SelectedField.Type) ? REPORT_FILTER_CONDITIONS.filter(condition => [0, 1, 2, 4].includes(condition.Type) || condition.Type === selection.FilterCondition.Type) : analysis ? analysisFilterConditions(dataset, selection.SelectedField.Type)
-    : dataSource === 39 ? currentVparivanieFilterConditions(selection.SelectedField.Type)
-      : withCurrentGroupCondition(withDatasetGroupConditions(dataset, selection.SelectedField.Type, allowedConditions ? REPORT_FILTER_CONDITIONS.filter(condition => (allowedConditions.has(condition.Type) || condition.Type === selection.FilterCondition.Type)) : REPORT_FILTER_CONDITIONS,
-        allowedConditions ?? REPORT_FILTER_CONDITIONS.map(condition => condition.Type)), selection)
-  const admittedConditions = allowedConditions ? new Set([...allowedConditions, ...datasetGroupConditionTypes(dataset, selection.SelectedField.Type, allowedConditions)]) : null
-  const change = (value: ReportSelection) => onChange({ kind: 'replace', index, selection: value })
-  const directoryFilter = (role: ReportCounterpartyRole) =>
-    fieldDirectoryFilter(role, dataSource, dataset, request, filterFieldOptions, selection, change)
-  const descriptor = analysis ? analysis.filters.find(field => field.type === selection.SelectedField.Type)
-    : datasetHierarchyDescriptor(dataset, selection.SelectedField.Type, selection.SelectedField.Name)
-  const hierarchyStatus = useAnalysisHierarchyStatus(needsHierarchyStatus(descriptor))
-  const itemSearch = useDatasetItemSearch(dataSource, selection.SelectedField.Type, documentLookup.mode)
-  const valueError = returnItemStatusSelectionError(request, dataset, selection) ?? (analysis ? hierarchyStatusError(descriptor, selection.FilterCondition.Type, hierarchyStatus) ?? analysisSelectionValueError(selection, descriptor)
-    : scopedSelectionValueError(dataSource, selection, dataset) ?? hierarchyStatusError(descriptor, selection.FilterCondition.Type, hierarchyStatus) ?? reportSelectionEditorCardinalityError(dataSource, request, selection) ?? datasetGroupSelectionError(dataset, selection))
-  const fields = groupCanonicalFilterOptions(dataSource, analysis ? analysis.filters.map(field => ({ value: String(field.type), label: field.name,
-    disabled: field.available === false, field: { Type: field.type } })) : filterFieldOptions)
-  const retainedOption = retainedFilterOption(dataSource, selection.SelectedField)
-  const changeField = (value: string | null) => {
-    const field = analysis ? analysis.filters.find(item => String(item.type) === value) : null
-    const option = filterFieldOptions.find(item => item.value === value)
-    if (value !== null && (analysis ? !field || field.available === false || !canSelectReportFilterField(field.type)
-      : !option || !canSelectReportFilterField(option.field.Type))) return
-    change({ ...selection, SelectedField: field ? { Type: field.type, Name: field.name } : option?.field ?? { Type: 0, Name: '' },
-      FilterCondition: field ? analysisFilterConditions(dataset, field.type)[0]
-        : dataSource === 39 ? currentVparivanieFilterConditions(option?.field.Type ?? 0)[0] : conditions[0], Values: [] })
-  }
-  const changeCondition = (value: string | null) => {
-    const condition = conditions.find(item => String(item.Type) === value) ?? conditions[0]
-    change(analysis || descriptor?.hierarchy ? changeAnalysisSelectionCondition(selection, condition) : { ...selection, FilterCondition: condition })
-  }
-  const valuePicker = !selection.SelectedField.Name ? <Text size="sm">Оберіть поле відбору.</Text>
-    : analysis ? <CurrentVparivanieAnalysisValuePicker selection={selection} selections={selections}
-      descriptor={descriptor} status={hierarchyStatus} from={from} to={to}
-      onChange={Values => change(changeAnalysisSelectionValues(selection, Values, analysis.filters.find(field => field.type === selection.SelectedField.Type)))} />
-    : isReturnItemStatusSelection(request, selection.SelectedField.Type) ? <ReturnItemStatusPicker dataset={dataset} selection={selection} onChange={Values => change({ ...selection, Values })} />
-    : isDatasetGroupSelection(dataset, selection) ? <CurrentVparivanieAnalysisValuePicker selection={selection} selections={selections}
-      descriptor={descriptor} status={hierarchyStatus} from={from} to={to} searchItems={itemSearch} renderItemPicker={nativeProductItemRenderer(dataSource, dataset, selection)} onChange={Values => change({ ...selection, Values })} />
-    : <SelectionValuePicker request={request} dataSource={dataSource} dataset={dataset} lookupProfitReadMode={documentLookup.mode} lookupProfitUnavailable={documentLookup.unavailable}
-      lookupSourceWorld={lookupSourceWorld}
-      from={from} to={to} label={t('Значення')} selection={selection} selections={selections} width="100%"
-      onSelectionChange={change}
-      onChange={Values => change({ ...selection, Values })} />
-  const buyerIdentityField = dataSource === 2 && (selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.customerName
-    || selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.customerRegionCode)
-  const displayedValuePicker = buyerIdentityField ? <Stack gap={4}>
-    <Group gap={4}>
-      <Button size="compact-xs" variant={selection.IsChecked === false ? 'light' : 'subtle'}
-        aria-pressed={selection.IsChecked === false} onClick={() => change({ ...selection, IsChecked: false })}>
-        {t('Усі покупці')}
-      </Button>
-      <Button size="compact-xs" variant={selection.IsChecked !== false ? 'light' : 'subtle'}
-        aria-pressed={selection.IsChecked !== false} onClick={() => change({ ...selection, IsChecked: true })}>
-        {t('Вибрати покупців')}
-      </Button>
-    </Group>
-    {selection.IsChecked === false
-      ? null
-      : valuePicker}
-  </Stack> : valuePicker
-  const partyRole = counterpartyListRole(dataSource, selection, filterFieldOptions, analysis)
-  const partyListAction = partyRole && <CounterpartyFilterAction role={partyRole} selection={selection} dataSource={dataSource}
-    dataset={dataset} request={request} onChange={change} from={from} to={to} analysisField={analysis && descriptor} lookupSourceWorld={lookupSourceWorld}
-    lookupProfitReadMode={documentLookup.mode} disabled={documentLookup.unavailable}
-    actionLabel={variant === 'row' ? t('Вибрати значення умови {position}', { position: index + 1 }) : undefined} />
-  if (variant === 'row' && request) {
-    const rowConditions = conditions.filter(condition => condition.Type === selection.FilterCondition.Type || admittedConditions === null || admittedConditions.has(condition.Type))
-    return <ReportFilterRow label={t('Умова відбору {position}', { position: index + 1 })}
-      selected={selected} onSelect={onSelect} toggle={
-<Checkbox size="xs" aria-label={t('Увімкнути умову {position}', { position: index + 1 })} checked={selection.IsChecked !== false}
-        onChange={event => change({ ...selection, IsChecked: event.currentTarget.checked })} />} field={<ReportFilterFieldSelect size="xs" label={t('Поле')} searchable allowDeselect={false} data={fields}
-        retainedOption={retainedOption} directoryFilter={directoryFilter}
-        placeholder={t('Оберіть поле')} value={selection.SelectedField.Name ? String(selection.SelectedField.Type) : null} onChange={changeField} />} condition={<ReportComparisonSelect size="xs" label="Тип порівняння" allowDeselect={false}
-        description={groupConditionsNotice(descriptor, selection.FilterCondition.Type)}
-        data={rowConditions.filter(condition => condition.Type === selection.FilterCondition.Type || !analysisConditionUnavailableReason(descriptor, condition.Type, hierarchyStatus)).map(condition => ({ value: String(condition.Type), label: constructorConditionLabel(condition.Type, condition.Name),
-          disabled: admittedConditions !== null && !admittedConditions.has(condition.Type)
-            || !!analysisConditionUnavailableReason(descriptor, condition.Type, hierarchyStatus) }))}
-        value={String(selection.FilterCondition.Type)} onChange={changeCondition} />} value={displayedValuePicker} action={<>
-        {partyListAction || <Tooltip label={t('Вибрати значення')}><ActionIcon type="button" variant="default" size={24} disabled={!selection.SelectedField.Name}
-          aria-label={t('Вибрати значення умови {position}', { position: index + 1 })} onClick={event => {
-            const input = event.currentTarget.closest('.constructor-selection-row')?.querySelector<HTMLInputElement>('.constructor-selection-row__value input:not([type="hidden"]):not([disabled])')
-            input?.focus(); input?.click()
-          }}><Ellipsis size={14} /></ActionIcon></Tooltip>}
-        <TableRowAction action="delete" label={t('Видалити умову {position}', { position: index + 1 })} onClick={() => onChange({ kind: 'delete', index })} />
-      </>} error={selection.IsChecked !== false && (valueError || admittedConditions?.has(selection.FilterCondition.Type) === false)
-        ? <Alert color="yellow" p="xs">{valueError ?? groupConditionsNotice(descriptor, selection.FilterCondition.Type)
-          ?? 'Ця умова недоступна для вибраного поля. Виберіть доступну умову або вимкніть відбір.'}</Alert> : null} />
-  }
-  return <section className="workbook-inline-selection" role="group" aria-label={t('Умова відбору {position}', { position: index + 1 })}>
-    <Checkbox aria-label={t('Увімкнути умову {position}', { position: index + 1 })} checked={selection.IsChecked !== false}
-      onChange={event => change({ ...selection, IsChecked: event.currentTarget.checked })} />
-    <div className="workbook-inline-selection__field"><ReportFilterFieldSelect label={t('Поле')} searchable allowDeselect={false}
-      retainedOption={retainedOption} directoryFilter={directoryFilter}
-      data={fields} placeholder={t('Оберіть поле')} value={selection.SelectedField.Name ? String(selection.SelectedField.Type) : null}
-      renderOption={({ option }) => <span title={analysis?.filters.find(field => String(field.type) === option.value)?.unavailabilityReason ?? undefined}>{option.label}</span>}
-      onChange={changeField} />
-      {analysis?.filters.filter(field => field.available === false && selection.SelectedField.Name && field.type === selection.SelectedField.Type).map(field => <Text size="xs" c="dimmed" key={field.type}>{field.name}: {field.unavailabilityReason}</Text>)}
-    </div>
-    <div className="workbook-inline-selection__condition"><ReportComparisonSelect label={t('Умова')} allowDeselect={false}
-      description={groupConditionsNotice(descriptor, selection.FilterCondition.Type)}
-      data={conditions.filter(condition => condition.Type === selection.FilterCondition.Type || !analysisConditionUnavailableReason(descriptor, condition.Type, hierarchyStatus)).map(condition => ({ value: String(condition.Type), label: constructorConditionLabel(condition.Type, condition.Name),
-        disabled: admittedConditions !== null && !admittedConditions.has(condition.Type)
-          || !!analysisConditionUnavailableReason(descriptor, condition.Type, hierarchyStatus) }))}
-      value={String(selection.FilterCondition.Type)} onChange={changeCondition} /></div>
-    <div className="workbook-inline-selection__value">{displayedValuePicker}{partyListAction}</div>
-    <TableRowAction action="delete" label={t('Видалити умову {position}', { position: index + 1 })} onClick={() => onChange({ kind: 'delete', index })} />
-    {valueError && selection.IsChecked !== false ? <div className="workbook-inline-selection__error"><Alert color="yellow">{valueError}</Alert></div> : null}
-  </section>
-}
-
-function counterpartyListRole(source: number, selection: ReportSelection, options: FilterFieldOption[],
-  analysis: ReturnType<typeof currentVparivanieAnalysisCapability>) {
-  const field = selection.SelectedField
-  const available = analysis
-    ? analysis.filters.some(item => item.type === field.Type && item.available !== false && item.conditions.includes(selection.FilterCondition.Type))
-    : options.some(option => option.field.Type === field.Type)
-  if (!field.Name || ![0, 1, 2, 4].includes(selection.FilterCondition.Type) || !available)
-    return undefined
-  return counterpartyRoleForField(source, field)
-}
-
-function counterpartyRoleForField(source: number, field: ReportFilterField) {
-  const { section, label } = canonicalFilterField(source, field.Type, field.Name)
-  return section === COUNTERPARTY_FILTER_SECTION ? REPORT_COUNTERPARTY_ROLES.find(role => role.label === label)?.key : undefined
-}
-
-function fieldDirectoryFilter(role: ReportCounterpartyRole, source: number, dataset: ReportDataset | undefined,
-  request: ReportRequestBody | undefined, options: FilterFieldOption[],
-  selection: ReportSelection, onChange: (selection: ReportSelection) => void): DirectoryFilter | undefined {
-  const analysis = currentVparivanieAnalysisCapability(dataset)
-  const descriptor = analysis?.filters.find(item => item.available !== false
-    && counterpartyRoleForField(source, { Type: item.type, Name: item.name }) === role)
-  const field = analysis ? descriptor && { Type: descriptor.type, Name: descriptor.name }
-    : options.find(option => counterpartyRoleForField(source, option.field) === role)?.field
-  if (!field) return undefined
-  const allowed = descriptor ? new Set(descriptor.conditions) : reportSelectionConditions(source, dataset, request, field.Type)
-  const conditions = (source === 39 && !descriptor ? currentVparivanieFilterConditions(field.Type) : REPORT_FILTER_CONDITIONS)
-    .filter(condition => !allowed || allowed.has(condition.Type))
-  if (!conditions.length) return undefined
-  const sameFilter = selection.SelectedField.Type === field.Type && conditions.some(item => item.Type === selection.FilterCondition.Type)
-  const target = sameFilter
-    ? { ...selection, SelectedField: { ...selection.SelectedField, ...field } }
-    : { SelectedField: field, FilterCondition: conditions[0], Values: [], IsChecked: true }
-  const listCondition = descriptor ? analysisListCondition(target.FilterCondition.Type, descriptor)
-    : reportSelectionListCondition(source, dataset, request, target)
-  return counterpartyChoiceFilter(target, listCondition, onChange)
-}
-
-function counterpartyChoiceFilter(selection: ReportSelection, listCondition: ReportFilterCondition | undefined,
-  onChange: (selection: ReportSelection) => void): DirectoryFilter {
-  return {
-    choice: { all: selection.IsChecked === false, values: selection.Values },
-    multiple: !!listCondition || isMultiValueReportCondition(selection.FilterCondition.Type),
-    onApply: ({ all, values }) => onChange({ ...selection, IsChecked: !all, Values: values,
-      FilterCondition: values.length > 1 && listCondition ? listCondition : selection.FilterCondition }),
-  }
-}
-
-function CounterpartyFilterAction({ role, selection, dataSource, dataset, request, from, to, analysisField, lookupSourceWorld,
-  lookupProfitReadMode, disabled, actionLabel, onChange }: Pick<ReportSelectionsCardProps,
-  'dataSource' | 'dataset' | 'request' | 'from' | 'to' | 'lookupSourceWorld' | 'lookupProfitReadMode'> & {
-    analysisField?: AnalysisFieldDescriptor | null
-    role: ReportCounterpartyRole
-    selection: ReportSelection
-    disabled?: boolean
-    actionLabel?: string
-    onChange: (selection: ReportSelection) => void
-  }) {
-  const [open, setOpen] = useState(false)
-  const field = selection.SelectedField.Type
-  const listCondition = analysisField ? analysisListCondition(selection.FilterCondition.Type, analysisField)
-    : reportSelectionListCondition(dataSource, dataset, request, selection)
-  const searchPage = useCallback(async (value: string, offset: number, signal: AbortSignal) => {
-    if (analysisField) {
-      const rows = await searchAnalysisValues(analysisHierarchy(analysisField)?.itemField ?? field, value, from, to, undefined, signal, offset)
-      return { entries: rows.map(item => ({ Data: item.data, Name: item.name, Value: 0 })),
-        hasMore: rows.length === REPORT_COUNTERPARTY_PAGE_SIZE && offset + REPORT_COUNTERPARTY_PAGE_SIZE <= REPORT_COUNTERPARTY_LOOKUP_MAX_OFFSET }
-    }
-    const rows = await searchCounterpartyFilterValues(dataSource, field, { value, offset, limit: REPORT_COUNTERPARTY_PAGE_SIZE + 1 },
-      signal, lookupSourceWorld, lookupProfitReadMode)
-    return {
-      entries: rows.slice(0, REPORT_COUNTERPARTY_PAGE_SIZE).map(row => createSelectedValue(row, dataSource, field)),
-      hasMore: rows.length > REPORT_COUNTERPARTY_PAGE_SIZE && offset + REPORT_COUNTERPARTY_PAGE_SIZE <= REPORT_COUNTERPARTY_LOOKUP_MAX_OFFSET,
-    }
-  }, [analysisField, dataSource, field, from, to, lookupSourceWorld, lookupProfitReadMode])
-  return <>
-    {actionLabel ? <Tooltip label="Вибрати зі списку"><ActionIcon aria-label={actionLabel} type="button" variant="default"
-      size={24} disabled={disabled} onClick={() => setOpen(true)}><Ellipsis size={14} /></ActionIcon></Tooltip>
-      : <Button size="compact-xs" variant="subtle" disabled={disabled} onClick={() => setOpen(true)}>Вибрати зі списку</Button>}
-    {open && <ReportCounterpartyDirectory role={role} onClose={() => setOpen(false)} searchPage={searchPage}
-      {...counterpartyChoiceFilter(selection, listCondition, onChange)} />}
-  </>
-}
-
-function withCurrentGroupCondition(conditions: ReportFilterCondition[], selection: ReportSelection | null | undefined): ReportFilterCondition[] {
-  const current = selection?.FilterCondition
-  return current && [3, 5, 6, 7].includes(current.Type) && !conditions.some(condition => condition.Type === current.Type)
-    ? [...conditions, current].sort((a, b) => a.Type - b.Type) : conditions
-}
-
-function useDatasetItemSearch(dataSource: number, field: number | undefined, profitReadMode: 0 | 1 | undefined): AnalysisItemSearch | undefined {
-  return useMemo(() => field === undefined || dataSource === 39 ? undefined : (value: string, offset: number, signal: AbortSignal) =>
-    searchDatasetReportValues(dataSource, field, { value, offset, limit: LOOKUP_SEARCH_LIMIT }, signal, undefined, undefined, undefined,
-      dataSource === 35 || dataSource === 38 ? profitReadMode : undefined)
-      .then(items => items.flatMap(item => item.Id === undefined || item.Id === null ? []
-        : [{ id: String(item.Id), name: getEntityDisplayName(item), data: { Id: item.Id } }])), [dataSource, field, profitReadMode])
-}
-
-function needsHierarchyStatus(descriptor: AnalysisFieldDescriptor | undefined): boolean {
-  const hierarchy = analysisHierarchy(descriptor)
-  return !!hierarchy && hierarchy.groupKind !== 'productGroup'
-}
-
-function hierarchyStatusError(descriptor: AnalysisFieldDescriptor | undefined, condition: number, status: AnalysisHierarchyStatus | null): string | null {
-  return status ? analysisConditionUnavailableReason(descriptor, condition, status) : null
-}
-
-function groupConditionsNotice(descriptor: AnalysisFieldDescriptor | undefined, condition?: number): string | undefined {
-  if (!analysisHierarchy(descriptor) && condition !== undefined && [3, 5, 6, 7].includes(condition))
-    return 'Сервер не підтвердив групи для цього поля. Збережену умову не змінено; виберіть доступну умову або вимкніть відбір.'
-  return undefined
-}
-
-function cloneReportSelection(selection: ReportSelection, dataSource: number): ReportSelection {
-  if (isNativePriceFilterField(dataSource, selection.SelectedField.Type)) return structuredClone(selection)
-  return {
-    ...selection,
-    FilterCondition: { ...selection.FilterCondition },
-    SelectedField: { ...selection.SelectedField },
-    Values: selection.Values.map((value) => {
-      if (dataSource === 44) return { ...value, Data: structuredClone(value.Data) }
-      const reference = dataSource === 35 && selection.SelectedField.Type === 60 ? financialBuyerManagerReference(value.Data)
-        : selection.SelectedField.Type === 12 ? financialDocumentReference(value.Data) : null
-      return { ...value, Data: dataSource === 2 && selection.SelectedField.Type === 64 ? value.Data : reference ?? { ...value.Data } }
-    }),
-  }
-}
-
-function getSelectionValuesSummary(selection: ReportSelection, t: TranslateFunction) {
-  if (!selection.Values.length) {
-    return t('Значення не вибрано')
-  }
-
-  const visibleValues = savedValueCaptions(selection.Values).slice(0, 2).join(', ')
-  const hiddenCount = selection.Values.length - 2
-
-  return hiddenCount > 0 ? `${visibleValues} · +${hiddenCount}` : visibleValues
-}
-
-function getSelectionFieldSummary(
-  selection: ReportSelection,
-  filterFieldOptions: FilterFieldOption[],
-  t: TranslateFunction,
-) {
-  const label = filterFieldOptions.find((option) => option.value === String(selection.SelectedField.Type))?.label
-
-  if (!label) {
-    return t('Поле не вибрано')
-  }
-
-  const separatorIndex = label.indexOf(':')
-
-  if (separatorIndex === -1) {
-    return label
-  }
-
-  const groupLabel = label.slice(0, separatorIndex).trim()
-  const fieldLabel = label.slice(separatorIndex + 1).trim()
-
-  return groupLabel === fieldLabel ? fieldLabel : label
-}
-
-type SelectionValuePickerProps = {
-  request?: ReportRequestBody
-  dataSource: number
-  dataset?: ReportDataset | null
-  lookupProfitReadMode?: 0 | 1
-  lookupProfitUnavailable?: boolean
-  lookupSourceWorld?: number
-  error?: string
-  from: string
-  label?: string
-  selection: ReportSelection
-  selections: ReportSelection[]
-  to: string
-  width?: number | string
-  onChange: (values: ReportSelectedValue[]) => void
-  onSelectionChange?: (selection: ReportSelection) => void
-}
-
-const EMPTY_LOOKUP_OPTIONS: ReportEntity[] = []
-
-function nativeProductItemRenderer(dataSource: number, dataset: ReportDataset | undefined, selection: ReportSelection) {
-  return selection.SelectedField.Type === 1 && !!productLookupBinding(dataset, dataSource)
-    ? (context: import('./NativeSalesProductPicker').NativeProductItemPickerContext) => <NativeSalesProductPicker dataSource={dataSource} dataset={dataset} {...context} /> : undefined
-}
-
-export function SelectionValuePicker(props: SelectionValuePickerProps) {
-  const listCondition = props.onSelectionChange
-    ? reportSelectionListCondition(props.dataSource, props.dataset, props.request, props.selection) : undefined
-  const { selection, onSelectionChange } = props
-  const listSelection = useMemo(() => listCondition ? { ...selection, FilterCondition: listCondition } : selection, [selection, listCondition])
-  const changeList = useCallback((Values: ReportSelectedValue[]) => onSelectionChange?.({ ...selection, Values,
-    FilterCondition: Values.length > 1 && listCondition ? listCondition : selection.FilterCondition }), [selection, listCondition, onSelectionChange])
-  const pickerProps = listCondition ? { ...props, selection: listSelection, onChange: changeList } : props
-  if (isNativePriceFilterField(props.dataSource, props.selection.SelectedField.Type))
-    return <NativePriceFilterValuePicker {...pickerProps} disabled={props.lookupProfitUnavailable} />
-  return <LegacySelectionValuePicker {...pickerProps} />
-}
-
-function LegacySelectionValuePicker(props: SelectionValuePickerProps) {
-  if (props.selection.SelectedField.Type === 1 && [0, 1, 2, 4].includes(props.selection.FilterCondition.Type) && productLookupCapability(props.dataset, props.dataSource))
-    return <NativeSalesProductPicker dataSource={props.dataSource} dataset={props.dataset ?? undefined} selection={props.selection} onChange={props.onChange} label={props.label} error={props.error} disabled={props.lookupProfitUnavailable} />
-  if (props.dataSource === 2 && props.selection.SelectedField.Type === 1 && props.dataset?.salesProductLookup !== undefined && [0, 1, 2, 4].includes(props.selection.FilterCondition.Type))
-    return <NativeSalesProductPicker dataSource={props.dataSource} dataset={props.dataset} selection={props.selection} onChange={props.onChange} label={props.label} error={props.error} disabled={props.lookupProfitUnavailable} />
-  if (props.dataSource !== 46 && props.selection.SelectedField.Type === 3)
-    return <CustomerGroupTopPicker selection={props.selection} label={props.label} disabled={props.lookupProfitUnavailable} error={props.error} onChange={props.onChange} />
-  const exactField = props.selection.SelectedField.Type
-  if (isCustomerGroupExactSelection(props.dataSource, exactField))
-    return <CustomerGroupExactChoicePicker key={exactField} field={exactField} selection={props.selection} label={props.label}
-      disabled={props.lookupProfitUnavailable} error={props.error} onChange={props.onChange} />
-  return isCustomerGroupOrganization(props.dataSource, props.selection.SelectedField.Type)
-    ? <CustomerGroupOrganizationPicker selection={props.selection} label={props.label} disabled={props.lookupProfitUnavailable}
-        error={props.error} onChange={props.onChange} />
-    : isCustomerGroupRegion(props.dataSource, props.selection.SelectedField.Type)
-      ? <CustomerGroupRegionPicker selection={props.selection} label={props.label} disabled={props.lookupProfitUnavailable}
-          error={props.error} onChange={props.onChange} />
-      : <CommonSelectionValuePicker {...props} />
-}
-
-function CommonSelectionValuePicker({ request, dataSource, dataset, lookupProfitReadMode, lookupProfitUnavailable, lookupSourceWorld, error, from, label, selection, selections, to, width = 320, onChange }: SelectionValuePickerProps) {
-  const { t } = useI18n()
-  const [search, setSearch] = useValueState('')
-  const documentLookup = salesDocumentLookupPolicy(dataSource, selection.SelectedField.Type, dataset, lookupProfitUnavailable, from, to)
-  const nativeSalesDocument = documentLookup.native
-  const lookupUnavailable = documentLookup.unavailable
-  const filterExpression = request ? requestFilterExpression(request) : undefined
-  const manufacturerSupplierIds = useMemo(() => {
-    if (selection.SelectedField.Type !== REPORT_FILTER_FIELD_TYPES.productManufacturer) return ''
-    return chosenGoodsSuppliers(selections, filterExpression, dataSource === 2)?.join(',') ?? null
-  }, [dataSource, filterExpression, selection.SelectedField.Type, selections])
-  const lookupScope = JSON.stringify([dataSource, selection.SelectedField.Type, nativeSalesDocument, lookupProfitReadMode ?? null, lookupUnavailable === true, ...documentLookup.period, manufacturerSupplierIds])
-  const [optionResult, setOptionResult] = useValueState<{ scope: string; items: ReportEntity[]; failed?: boolean }>({ scope: '', items: [] })
-  const options = optionResult.scope === lookupScope ? optionResult.items : EMPTY_LOOKUP_OPTIONS
-  const lookupFailed = optionResult.scope === lookupScope && optionResult.failed === true
-  const [isLoading, setLoading] = useValueState(false)
-  const [docStatus, setDocStatus] = useValueState('All')
-  const [docOrganisationIds, setDocOrganisationIds] = useValueState<string[]>([])
-  const [docSelfSales, setDocSelfSales] = useValueState(false)
-  const [organizationOptions, setOrganizationOptions] = useValueState<ReportEntity[]>([])
-  const [debouncedSearch] = useDebouncedValue(search, REPORT_VALUE_SEARCH_DEBOUNCE_MS)
-  const [lookupAttempt, setLookupAttempt] = useValueState(0)
-  const nativeLookup = usesNativeReportLookup(dataSource) || usesPurchaseReceiptWarehouseLookup(dataSource, selection.SelectedField.Type)
-    || usesSalesAgreementCatalogue(dataSource, selection.SelectedField.Type)
-  // Current reservations resolve exact ClientAgreement identities from their own
-  // facts; the sales-only dependent customer-agreement picker must not run here.
-  const lookupMode = usesSharedProductTopLookup(dataSource, selection.SelectedField.Type) ? 'static'
-    : nativeLookup || nativeSalesDocument ? 'search' : getSelectionLookupMode(selection.SelectedField.Type)
-  const isSaleDocumentFilter = documentLookup.legacyAllowed
-    && !nativeLookup && !nativeSalesDocument && PERIOD_SCOPED_FILTER_FIELD_TYPES.has(selection.SelectedField.Type)
-  const saleDocumentFilters = useMemo(
-    () => ({
-      organisationIds: docOrganisationIds.map((id) => Number(id)),
-      status: docStatus,
-      type: docSelfSales ? ('Self' as const) : ('All' as const),
-    }),
-    [docOrganisationIds, docSelfSales, docStatus],
-  )
-  const organizationSelectData = useMemo(
-    () =>
-      organizationOptions.flatMap((organization) =>
-        typeof organization.Id === 'number'
-          ? [{ label: getEntityDisplayName(organization), value: String(organization.Id) }]
-          : [],
-      ),
-    [organizationOptions],
-  )
-  const normalizedSearch = lookupMode === 'search' ? debouncedSearch.trim() : ''
-  const minSearchLength = nativeLookup || nativeSalesDocument || selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.customerName ? 0 : getSelectionLookupMinLength(selection.SelectedField.Type)
-  const needsPeriod = nativeSalesDocument || isSaleDocumentFilter || dataSource === 35 && selection.SelectedField.Type === 12
-  const dependentClientNetId = lookupMode === 'dependent' ? getDependentClientNetId(selections) : ''
-
-  useEffect(() => {
-    if (!isSaleDocumentFilter) {
-      return
-    }
-
-    let cancelled = false
-
-    async function loadOrganizations() {
-      try {
-        const organizations = await getReportOrganizations()
-
-        if (!cancelled) {
-          setOrganizationOptions(organizations)
-        }
-      } catch {
-        if (!cancelled) {
-          setOrganizationOptions([])
-        }
-      }
-    }
-
-    void loadOrganizations()
-
-    return () => {
-      cancelled = true
-    }
-  }, [isSaleDocumentFilter, setOrganizationOptions])
-
-  useEffect(() => {
-    if (lookupUnavailable || !selection.SelectedField.Name || lookupMode === 'manual' || manufacturerSupplierIds === null) {
-      setOptionResult({ scope: lookupScope, items: [] })
-      setLoading(false)
-
-      return
-    }
-
-    if (lookupMode === 'search' && normalizedSearch.length < minSearchLength) {
-      setOptionResult({ scope: lookupScope, items: [] })
-      setLoading(false)
-
-      return
-    }
-
-    if (lookupMode === 'dependent' && !dependentClientNetId) {
-      setOptionResult({ scope: lookupScope, items: [] })
-      setLoading(false)
-
-      return
-    }
-
-    if (needsPeriod && (!from || !to)) {
-      setOptionResult({ scope: lookupScope, items: [] })
-      setLoading(false)
-
-      return
-    }
-
-    let cancelled = false
-    const controller = new AbortController()
-
-    async function loadOptions() {
-      setOptionResult(current => current.scope === lookupScope ? current : { scope: lookupScope, items: [] })
-      setLoading(true)
-
-      try {
-        const nextOptions =
-          lookupMode === 'dependent'
-            ? await getReportClientAgreements(dependentClientNetId)
-            : await loadSelectionLookupOptions(
-                dataSource, selection.SelectedField.Type, normalizedSearch, from, to,
-                controller.signal, saleDocumentFilters, lookupSourceWorld, lookupProfitReadMode, nativeSalesDocument,
-                manufacturerSupplierIds ? manufacturerSupplierIds.split(',').map(Number) : [],
-              )
-
-        if (!cancelled) {
-          setOptionResult({ scope: lookupScope, items: nextOptions })
-        }
-      } catch {
-        if (!cancelled) {
-          setOptionResult({ scope: lookupScope, items: [], failed: true })
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void loadOptions()
-
-    return () => {
-      cancelled = true
-      controller.abort()
-    }
-  }, [
-    dataSource,
-    lookupProfitReadMode,
-    lookupUnavailable,
-    lookupScope,
-    lookupSourceWorld,
-    dependentClientNetId,
-    from,
-    lookupAttempt,
-    lookupMode,
-    manufacturerSupplierIds,
-    minSearchLength,
-    nativeSalesDocument,
-    needsPeriod,
-    normalizedSearch,
-    saleDocumentFilters,
-    selection.SelectedField.Name,
-    selection.SelectedField.Type,
-    setLoading,
-    setOptionResult,
-    to,
-  ])
-
-  const multiple = isMultiValueReportCondition(selection.FilterCondition.Type)
-  const lookupPending = isLoading || lookupMode === 'search' && search.trim() !== normalizedSearch
-  const partyField = selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.supplier || selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.customerName
-    || dataSource === 39 && selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.customer
-  function entityKey(entity: ReportEntity, fallback = getEntityDisplayName(entity)) {
-    const id = partyField ? exactId(entity) : null
-    return id === null ? getReportEntityKey(entity, fallback) : `party:${dataSource}:${selection.SelectedField.Type}:${id}`
-  }
-
-  function selectedValueKey(value: ReportSelectedValue) {
-    return entityKey(financialSelectionEntity(value, dataSource, selection.SelectedField.Type, nativeSalesDocument), value.Name)
-  }
-
-  function addEntity(entity: ReportEntity) {
-    const key = entityKey(entity)
-
-    if (!isMultiValueReportCondition(selection.FilterCondition.Type)) {
-      onChange([createSelectedValue(entity, dataSource, selection.SelectedField.Type, nativeSalesDocument)])
-      return
-    }
-    if (selection.Values.some((value) => selectedValueKey(value) === key)) return
-
-    onChange([...selection.Values, createSelectedValue(entity, dataSource, selection.SelectedField.Type, nativeSalesDocument)])
-  }
-
-  function changeKeys(keys: string[], chosen?: string) {
-    const desired = new Set(keys)
-    const previous = new Set(selection.Values.map(value => selectedValueKey(value)))
-    if (chosen !== undefined) {
-      const entity = mergeReportEntities([...selection.Values.map(value => financialSelectionEntity(value, dataSource, selection.SelectedField.Type, nativeSalesDocument)), ...options])
-        .find(option => entityKey(option) === chosen)
-      if (entity) addEntity(entity)
-      return
-    }
-    const added = options.filter(entity => desired.has(entityKey(entity)) && !previous.has(entityKey(entity)))
-      .map(entity => createSelectedValue(entity, dataSource, selection.SelectedField.Type, nativeSalesDocument))
-    onChange([...selection.Values.filter(value => desired.has(selectedValueKey(value))), ...added])
-  }
-
-  if (!selection.SelectedField.Name) {
-    return (
-      <TextInput
-        disabled
-        label={label}
-        placeholder={t('Спочатку оберіть поле')}
-        value=""
-        w={width}
-      />
-    )
-  }
-
-  return (
-    <Stack gap={4} w={width}>
-      {lookupUnavailable ? <Text size="sm" c="orange" role="status">
-        {t('Сервер ще не підтримує довідник поточних документів GBA для цього звіту. Збережені відбори залишено; новий пошук недоступний.')}
-      </Text> : null}
-      {isSaleDocumentFilter ? (
-        <Stack gap={8}>
-          <Select
-            allowDeselect={false}
-            data={SALE_DOCUMENT_STATUS_OPTIONS.map((option) => ({ label: t(option.label), value: option.value }))}
-            label={t('Статус')}
-            value={docStatus}
-            onChange={(value) => setDocStatus(value || 'All')}
-          />
-          <CheckboxMultiSelect
-            data={organizationSelectData}
-            label={t('Організація')}
-            placeholder={t('Всі')}
-            value={docOrganisationIds}
-            onChange={setDocOrganisationIds}
-          />
-          <Switch
-            checked={docSelfSales}
-            label={t('Власні продажі')}
-            onChange={(event) => setDocSelfSales(event.currentTarget.checked)}
-          />
-        </Stack>
-      ) : null}
-      <ReportValuePicker label={label} mode={multiple ? 'multi' : 'single'} search={search} onSearchChange={setSearch}
-        data={lookupMode === 'manual' || lookupPending ? [] : options.map(entity => ({ label: getEntityDisplayName(entity), value: entityKey(entity) }))}
-        selected={selection.Values.map(value => ({ value: selectedValueKey(value), label: value.Name }))}
-        loading={lookupMode !== 'manual' && lookupPending} disabled={lookupUnavailable} remote={lookupMode === 'search'} error={error}
-        lookupError={lookupFailed ? t(REPORT_VALUE_LOOKUP_FAILED) : undefined} onRetry={() => setLookupAttempt(attempt => attempt + 1)}
-        emptyMessage={needsPeriod && (!from || !to) ? t('Спочатку вкажіть коректний період')
-          : lookupMode === 'search' && normalizedSearch.length < minSearchLength ? t(minSearchLength > 1 ? 'Введіть мінімум 2 символи' : 'Почніть вводити назву')
-          : lookupMode === 'dependent' && !dependentClientNetId ? t('Спочатку оберіть клієнта') : undefined}
-        onAddText={lookupMode === 'manual' ? text => addEntity({ Name: text, Value: text }) : undefined}
-        onChange={changeKeys} />
+      {exportModal}
     </Stack>
   )
 }
@@ -2606,33 +2256,17 @@ function isEmptyManufacturerRow(selection: ReportSelection): boolean {
 }
 
 function withoutEmptyManufacturerRows(selections: ReportSelection[], filterExpression: unknown): ReportSelection[] {
-  return filterExpression == null && selections.some(isEmptyManufacturerRow) ? selections.filter(selection => !isEmptyManufacturerRow(selection)) : selections
+  return filterExpression == null && selections.some(isEmptyManufacturerRow)
+    ? selections.filter((selection) => !isEmptyManufacturerRow(selection))
+    : selections
 }
 
 function isIncompleteSelection(selection: ReportSelection): boolean {
   return selection.IsChecked && Boolean(selection.SelectedField.Name) && selection.Values.length === 0
 }
 
-function addGrouping(current: ReportGroupingItem[], item: ReportGroupingItem): ReportGroupingItem[] {
-  const isTaken = current.some((group) => group.type === item.type)
-
-  return isTaken ? current : appendBeforeDocumentDetail(current, item)
-}
-
-// The controller used to answer EVERY failure — its own crashes included — with HTTP 400 and the raw .NET
-// exception text, so the status said nothing and the text was «Value cannot be null. (Parameter 'key')»: not
-// ours to show, and not something anyone could act on. Nothing but the status was read here, and the screen
-// offered a guess instead — «спробуйте вужчий період або менше групувань» — which for the commonest refusals is
-// the opposite of the fix: a date typed as «01.06.2026», a filter row with no values, an unticked measure. None
-// of those get better with a narrower period.
-//
-// The server now separates the two: 400 carries an authored Ukrainian sentence naming the row, the field and
-// what to do about it, and its own faults come back as 500 with the detail in the log. So a 400 is shown as the
-// server wrote it. The Cyrillic test is what tells the new contract from the old one — against a server that
-// still answers 400 with a .NET stack message the screen keeps its own words rather than publishing that.
 function describeReportError(error: unknown, t: TranslateFunction): string {
   if (error instanceof ApiError) {
-    // Status 0 is the client's own network/timeout message, already translated.
     if (error.status === 0) {
       return error.message
     }
@@ -2649,14 +2283,19 @@ function describeReportError(error: unknown, t: TranslateFunction): string {
       return t('Сервер звітів недоступний. Спробуйте ще раз пізніше.')
     }
 
-    // Report generation uses 409 for missing accepted source coverage. The API
-    // client supplies a generic Cyrillic fallback when the response has no
-    // Message; do not mistake that fallback for an authored server explanation.
     if (error.status === 409) {
       const payload = error.payload
-      const authored = payload && typeof payload === 'object' && 'Message' in payload
-        && typeof payload.Message === 'string' && isAuthoredServerMessage(payload.Message)
-      return authored ? error.message : t('Сервер не підтвердив повноту даних для цього звіту. Звіт і файли не сформовано; після синхронізації потрібних даних повторіть запит.')
+      const authored =
+        payload &&
+        typeof payload === 'object' &&
+        'Message' in payload &&
+        typeof payload.Message === 'string' &&
+        isAuthoredServerMessage(payload.Message)
+      return authored
+        ? error.message
+        : t(
+            'Сервер не підтвердив повноту даних для цього звіту. Звіт і файли не сформовано; після синхронізації потрібних даних повторіть запит.',
+          )
     }
 
     if (isAuthoredServerMessage(error.message)) {
@@ -2685,10 +2324,11 @@ function useJobProgressStore(): JobProgressStore {
       set: (next) => {
         if (current === next) return
         if (
-          current && next
-          && current.state === next.state
-          && current.elapsedSeconds === next.elapsedSeconds
-          && current.queuePosition === next.queuePosition
+          current &&
+          next &&
+          current.state === next.state &&
+          current.elapsedSeconds === next.elapsedSeconds &&
+          current.queuePosition === next.queuePosition
         ) {
           return
         }
@@ -2714,27 +2354,39 @@ function ConnectedReportJobProgressNotice({ store, onCancel }: { store: JobProgr
 
 function ReportJobProgressNotice({ progress, onCancel }: { progress: ReportJobProgress; onCancel: () => void }) {
   const { t } = useI18n()
-  const minutes = Math.floor(progress.elapsedSeconds / 60), seconds = progress.elapsedSeconds % 60
+  const minutes = Math.floor(progress.elapsedSeconds / 60)
+  const seconds = progress.elapsedSeconds % 60
   const elapsed = minutes > 0 ? t('{minutes} хв {seconds} с', { minutes, seconds }) : t('{seconds} с', { seconds })
-  return <Alert color="blue" role="status" className="workbook-desk__notice" icon={<Loader size={18} />}
-    title={progress.state === 'queued' ? t('Звіт у черзі на формування') : t('Звіт формується у фоні')}>
-    <Group justify="space-between" gap="sm" wrap="nowrap">
-      <Text size="sm">{progress.state === 'queued' && progress.queuePosition > 0
-        ? t('Позиція в черзі: {position}. Минуло {elapsed}.', { position: progress.queuePosition, elapsed })
-        : t('Великий період рахується довше. Минуло {elapsed}; результат зʼявиться тут автоматично.', { elapsed })}</Text>
-      <Button variant="default" size="xs" onClick={onCancel}>{t('Скасувати')}</Button>
-    </Group>
-  </Alert>
+  return (
+    <Alert
+      color="blue"
+      role="status"
+      className="workbook-desk__notice"
+      icon={<Loader size={18} />}
+      title={progress.state === 'queued' ? t('Звіт у черзі на формування') : t('Звіт формується у фоні')}
+    >
+      <Group justify="space-between" gap="sm" wrap="nowrap">
+        <Text size="sm">
+          {progress.state === 'queued' && progress.queuePosition > 0
+            ? t('Позиція в черзі: {position}. Минуло {elapsed}.', { position: progress.queuePosition, elapsed })
+            : t('Великий період рахується довше. Минуло {elapsed}; результат зʼявиться тут автоматично.', { elapsed })}
+        </Text>
+        <Button variant="default" size="xs" onClick={onCancel}>
+          {t('Скасувати')}
+        </Button>
+      </Group>
+    </Alert>
+  )
 }
 
 function isAuthoredServerMessage(message: string): boolean {
   return /\p{Script=Cyrillic}/u.test(message || '')
 }
 
-// Names the run for the export modal, where the only other identity on offer is the engine's «Reports_MM.yyyy_
-// <guid>.xlsx» file name.
 function describeReportRun(run: ReportRunOutcome, t: TranslateFunction): string {
-  const parts = [run.periodSupported ? `${formatDate(run.from)} – ${formatDate(run.to)}` : t('Поточний стан на час читання даних')]
+  const parts = [
+    run.periodSupported ? `${formatDate(run.from)} – ${formatDate(run.to)}` : t('Поточний стан на час читання даних'),
+  ]
 
   if (run.rowGroupings.length) {
     parts.push(`${t('Рядки')}: ${run.rowGroupings.join(', ')}`)
@@ -2749,309 +2401,4 @@ function describeReportRun(run: ReportRunOutcome, t: TranslateFunction): string 
   }
 
   return parts.join(' · ')
-}
-
-function setAllMeasurements(
-  setter: (value: ReportMeasurementGroup[] | ((current: ReportMeasurementGroup[]) => ReportMeasurementGroup[])) => void,
-  checked: boolean,
-) {
-  setter((current) =>
-    current.map((group) => ({
-      ...group,
-      IsChecked: checked,
-      SubList: group.SubList.map((item) => ({ ...item, IsChecked: checked })),
-    })),
-  )
-}
-
-function usesPurchaseReceiptWarehouseLookup(dataSource: number, fieldType: number): boolean {
-  return dataSource === 3 && fieldType === REPORT_FILTER_FIELD_TYPES.warehouse
-}
-
-function usesSalesAgreementCatalogue(dataSource: number, fieldType: number): boolean {
-  return dataSource === 2 && fieldType === REPORT_FILTER_FIELD_TYPES.customerContract
-}
-
-function usesSharedProductTopLookup(dataSource: number, fieldType: number): boolean {
-  return (dataSource === 3 || dataSource === 45) && fieldType === REPORT_FILTER_FIELD_TYPES.productTop
-}
-
-function getSelectionLookupMode(fieldType: number): 'manual' | 'search' | 'static' | 'dependent' {
-  switch (fieldType) {
-    case REPORT_FILTER_FIELD_TYPES.organization:
-    case REPORT_FILTER_FIELD_TYPES.customer:
-    case REPORT_FILTER_FIELD_TYPES.customerRegion:
-    case REPORT_FILTER_FIELD_TYPES.customerPriceType:
-    case REPORT_FILTER_FIELD_TYPES.productTop:
-    case REPORT_FILTER_FIELD_TYPES.saleReturnDocument:
-      // «Повернення від клієнта» is fetched whole and filtered in the browser rather than searched on the
-      // server: the list endpoint's `value` matches the client, the region code, the two users, the product
-      // codes and the storage — everything except the document NUMBER, which is the only thing this picker
-      // shows. Typing a number into that search returns nothing at all, so the typing has to filter here.
-      return 'static'
-    case REPORT_FILTER_FIELD_TYPES.customerContract:
-      return 'dependent'
-    case REPORT_FILTER_FIELD_TYPES.product:
-    case REPORT_FILTER_FIELD_TYPES.productArticle:
-    case REPORT_FILTER_FIELD_TYPES.productGroup:
-    case REPORT_FILTER_FIELD_TYPES.customerName:
-    case REPORT_FILTER_FIELD_TYPES.customerRegionCode:
-    case REPORT_FILTER_FIELD_TYPES.saleDocument:
-    case REPORT_FILTER_FIELD_TYPES.saleDocumentNumberDate:
-    case REPORT_FILTER_FIELD_TYPES.supplier:
-    case REPORT_FILTER_FIELD_TYPES.supplierContract:
-    case REPORT_FILTER_FIELD_TYPES.purchaseDocument:
-    case REPORT_FILTER_FIELD_TYPES.productMeasureUnit:
-    case REPORT_FILTER_FIELD_TYPES.warehouse:
-    case REPORT_FILTER_FIELD_TYPES.customerManager:
-    case REPORT_FILTER_FIELD_TYPES.saleDocumentManagerInput:
-    case REPORT_FILTER_FIELD_TYPES.saleDocumentManagerPosted:
-    case REPORT_FILTER_FIELD_TYPES.productManufacturer:
-      return 'search'
-    default:
-      return 'manual'
-  }
-}
-
-function getSelectionLookupMinLength(fieldType: number): number {
-  if (fieldType === REPORT_FILTER_FIELD_TYPES.productGroup || fieldType === REPORT_FILTER_FIELD_TYPES.productMeasureUnit
-    || fieldType === REPORT_FILTER_FIELD_TYPES.warehouse || fieldType === REPORT_FILTER_FIELD_TYPES.supplier
-    || fieldType === REPORT_FILTER_FIELD_TYPES.supplierContract || fieldType === REPORT_FILTER_FIELD_TYPES.purchaseDocument
-    || fieldType === REPORT_FILTER_FIELD_TYPES.productManufacturer || fieldType === REPORT_FILTER_FIELD_TYPES.customerManager) return 0
-  return fieldType === REPORT_FILTER_FIELD_TYPES.product || fieldType === REPORT_FILTER_FIELD_TYPES.productArticle ? 2 : 1
-}
-
-function getDependentClientNetId(selections: ReportSelection[]): string {
-  const customerNameSelection = selections.find(
-    (selection) => selection.IsChecked && selection.SelectedField.Type === REPORT_FILTER_FIELD_TYPES.customerName,
-  )
-
-  const clientValue = customerNameSelection?.Values.find((value) => value.Data && value.Data.NetUid)
-
-  return clientValue?.Data.NetUid ? String(clientValue.Data.NetUid) : ''
-}
-
-type SaleDocumentLookupFilters = {
-  organisationIds: number[]
-  status: string
-  type: 'All' | 'Self'
-}
-
-function searchCounterpartyFilterValues(source: number, field: number, params: ReportSearchParams,
-  signal?: AbortSignal, sourceWorld?: number, profitReadMode?: 0 | 1) {
-  if (field === 6 && ![2, 44, 46].includes(source) && !usesNativeReportLookup(source))
-    return searchReportBuyers(params, signal)
-  if ((source === 35 || source === 38) && profitReadMode !== undefined)
-    return searchDatasetReportValues(source, field, params, signal, undefined, undefined, undefined, profitReadMode)
-  if ([23, 24, 25, 28].includes(source)) return searchDatasetReportValues(source, field, params, signal, sourceWorld)
-  return searchDatasetReportValues(source, field, params, signal)
-}
-
-async function loadSelectionLookupOptions(
-  dataSource: number,
-  fieldType: number,
-  value: string,
-  from: string,
-  to: string,
-  signal?: AbortSignal,
-  saleDocumentFilters?: SaleDocumentLookupFilters,
-  lookupSourceWorld?: number,
-  lookupProfitReadMode?: 0 | 1,
-  nativeSalesDocument = usesSalesDocumentLookup(dataSource, fieldType),
-  manufacturerSuppliers: readonly number[] = [],
-): Promise<ReportEntity[]> {
-  if (usesSharedProductTopLookup(dataSource, fieldType)) return getReportProductTop()
-  if (nativeSalesDocument)
-    return searchNativeSalesDocuments(fieldType, from, to, {limit: LOOKUP_SEARCH_LIMIT, offset: 0, value}, signal)
-  if (fieldType === REPORT_FILTER_FIELD_TYPES.customerName || fieldType === REPORT_FILTER_FIELD_TYPES.supplier
-    || dataSource === 39 && fieldType === REPORT_FILTER_FIELD_TYPES.customer)
-    return searchCounterpartyFilterValues(dataSource, fieldType, { limit: LOOKUP_SEARCH_LIMIT, offset: 0, value },
-      signal, lookupSourceWorld, lookupProfitReadMode)
-  if (dataSource === 35 && fieldType === 60) {
-    if (lookupProfitReadMode !== 0) throw new Error('Менеджери покупця доступні лише для поточного розрахунку GBA.')
-    return searchCurrentFinancialBuyerManagers({ limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-  }
-  if (dataSource === 35 && fieldType === 12) {
-    if (lookupProfitReadMode !== 0) throw new Error('Документи доступні лише для поточного розрахунку GBA.')
-    return searchCurrentFinancialDocuments(from, to, { limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-  }
-  if (dataSource === 46 && [0,1,2,9,20].includes(fieldType))
-    return searchDatasetReportValues(dataSource, fieldType, { limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-  if (fieldType === REPORT_FILTER_FIELD_TYPES.productManufacturer)
-    return searchReportManufacturers(dataSource, { limit: MANUFACTURER_PAGE_SIZE, offset: 0, value }, manufacturerSuppliers, signal)
-  if ((dataSource === 2 || dataSource === 44) && [1, 2, 21, 64].includes(fieldType) || usesSalesAgreementCatalogue(dataSource, fieldType))
-    return searchDatasetReportValues(dataSource, fieldType, { limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-  if (usesNativeReportLookup(dataSource) || usesPurchaseReceiptWarehouseLookup(dataSource, fieldType)) {
-    const params = { limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }
-    if ((dataSource === 35 || dataSource === 38) && lookupProfitReadMode !== undefined)
-      return searchDatasetReportValues(dataSource, fieldType, params, signal, undefined, undefined, undefined, lookupProfitReadMode)
-    if (dataSource === 41 && [60, 61].includes(fieldType))
-      return searchDatasetReportValues(dataSource, fieldType, params, signal, lookupSourceWorld)
-    return [23, 24, 25, 28].includes(dataSource)
-      ? searchDatasetReportValues(dataSource, fieldType, params, signal, lookupSourceWorld)
-      : searchDatasetReportValues(dataSource, fieldType, params, signal)
-  }
-  switch (fieldType) {
-    case REPORT_FILTER_FIELD_TYPES.organization:
-      return getReportOrganizations()
-    case REPORT_FILTER_FIELD_TYPES.customer:
-      return getReportClientTypes()
-    case REPORT_FILTER_FIELD_TYPES.customerRegion:
-      return getReportRegions()
-    case REPORT_FILTER_FIELD_TYPES.customerRegionCode:
-      return searchReportRegionCodes({ limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-    case REPORT_FILTER_FIELD_TYPES.customerPriceType:
-      return getReportPricings()
-    case REPORT_FILTER_FIELD_TYPES.productTop:
-      return getReportProductTop()
-    case REPORT_FILTER_FIELD_TYPES.productGroup:
-      return getReportProductGroups(value)
-    case REPORT_FILTER_FIELD_TYPES.product:
-    case REPORT_FILTER_FIELD_TYPES.productArticle:
-      return searchReportProducts({ limit: LOOKUP_SEARCH_LIMIT, offset: 0, value })
-    case REPORT_FILTER_FIELD_TYPES.customerManager:
-    case REPORT_FILTER_FIELD_TYPES.saleDocumentManagerInput:
-    case REPORT_FILTER_FIELD_TYPES.saleDocumentManagerPosted:
-      return fieldType === REPORT_FILTER_FIELD_TYPES.customerManager && !value
-        ? getReportBuyerManagers()
-        : searchReportUsers({ limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-    // The report filters on the return document a sale line is ATTRIBUTED to, and captions the grouping from the
-    // same column, so «Повернення від клієнта» as a filter and as a dimension answer the same question — and the
-    // document can be of any date, which is why the catalogue is asked for whole rather than for the period.
-    case REPORT_FILTER_FIELD_TYPES.saleReturnDocument:
-      return loadSaleReturnDocumentCatalogue()
-    case REPORT_FILTER_FIELD_TYPES.supplierContract:
-    case REPORT_FILTER_FIELD_TYPES.purchaseDocument:
-    case REPORT_FILTER_FIELD_TYPES.productMeasureUnit:
-      return searchDatasetReportValues(dataSource, fieldType, { limit: LOOKUP_SEARCH_LIMIT, offset: 0, value }, signal)
-    case REPORT_FILTER_FIELD_TYPES.saleDocument:
-    case REPORT_FILTER_FIELD_TYPES.saleDocumentNumberDate:
-      return searchSalesReportDocuments({
-        from,
-        limit: LOOKUP_SEARCH_LIMIT,
-        offset: 0,
-        organisationIds: saleDocumentFilters?.organisationIds ?? [],
-        status: saleDocumentFilters?.status ?? 'All',
-        to,
-        type: saleDocumentFilters?.type ?? 'All',
-        value,
-      })
-    default:
-      return []
-  }
-}
-
-async function loadSaleReturnDocumentCatalogue(): Promise<ReportEntity[]> {
-  let offset = 0
-  const documents: ReportEntity[] = []
-  const seen = new Set<string>()
-
-  while (offset < RETURN_DOCUMENT_CATALOGUE_MAX_ITEMS) {
-    const page = await searchSaleReturnReportDocuments({
-      from: REPORT_MIN_DATE,
-      limit: RETURN_DOCUMENT_CATALOGUE_PAGE_SIZE,
-      offset,
-      to: `${new Date().getFullYear()}-12-31`,
-      value: '',
-    })
-
-    if (!page.length) {
-      break
-    }
-
-    let addedCount = 0
-    for (const entity of page) {
-      const key = getReportEntityKey(entity, getEntityDisplayName(entity))
-      if (!seen.has(key)) {
-        seen.add(key)
-        documents.push(entity)
-        addedCount += 1
-      }
-    }
-
-    // Also protects the picker from an older endpoint that ignores offset and repeats its first page.
-    if (addedCount === 0 || page.length < RETURN_DOCUMENT_CATALOGUE_PAGE_SIZE) {
-      break
-    }
-
-    offset += page.length
-  }
-
-  return documents
-}
-
-function mergeReportEntities(entities: ReportEntity[]): ReportEntity[] {
-  const seen = new Set<string>()
-  const result: ReportEntity[] = []
-
-  for (const entity of entities) {
-    const key = getReportEntityKey(entity, getEntityDisplayName(entity))
-
-    if (!seen.has(key)) {
-      seen.add(key)
-      result.push(entity)
-    }
-  }
-
-  return result
-}
-
-function financialSelectionEntity(value: ReportSelectedValue, dataSource: number, field: number, nativeSalesDocument = usesSalesDocumentLookup(dataSource, field)): ReportEntity {
-  if (nativeSalesDocument) return salesDocumentSelectedEntity(value, field)
-  if (dataSource !== 35) return value.Data
-  if (field === 60) return financialBuyerManagerSelectedEntity(value)
-  return field === 12 ? financialDocumentSelectedEntity(value) : value.Data
-}
-
-function createSelectedValue(entity: ReportEntity, dataSource?: number, field?: number, nativeSalesDocument = usesSalesDocumentLookup(dataSource ?? -1, field ?? -1)): ReportSelectedValue {
-  const reference = dataSource === 35 && field === 60 ? financialBuyerManagerEntityReference(entity)
-    : dataSource === 35 && field === 12 ? financialDocumentEntityReference(entity) : null
-  return {
-    Data: nativeSalesDocument ? { Id: entity.Id } : reference ?? entity,
-    Name: getEntityDisplayName(entity),
-    Value: (dataSource === 39 || dataSource === 41) ? 0 : getReportEntityNumericValue(entity),
-  }
-}
-
-function getReportEntityKey(entity: ReportEntity, fallback = ''): string {
-  const salesDocument = salesDocumentKey(entity)
-  if (salesDocument) return salesDocument
-  const manager = financialBuyerManagerEntityReference(entity)
-  if (manager) return manager.Id
-  const document = financialDocumentEntityReference(entity)
-  if (document) return financialDocumentKey(document)
-  return [
-    entity.NetUid,
-    entity.Id,
-    entity.Code,
-    entity.Value,
-    entity.Name,
-    entity.FullName,
-    fallback,
-  ].filter((value) => value !== undefined && value !== null && value !== '').join(':')
-}
-
-function getReportEntityNumericValue(entity: ReportEntity): number {
-  if (typeof entity.Value === 'number') {
-    return entity.Value
-  }
-
-  if (typeof entity.Id === 'number') {
-    return entity.Id
-  }
-
-  return 0
-}
-
-function getSelectionRenderKey(selection: ReportSelection, index: number): string {
-  const values = selection.Values.map((value) => getReportEntityKey(value.Data, value.Name)).join('|')
-
-  return [
-    selection.SelectedField.ParentType,
-    selection.SelectedField.Name,
-    selection.SelectedField.Type,
-    selection.FilterCondition.Type,
-    values,
-    index,
-  ].filter((value) => value !== undefined && value !== null && value !== '').join(':')
 }

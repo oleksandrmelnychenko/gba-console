@@ -509,7 +509,10 @@ export async function searchReportUsers(
   }))
 }
 
-export async function searchSalesReportDocuments(params: SalesReportSearchParams): Promise<ReportEntity[]> {
+export async function searchSalesReportDocuments(
+  params: SalesReportSearchParams,
+  signal?: AbortSignal,
+): Promise<ReportEntity[]> {
   const result = await apiRequest<unknown>('/sales/all/filtered/reports', {
     query: {
       clientId: params.clientId,
@@ -525,6 +528,7 @@ export async function searchSalesReportDocuments(params: SalesReportSearchParams
       type: params.type,
       value: params.value.trim(),
     },
+    signal,
   })
 
   return normalizeCollection(result, ['Items', 'Sales', 'Data']).map((sale) => ({
@@ -533,7 +537,10 @@ export async function searchSalesReportDocuments(params: SalesReportSearchParams
   }))
 }
 
-export async function searchSaleReturnReportDocuments(params: SaleReturnsReportSearchParams): Promise<ReportEntity[]> {
+export async function searchSaleReturnReportDocuments(
+  params: SaleReturnsReportSearchParams,
+  signal?: AbortSignal,
+): Promise<ReportEntity[]> {
   const result = await apiRequest<unknown>('/sales/returns/all/filtered', {
     query: {
       from: params.from,
@@ -542,6 +549,7 @@ export async function searchSaleReturnReportDocuments(params: SaleReturnsReportS
       to: params.to,
       value: params.value.trim(),
     },
+    signal,
   })
 
   return normalizeCollection(result, ['Items', 'SaleReturns', 'Data']).map((saleReturn) => ({

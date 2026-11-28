@@ -4,7 +4,7 @@ import { deskCount } from '../data/reportCountPresentation'
 import { ActionIcon, Alert, Button, Checkbox, Group, NumberInput, Select, Stack, Table, Text, Textarea, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, MonitorPlay, Plus, X } from 'lucide-react'
-import { memo, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../../shared/api/apiClient'
 import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
 import { ExcelIcon } from '../../../shared/ui/ExcelIcon'
@@ -78,8 +78,11 @@ function SelectionPicker({ label, placeholder, selected, lookup, enabled, disabl
   lookup: (query: string, signal: AbortSignal) => Promise<StockMovementLookupItem[]>; onChange: (value: StockMovementSelection[]) => void
 }) {
   const search = useLookupSearch(lookup, enabled)
-  const options = search.items.map(item => ({ value: String(item.Id), label: item.Detail ? `${item.Name} — ${item.Detail}` : item.Name }))
-  const chosen = selected.map(item => ({ value: String(item.id), label: item.label }))
+  const options = useMemo(
+    () => search.items.map(item => ({ value: String(item.Id), label: item.Detail ? `${item.Name} — ${item.Detail}` : item.Name })),
+    [search.items],
+  )
+  const chosen = useMemo(() => selected.map(item => ({ value: String(item.id), label: item.label })), [selected])
   return <ReportValuePicker mode="multi" label={label} placeholder={placeholder} data={options} selected={chosen}
     search={search.query} onSearchChange={search.setQuery} loading={search.loading} disabled={disabled}
     emptyMessage={search.query.trim() ? undefined : 'Почніть вводити назву'}
@@ -93,8 +96,12 @@ function ListPicker({ label, placeholder, data, value, disabled, failed, onRetry
   onChange: (value: string[]) => void
 }) {
   const [search, setSearch] = useState('')
+  const selectedOptions = useMemo(() => {
+    const byValue = new Map(data.map(option => [option.value, option]))
+    return value.map(key => byValue.get(key) ?? { value: key, label: key })
+  }, [data, value])
   return <ReportValuePicker mode="multi" remote={false} label={label} placeholder={placeholder} data={data}
-    selected={value.map(key => data.find(option => option.value === key) ?? { value: key, label: key })}
+    selected={selectedOptions}
     lookupError={failed ? REPORT_VALUE_LOOKUP_FAILED : undefined} onRetry={onRetry}
     search={search} onSearchChange={setSearch} disabled={disabled} onChange={onChange} />
 }
@@ -363,6 +370,30 @@ export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChan
 
   useEffect(() => { searchChanged(typedText) }, [typedText])
 
+  const setupOrganizations = setup.value?.organizations
+  const setupWarehouses = setup.value?.warehouses
+  const setupDocumentKinds = setup.value?.capability.DocumentKinds
+  const organizationOptions = useMemo(
+    () => (setupOrganizations ?? []).map(item => ({ value: String(item.Id), label: lookupLabel(item) })),
+    [setupOrganizations],
+  )
+  const topOptions = useMemo(
+    () => attributes.tops.map(code => ({ value: code, label: code })),
+    [attributes.tops],
+  )
+  const unitOptions = useMemo(
+    () => attributes.units.map(item => ({ value: String(item.Id), label: lookupLabel(item) })),
+    [attributes.units],
+  )
+  const warehouseOptions = useMemo(
+    () => (setupWarehouses ?? []).map(item => ({ value: String(item.Id), label: item.Detail ? `${lookupLabel(item)} · ${item.Detail}` : lookupLabel(item) })),
+    [setupWarehouses],
+  )
+  const documentKindOptions = useMemo(
+    () => (setupDocumentKinds ?? []).map(kind => ({ value: kind.Code, label: kind.Name })),
+    [setupDocumentKinds],
+  )
+
   if (!enabled) return <Text>Немає права формування звітів по складу.</Text>
   if (setup.error) return <Alert color="yellow">
     <Text size="sm">{setup.error}</Text>
@@ -397,7 +428,7 @@ export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChan
     switch (row.field) {
       case null: return <Text size="sm">Оберіть поле відбору.</Text>
       case 'organization': return <ListPicker label="Значення" placeholder="Усі організації" disabled={locked}
-        data={organizations.map(item => ({ value: String(item.Id), label: lookupLabel(item) }))}
+        data={organizationOptions}
         value={(row.ids ?? []).map(String)} onChange={values => set({ ids: values.map(Number) })} />
       case 'product': return <SelectionPicker label="Значення" placeholder="Пошук за артикулом або назвою" selected={row.items ?? []}
         lookup={searchStockMovementProducts} enabled={enabled} disabled={locked} onChange={value => set({ items: value })} />
@@ -407,20 +438,20 @@ export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChan
         : <TextInput label="Значення" aria-label="Значення артикула" placeholder="Напр. 94000" disabled={locked}
           value={row.text ?? ''} onChange={event => set({ text: event.currentTarget.value })} />
       case 'top': return <ListPicker label="Значення" placeholder="Усі значення топу" disabled={locked}
-        data={attributes.tops.map(code => ({ value: code, label: code }))} failed={attributes.topsFailed} onRetry={attributes.retryTops}
+        data={topOptions} failed={attributes.topsFailed} onRetry={attributes.retryTops}
         value={row.values ?? []} onChange={values => set({ values })} />
       case 'group': return <SelectionPicker label="Значення" placeholder="Пошук групи" selected={row.items ?? []}
         lookup={searchStockMovementGroups} enabled={enabled} disabled={locked} onChange={value => set({ items: value })} />
       case 'manufacturer': return <SelectionPicker label="Значення" placeholder="Пошук виробника" selected={row.items ?? []}
         lookup={searchStockMovementManufacturers} enabled={enabled} disabled={locked} onChange={value => set({ items: value })} />
       case 'unit': return <ListPicker label="Значення" placeholder="Усі одиниці виміру" disabled={locked}
-        data={attributes.units.map(item => ({ value: String(item.Id), label: lookupLabel(item) }))} failed={attributes.unitsFailed} onRetry={attributes.retryUnits}
+        data={unitOptions} failed={attributes.unitsFailed} onRetry={attributes.retryUnits}
         value={(row.ids ?? []).map(String)} onChange={values => set({ ids: values.map(Number) })} />
       case 'warehouse': return <ListPicker label="Значення" placeholder="Усі склади" disabled={locked}
-        data={warehouses.map(item => ({ value: String(item.Id), label: item.Detail ? `${lookupLabel(item)} · ${item.Detail}` : lookupLabel(item) }))}
+        data={warehouseOptions}
         value={(row.ids ?? []).map(String)} onChange={values => set({ ids: values.map(Number) })} />
       case 'documentKind': return <ListPicker label="Значення" placeholder="Усі документи" disabled={locked}
-        data={capability.DocumentKinds.map(kind => ({ value: kind.Code, label: kind.Name }))}
+        data={documentKindOptions}
         value={row.values ?? []} onChange={values => set({ values })} />
       case 'documentText': return <TextInput label="Значення" placeholder="Номер, вид або контрагент" disabled={locked}
         value={row.text ?? ''} onChange={event => set({ text: event.currentTarget.value })} />

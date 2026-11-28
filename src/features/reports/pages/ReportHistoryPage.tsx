@@ -74,6 +74,10 @@ export function ReportHistoryPage() {
     : reportCounts.map(item => ({ key: item.report, title: t(historyReportKeyName(item.report, datasets, launches)), count: item.count,
       from, to, reports: [item.report] })), [grouping, days, reportCounts, sources, from, to, datasets, launches, t])
   const userLabels = useMemo(() => distinctLabels(users, item => item.userName || t('Без імені'), item => item.userNetId), [users, t])
+  const userSelectData = useMemo(
+    () => users.map(item => ({ value: item.userNetId, label: userLabels.get(item.userNetId)! })),
+    [userLabels, users],
+  )
 
   useEffect(() => {
     if (!allowed || periodError) return
@@ -149,26 +153,28 @@ export function ReportHistoryPage() {
     navigate('/reports/stocks')
   }, [navigate])
 
-  function openWorkbook(launch: WorkbookLaunch) {
+  const openWorkbook = useCallback((launch: WorkbookLaunch) => {
     rememberWorkbookOpen(launch.fileName)
     navigate('/reports/stocks')
-  }
+  }, [navigate])
 
-  function resetFilters() {
+  const openStocks = useCallback(() => navigate('/reports/stocks'), [navigate])
+
+  const resetFilters = useCallback(() => {
     setFrom(initial.from)
     setTo(initial.to)
     setReports([])
     setUser(null)
-  }
+  }, [initial.from, initial.to])
 
-  function toggleGroup(key: string) {
+  const toggleGroup = useCallback((key: string) => {
     setOpened(current => current.includes(key) ? current.filter(item => item !== key) : [...current, key])
-  }
+  }, [])
 
   return <Stack className="console-table-page reports-history-page" gap={8}>
     <PageSubmenuActions>
       <ReportsNavigation launches={launches} active={null} movement={false} historyActive
-        disabled={!datasetStorage.loaded} onOpen={openWorkbook} onStocks={() => navigate('/reports/stocks')} />
+        disabled={!datasetStorage.loaded} onOpen={openWorkbook} onStocks={openStocks} />
     </PageSubmenuActions>
     <div className="console-table-shell report-history__shell">
       {!allowed ? <Alert className="console-table-alert" color="yellow" icon={<CircleAlert size={18} />} title={t('Немає доступу до звітів')}>
@@ -184,7 +190,7 @@ export function ReportHistoryPage() {
           <CheckboxMultiSelect className="report-history__report-filter" label={t('Звіт')} placeholder={t('Усі звіти')}
             clearOptionLabel={t('Усі звіти')} data={reportOptions} value={reports} onChange={setReports} />
           {isHead ? <Select className="report-history__user-filter" label={t('Користувач')} placeholder={t('Усі')} clearable searchable
-            value={user} onChange={setUser} data={users.map(item => ({ value: item.userNetId, label: userLabels.get(item.userNetId)! }))} /> : null}
+            value={user} onChange={setUser} data={userSelectData} /> : null}
           <div className="app-filter-field report-history__grouping">
             <span className="mantine-InputWrapper-label">{t('Групувати')}</span>
             <SegmentedControl size="xs" aria-label={t('Групувати')} value={grouping} onChange={value => changeGrouping(value as HistoryGrouping)}

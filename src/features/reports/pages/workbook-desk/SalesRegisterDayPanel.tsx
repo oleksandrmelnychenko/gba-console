@@ -1,9 +1,10 @@
 import { Alert, Button, Group, Pagination, NativeSelect, Stack, Table, Text, TextInput, Title } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { apiRequest } from '../../../../shared/api/apiClient'
 import { formatKyivBusinessDate } from '../../../../shared/date/dateTime'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { previousKyivDay } from '../../data/cashPeriod'
+import { ReportTableScrollArea } from '../ReportTableScrollArea'
 
 type Amounts = { Net: number; Vat: number; Cost: number; CostVat: number; Profit: number; OriginalNetUah?: number | null; OriginalVatUah?: number | null }
 type Summary = Amounts & { Organization: string; RecorderType: number; Lines: number }
@@ -82,7 +83,7 @@ export function SalesRegisterDayPanel({ workbook }: { workbook?: WorkbookRegiste
   </Stack>
 }
 
-function RegisterResult({ result, workbook, search, page, onPageChange }: {
+const RegisterResult = memo(function RegisterResult({ result, workbook, search, page, onPageChange }: {
   result: Result; workbook?: WorkbookRegister; search: string; page: number; onPageChange: (page: number) => void
 }) {
   const { t } = useI18n()
@@ -97,15 +98,15 @@ function RegisterResult({ result, workbook, search, page, onPageChange }: {
       <Text>{t(showOriginal ? 'Рухи в євро та первинні суми регістру в гривнях' : workbook?.returnsOnly ? 'Повернення у валюті управлінського обліку' : 'Рухи реалізацій і повернень у валюті управлінського обліку')} · {result.World} · {range ? result.From + ' — ' : ''}{result.Day}</Text>
       <Text size="sm" c="dimmed">{t(range ? 'Найраніша звірка за період' : 'Звірено')} {new Date(result.CapturedUtc).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' })} ({t('Київ')})</Text>
       {result.Totals.length === 0 ? <Text>{t(search.trim() ? 'Рухів за цим артикулом або номером немає.' : workbook ? 'За обраний період рухів немає.' : 'За цю дату рухів немає.')}</Text> : <>
-        <Table.ScrollContainer minWidth={850}><Table className="app-static-table" striped>
+        <ReportTableScrollArea minWidth={850} label={t('Підсумки звірки продажів з 1С')}><Table className="app-static-table" striped>
           <Table.Thead><Table.Tr><Table.Th>{t('Організація')}</Table.Th><Table.Th>{t('Документ')}</Table.Th>{moneyHeaders}</Table.Tr></Table.Thead>
           <Table.Tbody>{result.Totals.map((row, index) => <Table.Tr key={index}>
             <Table.Td>{row.Organization}</Table.Td><Table.Td>{t(kind(row.RecorderType))}</Table.Td>{amountCells(row, showOriginal)}
           </Table.Tr>)}</Table.Tbody>
           <Table.Tfoot><Table.Tr><Table.Th colSpan={2}>{t('Разом')}</Table.Th>{amountCells(result.GrandTotal, showOriginal)}</Table.Tr></Table.Tfoot>
-        </Table></Table.ScrollContainer>
+        </Table></ReportTableScrollArea>
         <Title order={4}>{t('Рядки документів')} ({result.TotalLines})</Title>
-        <Table.ScrollContainer minWidth={1050}><Table className="app-static-table" striped>
+        <ReportTableScrollArea minWidth={1050} label={t('Рядки документів регістру 1С')}><Table className="app-static-table" striped>
           <Table.Thead><Table.Tr>{[...(workbook ? ['Дата'] : []), 'Документ', 'Організація', 'Артикул', 'Кількість'].map(label => <Table.Th key={label}>{t(label)}</Table.Th>)}{moneyHeaders}</Table.Tr></Table.Thead>
           <Table.Tbody>{result.Lines.map(row => <Table.Tr key={[row.BusinessDay, row.RecorderType, row.DocumentId, row.ProductId, row.Organization].join('/')}>
             {workbook && <Table.Td>{row.BusinessDay}</Table.Td>}
@@ -113,8 +114,8 @@ function RegisterResult({ result, workbook, search, page, onPageChange }: {
             <Table.Td>{row.Organization}</Table.Td><Table.Td>{row.Article || '—'}</Table.Td>
             <Table.Td ta="right">{quantity.format(row.Quantity)}</Table.Td>{amountCells(row, showOriginal)}
           </Table.Tr>)}</Table.Tbody>
-        </Table></Table.ScrollContainer>
+        </Table></ReportTableScrollArea>
         {result.TotalLines > 100 && <Pagination value={page} total={Math.ceil(result.TotalLines / 100)} onChange={onPageChange} />}
       </>}
     </>
-}
+})
