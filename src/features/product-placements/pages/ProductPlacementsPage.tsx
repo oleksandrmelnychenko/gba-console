@@ -1,38 +1,35 @@
 import { useBusyState } from '../../../shared/hooks/useBusyState'
-import { AppModalFooter } from '../../../shared/ui/AppModal'
 import { TableChip } from '../../../shared/ui/TableChip'
 import {
   Alert,
   Anchor,
   Button,
   Card,
-  FileInput,
   Group,
-  NumberInput,
-  Select,
-  SimpleGrid,
   Stack,
   Text,
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { AppModal } from "../../../shared/ui/AppModal"
 import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
 import { notifications } from '@mantine/notifications'
-import { CircleAlert, Download, FileInput as FileInputIcon, RotateCcw, Search, TriangleAlert, Upload } from 'lucide-react'
+import {
+  CircleAlert,
+  Download,
+  FileInput as FileInputIcon,
+  RotateCcw,
+  Search,
+  TriangleAlert,
+} from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { type FormEvent, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
-import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
-import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import { ProductCardModal } from '../../products/components/ProductCardModal'
 import { getProductForPlacements } from '../../products/api/productsApi'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
-import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
 import {
@@ -44,51 +41,51 @@ import {
   uploadProductPlacementFile,
 } from '../api/productPlacementsApi'
 import type {
-  ProductPlacementParseConfiguration,
   ProductPlacementRow,
   ProductPlacementsExportDocument,
   ProductPlacementStorageLocation,
 } from '../types'
 import { AppDateInput } from '../../../shared/ui/AppDateInput'
+import {
+  buildStorageOptions,
+  displayValue,
+  formatAmount,
+  formatDateTime,
+  getDefaultDateTo,
+  getFilterError,
+  getProductName,
+  getResponsibleName,
+  getStorageIds,
+  getVendorCode,
+  parseStorageIds,
+  type PlacementImportForm,
+  PLACEMENTS_TABLE_DEFAULT_LAYOUT,
+  type PlacementsListState,
+  SEARCH_DEBOUNCE_MS,
+  toEndOfDayIso,
+} from './productPlacementsHelpers'
 import './product-placements-page.css'
 
-const SEARCH_DEBOUNCE_MS = 200
-
-const PLACEMENTS_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: {
-    left: ['index', 'created', 'vendorCode', 'productName'],
-  },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const RETURNED_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: {
-    left: ['vendorCode', 'productName'],
-  },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const amountFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 3,
-})
-const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
-
-type PlacementsListState = {
-  isLoading: boolean
-  placements: ProductPlacementRow[]
-  total?: number
-}
-
-type PlacementImportForm = ProductPlacementParseConfiguration & {
-  file: File | null
-  storageId: string
-}
+const LazyProductPlacementImportModal = lazy(() =>
+  import('./ProductPlacementsModals').then((module) => ({
+    default: module.ProductPlacementImportModal,
+  })),
+)
+const LazyReturnedProductsModal = lazy(() =>
+  import('./ProductPlacementsModals').then((module) => ({
+    default: module.ReturnedProductsModal,
+  })),
+)
+const LazyDocumentExportModal = lazy(() =>
+  import('../../../shared/ui/document-export-modal/DocumentExportModal').then((module) => ({
+    default: module.DocumentExportModal,
+  })),
+)
+const LazyProductCardModal = lazy(() =>
+  import('../../products/components/ProductCardModal').then((module) => ({
+    default: module.ProductCardModal,
+  })),
+)
 
 function useProductPlacementsPageModel({
   canExport,
@@ -126,17 +123,16 @@ function useProductPlacementsPageModel({
   const [productCardNetId, setProductCardNetId] = useValueState<string | null>(null)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const { isLoading, placements, total } = listState
-  const selectedStorageIdNumbers = useMemo(() => parseStorageIds(selectedStorageIds), [selectedStorageIds])
+  const selectedStorageIdNumbers = useMemo(
+    () => parseStorageIds(selectedStorageIds),
+    [selectedStorageIds],
+  )
   const offset = (page - 1) * pageSize
   const filterError = getFilterError(dateTo, selectedStorageIds)
   const storageOptions = useMemo(() => buildStorageOptions(storages), [storages])
-  const canMoveForward = typeof total === 'number' ? page * pageSize < total : placements.length === pageSize
+  const canMoveForward =
+    typeof total === 'number' ? page * pageSize < total : placements.length === pageSize
   const columns = useProductPlacementColumns(setProductCardNetId)
-  const returnedColumns = useReturnedProductPlacementColumns({
-    onChangePlacement: updateReturnedPlacement,
-    onChangeQty: updateReturnedQty,
-    onOpenProductCard: setProductCardNetId,
-  })
   const toolbarLeft = useMemo(
     () => (
       <Text size="xs" c="dimmed">
@@ -237,7 +233,9 @@ function useProductPlacementsPageModel({
             placements: [],
             total: undefined,
           })
-          setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити розміщення'))
+          setError(
+            loadError instanceof Error ? loadError.message : t('Не вдалося завантажити розміщення'),
+          )
         }
       }
     }
@@ -341,7 +339,11 @@ function useProductPlacementsPageModel({
         })
       }
     } catch (uploadError) {
-      setImportError(uploadError instanceof Error ? uploadError.message : t('Не вдалося завантажити файл розміщень'))
+      setImportError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : t('Не вдалося завантажити файл розміщень'),
+      )
     } finally {
       setUploading(false)
     }
@@ -386,7 +388,11 @@ function useProductPlacementsPageModel({
         })
       }
     } catch (submitError) {
-      setReturnError(submitError instanceof Error ? submitError.message : t('Не вдалося оновити повернені позиції'))
+      setReturnError(
+        submitError instanceof Error
+          ? submitError.message
+          : t('Не вдалося оновити повернені позиції'),
+      )
     } finally {
       setSubmittingReturned(false)
     }
@@ -408,7 +414,11 @@ function useProductPlacementsPageModel({
       setDownloadDocument(document)
       setDownloadModalOpened(true)
     } catch (exportError) {
-      setReturnError(exportError instanceof Error ? exportError.message : t('Не вдалося сформувати імпортний експорт'))
+      setReturnError(
+        exportError instanceof Error
+          ? exportError.message
+          : t('Не вдалося сформувати імпортний експорт'),
+      )
     } finally {
       setExporting(false)
     }
@@ -428,7 +438,9 @@ function useProductPlacementsPageModel({
 
   function updateReturnedPlacement(index: number, placement: string) {
     setReturnedRows((currentRows) =>
-      currentRows.map((row, rowIndex) => (rowIndex === index ? { ...row, Placement: placement } : row)),
+      currentRows.map((row, rowIndex) =>
+        rowIndex === index ? { ...row, Placement: placement } : row,
+      ),
     )
   }
 
@@ -470,7 +482,6 @@ function useProductPlacementsPageModel({
     productCardNetId,
     returnError,
     returnModalOpened,
-    returnedColumns,
     returnedRows,
     searchDraft,
     selectedStorageIds,
@@ -492,6 +503,8 @@ function useProductPlacementsPageModel({
     setReturnError,
     setReturnModalOpened,
     setSelectedStorageIds,
+    updateReturnedPlacement,
+    updateReturnedQty,
     updateSearch,
   }
 }
@@ -525,7 +538,11 @@ function ProductPlacementsPageContent() {
   return <ProductPlacementsPageView model={model} />
 }
 
-function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProductPlacementsPageModel> }) {
+function ProductPlacementsPageView({
+  model,
+}: {
+  model: ReturnType<typeof useProductPlacementsPageModel>
+}) {
   const { t } = useI18n()
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const {
@@ -551,7 +568,6 @@ function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProd
     productCardNetId,
     returnError,
     returnModalOpened,
-    returnedColumns,
     returnedRows,
     searchDraft,
     selectedStorageIds,
@@ -573,13 +589,14 @@ function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProd
     setReturnError,
     setReturnModalOpened,
     setSelectedStorageIds,
+    updateReturnedPlacement,
+    updateReturnedQty,
     updateSearch,
   } = model
   const noStorages = !isLoadingStorages && storageOptions.length === 0
 
   return (
     <Stack className="product-placements-page" gap={8}>
-
       <Card className="app-data-card product-placements-card" withBorder radius="md" padding={0}>
         <div className="app-filter-bar product-placements-filter-bar">
           <Group align="end" gap={8} wrap="nowrap" className="app-filter-fields product-placements-filter-row">
@@ -616,35 +633,50 @@ function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProd
             />
             <div className="app-filter-actions">
               <Tooltip label={t('Скинути')}>
-                <Button variant="default" color="gray" aria-label={t('Скинути')} onClick={resetFilters}
-                  className="product-placements-toolbar-caption-action" title={t('Скинути')} leftSection={<RotateCcw size={17} />}>
+                <Button
+                  variant="default"
+                  color="gray"
+                  aria-label={t('Скинути')}
+                  onClick={resetFilters}
+                  className="product-placements-toolbar-caption-action"
+                  title={t('Скинути')}
+                  leftSection={<RotateCcw size={17} />}
+                >
                   {t('Скинути')}
                 </Button>
               </Tooltip>
-              {canImport && <Tooltip label={t('Імпорт')}>
-                <Button
-                  aria-label={t('Імпорт')}
-                  color="gray"
-                  disabled={storageOptions.length === 0}
-                  variant="default"
-                  onClick={() => setImportModalOpened(true)}
-
-                  className="product-placements-toolbar-caption-action" title={t('Імпорт')} leftSection={<FileInputIcon size={18} />}>
-                  {t('Імпорт')}
-                </Button>
-              </Tooltip>}
-              {canExport && <Tooltip label={t('Експорт')}>
-                <Button
-                  aria-label={t('Експорт')}
-                  color="gray"
-                  loading={isExporting}
-                  variant="default"
-                  onClick={handleExport}
-
-                  className="product-placements-toolbar-caption-action" title={t('Експорт')} leftSection={<Download size={18} />}>
-                  {t('Експорт')}
-                </Button>
-              </Tooltip>}
+              {canImport && (
+                <Tooltip label={t('Імпорт')}>
+                  <Button
+                    aria-label={t('Імпорт')}
+                    color="gray"
+                    disabled={storageOptions.length === 0}
+                    variant="default"
+                    onClick={() => setImportModalOpened(true)}
+                    className="product-placements-toolbar-caption-action"
+                    title={t('Імпорт')}
+                    leftSection={<FileInputIcon size={18} />}
+                  >
+                    {t('Імпорт')}
+                  </Button>
+                </Tooltip>
+              )}
+              {canExport && (
+                <Tooltip label={t('Експорт')}>
+                  <Button
+                    aria-label={t('Експорт')}
+                    color="gray"
+                    loading={isExporting}
+                    variant="default"
+                    onClick={handleExport}
+                    className="product-placements-toolbar-caption-action"
+                    title={t('Експорт')}
+                    leftSection={<Download size={18} />}
+                  >
+                    {t('Експорт')}
+                  </Button>
+                </Tooltip>
+              )}
               <Paginator
                 hasNext={canMoveForward}
                 isLoading={isLoading || isLoadingStorages}
@@ -660,7 +692,11 @@ function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProd
             </div>
             <div ref={setTableToolbarSlot} className="app-filter-table-toolbar-slot" />
             {canImport && returnedRows.length > 0 && (
-              <Button color="brand" variant="filled" size="sm" className="app-filter-primary-action"
+              <Button
+                color="brand"
+                variant="filled"
+                size="sm"
+                className="app-filter-primary-action"
                 leftSection={<TriangleAlert size={16} />}
                 styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }}
                 onClick={() => setReturnModalOpened(true)}
@@ -689,7 +725,11 @@ function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProd
             defaultLayout={PLACEMENTS_TABLE_DEFAULT_LAYOUT}
             emptyText={t('Розміщень не знайдено')}
             getRowId={(placement, index) =>
-              String(placement.NetUid || placement.Id || `${placement.VendorCode || ''}-${placement.StorageId || ''}-${index}`)
+              String(
+                placement.NetUid ||
+                  placement.Id ||
+                  `${placement.VendorCode || ''}-${placement.StorageId || ''}-${index}`,
+              )
             }
             height="100%"
             isLoading={isLoading || isLoadingStorages}
@@ -704,240 +744,66 @@ function ProductPlacementsPageView({ model }: { model: ReturnType<typeof useProd
         </div>
       </Card>
 
-      <ProductPlacementImportModal
-        error={importError}
-        isUploading={isUploading}
-        opened={canImport && importModalOpened}
-        storageOptions={storageOptions}
-        onClose={() => {
-          setImportModalOpened(false)
-          setImportError(null)
-        }}
-        onSubmit={handleImport}
-      />
+      {canImport && importModalOpened ? (
+        <Suspense fallback={null}>
+          <LazyProductPlacementImportModal
+            error={importError}
+            isUploading={isUploading}
+            opened
+            storageOptions={storageOptions}
+            onClose={() => {
+              setImportModalOpened(false)
+              setImportError(null)
+            }}
+            onSubmit={handleImport}
+          />
+        </Suspense>
+      ) : null}
 
-      <ReturnedProductsModal
-        canExport={canExport}
-        canSubmit={canImport}
-        columns={returnedColumns}
-        error={returnError}
-        isExporting={isExporting}
-        isSubmitting={isSubmittingReturned}
-        opened={canImport && returnModalOpened}
-        rows={returnedRows}
-        onClose={() => {
-          setReturnModalOpened(false)
-          setReturnError(null)
-        }}
-        onExport={handleExportReturned}
-        onSubmit={handleSubmitReturned}
-      />
+      {canImport && returnModalOpened ? (
+        <Suspense fallback={null}>
+          <LazyReturnedProductsModal
+            canExport={canExport}
+            canSubmit={canImport}
+            error={returnError}
+            isExporting={isExporting}
+            isSubmitting={isSubmittingReturned}
+            opened
+            rows={returnedRows}
+            onChangePlacement={updateReturnedPlacement}
+            onChangeQty={updateReturnedQty}
+            onClose={() => {
+              setReturnModalOpened(false)
+              setReturnError(null)
+            }}
+            onExport={handleExportReturned}
+            onOpenProductCard={setProductCardNetId}
+            onSubmit={handleSubmitReturned}
+          />
+        </Suspense>
+      ) : null}
 
-      <DocumentExportModal
-        document={downloadDocument}
-        opened={canExport && downloadModalOpened}
-        title={t('Документи розміщень')}
-        onClose={() => setDownloadModalOpened(false)}
-      />
+      {canExport && downloadModalOpened ? (
+        <Suspense fallback={null}>
+          <LazyDocumentExportModal
+            document={downloadDocument}
+            opened
+            title={t('Документи розміщень')}
+            onClose={() => setDownloadModalOpened(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <ProductCardModal
-        loadProduct={getProductForPlacements}
-        productNetId={productCardNetId}
-        onClose={() => setProductCardNetId(null)}
-      />
+      {productCardNetId ? (
+        <Suspense fallback={null}>
+          <LazyProductCardModal
+            loadProduct={getProductForPlacements}
+            productNetId={productCardNetId}
+            onClose={() => setProductCardNetId(null)}
+          />
+        </Suspense>
+      ) : null}
     </Stack>
-  )
-}
-
-function ProductPlacementImportModal({
-  error,
-  isUploading,
-  opened,
-  storageOptions,
-  onClose,
-  onSubmit,
-}: {
-  error: string | null
-  isUploading: boolean
-  opened: boolean
-  storageOptions: { label: string; value: string }[]
-  onClose: () => void
-  onSubmit: (form: PlacementImportForm) => void
-}) {
-  const { t } = useI18n()
-  const [form, setForm] = useValueState<PlacementImportForm>(() => ({
-    ColumnPlacement: 3,
-    ColumnQty: 2,
-    ColumnVendorCode: 1,
-    EndRow: 1000,
-    StartRow: 2,
-    file: null,
-    storageId: storageOptions[0]?.value || '',
-  }))
-
-  useEffect(() => {
-    setForm((currentForm) => {
-      if (currentForm.storageId && storageOptions.some((option) => option.value === currentForm.storageId)) {
-        return currentForm
-      }
-
-      return {
-        ...currentForm,
-        storageId: storageOptions[0]?.value || '',
-      }
-    })
-  }, [setForm, storageOptions])
-
-  function submitForm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    onSubmit(form)
-  }
-
-  return (
-    <AppModal centered opened={opened} size="lg" title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Імпорт розміщень')}</span>} onClose={onClose}>
-      <form onSubmit={submitForm}>
-        <Stack className="app-compact-form" gap="md">
-          {error && (
-            <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-              {error}
-            </Alert>
-          )}
-          <Select
-            searchable
-            allowDeselect={false}
-            data={storageOptions}
-            label={t('Склад')}
-            placeholder={t('Оберіть склад')}
-            value={form.storageId || null}
-            onChange={(value) => setForm((currentForm) => ({ ...currentForm, storageId: value || '' }))}
-          />
-          <FileInput
-            clearable
-            accept=".xlsx"
-            label={t('Файл')}
-            leftSection={<Upload size={16} />}
-            placeholder={t('Оберіть файл')}
-            value={form.file}
-            onChange={(file) => setForm((currentForm) => ({ ...currentForm, file }))}
-          />
-          <SimpleGrid cols={{ base: 1, sm: 2 }}>
-            <NumberInput
-              min={1}
-              label={t('Колонка коду товару')}
-              value={form.ColumnVendorCode}
-              onChange={(value) => setForm((currentForm) => ({ ...currentForm, ColumnVendorCode: toInteger(value, 1) }))}
-            />
-            <NumberInput
-              min={1}
-              label={t('Колонка кількості')}
-              value={form.ColumnQty}
-              onChange={(value) => setForm((currentForm) => ({ ...currentForm, ColumnQty: toInteger(value, 2) }))}
-            />
-            <NumberInput
-              min={1}
-              label={t('Колонка розміщення')}
-              value={form.ColumnPlacement}
-              onChange={(value) => setForm((currentForm) => ({ ...currentForm, ColumnPlacement: toInteger(value, 3) }))}
-            />
-            <NumberInput
-              min={1}
-              label={t('Перший рядок')}
-              value={form.StartRow}
-              onChange={(value) => setForm((currentForm) => ({ ...currentForm, StartRow: toInteger(value, 2) }))}
-            />
-            <NumberInput
-              min={1}
-              label={t('Останній рядок')}
-              value={form.EndRow}
-              onChange={(value) => setForm((currentForm) => ({ ...currentForm, EndRow: toInteger(value, 1000) }))}
-            />
-          </SimpleGrid>
-          <AppModalFooter>
-            <Button color="gray" disabled={isUploading} variant="default" onClick={onClose}>
-              {t('Скасувати')}
-            </Button>
-            <Button loading={isUploading} type="submit">
-              {t('Завантажити')}
-            </Button>
-          </AppModalFooter>
-        </Stack>
-      </form>
-    </AppModal>
-  )
-}
-
-function ReturnedProductsModal({
-  canExport,
-  canSubmit,
-  columns,
-  error,
-  isExporting,
-  isSubmitting,
-  opened,
-  rows,
-  onClose,
-  onExport,
-  onSubmit,
-}: {
-  canExport: boolean
-  canSubmit: boolean
-  columns: DataTableColumn<ProductPlacementRow>[]
-  error: string | null
-  isExporting: boolean
-  isSubmitting: boolean
-  opened: boolean
-  rows: ProductPlacementRow[]
-  onClose: () => void
-  onExport: () => void
-  onSubmit: () => void
-}) {
-  const { t } = useI18n()
-  const indexedRows = useMemo(
-    () => rows.map((row, index) => ({ ...row, __returnedIndex: index })),
-    [rows],
-  )
-  const toolbarLeft = useMemo(
-    () => (
-      <Text size="xs" c="dimmed">
-        {t('Позицій')} {rows.length}
-      </Text>
-    ),
-    [rows.length, t],
-  )
-
-  return (
-    <AppModal centered opened={opened} size="min(1100px, 96vw)" title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Не пройшли імпорт')}</span>} onClose={onClose}>
-      <Stack className="app-compact-form" gap="md">
-        <Alert color="yellow" icon={<CircleAlert size={18} />} variant="light">
-          {t('Перевірте кількість або розміщення та відправте позиції повторно.')}
-        </Alert>
-        {error && (
-          <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-            {error}
-          </Alert>
-        )}
-        <DataTable
-          columns={columns}
-          data={indexedRows}
-          defaultLayout={RETURNED_TABLE_DEFAULT_LAYOUT}
-          emptyText={t('Повернених позицій немає')}
-          getRowId={(row, index) => String(row.NetUid || row.Id || `${row.VendorCode || ''}-${index}`)}
-          layoutVersion="product-placement-returned-table-1"
-          maxHeight={460}
-          minWidth={900}
-          tableId="product-placement-returned"
-          toolbarLeft={toolbarLeft}
-        />
-        <AppModalFooter>
-          {canExport && <Button leftSection={<Download size={16} />} loading={isExporting} variant="outline" onClick={onExport}>
-            {t('Експорт')}
-          </Button>}
-          {canSubmit && <Button loading={isSubmitting} onClick={onSubmit}>
-            {t('Оновити')}
-          </Button>}
-        </AppModalFooter>
-      </Stack>
-    </AppModal>
   )
 }
 
@@ -945,6 +811,11 @@ function useProductPlacementColumns(
   onOpenProductCard: (productNetId: string) => void,
 ): DataTableColumn<ProductPlacementRow>[] {
   const { t } = useI18n()
+  const handlersRef = useRef({ onOpenProductCard })
+
+  useEffect(() => {
+    handlersRef.current = { onOpenProductCard }
+  })
 
   return useMemo<DataTableColumn<ProductPlacementRow>[]>(
     () => [
@@ -954,7 +825,11 @@ function useProductPlacementColumns(
         width: 150,
         minWidth: 132,
         accessor: (row) => row.Created,
-        cell: (row) => <Text size="sm" style={{ fontFamily: 'var(--font-mono)', letterSpacing: 0 }}>{formatDateTime(row.Created)}</Text>,
+        cell: (row) => (
+          <Text size="sm" style={{ fontFamily: 'var(--font-mono)', letterSpacing: 0 }}>
+            {formatDateTime(row.Created)}
+          </Text>
+        ),
       },
       {
         id: 'vendorCode',
@@ -962,7 +837,8 @@ function useProductPlacementColumns(
         width: 150,
         minWidth: 122,
         accessor: getVendorCode,
-        cell: (row) => renderVendorCodeCell(row, onOpenProductCard),
+        cell: (row) =>
+          renderVendorCodeCell(row, (netId) => handlersRef.current.onOpenProductCard(netId)),
       },
       {
         id: 'productName',
@@ -970,7 +846,8 @@ function useProductPlacementColumns(
         width: 320,
         minWidth: 240,
         accessor: getProductName,
-        cell: (row) => renderProductNameCell(row, onOpenProductCard),
+        cell: (row) =>
+          renderProductNameCell(row, (netId) => handlersRef.current.onOpenProductCard(netId)),
       },
       {
         id: 'qty',
@@ -979,7 +856,11 @@ function useProductPlacementColumns(
         minWidth: 96,
         align: 'right',
         accessor: (row) => row.Qty,
-        cell: (row) => <Text fw={600} size="sm" style={{ fontFamily: 'var(--font-mono)', letterSpacing: 0 }}>{formatAmount(row.Qty)}</Text>,
+        cell: (row) => (
+          <Text fw={600} size="sm" style={{ fontFamily: 'var(--font-mono)', letterSpacing: 0 }}>
+            {formatAmount(row.Qty)}
+          </Text>
+        ),
       },
       {
         id: 'placement',
@@ -1010,86 +891,14 @@ function useProductPlacementColumns(
         cell: (row) => <TableChip tone="warning" value={displayValue(getResponsibleName(row))} />,
       },
     ],
-    [onOpenProductCard, t],
+    [t],
   )
 }
 
-function useReturnedProductPlacementColumns({
-  onChangePlacement,
-  onChangeQty,
-  onOpenProductCard,
-}: {
-  onChangePlacement: (index: number, placement: string) => void
-  onChangeQty: (index: number, qty: number | string) => void
-  onOpenProductCard: (productNetId: string) => void
-}): DataTableColumn<ProductPlacementRow>[] {
-  const { t } = useI18n()
-
-  return useMemo<DataTableColumn<ProductPlacementRow>[]>(
-    () => [
-      {
-        id: 'vendorCode',
-        header: t('Код товару'),
-        width: 150,
-        minWidth: 122,
-        accessor: getVendorCode,
-        cell: (row) => renderVendorCodeCell(row, onOpenProductCard),
-      },
-      {
-        id: 'productName',
-        header: t('Товар'),
-        width: 260,
-        minWidth: 220,
-        accessor: getProductName,
-        cell: (row) => renderProductNameCell(row, onOpenProductCard),
-      },
-      {
-        id: 'placement',
-        header: t('Розміщення'),
-        width: 190,
-        minWidth: 160,
-        accessor: (row) => row.Placement,
-        cell: (row) => (
-          <TextInput
-            aria-label={t('Розміщення')}
-            value={row.Placement || ''}
-            onChange={(event) => onChangePlacement(getReturnedRowIndex(row), event.currentTarget.value)}
-          />
-        ),
-      },
-      {
-        id: 'qty',
-        header: t('Кількість'),
-        width: 120,
-        minWidth: 104,
-        accessor: (row) => row.Qty,
-        cell: (row) => (
-          <NumberInput
-            aria-label={t('Кількість')}
-            min={0}
-            value={row.Qty || 0}
-            onChange={(value) => onChangeQty(getReturnedRowIndex(row), value)}
-          />
-        ),
-      },
-      {
-        id: 'error',
-        header: t('Помилка'),
-        width: 260,
-        minWidth: 200,
-        accessor: (row) => row.ErrorMessage,
-        cell: (row) => (
-          <Text c="red" size="sm" lineClamp={2}>
-            {displayValue(row.ErrorMessage)}
-          </Text>
-        ),
-      },
-    ],
-    [onChangePlacement, onChangeQty, onOpenProductCard, t],
-  )
-}
-
-function renderVendorCodeCell(row: ProductPlacementRow, onOpenProductCard: (productNetId: string) => void) {
+function renderVendorCodeCell(
+  row: ProductPlacementRow,
+  onOpenProductCard: (productNetId: string) => void,
+) {
   const netId = row.Product?.NetUid
   const code = displayValue(getVendorCode(row))
 
@@ -1113,7 +922,10 @@ function renderVendorCodeCell(row: ProductPlacementRow, onOpenProductCard: (prod
   )
 }
 
-function renderProductNameCell(row: ProductPlacementRow, onOpenProductCard: (productNetId: string) => void) {
+function renderProductNameCell(
+  row: ProductPlacementRow,
+  onOpenProductCard: (productNetId: string) => void,
+) {
   const netId = row.Product?.NetUid
   const name = displayValue(getProductName(row))
 
@@ -1137,115 +949,4 @@ function renderProductNameCell(row: ProductPlacementRow, onOpenProductCard: (pro
       {name}
     </Text>
   )
-}
-
-function buildStorageOptions(storages: ProductPlacementStorageLocation[]): { label: string; value: string }[] {
-  return storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
-    if (typeof storage.Id === 'number' && Number.isFinite(storage.Id)) {
-      options.push({
-        label: storage.Name || translate('Без назви'),
-        value: String(storage.Id),
-      })
-    }
-
-    return options
-  }, [])
-}
-
-function parseStorageIds(storageIds: string[]): number[] {
-  const parsedStorageIds: number[] = []
-
-  for (const storageId of storageIds) {
-    const parsedStorageId = Number(storageId)
-
-    if (Number.isFinite(parsedStorageId)) {
-      parsedStorageIds.push(parsedStorageId)
-    }
-  }
-
-  return parsedStorageIds
-}
-
-function getStorageIds(storages: ProductPlacementStorageLocation[]): string[] {
-  const storageIds: string[] = []
-
-  for (const storage of storages) {
-    if (typeof storage.Id === 'number' && Number.isFinite(storage.Id)) {
-      storageIds.push(String(storage.Id))
-    }
-  }
-
-  return storageIds
-}
-
-function getVendorCode(row: ProductPlacementRow): string | undefined {
-  return row.VendorCode || row.Product?.VendorCode
-}
-
-function getProductName(row: ProductPlacementRow): string | undefined {
-  return row.Product?.NameUA || row.Product?.Name
-}
-
-function getResponsibleName(row: ProductPlacementRow): string | undefined {
-  return row.Responsible?.FullName || row.Responsible?.Name || row.Responsible?.LastName
-}
-
-function getDefaultDateTo(): string {
-  return formatLocalDate(new Date())
-}
-
-function toEndOfDayIso(dateValue: string): string {
-  return new Date(`${dateValue}T23:59:59.999`).toISOString()
-}
-
-function getFilterError(dateTo: string, selectedStorageIds: string[]): string | null {
-  if (!dateTo) {
-    return translate('Вкажіть дату завершення')
-  }
-
-  if (selectedStorageIds.length === 0) {
-    return translate('Оберіть принаймні один склад')
-  }
-
-  return null
-}
-
-function formatDateTime(value?: string): string {
-  if (!value) {
-    return ''
-  }
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return dateTimeFormatter.format(date)
-}
-
-function formatAmount(value?: number): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return ''
-  }
-
-  return amountFormatter.format(value)
-}
-
-function displayValue(value?: string | number | null): string {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : ''
-  }
-
-  return value || ''
-}
-
-function toInteger(value: number | string, fallback: number): number {
-  const parsedValue = typeof value === 'number' ? value : Number(value)
-
-  return Number.isFinite(parsedValue) ? Math.max(1, Math.trunc(parsedValue)) : fallback
-}
-
-function getReturnedRowIndex(row: ProductPlacementRow): number {
-  return row.__returnedIndex ?? 0
 }

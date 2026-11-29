@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithMantine } from '../../../test/renderWithMantine'
 import type { ProductIncomeDocument } from '../types'
-import { ProductIncomeDocumentDrawer } from './ProductIncomeDocumentsPage'
+import { ProductIncomeDocumentDrawer } from './ProductIncomeDocumentDrawer'
 
 vi.mock('../../../shared/i18n/useI18n', () => ({
   useI18n: () => ({ t: (value: string) => value }),

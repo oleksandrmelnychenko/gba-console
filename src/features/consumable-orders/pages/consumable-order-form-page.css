@@ -22,17 +22,6 @@
   min-width: 0;
 }
 
-.consumable-order-form-eyebrow,
-.consumable-order-form-section-header__label {
-  color: var(--mantine-color-gray-5);
-  display: block;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
 .consumable-order-form-title {
   align-items: center;
   display: flex;
@@ -41,9 +30,6 @@
   min-width: 0;
 }
 
-.consumable-order-form-title__icon,
-.consumable-order-form-section-header__icon,
-.consumable-order-form-product-icon,
 .consumable-order-form-document-icon {
   align-items: center;
   background: var(--mantine-color-gray-0);
@@ -52,12 +38,6 @@
   display: inline-flex;
   flex: 0 0 auto;
   justify-content: center;
-}
-
-.consumable-order-form-title__icon {
-  border-radius: 999px;
-  height: 36px;
-  width: 36px;
 }
 
 .consumable-order-form-title__copy {
@@ -179,21 +159,6 @@
   min-width: 0;
   padding: 12px 12px 12px;
   position: relative;
-}
-
-
-
-.consumable-order-form-section-header__main {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-}
-
-.consumable-order-form-section-header__icon {
-  border-radius: 999px;
-  height: 28px;
-  width: 28px;
 }
 
 .consumable-order-form-section-header strong {
@@ -360,12 +325,6 @@
   display: flex;
   gap: 8px;
   min-width: 0;
-}
-
-.consumable-order-form-product-icon {
-  border-radius: 999px;
-  height: 28px;
-  width: 28px;
 }
 
 .consumable-order-form-product-copy {
@@ -695,7 +654,6 @@
     flex: 1 1 128px;
   }
 }
-
 
 /* Pattern controls inside the form (docs/ui-patterns.md §9). */
 .consumable-order-form .mantine-Checkbox-input:checked:not(:disabled) {

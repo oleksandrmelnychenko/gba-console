@@ -31,21 +31,6 @@
   overflow-x: auto;
 }
 
-.cockpit-overview {
-  align-items: stretch;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(0, 1.75fr) minmax(340px, 0.75fr);
-}
-
-.cockpit-overview.is-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.cockpit-overview > .app-section-card {
-  height: 100%;
-}
-
 .cockpit-head-command-bar {
   grid-template-columns: 168px minmax(240px, auto) minmax(0, 1fr);
 }
@@ -108,8 +93,7 @@
 }
 
 .cockpit-head-kpi__label,
-.cockpit-head-kpi__sub,
-.cockpit-head-kpi__percent {
+.cockpit-head-kpi__sub {
   font-family: var(--font-mono);
   letter-spacing: 0;
 }
@@ -131,16 +115,11 @@
   line-height: 1.08;
 }
 
-.cockpit-head-kpi__sub,
-.cockpit-head-kpi__percent {
+.cockpit-head-kpi__sub {
   color: var(--mantine-color-gray-6);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
-}
-
-.cockpit-head-kpi__percent {
-  color: var(--mantine-color-gray-8);
 }
 
 .cockpit-head-workspace {
@@ -271,20 +250,6 @@
   font-family: var(--font-mono);
   font-weight: 600;
   letter-spacing: 0;
-}
-
-.cockpit-toolbar-count {
-  color: var(--mantine-color-gray-7);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.cockpit-toolbar-count strong {
-  color: var(--mantine-color-gray-9);
-  font-weight: 700;
 }
 
 .cockpit-day-filter .mantine-SegmentedControl-label {
@@ -730,26 +695,6 @@
 }
 
 /* ---- Team table -------------------------------------------------------- */
-.cockpit-team-table thead th {
-  background: var(--mantine-color-gray-0);
-  color: var(--mantine-color-gray-7);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.cockpit-team-table tbody td {
-  color: var(--mantine-color-gray-8);
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.cockpit-team-manager {
-  color: var(--mantine-color-gray-9);
-  font-weight: 680;
-}
 
 .cockpit-task-skeleton {
   display: grid;
@@ -797,9 +742,7 @@
 .cockpit-table-skeleton.is-board,
 .cockpit-board-empty,
 .cockpit-board-alert,
-.cockpit-board-table,
-.cockpit-board-pagination,
-.cockpit-progress-panel {
+.cockpit-board-pagination {
   margin: 12px;
 }
 
@@ -1039,20 +982,6 @@
   color: var(--mantine-color-gray-6);
 }
 
-.cockpit-board-row__avatar {
-  align-items: center;
-  background: var(--mantine-color-gray-1);
-  border-radius: 50%;
-  color: var(--mantine-color-gray-7);
-  display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  height: 20px;
-  justify-content: center;
-  width: 20px;
-}
-
 .cockpit-board-row__value {
   display: grid;
   gap: 8px;
@@ -1120,126 +1049,6 @@
   opacity: 1;
 }
 
-.cockpit-progress-panel {
-  border-bottom: 1px solid var(--mantine-color-gray-2);
-  border-top: 1px solid var(--mantine-color-gray-2);
-  display: grid;
-  gap: 8px;
-  padding: 8px 0;
-}
-
-.cockpit-progress-grid {
-  display: grid;
-  gap: 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.cockpit-progress-metric {
-  border-left: 1px solid var(--mantine-color-gray-2);
-  min-width: 0;
-  padding: 2px 12px;
-}
-
-.cockpit-progress-metric:first-child {
-  border-left: 0;
-  padding-left: 0;
-}
-
-.cockpit-progress-metric:last-child {
-  padding-right: 0;
-}
-
-.cockpit-progress-metric__label::before {
-  background: var(--mantine-color-gray-4);
-  border-radius: 999px;
-  content: '';
-  display: inline-block;
-  height: 6px;
-  margin-right: 8px;
-  width: 6px;
-}
-
-.cockpit-progress-metric.is-brand .cockpit-progress-metric__label::before {
-  background: var(--brand-orange);
-}
-
-.cockpit-progress-metric.is-info .cockpit-progress-metric__label::before {
-  background: var(--mantine-color-blue-6);
-}
-
-.cockpit-progress-metric.is-success .cockpit-progress-metric__label::before {
-  background: #2fbd57;
-}
-
-.cockpit-progress-metric.is-warning .cockpit-progress-metric__label::before {
-  background: var(--mantine-color-yellow-6);
-}
-
-.cockpit-progress-metric__label,
-.cockpit-progress-metric__sub {
-  display: block;
-  font-family: var(--font-mono);
-  letter-spacing: 0;
-  min-width: 0;
-}
-
-.cockpit-progress-metric__label {
-  color: var(--mantine-color-gray-7);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.2;
-}
-
-.cockpit-progress-metric__value {
-  color: var(--mantine-color-gray-9);
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.05;
-  margin-top: 4px;
-}
-
-.cockpit-progress-metric__sub {
-  color: var(--mantine-color-gray-5);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  margin-top: 4px;
-}
-
-.cockpit-progress-track {
-  background: var(--mantine-color-gray-2);
-  border-radius: 999px;
-  display: flex;
-  height: 6px;
-  overflow: hidden;
-  width: 100%;
-}
-
-.cockpit-progress-track span {
-  display: block;
-  min-width: 0;
-  transition: width 180ms ease;
-}
-
-.cockpit-progress-track .is-open {
-  background: var(--brand-orange);
-}
-
-.cockpit-progress-track .is-progress {
-  background: var(--mantine-color-blue-6);
-}
-
-.cockpit-progress-track .is-done {
-  background: #2fbd57;
-}
-
-.cockpit-progress-track .is-paused {
-  background: var(--mantine-color-gray-5);
-}
-
 .cockpit-inline-loading {
   animation: cockpit-inline-pulse 1s ease-in-out infinite;
   background: var(--brand-orange);
@@ -1275,25 +1084,21 @@
 }
 
 @media (max-width: 860px) {
-  .cockpit-overview,
   .cockpit-dashboard-panel .cockpit-analytics-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .cockpit-dashboard-metrics,
   .cockpit-head-kpis,
-  .cockpit-progress-grid,
   .cockpit-queue-summary__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cockpit-head-kpis,
-  .cockpit-progress-grid {
+  .cockpit-head-kpis {
     row-gap: 12px;
   }
 
-  .cockpit-head-kpi:nth-child(3),
-  .cockpit-progress-metric:nth-child(3) {
+  .cockpit-head-kpi:nth-child(3) {
     border-left: 0;
     padding-left: 0;
   }
@@ -1317,7 +1122,6 @@
 @media (max-width: 560px) {
   .cockpit-dashboard-metrics,
   .cockpit-head-kpis,
-  .cockpit-progress-grid,
   .cockpit-queue-summary__grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1326,9 +1130,6 @@
   .cockpit-head-kpi,
   .cockpit-head-kpi:first-child,
   .cockpit-head-kpi:last-child,
-  .cockpit-progress-metric,
-  .cockpit-progress-metric:first-child,
-  .cockpit-progress-metric:last-child,
   .cockpit-queue-metric,
   .cockpit-queue-metric:first-child,
   .cockpit-queue-metric:last-child {
@@ -1337,8 +1138,7 @@
     padding: 8px 0;
   }
 
-  .cockpit-head-kpi:first-child,
-  .cockpit-progress-metric:first-child {
+  .cockpit-head-kpi:first-child {
     border-top: 0;
   }
 
@@ -1372,7 +1172,6 @@
 
 .cockpit-panel-bar > * { flex-shrink: 0; }
 .cockpit-panel-heading { align-self: center; display: grid; gap: 8px; min-width: 180px; margin-right: 12px; }
-.cockpit-panel-meta { color: var(--mantine-color-gray-6); font-family: var(--font-mono); white-space: nowrap; }
 .cockpit-panel-table { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
 
 /* Natural-width controls, with wrapping reserved for small screens. */
@@ -1385,7 +1184,6 @@
 .cockpit-page .cockpit-command-bar > .cockpit-date-filter { flex: 0 0 148px; width: 148px; }
 .cockpit-panel-card .cockpit-panel-bar > .mantine-TextInput-root { flex: 0 1 240px; width: 240px; min-width: 0; }
 .cockpit-panel-card .cockpit-panel-heading { flex: 0 1 240px; min-width: 160px; max-width: 240px; margin-right: 0; }
-.cockpit-panel-card .cockpit-panel-meta { white-space: normal; font-size: 12px; }
 .cockpit-page .cockpit-day-filter-field { flex: 0 0 auto; }
 @media (max-width: 1050px) {
   .cockpit-panel-bar .data-table-layout-control { width: 36px; min-width: 36px; padding-inline: 0; }

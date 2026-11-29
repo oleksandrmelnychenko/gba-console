@@ -286,48 +286,6 @@
   overflow: hidden;
 }
 
-.payment-account-activity-tabs-root {
-  min-width: 0;
-}
-
-.payment-account-activity-tabs {
-  border-radius: 0;
-}
-
-.payment-account-activity-tabs::before {
-  display: none;
-}
-
-.payment-account-activity-tabs .mantine-Tabs-tab {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--mantine-color-gray-7);
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0;
-  margin-bottom: -1px;
-  padding: 8px 2px 8px;
-  white-space: nowrap;
-}
-
-.payment-account-activity-tabs .mantine-Tabs-tab:hover {
-  background: transparent;
-  color: var(--mantine-color-gray-9);
-}
-
-.payment-account-activity-tabs .mantine-Tabs-tab[data-active] {
-  border-bottom-color: var(--brand-orange);
-  color: var(--mantine-color-gray-9);
-  font-weight: 600;
-}
-
-.payment-account-activity-content {
-  padding: 12px;
-}
-
 .payment-account-overview {
   align-items: stretch;
   background: var(--mantine-color-gray-0);
@@ -360,7 +318,6 @@
   white-space: nowrap;
 }
 
-.payment-account-currency-summary__code,
 .payment-account-currency-value {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -504,7 +461,6 @@
   .app-filter-bar.payment-accounts-filter-bar .app-filter-actions .mantine-Button-section { margin: 0; }
 }
 
-
 /* Creation is a short modal; the editable account workspace keeps its drawer. */
 .payment-account-create-modal .payment-account-fields {
   display: flex;
@@ -589,7 +545,6 @@
 .payment-account-transaction-row:last-child > * {
   flex-basis: 560px;
 }
-
 
 .payment-account-transaction-row > .mantine-Stack-root {
   flex-basis: 148px;

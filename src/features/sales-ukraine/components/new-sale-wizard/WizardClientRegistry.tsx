@@ -1,7 +1,7 @@
 import { TableChip } from '../../../../shared/ui/TableChip'
 import { Alert, Box, Button, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { CircleAlert, Package } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { DataTable } from '../../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../../shared/ui/data-table/types'
@@ -133,6 +133,22 @@ export const WizardClientRegistry = memo(function WizardClientRegistry({
     }, [])
     .sort((a, b) => getTime(b.Created) - getTime(a.Created)), [items, selectedAgreementClientId])
 
+  const actionHandlersRef = useRef({
+    onAuditRow,
+    onDeliveryRow,
+    onEditRow,
+    onPrintRow,
+  })
+
+  useEffect(() => {
+    actionHandlersRef.current = {
+      onAuditRow,
+      onDeliveryRow,
+      onEditRow,
+      onPrintRow,
+    }
+  })
+
   const columns = useMemo<DataTableColumn<SalesUkraineSale>[]>(
     () => [
       {
@@ -204,10 +220,10 @@ export const WizardClientRegistry = memo(function WizardClientRegistry({
             canOpenDeliveryDetails={canOpenDeliveryDetails}
             canViewAudit={canViewAudit}
             sale={sale}
-            onAudit={onAuditRow}
-            onDelivery={onDeliveryRow}
-            onEdit={onEditRow}
-            onPrint={onPrintRow}
+            onAudit={(target) => actionHandlersRef.current.onAuditRow(target)}
+            onDelivery={(target) => actionHandlersRef.current.onDeliveryRow(target)}
+            onEdit={(target) => actionHandlersRef.current.onEditRow(target)}
+            onPrint={(target) => actionHandlersRef.current.onPrintRow(target)}
           />
         ),
         width: 112,
@@ -215,16 +231,7 @@ export const WizardClientRegistry = memo(function WizardClientRegistry({
         enableSorting: false,
       },
     ],
-    [
-      canEdit,
-      canOpenDeliveryDetails,
-      canViewAudit,
-      onAuditRow,
-      onDeliveryRow,
-      onEditRow,
-      onPrintRow,
-      t,
-    ],
+    [canEdit, canOpenDeliveryDetails, canViewAudit, t],
   )
 
   return (

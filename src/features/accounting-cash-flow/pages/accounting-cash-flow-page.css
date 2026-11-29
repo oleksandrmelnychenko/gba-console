@@ -19,221 +19,11 @@
   overflow: visible;
 }
 
-.accounting-cash-flow-icon-action {
-  border-radius: 8px;
-}
-
 .accounting-cash-flow-export {
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   min-height: 32px;
-}
-
-.accounting-cash-flow-export-modal-content {
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: var(--app-radius-lg);
-  box-shadow: 0 24px 58px rgba(20, 28, 38, 0.18);
-  overflow: hidden;
-}
-
-.accounting-cash-flow-export-modal-header {
-  align-items: flex-start;
-  border-bottom: 1px solid var(--mantine-color-gray-2);
-  min-height: 64px;
-  padding: 12px 16px 12px;
-}
-
-.accounting-cash-flow-export-modal-title > div {
-  display: grid;
-  gap: 4px;
-}
-
-.accounting-cash-flow-export-modal-title span {
-  color: var(--mantine-color-gray-6);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.15;
-  text-transform: uppercase;
-}
-
-.accounting-cash-flow-export-modal-title strong {
-  color: var(--mantine-color-gray-9);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.accounting-cash-flow-export-modal-body {
-  padding: 12px 16px 16px;
-}
-
-.accounting-cash-flow-export-modal {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-
-.accounting-cash-flow-export-hero {
-  align-items: center;
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 12px;
-  display: flex;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px;
-}
-
-.accounting-cash-flow-export-hero-icon {
-  border: 1px solid rgba(var(--brand-orange-rgb), 0.18);
-  flex: 0 0 auto;
-}
-
-.accounting-cash-flow-export-hero > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.accounting-cash-flow-export-hero span {
-  color: var(--mantine-color-gray-6);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-transform: uppercase;
-}
-
-.accounting-cash-flow-export-hero strong {
-  color: var(--mantine-color-gray-9);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.16;
-}
-
-.accounting-cash-flow-export-hero small {
-  color: var(--mantine-color-gray-6);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-.accounting-cash-flow-export-options {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.accounting-cash-flow-export-card {
-  align-items: center;
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 12px;
-  color: inherit;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  min-height: 76px;
-  min-width: 0;
-  padding: 12px;
-  text-decoration: none;
-  transition:
-    border-color 140ms var(--tx-ease-smooth),
-    box-shadow 140ms var(--tx-ease-smooth),
-    transform 140ms var(--tx-ease-smooth);
-}
-
-.accounting-cash-flow-export-card:hover {
-  border-color: rgba(var(--brand-orange-rgb), 0.42);
-  box-shadow: 0 16px 32px rgba(20, 28, 38, 0.08);
-  text-decoration: none;
-  transform: translateY(-1px);
-}
-
-.accounting-cash-flow-export-card-icon {
-  align-items: center;
-  background: var(--mantine-color-gray-0);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-  display: inline-flex;
-  height: 40px;
-  justify-content: center;
-  width: 40px;
-}
-
-.accounting-cash-flow-export-card.is-excel .accounting-cash-flow-export-card-icon {
-  background: rgba(39, 174, 96, 0.08);
-  border-color: rgba(39, 174, 96, 0.18);
-}
-
-.accounting-cash-flow-export-card.is-pdf .accounting-cash-flow-export-card-icon {
-  background: rgba(var(--brand-orange-rgb), 0.08);
-  border-color: rgba(var(--brand-orange-rgb), 0.18);
-  color: var(--brand-orange);
-}
-
-.accounting-cash-flow-export-card-text {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.accounting-cash-flow-export-card-text strong {
-  color: var(--mantine-color-gray-9);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.accounting-cash-flow-export-card-text small {
-  color: var(--mantine-color-gray-6);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.22;
-}
-
-.accounting-cash-flow-export-card-action {
-  align-items: center;
-  background: #fff5ed;
-  border: 1px solid #ffd8bd;
-  border-radius: 999px;
-  color: #c95716;
-  display: inline-flex;
-  flex: 0 0 auto;
-  font-size: 11px;
-  font-weight: 700;
-  height: 24px;
-  line-height: 1;
-  padding: 0 8px;
-}
-
-.accounting-cash-flow-export-empty {
-  align-items: center;
-  background: var(--mantine-color-gray-0);
-  border: 1px dashed var(--mantine-color-gray-3);
-  border-radius: 12px;
-  display: flex;
-  gap: 12px;
-  min-height: 80px;
-  padding: 12px;
-}
-
-.accounting-cash-flow-export-empty > div {
-  display: grid;
-  gap: 4px;
-}
-
-.accounting-cash-flow-export-empty strong {
-  color: var(--mantine-color-gray-8);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.accounting-cash-flow-export-empty span {
-  color: var(--mantine-color-gray-6);
-  font-size: 12px;
-  font-weight: 500;
 }
 
 .accounting-cash-flow-return {
@@ -242,31 +32,6 @@
   min-width: 0;
 }
 
-.accounting-cash-flow-return__hero,
-.accounting-cash-flow-return__section {
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-  min-width: 0;
-}
-
-.accounting-cash-flow-return__hero {
-  align-items: stretch;
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding: 16px;
-}
-
-.accounting-cash-flow-return__identity {
-  align-content: center;
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.accounting-cash-flow-return__eyebrow,
-.accounting-cash-flow-return__date,
 .accounting-cash-flow-return__metric span,
 .accounting-cash-flow-return__metric small,
 .accounting-cash-flow-return__cell small,
@@ -274,46 +39,6 @@
   color: var(--mantine-color-gray-6);
   font-family: var(--font-mono);
   font-weight: 550;
-}
-
-.accounting-cash-flow-return__eyebrow {
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.accounting-cash-flow-return__number {
-  color: var(--mantine-color-gray-9);
-  font-family: var(--font-mono);
-  font-size: 20px;
-  line-height: 1.12;
-}
-
-.accounting-cash-flow-return__date {
-  font-size: 11px;
-}
-
-.accounting-cash-flow-return__client {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-  min-width: 0;
-}
-
-.accounting-cash-flow-return__client > strong {
-  color: var(--mantine-color-gray-8);
-  font-size: 14px;
-  line-height: 1.2;
-  min-width: 0;
-}
-
-.accounting-cash-flow-return__summary {
-  align-items: stretch;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(3, minmax(108px, 1fr));
 }
 
 .accounting-cash-flow-return__metric {
@@ -351,31 +76,6 @@
 
 .accounting-cash-flow-return__metric.is-accent strong {
   color: var(--mantine-color-teal-8);
-}
-
-.accounting-cash-flow-return__section {
-  padding: 12px 16px 16px;
-}
-
-.accounting-cash-flow-return__section-title {
-  font-size: 13px;
-  line-height: 1.2;
-}
-
-.accounting-cash-flow-return__requisites {
-  display: grid;
-  gap: 0 24px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 8px;
-}
-
-.accounting-cash-flow-return__requisites .app-detail-field {
-  min-height: 36px;
-}
-
-.accounting-cash-flow-return__positions {
-  overflow: hidden;
-  padding-bottom: 0;
 }
 
 .accounting-cash-flow-return__table {
@@ -507,17 +207,6 @@
 }
 
 @media (max-width: 820px) {
-  .accounting-cash-flow-return__hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .accounting-cash-flow-return__summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .accounting-cash-flow-return__requisites {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .accounting-cash-flow-return__table-head {
     display: none;
@@ -595,14 +284,11 @@
   width: 100%;
 }
 
-.accounting-cash-flow-period-filter,
-.accounting-cash-flow-date-input,
 .accounting-cash-flow-search,
 .accounting-cash-flow-type-select {
   min-width: 0;
 }
 
-.accounting-cash-flow-filter-label,
 .accounting-cash-flow-search .mantine-InputWrapper-label,
 .accounting-cash-flow-type-select .mantine-InputWrapper-label {
   color: var(--mantine-color-gray-9);
@@ -616,27 +302,6 @@
   margin-bottom: var(--accounting-cash-flow-label-gap);
 }
 
-.accounting-cash-flow-period-filter {
-  display: grid;
-}
-
-.accounting-cash-flow-period-fields {
-  align-items: center;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
-}
-
-.accounting-cash-flow-period-separator {
-  background: var(--mantine-color-gray-3);
-  border-radius: 999px;
-  display: block;
-  height: 1px;
-  justify-self: center;
-  width: 10px;
-}
-
-.accounting-cash-flow-date-input .mantine-Input-wrapper,
-.accounting-cash-flow-date-input .mantine-Input-input,
 .accounting-cash-flow-search .mantine-Input-wrapper,
 .accounting-cash-flow-search .mantine-TextInput-input,
 .accounting-cash-flow-type-select .mantine-Input-wrapper,
@@ -656,20 +321,6 @@
 .accounting-cash-flow-search .mantine-TextInput-input {
   font-size: 13px;
   font-weight: 500;
-}
-
-.accounting-cash-flow-date-input .mantine-TextInput-input::-webkit-datetime-edit,
-.accounting-cash-flow-date-input .mantine-TextInput-input::-webkit-datetime-edit-fields-wrapper,
-.accounting-cash-flow-date-input .mantine-TextInput-input::-webkit-datetime-edit-text,
-.accounting-cash-flow-date-input .mantine-TextInput-input::-webkit-datetime-edit-month-field,
-.accounting-cash-flow-date-input .mantine-TextInput-input::-webkit-datetime-edit-day-field,
-.accounting-cash-flow-date-input .mantine-TextInput-input::-webkit-datetime-edit-year-field {
-  color: inherit;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 520;
-  letter-spacing: 0;
-  line-height: 1.2;
 }
 
 .accounting-cash-flow-kind-toggle {
@@ -891,20 +542,6 @@
 .accounting-cash-flow-metrics dd { margin: 4px 0 0; font: 600 18px var(--font-mono); overflow-wrap: anywhere; }
 .accounting-cash-flow-metrics dd.is-negative { color: var(--mantine-color-red-7); }
 
-.accounting-cash-flow-summary {
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-  min-width: 0;
-  padding: 12px;
-}
-
-.accounting-cash-flow-summary .mantine-SimpleGrid-root {
-  gap: 8px;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  margin-top: 8px;
-}
-
 .accounting-cash-flow-page .cash-flow-summary-tile.mantine-Card-root {
   background: var(--mantine-color-white);
   border-color: var(--mantine-color-gray-2);
@@ -960,11 +597,6 @@
   min-height: 124px;
 }
 
-.accounting-cash-flow-chart .recharts-cartesian-axis-tick-value,
-.accounting-cash-flow-chart .recharts-text {
-  fill: var(--mantine-color-gray-6);
-}
-
 .accounting-cash-flow-grid-card {
   background: var(--mantine-color-white);
   flex: 0 0 auto;
@@ -1011,18 +643,6 @@
   width: 100%;
 }
 
-.accounting-cash-flow-document-cell__icon {
-  display: none;
-}
-
-.accounting-cash-flow-document-cell.is-debit .accounting-cash-flow-document-cell__icon {
-  color: var(--mantine-color-teal-7);
-}
-
-.accounting-cash-flow-document-cell.is-credit .accounting-cash-flow-document-cell__icon {
-  color: var(--brand-orange);
-}
-
 .accounting-cash-flow-document-cell__content {
   display: grid;
   gap: 4px;
@@ -1065,25 +685,6 @@
   min-width: 0;
 }
 
-.accounting-cash-flow-document-cell__type {
-  background: var(--mantine-color-orange-0);
-  border: 1px solid var(--mantine-color-orange-3);
-  border-radius: 8px;
-  color: var(--mantine-color-orange-8);
-  flex: 0 1 auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1;
-  max-width: 220px;
-  min-width: 0;
-  overflow: hidden;
-  padding: 4px 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .accounting-cash-flow-money {
   align-items: flex-end;
   display: inline-flex;
@@ -1121,10 +722,6 @@
   .accounting-cash-flow-stage {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 38%);
   }
-
-  .accounting-cash-flow-summary .mantine-SimpleGrid-root {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
 }
 
 @media (max-width: 1120px) {
@@ -1142,7 +739,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .accounting-cash-flow-period-filter,
   .accounting-cash-flow-search,
   .accounting-cash-flow-type-select,
   .accounting-cash-flow-kind-toggle,
@@ -1165,10 +761,6 @@
   .accounting-cash-flow-chart {
     grid-column: auto;
   }
-
-  .accounting-cash-flow-summary .mantine-SimpleGrid-root {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
 }
 
 @media (max-width: 640px) {
@@ -1179,19 +771,6 @@
   .accounting-cash-flow-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .accounting-cash-flow-heading { align-items: flex-start; flex-wrap: wrap; }
 
-  .accounting-cash-flow-export-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .accounting-cash-flow-export-card {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .accounting-cash-flow-export-card-action {
-    grid-column: 2;
-    justify-self: start;
-  }
-
   .accounting-cash-flow-filter-form {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1199,10 +778,6 @@
   .accounting-cash-flow-filter-actions {
     align-items: flex-start;
     flex-wrap: wrap;
-  }
-
-  .accounting-cash-flow-summary .mantine-SimpleGrid-root {
-    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   .accounting-cash-flow-agreement-card {

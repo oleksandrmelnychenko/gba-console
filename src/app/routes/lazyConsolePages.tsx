@@ -61,7 +61,7 @@ export const ProductDetailPage = lazy(() => import('../../features/products/page
 export const ProductsPage = lazy(() => import('../../features/products/pages/ProductsPage').then((module) => ({ default: module.ProductsPage })))
 export const PricingPage = lazy(() => import('../../features/pricing/pages/PricingPage').then((module) => ({ default: module.PricingPage })))
 export const NewResalePage = lazy(() => import('../../features/resales/pages/ResalesPage').then((module) => ({ default: module.NewResalePage })))
-export const ResalePage = lazy(() => import('../../features/resales/pages/ResalesPage').then((module) => ({ default: module.ResalePage })))
+export const ResalePage = lazy(() => import('../../features/resales/pages/ResaleDetailPage').then((module) => ({ default: module.ResalePage })))
 export const ResalesPage = lazy(() => import('../../features/resales/pages/ResalesListPage').then((module) => ({ default: module.ResalesPage })))
 export const NewUkraineSaleReturnPage = lazy(() => import('../../features/sales-returns/pages/NewUkraineSaleReturnPage').then((module) => ({ default: module.NewUkraineSaleReturnPage })))
 export const ReportsStocksPage = lazy(() => import('../../features/reports/pages/ReportsStocksPage').then((module) => ({ default: module.ReportsStocksPage })))

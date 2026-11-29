@@ -38,7 +38,6 @@
   margin-bottom: var(--accountable-expenses-command-label-gap);
 }
 
-.accountable-expenses-date-input,
 .accountable-expenses-search-input {
   min-width: 0;
 }
@@ -58,8 +57,6 @@
   margin-bottom: 0;
 }
 
-.accountable-expenses-date-input .mantine-Input-wrapper,
-.accountable-expenses-date-input .mantine-Input-input,
 .accountable-expenses-search-input .mantine-Input-wrapper,
 .accountable-expenses-search-input .mantine-TextInput-input {
   border-color: var(--mantine-color-gray-2);
@@ -71,31 +68,10 @@
   min-height: var(--accountable-expenses-command-control-height);
 }
 
-.accountable-expenses-date-input .mantine-Input-wrapper,
-.accountable-expenses-date-input .mantine-Input-input {
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
 .accountable-expenses-search-input .mantine-Input-wrapper,
 .accountable-expenses-search-input .mantine-TextInput-input {
   font-size: 13px;
   font-weight: 400;
-}
-
-.accountable-expenses-date-input .mantine-TextInput-input::-webkit-datetime-edit,
-.accountable-expenses-date-input .mantine-TextInput-input::-webkit-datetime-edit-fields-wrapper,
-.accountable-expenses-date-input .mantine-TextInput-input::-webkit-datetime-edit-text,
-.accountable-expenses-date-input .mantine-TextInput-input::-webkit-datetime-edit-month-field,
-.accountable-expenses-date-input .mantine-TextInput-input::-webkit-datetime-edit-day-field,
-.accountable-expenses-date-input .mantine-TextInput-input::-webkit-datetime-edit-year-field {
-  color: inherit;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.2;
 }
 
 .accountable-expenses-command-actions {
@@ -256,233 +232,14 @@
   overflow: hidden;
 }
 
-.accountable-expense-detail {
-  display: grid;
-  gap: 12px;
-  min-height: 0;
-  min-width: 0;
-  overflow-x: hidden;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--mantine-color-gray-0);
-  width: 100%;
-}
-
-.accountable-expense-detail::-webkit-scrollbar {
-  width: 8px;
-}
-
-.accountable-expense-detail::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.accountable-expense-detail::-webkit-scrollbar-thumb {
-  background: var(--mantine-color-gray-4);
-  border: 2px solid var(--mantine-color-white);
-  border-radius: 999px;
-}
-
-.accountable-expense-detail-hero,
-.accountable-expense-detail-section {
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-  box-shadow: none;
-  min-width: 0;
-}
-
-.accountable-expense-detail-hero {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0, 1fr) minmax(388px, 0.78fr);
-  padding: 12px;
-}
-
-.accountable-expense-detail-eyebrow,
-.accountable-expense-detail-section__copy > span {
-  color: var(--mantine-color-gray-6);
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.accountable-expense-detail-title {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  min-width: 0;
-}
-
-.accountable-expense-detail-title__icon,
-.accountable-expense-detail-section__icon,
-.accountable-expense-detail-product__icon {
-  align-items: center;
-  background: var(--mantine-color-gray-0);
-  border: 1px solid var(--mantine-color-gray-2);
-  color: var(--mantine-color-gray-6);
-  display: inline-flex;
-  flex: 0 0 auto;
-  justify-content: center;
-}
-
-.accountable-expense-detail-title__icon {
-  border-radius: 999px;
-  height: 36px;
-  width: 36px;
-}
-
-.accountable-expense-detail-title__copy {
-  display: grid;
-  min-width: 0;
-}
-
-.accountable-expense-detail-title__copy strong {
-  color: var(--mantine-color-gray-9);
-  font-family: var(--font-mono);
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accountable-expense-detail-title__copy span {
-  color: var(--mantine-color-gray-6);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  margin-top: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accountable-expense-detail-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.accountable-expense-detail-badges .mantine-Badge-root,
 .accountable-expense-detail-product .mantine-Badge-root {
   font-size: 10px;
   height: 22px;
   padding: 0 8px;
 }
 
-.accountable-expense-detail-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
 /* Totals pattern (як підсумки в акті звірки): без коробок і смуг — сірий
    моно-лейбл з оранжевою крапкою + велике моно-значення. */
-.accountable-expense-detail-metric {
-  min-width: 0;
-}
-
-.accountable-expense-detail-metric span,
-.accountable-expense-detail-metric small {
-  color: var(--mantine-color-gray-7);
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.2;
-}
-
-.accountable-expense-detail-metric span::before {
-  background: var(--brand-orange);
-  border-radius: 999px;
-  content: '';
-  display: inline-block;
-  height: 6px;
-  margin-right: 8px;
-  vertical-align: 1px;
-  width: 6px;
-}
-
-.accountable-expense-detail-metric strong {
-  color: var(--mantine-color-gray-9);
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.15;
-  margin-top: 4px;
-  white-space: nowrap;
-}
-
-.accountable-expense-detail-metric small {
-  color: var(--mantine-color-gray-6);
-  font-size: 10px;
-  font-weight: 500;
-  margin-top: 4px;
-}
-
-.accountable-expense-detail-section__header {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-  min-width: 0;
-  padding: 12px 12px 12px;
-  position: relative;
-}
-
-.accountable-expense-detail-section__main {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-}
-
-.accountable-expense-detail-section__icon {
-  border-radius: 999px;
-  box-sizing: border-box;
-  flex: 0 0 28px;
-  height: 28px;
-  line-height: 1;
-  width: 28px;
-}
-
-.accountable-expense-detail-section__icon svg {
-  display: block;
-}
-
-.accountable-expense-detail-section__copy {
-  display: grid;
-  min-width: 0;
-}
-
-.accountable-expense-detail-section__main strong {
-  color: var(--mantine-color-gray-9);
-  display: block;
-  font-size: 13px;
-  font-weight: 680;
-  line-height: 1.15;
-  margin-top: 2px;
-}
-
-.accountable-expense-detail-section__action {
-  flex: 0 0 auto;
-}
-
-.accountable-expense-detail-section__body {
-  padding: 16px 12px 12px;
-}
 
 .accountable-expense-detail-grid {
   column-gap: 12px;
@@ -497,48 +254,6 @@
 }
 
 /* Field = «label ······ bold value» leader row (the contacts-card pattern). */
-.accountable-expense-detail-field {
-  align-items: baseline;
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-}
-
-.accountable-expense-detail-field::before {
-  border-bottom: 1px solid var(--mantine-color-gray-3);
-  content: '';
-  flex: 1 1 auto;
-  min-width: 24px;
-  order: 2;
-  transform: translateY(-3px);
-}
-
-.accountable-expense-detail-field > span {
-  color: var(--mantine-color-gray-8);
-  flex: 0 1 auto;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
-  order: 1;
-  white-space: nowrap;
-}
-
-.accountable-expense-detail-field.is-mono strong {
-  font-family: var(--font-mono);
-  letter-spacing: 0;
-}
-
-.accountable-expense-detail-field strong {
-  color: var(--mantine-color-gray-9);
-  flex: 0 1 auto;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  min-width: 0;
-  order: 3;
-  overflow-wrap: anywhere;
-  text-align: right;
-}
 
 .accountable-expense-detail-product {
   align-items: center;
@@ -555,12 +270,6 @@
   display: flex;
   gap: 8px;
   min-width: 0;
-}
-
-.accountable-expense-detail-product__icon {
-  border-radius: 999px;
-  height: 32px;
-  width: 32px;
 }
 
 .accountable-expense-detail-product__main div {

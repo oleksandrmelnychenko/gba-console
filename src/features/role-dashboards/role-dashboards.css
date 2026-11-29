@@ -15,7 +15,6 @@
    frame (docs/console-page-shell-spacing-pattern.md §2), so dashboard surfaces
    restore their own 1px gray-2 frame. */
 .role-dashboard-toolbar-card,
-.role-dashboard-summary-card,
 .role-dashboard-system-card,
 .role-dashboard-operations {
   min-width: 0;
@@ -123,10 +122,6 @@
 
 /* Status tabs nested inside a card already sit within its frame: no second
    rounded border, only the divider to the filters below. */
-.role-dashboard-page .role-dashboard-content .pill-tabs.cockpit-board-tabs {
-  border-width: 0 0 1px;
-  border-radius: 0;
-}
 
 .role-dashboard-page.role-dashboard-page--bounded {
   height: calc(100vh - var(--app-shell-header-offset, 88px) - var(--app-shell-footer-offset, 36px) - 12px);
@@ -205,14 +200,6 @@
 .role-dashboard-refresh .mantine-ActionIcon-root {
   border-color: var(--mantine-color-gray-2);
   border-radius: 8px;
-}
-
-.role-dashboard-updated {
-  color: var(--mantine-color-gray-6);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .role-dashboard-inline-alert {
@@ -766,56 +753,6 @@
   line-height: 1.35;
 }
 
-.role-dashboard-action-description {
-  color: var(--mantine-color-gray-6);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.role-dashboard-action-metrics {
-  display: grid;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-.role-dashboard-action-metric {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 8px;
-  color: var(--mantine-color-gray-7);
-  font-size: 12px;
-  line-height: 1.35;
-  background: var(--mantine-color-gray-0);
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-}
-
-.role-dashboard-action-metric b {
-  color: var(--mantine-color-gray-9);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.role-dashboard-action-metric.is-warning {
-  color: var(--app-chip-warning-text);
-  background: var(--app-chip-warning-bg);
-  border-color: var(--app-chip-warning-border);
-}
-
-.role-dashboard-action-metric.is-critical {
-  color: var(--app-chip-danger-text);
-  background: var(--app-chip-danger-bg);
-  border-color: var(--app-chip-danger-border);
-}
-
-.role-dashboard-action-metric:is(.is-warning, .is-critical) b {
-  color: inherit;
-}
-
 .role-dashboard-action-arrow {
   margin-top: 8px;
   color: var(--mantine-color-gray-5);
@@ -952,10 +889,6 @@ button.role-dashboard-attention-item:focus-visible {
 .role-dashboard-attention-value small {
   font-size: 10px;
   font-weight: 650;
-}
-
-.role-dashboard-attention-arrow {
-  color: var(--mantine-color-gray-5);
 }
 
 .role-dashboard-attention-empty {
@@ -1192,13 +1125,6 @@ button.role-dashboard-attention-item:focus-visible {
 .role-dashboard-payables { padding: 12px !important; margin-top: 8px; }
 .role-dashboard-payables__header { padding-bottom: 8px; border-bottom: 1px solid var(--mantine-color-gray-2); }
 .role-dashboard-payables__header .app-section-title { font-size: 14px; }
-.role-dashboard-payables .role-dashboard-payables__world {
-  align-self: start;
-  border: 1px solid var(--mantine-color-gray-2) !important;
-  border-radius: 8px;
-  padding: 12px !important;
-  min-width: 0;
-}
 .role-dashboard-payables__currency { padding-block: 8px; border-top: 1px solid var(--mantine-color-gray-2); min-width: 0; }
 .role-dashboard-payables__currency:last-child { padding-bottom: 0; }
 .role-dashboard-payables__amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 4px 0; }

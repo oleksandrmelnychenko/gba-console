@@ -1,5 +1,4 @@
 import { useBusyState } from '../../../shared/hooks/useBusyState'
-import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
 import { TableChip } from '../../../shared/ui/TableChip'
 import {
   Alert,
@@ -8,9 +7,7 @@ import {
   Card,
   Checkbox,
   Group,
-  Loader,
   NumberInput,
-  ScrollArea,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -20,20 +17,28 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
-import { AppDrawer } from "../../../shared/ui/AppDrawer"
-import { AppModal, AppModalFooter } from "../../../shared/ui/AppModal"
+import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { notifications } from '@mantine/notifications'
 import { ArrowLeftRight, Check, CircleAlert, ClipboardList, Download, Eye, RotateCcw, Search } from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
-import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import { DocumentExportModal } from '../../../shared/ui/document-export-modal/DocumentExportModal'
-import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -50,73 +55,75 @@ import {
   getProductStorageAvailableConsignments,
   getProductStorageStorages,
 } from '../api/productStoragesApi'
-import {
-  formatProductStorageDateTimeInput,
-  isValidProductStorageDateTimeInput,
-  toProductStorageApiDateTime,
-} from '../dateTime'
+import { toProductStorageApiDateTime } from '../dateTime'
 import type {
-  ProductStorageAvailableConsignment,
   ProductStorageAvailability,
-  ProductStoragePlacement,
-  ProductStorageProduct,
+  ProductStorageAvailableConsignment,
   ProductStorageStorage,
   ProductStoragesExportDocument,
 } from '../types'
 import { AppDateInput } from '../../../shared/ui/AppDateInput'
+import {
+  type AvailabilityListState,
+  buildStorageOptions,
+  buildToStorageOptions,
+  buildTransferItems,
+  buildWriteOffItems,
+  createActionForm,
+  createActionRows,
+  displayValue,
+  formatAmount,
+  formatPlacements,
+  getActionModeOptions,
+  getActionSubmitLabel,
+  getActionSuccessMessage,
+  getActionTitle,
+  getAvailabilityKey,
+  getAvailabilityProduct,
+  getConsignmentKey,
+  getDateRangeError,
+  getPlacements,
+  getProductCode,
+  getProductName,
+  getProductNetUid,
+  getQuantity,
+  getReturnMaxQty,
+  getStorageName,
+  getStorageNetUid,
+  hasReturnConsignmentItemId,
+  isValidActionRow,
+  pageSizeOptions,
+  PRODUCT_STORAGES_ACTION_PERMISSION,
+  PRODUCT_STORAGES_EXPORT_PERMISSION,
+  PRODUCT_STORAGES_PREVIEW_PERMISSION,
+  PRODUCT_STORAGES_SEARCH_DEBOUNCE_MS,
+  PRODUCT_STORAGES_TABLE_DEFAULT_LAYOUT,
+  type ProductStorageActionForm,
+  type ProductStorageActionModalState,
+  type ProductStorageActionMode,
+  type ProductStorageActionRow,
+  resolveStorage,
+  type ReturnConsignmentsState,
+  sumActionRows,
+  toNumberInputValue,
+  validateAction,
+} from './productStoragesHelpers'
 
-const PRODUCT_STORAGES_TABLE_DEFAULT_LAYOUT = {
-  columnPinning: { right: ['actions'] },
-  density: 'compact',
-} satisfies DataTableDefaultLayout
-
-const pageSizeOptions = ['50', '100', '150']
-const PRODUCT_STORAGES_SEARCH_DEBOUNCE_MS = 200
-const PRODUCT_STORAGES_ACTION_PERMISSION = PermissionKeys.WarehouseAccounting.Storages.PositionAction.Management
-const PRODUCT_STORAGES_EXPORT_PERMISSION = PermissionKeys.WarehouseAccounting.Storages.Document.Export
-const PRODUCT_STORAGES_PREVIEW_PERMISSION = PermissionKeys.WarehouseAccounting.Storages.Preview.Open
-const amountFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 3,
-})
-const dateFormatter = new Intl.DateTimeFormat('uk-UA')
-
-type ProductStorageActionMode = 'return' | 'transfer' | 'writeoff'
-type ProductStorageActionScope = 'group' | 'single'
-
-type ProductStorageActionRow = {
-  availability: ProductStorageAvailability
-  changedQty: number
-}
-
-type ProductStorageActionModalState = {
-  mode: ProductStorageActionMode
-  rows: ProductStorageActionRow[]
-  scope: ProductStorageActionScope
-} | null
-
-type ProductStorageActionForm = {
-  cellNumber: string
-  comment: string
-  consignmentId: string
-  fromDate: string
-  isManagement: boolean
-  qty: number | ''
-  reason: string
-  rowNumber: string
-  storageNumber: string
-  toStorageNetUid: string
-}
-
-type ReturnConsignmentsState = {
-  error: string | null
-  isLoading: boolean
-  items: ProductStorageAvailableConsignment[]
-}
-
-type AvailabilityListState = {
-  items: ProductStorageAvailability[]
-  total: number
-}
+const LazyProductStoragePreviewDrawer = lazy(() =>
+  import('./ProductStoragesOverlays').then((module) => ({
+    default: module.ProductStoragePreviewDrawer,
+  })),
+)
+const LazyReturnConsignmentsPanel = lazy(() =>
+  import('./ProductStoragesOverlays').then((module) => ({
+    default: module.ReturnConsignmentsPanel,
+  })),
+)
+const LazyDocumentExportModal = lazy(() =>
+  import('../../../shared/ui/document-export-modal/DocumentExportModal').then((module) => ({
+    default: module.DocumentExportModal,
+  })),
+)
 
 function useProductStoragesPageModel() {
   const { t } = useI18n()
@@ -180,12 +187,50 @@ function useProductStoragesPageModel() {
     () => availabilities.filter((availability) => Boolean(getAvailabilityKey(availability))),
     [availabilities],
   )
+  const visibleSelectableRef = useRef(visibleSelectableAvailabilities)
+  useEffect(() => {
+    visibleSelectableRef.current = visibleSelectableAvailabilities
+  }, [visibleSelectableAvailabilities])
+
   const isAllVisibleSelected =
     visibleSelectableAvailabilities.length > 0 &&
-    visibleSelectableAvailabilities.every((availability) => selectedAvailabilityKeys.has(getAvailabilityKey(availability)))
+    visibleSelectableAvailabilities.every((availability) =>
+      selectedAvailabilityKeys.has(getAvailabilityKey(availability)),
+    )
   const isSomeVisibleSelected =
-    visibleSelectableAvailabilities.some((availability) => selectedAvailabilityKeys.has(getAvailabilityKey(availability))) &&
-    !isAllVisibleSelected
+    visibleSelectableAvailabilities.some((availability) =>
+      selectedAvailabilityKeys.has(getAvailabilityKey(availability)),
+    ) && !isAllVisibleSelected
+
+  const toggleVisibleAvailabilities = useCallback(
+    (checked: boolean) => {
+      const currentVisible = visibleSelectableRef.current
+      setSelectedAvailabilities((currentAvailabilities) => {
+        const visibleKeys = new Set(currentVisible.map(getAvailabilityKey))
+
+        if (!checked) {
+          return currentAvailabilities.filter(
+            (availability) => !visibleKeys.has(getAvailabilityKey(availability)),
+          )
+        }
+
+        const currentKeys = new Set(currentAvailabilities.map(getAvailabilityKey))
+        const nextAvailabilities = [...currentAvailabilities]
+
+        currentVisible.forEach((availability) => {
+          const availabilityKey = getAvailabilityKey(availability)
+
+          if (availabilityKey && !currentKeys.has(availabilityKey)) {
+            nextAvailabilities.push(availability)
+          }
+        })
+
+        return nextAvailabilities
+      })
+    },
+    [setSelectedAvailabilities],
+  )
+
   const columns = useProductStoragesColumns({
     canOpenAction,
     isAllVisibleSelected,
@@ -209,7 +254,9 @@ function useProductStoragesPageModel() {
       }),
     [actionForm.isManagement, actionFromStorage, actionModal?.scope, canUseManagementActions, storages],
   )
-  const effectiveToStorageNetUid = toStorageOptions.some((option) => option.value === actionForm.toStorageNetUid)
+  const effectiveToStorageNetUid = toStorageOptions.some(
+    (option) => option.value === actionForm.toStorageNetUid,
+  )
     ? actionForm.toStorageNetUid
     : toStorageOptions[0]?.value || ''
   const selectedActionToStorage = useMemo(
@@ -221,9 +268,13 @@ function useProductStoragesPageModel() {
     [returnConsignmentsState.items],
   )
   const selectedReturnConsignment = useMemo(
-    () => availableReturnConsignments.find((consignment) => getConsignmentKey(consignment) === actionForm.consignmentId) || null,
+    () =>
+      availableReturnConsignments.find(
+        (consignment) => getConsignmentKey(consignment) === actionForm.consignmentId,
+      ) || null,
     [actionForm.consignmentId, availableReturnConsignments],
   )
+
   useEffect(() => {
     let cancelled = false
 
@@ -237,7 +288,10 @@ function useProductStoragesPageModel() {
         if (!cancelled) {
           setStorages(nextStorages)
           setSelectedStorageNetId((currentStorageNetId) => {
-            if (currentStorageNetId && nextStorages.some((storage) => storage.NetUid === currentStorageNetId)) {
+            if (
+              currentStorageNetId &&
+              nextStorages.some((storage) => storage.NetUid === currentStorageNetId)
+            ) {
               return currentStorageNetId
             }
 
@@ -396,7 +450,12 @@ function useProductStoragesPageModel() {
           setActionForm((currentForm) => {
             const nextAvailableConsignments = nextConsignments.filter(hasReturnConsignmentItemId)
 
-            if (currentForm.consignmentId && nextAvailableConsignments.some((consignment) => getConsignmentKey(consignment) === currentForm.consignmentId)) {
+            if (
+              currentForm.consignmentId &&
+              nextAvailableConsignments.some(
+                (consignment) => getConsignmentKey(consignment) === currentForm.consignmentId,
+              )
+            ) {
               return currentForm
             }
 
@@ -409,7 +468,10 @@ function useProductStoragesPageModel() {
       } catch (loadError) {
         if (!cancelled) {
           setReturnConsignmentsState({
-            error: loadError instanceof Error ? loadError.message : t('Не вдалося завантажити партії для повернення'),
+            error:
+              loadError instanceof Error
+                ? loadError.message
+                : t('Не вдалося завантажити партії для повернення'),
             isLoading: false,
             items: [],
           })
@@ -422,13 +484,7 @@ function useProductStoragesPageModel() {
     return () => {
       cancelled = true
     }
-  }, [
-    actionFromStorage,
-    actionModal,
-    setActionForm,
-    setReturnConsignmentsState,
-    t,
-  ])
+  }, [actionFromStorage, actionModal, setActionForm, setReturnConsignmentsState, t])
 
   function selectStorageNetId(nextStorageNetId: string) {
     if (selectedStorageNetId !== nextStorageNetId) {
@@ -484,7 +540,9 @@ function useProductStoragesPageModel() {
     }
 
     setSelectedAvailabilities((currentAvailabilities) => {
-      const isSelected = currentAvailabilities.some((currentAvailability) => getAvailabilityKey(currentAvailability) === availabilityKey)
+      const isSelected = currentAvailabilities.some(
+        (currentAvailability) => getAvailabilityKey(currentAvailability) === availabilityKey,
+      )
       const shouldSelect = typeof checked === 'boolean' ? checked : !isSelected
 
       if (shouldSelect && !isSelected) {
@@ -492,33 +550,12 @@ function useProductStoragesPageModel() {
       }
 
       if (!shouldSelect && isSelected) {
-        return currentAvailabilities.filter((currentAvailability) => getAvailabilityKey(currentAvailability) !== availabilityKey)
+        return currentAvailabilities.filter(
+          (currentAvailability) => getAvailabilityKey(currentAvailability) !== availabilityKey,
+        )
       }
 
       return currentAvailabilities
-    })
-  }
-
-  function toggleVisibleAvailabilities(checked: boolean) {
-    setSelectedAvailabilities((currentAvailabilities) => {
-      const visibleKeys = new Set(visibleSelectableAvailabilities.map(getAvailabilityKey))
-
-      if (!checked) {
-        return currentAvailabilities.filter((availability) => !visibleKeys.has(getAvailabilityKey(availability)))
-      }
-
-      const currentKeys = new Set(currentAvailabilities.map(getAvailabilityKey))
-      const nextAvailabilities = [...currentAvailabilities]
-
-      visibleSelectableAvailabilities.forEach((availability) => {
-        const availabilityKey = getAvailabilityKey(availability)
-
-        if (availabilityKey && !currentKeys.has(availabilityKey)) {
-          nextAvailabilities.push(availability)
-        }
-      })
-
-      return nextAvailabilities
     })
   }
 
@@ -558,9 +595,13 @@ function useProductStoragesPageModel() {
   function removePreviewRow(availability: ProductStorageAvailability) {
     const availabilityKey = getAvailabilityKey(availability)
 
-    setPreviewRows((currentRows) => currentRows.filter((row) => getAvailabilityKey(row.availability) !== availabilityKey))
+    setPreviewRows((currentRows) =>
+      currentRows.filter((row) => getAvailabilityKey(row.availability) !== availabilityKey),
+    )
     setSelectedAvailabilities((currentAvailabilities) =>
-      currentAvailabilities.filter((currentAvailability) => getAvailabilityKey(currentAvailability) !== availabilityKey),
+      currentAvailabilities.filter(
+        (currentAvailability) => getAvailabilityKey(currentAvailability) !== availabilityKey,
+      ),
     )
   }
 
@@ -681,7 +722,8 @@ function useProductStoragesPageModel() {
     }
 
     const fromStorage = actionFromStorage
-    const selectedToStorage = storages.find((storage) => storage.NetUid === effectiveToStorageNetUid) || null
+    const selectedToStorage =
+      storages.find((storage) => storage.NetUid === effectiveToStorageNetUid) || null
     const actionFromDate = toProductStorageApiDateTime(actionForm.fromDate)
 
     if (!fromStorage) {
@@ -764,7 +806,9 @@ function useProductStoragesPageModel() {
       closeStorageActions()
       reload()
     } catch (submitError) {
-      setActionError(submitError instanceof Error ? submitError.message : t('Не вдалося виконати операцію'))
+      setActionError(
+        submitError instanceof Error ? submitError.message : t('Не вдалося виконати операцію'),
+      )
     } finally {
       setActionSubmitting(false)
     }
@@ -799,7 +843,11 @@ function useProductStoragesPageModel() {
       }
     } catch (exportError) {
       if (isCurrentExport()) {
-        setError(exportError instanceof Error ? exportError.message : t('Не вдалося сформувати експорт складу'))
+        setError(
+          exportError instanceof Error
+            ? exportError.message
+            : t('Не вдалося сформувати експорт складу'),
+        )
       }
     } finally {
       if (isLatestExport()) {
@@ -871,7 +919,10 @@ function useProductStoragesPageModel() {
 
 export function ProductStoragesPage() {
   return (
-    <PermissionGate permissionKey={PermissionKeys.WarehouseAccounting.Storages.Page.View} fallback={<ProductStoragesPermissionDenied />}>
+    <PermissionGate
+      permissionKey={PermissionKeys.WarehouseAccounting.Storages.Page.View}
+      fallback={<ProductStoragesPermissionDenied />}
+    >
       <ProductStoragesPageContent />
     </PermissionGate>
   )
@@ -893,7 +944,11 @@ function ProductStoragesPageContent() {
   return <ProductStoragesPageView model={model} />
 }
 
-function ProductStoragesPageView({ model }: { model: ReturnType<typeof useProductStoragesPageModel> }) {
+function ProductStoragesPageView({
+  model,
+}: {
+  model: ReturnType<typeof useProductStoragesPageModel>
+}) {
   const { t } = useI18n()
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const {
@@ -1055,7 +1110,9 @@ function ProductStoragesPageView({ model }: { model: ReturnType<typeof useProduc
               defaultLayout={PRODUCT_STORAGES_TABLE_DEFAULT_LAYOUT}
               emptyText={t('Товарів на складі не знайдено')}
               rowClassName={(availability) =>
-                selectedAvailabilityKeys.has(getAvailabilityKey(availability)) ? 'is-selected' : undefined
+                selectedAvailabilityKeys.has(getAvailabilityKey(availability))
+                  ? 'is-selected'
+                  : undefined
               }
               getRowId={(availability, index) => getAvailabilityKey(availability) || String(index)}
               height="100%"
@@ -1072,209 +1129,53 @@ function ProductStoragesPageView({ model }: { model: ReturnType<typeof useProduc
         </Stack>
       </Card>
 
-      <ProductStoragePreviewDrawer
-        canProcess={canOpenAction}
-        opened={previewOpened}
-        rows={previewRows}
-        onClose={() => setPreviewOpened(false)}
-        onProcess={openGroupAction}
-        onRemoveRow={removePreviewRow}
-        onUpdateQty={updatePreviewQty}
-      />
-
-      <ProductStorageActionModal
-        actionError={actionError}
-        effectiveToStorageNetUid={effectiveToStorageNetUid}
-        form={actionForm}
-        fromStorage={actionFromStorage}
-        isLoadingReturnConsignments={isLoadingReturnConsignments}
-        canUseManagementActions={canUseManagementActions}
-        isSubmitting={isActionSubmitting}
-        modal={actionModal}
-        returnConsignments={returnConsignments}
-        returnConsignmentsError={returnConsignmentsError}
-        selectedReturnConsignment={selectedReturnConsignment}
-        selectedToStorage={selectedActionToStorage}
-        toStorageOptions={toStorageOptions}
-        onChangeForm={setActionForm}
-        onChangeMode={changeActionMode}
-        onClose={closeActionModal}
-        onSubmit={submitAction}
-      />
-
-      <DocumentExportModal
-        document={downloadDocument}
-        opened={downloadModalOpened}
-        title={t('Експорт складу')}
-        onClose={() => setDownloadModalOpened(false)}
-      />
-    </Stack>
-  )
-}
-
-function ProductStoragePreviewDrawer({
-  canProcess,
-  opened,
-  rows,
-  onClose,
-  onProcess,
-  onRemoveRow,
-  onUpdateQty,
-}: {
-  canProcess: boolean
-  opened: boolean
-  rows: ProductStorageActionRow[]
-  onClose: () => void
-  onProcess: () => void
-  onRemoveRow: (availability: ProductStorageAvailability) => void
-  onUpdateQty: (availability: ProductStorageAvailability, value: number | string) => void
-}) {
-  const { t } = useI18n()
-  const hasInvalidRows = rows.some((row) => !isValidActionRow(row))
-  const columns = useMemo<DataTableColumn<ProductStorageActionRow>[]>(
-    () => [
-      {
-        id: 'vendorCode',
-        header: 'Код товару',
-        width: 150,
-        minWidth: 130,
-        accessor: (row) => getProductCode(row.availability),
-        cell: (row) => <TableChip tone="document" value={displayValue(getProductCode(row.availability))} />,
-      },
-      {
-        id: 'productName',
-        header: 'Товар',
-        width: 300,
-        minWidth: 240,
-        accessor: (row) => getProductName(row.availability),
-        cell: (row) => (
-          <Text fw={600} lineClamp={2}>
-            {displayValue(getProductName(row.availability))}
-          </Text>
-        ),
-      },
-      {
-        id: 'placing',
-        header: 'Розміщення',
-        width: 260,
-        minWidth: 200,
-        accessor: (row) => formatPlacements(getPlacements(row.availability)),
-        cell: (row) => (
-          <Text size="sm" lineClamp={2}>
-            {displayValue(formatPlacements(getPlacements(row.availability)))}
-          </Text>
-        ),
-      },
-      {
-        id: 'storage',
-        header: 'Склад',
-        width: 200,
-        minWidth: 160,
-        accessor: (row) => getStorageName(row.availability),
-        cell: (row) => <TableChip tone="storage" value={displayValue(getStorageName(row.availability))} />,
-      },
-      {
-        id: 'availableQty',
-        header: 'Доступно',
-        width: 110,
-        minWidth: 96,
-        align: 'right',
-        accessor: (row) => getQuantity(row.availability),
-        cell: (row) => formatAmount(getQuantity(row.availability)),
-      },
-      {
-        id: 'changedQty',
-        header: 'Кількість',
-        width: 150,
-        minWidth: 128,
-        align: 'right',
-        accessor: (row) => row.changedQty,
-        cell: (row) => (
-          <NumberInput
-            allowNegative={false}
-            decimalScale={3}
-            error={!isValidActionRow(row)}
-            max={getQuantity(row.availability)}
-            min={0.001}
-            size="xs"
-            value={row.changedQty}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(value) => onUpdateQty(row.availability, value)}
+      {previewOpened ? (
+        <Suspense fallback={null}>
+          <LazyProductStoragePreviewDrawer
+            canProcess={canOpenAction}
+            opened
+            rows={previewRows}
+            onClose={() => setPreviewOpened(false)}
+            onProcess={openGroupAction}
+            onRemoveRow={removePreviewRow}
+            onUpdateQty={updatePreviewQty}
           />
-        ),
-      },
-      {
-        id: 'actions',
-        header: '',
-        width: 60,
-        minWidth: 60,
-        align: 'center',
-        enableSorting: false,
-        enableHiding: false,
-        enableReorder: false,
-        cell: (row) => (
-          <TableRowAction
-            action="delete"
-            label={t('Вилучити з попереднього перегляду')}
-            onClick={() => onRemoveRow(row.availability)}
-          />
-        ),
-      },
-    ],
-    [onRemoveRow, onUpdateQty, t],
-  )
+        </Suspense>
+      ) : null}
 
-  return (
-    <AppDrawer
-      footer={
-        <>
-          <Button color="gray" variant="default" onClick={onClose}>
-            {t('Скасувати')}
-          </Button>
-          <Button disabled={!canProcess || !rows.length || hasInvalidRows} leftSection={<Check size={16} />} onClick={onProcess}>
-            {t('Виконати')}
-          </Button>
-        </>
-      }
-      opened={opened}
-      size="wide"
-      title={`${t('Попередній перегляд')} (${rows.length})`}
-      onClose={onClose}
-    >
-      <Stack gap="md">
-        {hasInvalidRows ? (
-          <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-            {t('Кількість має бути більшою за 0 і не перевищувати доступний залишок')}
-          </Alert>
-        ) : null}
-        {!canProcess ? (
-          <Alert color="yellow" icon={<CircleAlert size={18} />} variant="light">
-            {t('Недостатньо прав для операції зі складською позицією')}
-          </Alert>
-        ) : null}
-        <DataTable
-          columns={columns}
-          data={rows}
-          defaultLayout={{
-            columnPinning: {
-              left: ['index', 'vendorCode', 'productName'],
-              right: ['actions'],
-            },
-            density: 'compact',
-          }}
-          emptyText={t('Позиції не обрано')}
-          getRowId={(row, index) => getAvailabilityKey(row.availability) || String(index)}
-          layoutVersion="product-storages-preview-2"
-          maxHeight="calc(100vh - 240px)"
-          minWidth={1160}
-          showToolbar={false}
-          tableId="product-storages-preview"
+      {actionModal ? (
+        <ProductStorageActionModal
+          actionError={actionError}
+          effectiveToStorageNetUid={effectiveToStorageNetUid}
+          form={actionForm}
+          fromStorage={actionFromStorage}
+          isLoadingReturnConsignments={isLoadingReturnConsignments}
+          canUseManagementActions={canUseManagementActions}
+          isSubmitting={isActionSubmitting}
+          modal={actionModal}
+          returnConsignments={returnConsignments}
+          returnConsignmentsError={returnConsignmentsError}
+          selectedReturnConsignment={selectedReturnConsignment}
+          selectedToStorage={selectedActionToStorage}
+          toStorageOptions={toStorageOptions}
+          onChangeForm={setActionForm}
+          onChangeMode={changeActionMode}
+          onClose={closeActionModal}
+          onSubmit={submitAction}
         />
-        <Text size="sm" c="dimmed">
-          {t('Разом')} {formatAmount(sumActionRows(rows))}
-        </Text>
-      </Stack>
-    </AppDrawer>
+      ) : null}
+
+      {downloadModalOpened ? (
+        <Suspense fallback={null}>
+          <LazyDocumentExportModal
+            document={downloadDocument}
+            opened
+            title={t('Експорт складу')}
+            onClose={() => setDownloadModalOpened(false)}
+          />
+        </Suspense>
+      ) : null}
+    </Stack>
   )
 }
 
@@ -1304,7 +1205,7 @@ function ProductStorageActionModal({
   canUseManagementActions: boolean
   isLoadingReturnConsignments: boolean
   isSubmitting: boolean
-  modal: ProductStorageActionModalState
+  modal: NonNullable<ProductStorageActionModalState>
   returnConsignments: ProductStorageAvailableConsignment[]
   returnConsignmentsError: string | null
   selectedReturnConsignment: ProductStorageAvailableConsignment | null
@@ -1316,15 +1217,14 @@ function ProductStorageActionModal({
   onSubmit: () => void
 }) {
   const { t } = useI18n()
-
-  if (!modal) {
-    return null
-  }
-
   const isSingle = modal.scope === 'single'
   const showManagementSwitch = canUseManagementActions
   const showQuantityField = isSingle
-  const showPlacementFields = modal.mode === 'transfer' && isSingle && Boolean(selectedToStorage) && !selectedToStorage?.ForDefective
+  const showPlacementFields =
+    modal.mode === 'transfer' &&
+    isSingle &&
+    Boolean(selectedToStorage) &&
+    !selectedToStorage?.ForDefective
   const modeOptions = getActionModeOptions(modal.scope).map((option) => ({
     ...option,
     label: t(option.label),
@@ -1396,7 +1296,10 @@ function ProductStorageActionModal({
                 label={t('Дата')}
                 type="datetime-local"
                 value={form.fromDate}
-                onChange={(event) => { const nextValue = event.currentTarget.value; onChangeForm((current) => ({ ...current, fromDate: nextValue })) }}
+                onChange={(event) => {
+                  const nextValue = event.currentTarget.value
+                  onChangeForm((current) => ({ ...current, fromDate: nextValue }))
+                }}
               />
               {showManagementSwitch ? (
                 <Switch
@@ -1404,7 +1307,10 @@ function ProductStorageActionModal({
                   color={CREATE_ACTION_COLOR}
                   disabled={isSubmitting}
                   label={t('Управлінська операція')}
-                  onChange={(event) => { const nextValue = event.currentTarget.checked; onChangeForm((current) => ({ ...current, isManagement: nextValue })) }}
+                  onChange={(event) => {
+                    const nextValue = event.currentTarget.checked
+                    onChangeForm((current) => ({ ...current, isManagement: nextValue }))
+                  }}
                 />
               ) : null}
             </Group>
@@ -1420,7 +1326,9 @@ function ProductStorageActionModal({
                   label={t('На склад')}
                   placeholder={t('Оберіть склад')}
                   value={effectiveToStorageNetUid || null}
-                  onChange={(value) => onChangeForm((current) => ({ ...current, toStorageNetUid: value || '' }))}
+                  onChange={(value) =>
+                    onChangeForm((current) => ({ ...current, toStorageNetUid: value || '' }))
+                  }
                 />
               </SimpleGrid>
             ) : null}
@@ -1431,32 +1339,45 @@ function ProductStorageActionModal({
                   disabled={isSubmitting}
                   label={t('Склад')}
                   value={form.storageNumber}
-                  onChange={(event) => { const nextValue = event.currentTarget.value; onChangeForm((current) => ({ ...current, storageNumber: nextValue })) }}
+                  onChange={(event) => {
+                    const nextValue = event.currentTarget.value
+                    onChangeForm((current) => ({ ...current, storageNumber: nextValue }))
+                  }}
                 />
                 <TextInput
                   disabled={isSubmitting}
                   label={t('Ряд')}
                   value={form.rowNumber}
-                  onChange={(event) => { const nextValue = event.currentTarget.value; onChangeForm((current) => ({ ...current, rowNumber: nextValue })) }}
+                  onChange={(event) => {
+                    const nextValue = event.currentTarget.value
+                    onChangeForm((current) => ({ ...current, rowNumber: nextValue }))
+                  }}
                 />
                 <TextInput
                   disabled={isSubmitting}
                   label={t('Полиця')}
                   value={form.cellNumber}
-                  onChange={(event) => { const nextValue = event.currentTarget.value; onChangeForm((current) => ({ ...current, cellNumber: nextValue })) }}
+                  onChange={(event) => {
+                    const nextValue = event.currentTarget.value
+                    onChangeForm((current) => ({ ...current, cellNumber: nextValue }))
+                  }}
                 />
               </SimpleGrid>
             ) : null}
 
             {modal.mode === 'return' ? (
-              <ReturnConsignmentsPanel
-                disabled={isSubmitting}
-                isLoading={isLoadingReturnConsignments}
-                returnConsignments={returnConsignments}
-                selectedConsignmentId={form.consignmentId}
-                selectedReturnConsignment={selectedReturnConsignment}
-                onSelect={(consignmentId) => onChangeForm((current) => ({ ...current, consignmentId }))}
-              />
+              <Suspense fallback={null}>
+                <LazyReturnConsignmentsPanel
+                  disabled={isSubmitting}
+                  isLoading={isLoadingReturnConsignments}
+                  returnConsignments={returnConsignments}
+                  selectedConsignmentId={form.consignmentId}
+                  selectedReturnConsignment={selectedReturnConsignment}
+                  onSelect={(consignmentId) =>
+                    onChangeForm((current) => ({ ...current, consignmentId }))
+                  }
+                />
+              </Suspense>
             ) : null}
 
             {showQuantityField ? (
@@ -1470,7 +1391,9 @@ function ProductStorageActionModal({
                 max={singleMaxQty}
                 min={0.001}
                 value={form.qty}
-                onChange={(value) => onChangeForm((current) => ({ ...current, qty: toNumberInputValue(value) }))}
+                onChange={(value) =>
+                  onChangeForm((current) => ({ ...current, qty: toNumberInputValue(value) }))
+                }
               />
             ) : null}
 
@@ -1479,7 +1402,10 @@ function ProductStorageActionModal({
                 disabled={isSubmitting}
                 label={t('Причина')}
                 value={form.reason}
-                onChange={(event) => { const nextValue = event.currentTarget.value; onChangeForm((current) => ({ ...current, reason: nextValue })) }}
+                onChange={(event) => {
+                  const nextValue = event.currentTarget.value
+                  onChangeForm((current) => ({ ...current, reason: nextValue }))
+                }}
               />
             ) : null}
 
@@ -1489,9 +1415,11 @@ function ProductStorageActionModal({
               label={t('Коментар')}
               minRows={2}
               value={form.comment}
-              onChange={(event) => { const nextValue = event.currentTarget.value; onChangeForm((current) => ({ ...current, comment: nextValue })) }}
+              onChange={(event) => {
+                const nextValue = event.currentTarget.value
+                onChangeForm((current) => ({ ...current, comment: nextValue }))
+              }}
             />
-
           </Stack>
         </Card>
 
@@ -1506,115 +1434,16 @@ function ProductStorageActionModal({
   )
 }
 
-function ReturnConsignmentsPanel({
-  disabled,
-  isLoading,
-  returnConsignments,
-  selectedConsignmentId,
-  selectedReturnConsignment,
-  onSelect,
-}: {
-  disabled: boolean
-  isLoading: boolean
-  returnConsignments: ProductStorageAvailableConsignment[]
-  selectedConsignmentId: string
-  selectedReturnConsignment: ProductStorageAvailableConsignment | null
-  onSelect: (consignmentId: string) => void
-}) {
-  const { t } = useI18n()
-  const [searchValue, setSearchValue] = useValueState('')
-  const normalizedSearchValue = normalizeReturnConsignmentSearchValue(searchValue)
-  const visibleConsignments = useMemo(
-    () => returnConsignments.filter((consignment) => matchesReturnConsignmentSearch(consignment, normalizedSearchValue)),
-    [normalizedSearchValue, returnConsignments],
-  )
-  const countLabel = normalizedSearchValue
-    ? `${visibleConsignments.length}/${returnConsignments.length}`
-    : String(returnConsignments.length)
+function getActionSubmitIcon(mode: ProductStorageActionMode) {
+  if (mode === 'transfer') {
+    return <ArrowLeftRight size={16} />
+  }
 
-  return (
-    <Stack className="product-storages-return-panel" gap="sm">
-      <Group align="center" justify="space-between" gap="sm">
-        <Text className="app-section-title product-storages-return-title" fw={600} size="sm">
-          {t('Прихід')}
-        </Text>
-        <span className="app-role-pill is-gray product-storages-return-count">
-          {countLabel}
-        </span>
-      </Group>
+  if (mode === 'writeoff') {
+    return <ClipboardList size={16} />
+  }
 
-      <TextInput
-        className="product-storages-return-search"
-        disabled={isLoading || returnConsignments.length === 0}
-        leftSection={<Search size={14} />}
-        placeholder={t('Пошук по приходу, даті або постачальнику')}
-        value={searchValue}
-        onChange={(event) => setSearchValue(event.currentTarget.value)}
-      />
-
-      {isLoading ? (
-        <Group className="product-storages-return-empty" gap="xs">
-          <Loader size="sm" />
-          <Text size="sm">{t('Завантаження приходів')}</Text>
-        </Group>
-      ) : visibleConsignments.length > 0 ? (
-        <ScrollArea.Autosize className="product-storages-return-list" mah={190} type="auto">
-          {visibleConsignments.map((consignment, index) => {
-            const consignmentId = getConsignmentKey(consignment)
-            const isSelected = consignmentId === selectedConsignmentId
-
-            return (
-              <button
-                className={`product-storages-return-option${isSelected ? ' is-selected' : ''}`}
-                disabled={disabled}
-                key={consignmentId || index}
-                type="button"
-                onClick={() => onSelect(consignmentId)}
-              >
-                <span className="product-storages-return-option-main">
-                  <span className="product-storages-return-option-number">
-                    {formatDate(consignment.FromDate)} {displayValue(consignment.ProductIncomeNumber)}
-                  </span>
-                  <span className="product-storages-return-option-meta">
-                    {displayValue(getClientName(consignment.Supplier))}
-                  </span>
-                </span>
-                <span className="app-role-pill is-gray product-storages-return-qty">
-                  {formatAmount(consignment.RemainingQty)}
-                </span>
-              </button>
-            )
-          })}
-        </ScrollArea.Autosize>
-      ) : (
-        <Text className="product-storages-return-empty" size="sm">
-          {returnConsignments.length > 0
-            ? t('За пошуком приходів не знайдено')
-            : t('Доступних приходів для повернення не знайдено')}
-        </Text>
-      )}
-
-      {selectedReturnConsignment ? (
-        <div className="product-storages-return-details">
-          <ReturnConsignmentDetail label={t('Постачальник')} value={getClientName(selectedReturnConsignment.Supplier)} />
-          <ReturnConsignmentDetail
-            label={t('Організація')}
-            value={getOrganizationDisplayName(selectedReturnConsignment.Organization)}
-          />
-          <ReturnConsignmentDetail label={t('Доступно по партії')} value={formatAmount(selectedReturnConsignment.RemainingQty)} />
-        </div>
-      ) : null}
-    </Stack>
-  )
-}
-
-function ReturnConsignmentDetail({ label, value }: { label: string; value?: string | number }) {
-  return (
-    <div className="product-storages-return-detail">
-      <span>{label}</span>
-      <strong>{displayValue(value)}</strong>
-    </div>
-  )
+  return <Check size={16} />
 }
 
 function useProductStoragesColumns({
@@ -1635,6 +1464,11 @@ function useProductStoragesColumns({
   onToggleVisible: (checked: boolean) => void
 }): DataTableColumn<ProductStorageAvailability>[] {
   const { t } = useI18n()
+  const handlersRef = useRef({ onOpenAction, onToggleAvailability })
+
+  useEffect(() => {
+    handlersRef.current = { onOpenAction, onToggleAvailability }
+  })
 
   return useMemo<DataTableColumn<ProductStorageAvailability>[]>(
     () => [
@@ -1660,7 +1494,9 @@ function useProductStoragesColumns({
             aria-label={t('Вибрати')}
             checked={selectedAvailabilityKeys.has(getAvailabilityKey(availability))}
             onClick={(event) => event.stopPropagation()}
-            onChange={(event) => onToggleAvailability(availability, event.currentTarget.checked)}
+            onChange={(event) =>
+              handlersRef.current.onToggleAvailability(availability, event.currentTarget.checked)
+            }
           />
         ),
       },
@@ -1670,7 +1506,9 @@ function useProductStoragesColumns({
         width: 160,
         minWidth: 132,
         accessor: getProductCode,
-        cell: (availability) => <TableChip tone="document" value={displayValue(getProductCode(availability))} />,
+        cell: (availability) => (
+          <TableChip tone="document" value={displayValue(getProductCode(availability))} />
+        ),
       },
       {
         id: 'productName',
@@ -1711,7 +1549,9 @@ function useProductStoragesColumns({
         width: 240,
         minWidth: 180,
         accessor: getStorageName,
-        cell: (availability) => <TableChip tone="storage" value={displayValue(getStorageName(availability))} />,
+        cell: (availability) => (
+          <TableChip tone="storage" value={displayValue(getStorageName(availability))} />
+        ),
       },
       {
         id: 'actions',
@@ -1723,502 +1563,19 @@ function useProductStoragesColumns({
         enableHiding: false,
         enableReorder: false,
         enableResizing: false,
-        cell: (availability) => {
-          return (
-            <Group className="seo-table-action-cell" gap={4} justify="center" wrap="nowrap">
-              {canOpenAction ? (
-                <TableRowAction
-                  action="settings"
-                  label={t('Операція зі складської позиції')}
-                  onClick={() => onOpenAction(availability)}
-                />
-              ) : null}
-            </Group>
-          )
-        },
+        cell: (availability) => (
+          <Group className="seo-table-action-cell" gap={4} justify="center" wrap="nowrap">
+            {canOpenAction ? (
+              <TableRowAction
+                action="settings"
+                label={t('Операція зі складської позиції')}
+                onClick={() => handlersRef.current.onOpenAction(availability)}
+              />
+            ) : null}
+          </Group>
+        ),
       },
     ],
-    [
-      canOpenAction,
-      isAllVisibleSelected,
-      isSomeVisibleSelected,
-      onOpenAction,
-      onToggleAvailability,
-      onToggleVisible,
-      selectedAvailabilityKeys,
-      t,
-    ],
+    [canOpenAction, isAllVisibleSelected, isSomeVisibleSelected, onToggleVisible, selectedAvailabilityKeys, t],
   )
-}
-
-function createActionForm(qty?: number): ProductStorageActionForm {
-  return {
-    cellNumber: '',
-    comment: '',
-    consignmentId: '',
-    fromDate: formatProductStorageDateTimeInput(new Date()),
-    isManagement: false,
-    qty: typeof qty === 'number' && Number.isFinite(qty) ? qty : '',
-    reason: '',
-    rowNumber: '',
-    storageNumber: '',
-    toStorageNetUid: '',
-  }
-}
-
-function getDateRangeError(fromDate: string, toDate: string): string | null {
-  if (!fromDate || !toDate) {
-    return 'Вкажіть період'
-  }
-
-  if (fromDate > toDate) {
-    return 'Дата початку не може бути пізніше дати завершення'
-  }
-
-  return null
-}
-
-function createActionRows(availabilities: ProductStorageAvailability[]): ProductStorageActionRow[] {
-  return availabilities.map((availability) => ({
-    availability,
-    changedQty: getQuantity(availability) || 0,
-  }))
-}
-
-function buildTransferItems(actionModal: NonNullable<ProductStorageActionModalState>, form: ProductStorageActionForm) {
-  return actionModal.rows.map((row) => ({
-    Product: getAvailabilityProduct(row.availability),
-    Qty: getActionRowQty(actionModal, row, form),
-    Reason: form.reason.trim(),
-  }))
-}
-
-function buildWriteOffItems(actionModal: NonNullable<ProductStorageActionModalState>, form: ProductStorageActionForm) {
-  return actionModal.rows.map((row) => ({
-    Product: getAvailabilityProduct(row.availability),
-    Qty: getActionRowQty(actionModal, row, form),
-    Reason: form.reason.trim(),
-  }))
-}
-
-function getActionRowQty(
-  actionModal: NonNullable<ProductStorageActionModalState>,
-  row: ProductStorageActionRow,
-  form: ProductStorageActionForm,
-): number {
-  if (actionModal.scope === 'single') {
-    return Number(form.qty)
-  }
-
-  return row.changedQty
-}
-
-function validateAction(
-  actionModal: NonNullable<ProductStorageActionModalState>,
-  form: ProductStorageActionForm,
-  context: {
-    fromStorage: ProductStorageStorage | null
-    selectedConsignment: ProductStorageAvailableConsignment | null
-    toStorageNetUid: string
-    toStorageOptions: { label: string; value: string }[]
-  },
-): string | null {
-  if (!context.fromStorage) {
-    return 'Не вдалося визначити склад'
-  }
-
-  if (!form.fromDate) {
-    return 'Вкажіть дату операції'
-  }
-
-  if (!isValidProductStorageDateTimeInput(form.fromDate)) {
-    return 'Вкажіть коректну дату операції'
-  }
-
-  if (actionModal.scope === 'single') {
-    const row = actionModal.rows[0]
-    const qty = Number(form.qty)
-    const availableQty = getQuantity(row?.availability)
-    const maxQty =
-      actionModal.mode === 'return'
-        ? getReturnMaxQty(availableQty, context.selectedConsignment)
-        : availableQty
-
-    if (!Number.isFinite(qty) || qty <= 0) {
-      return 'Кількість має бути більшою за 0'
-    }
-
-    if (typeof maxQty === 'number' && qty > maxQty) {
-      return 'Кількість не може перевищувати доступний залишок'
-    }
-  } else if (!actionModal.rows.every(isValidActionRow)) {
-    return 'Кількість має бути більшою за 0 і не перевищувати доступний залишок'
-  }
-
-  if (actionModal.mode === 'transfer') {
-    if (!context.toStorageNetUid || !context.toStorageOptions.some((option) => option.value === context.toStorageNetUid)) {
-      return 'Оберіть склад призначення'
-    }
-  }
-
-  if (actionModal.mode === 'return') {
-    if (!context.selectedConsignment) {
-      return 'Оберіть прихід для повернення'
-    }
-
-    if (!context.selectedConsignment.ConsignmentItemId) {
-      return 'Обрана партія не має ConsignmentItemId'
-    }
-  }
-
-  return null
-}
-
-function isValidActionRow(row: ProductStorageActionRow): boolean {
-  const availableQty = getQuantity(row.availability)
-
-  return row.changedQty > 0 && (typeof availableQty !== 'number' || row.changedQty <= availableQty)
-}
-
-function getReturnMaxQty(
-  availableQty: number | undefined,
-  selectedConsignment: ProductStorageAvailableConsignment | null,
-): number | undefined {
-  const remainingQty = selectedConsignment?.RemainingQty
-
-  if (typeof availableQty === 'number' && typeof remainingQty === 'number') {
-    return Math.min(availableQty, remainingQty)
-  }
-
-  return typeof remainingQty === 'number' ? remainingQty : availableQty
-}
-
-function sumActionRows(rows: ProductStorageActionRow[]): number {
-  return rows.reduce((total, row) => total + (Number.isFinite(row.changedQty) ? row.changedQty : 0), 0)
-}
-
-function getActionModeOptions(scope: ProductStorageActionScope) {
-  if (scope === 'group') {
-    return [
-      { label: 'Переміщення', value: 'transfer' },
-      { label: 'Списання', value: 'writeoff' },
-    ]
-  }
-
-  return [
-    { label: 'Переміщення', value: 'transfer' },
-    { label: 'Повернення постачальнику', value: 'return' },
-    { label: 'Списання', value: 'writeoff' },
-  ]
-}
-
-function getActionTitle(actionModal: NonNullable<ProductStorageActionModalState>): string {
-  if (actionModal.scope === 'group') {
-    return 'Групова операція зі складом'
-  }
-
-  return 'Операція зі складською позицією'
-}
-
-function getActionSubmitLabel(mode: ProductStorageActionMode): string {
-  if (mode === 'transfer') {
-    return 'Перемістити'
-  }
-
-  if (mode === 'writeoff') {
-    return 'Списати'
-  }
-
-  return 'Повернути'
-}
-
-function getActionSuccessMessage(mode: ProductStorageActionMode): string {
-  if (mode === 'transfer') {
-    return 'Переміщення створено'
-  }
-
-  if (mode === 'writeoff') {
-    return 'Списання створено'
-  }
-
-  return 'Повернення створено'
-}
-
-function getActionSubmitIcon(mode: ProductStorageActionMode) {
-  if (mode === 'transfer') {
-    return <ArrowLeftRight size={16} />
-  }
-
-  if (mode === 'writeoff') {
-    return <ClipboardList size={16} />
-  }
-
-  return <Check size={16} />
-}
-
-function toNumberInputValue(value: number | string): number | '' {
-  return typeof value === 'number' && Number.isFinite(value) ? value : ''
-}
-
-function buildStorageOptions(storages: ProductStorageStorage[]): { label: string; value: string }[] {
-  return storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
-    if (storage.NetUid) {
-      options.push({
-        label: storage.Organization?.Name
-          ? `${storage.Name} (${storage.Organization.Name})`
-          : storage.Name || translate('Без назви'),
-        value: storage.NetUid,
-      })
-    }
-
-    return options
-  }, [])
-}
-
-function buildToStorageOptions(
-  storages: ProductStorageStorage[],
-  fromStorage: ProductStorageStorage | null,
-  actionOptions: {
-    isManagement: boolean
-    canUseManagementActions: boolean
-    scope: ProductStorageActionScope
-  },
-): { label: string; value: string }[] {
-  const canUseCrossOrganizationStorages =
-    actionOptions.canUseManagementActions && (actionOptions.scope === 'single' || actionOptions.isManagement)
-
-  return storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
-    if (!storage.NetUid || isSameStorage(storage, fromStorage)) {
-      return options
-    }
-
-    if (!canUseCrossOrganizationStorages && !isSameStorageOrganization(storage, fromStorage)) {
-      return options
-    }
-
-    options.push({
-      label: [storage.Name, storage.Organization?.Name ? `(${storage.Organization.Name})` : ''].filter(Boolean).join(' '),
-      value: storage.NetUid,
-    })
-
-    return options
-  }, [])
-}
-
-function isSameStorage(firstStorage?: ProductStorageStorage | null, secondStorage?: ProductStorageStorage | null): boolean {
-  if (!firstStorage || !secondStorage) {
-    return false
-  }
-
-  if (firstStorage.NetUid && secondStorage.NetUid) {
-    return firstStorage.NetUid === secondStorage.NetUid
-  }
-
-  return Boolean(firstStorage.Id && secondStorage.Id && firstStorage.Id === secondStorage.Id)
-}
-
-function resolveStorage(
-  selectedStorage: ProductStorageStorage | null,
-  availability?: ProductStorageAvailability,
-): ProductStorageStorage | null {
-  const availabilityStorage = availability?.Storage || null
-
-  if (!availabilityStorage) {
-    return selectedStorage || null
-  }
-
-  if (!selectedStorage || !isSameStorage(selectedStorage, availabilityStorage)) {
-    return availabilityStorage
-  }
-
-  return {
-    ...selectedStorage,
-    ...availabilityStorage,
-    ForDefective: availabilityStorage.ForDefective ?? selectedStorage.ForDefective,
-    Id: availabilityStorage.Id ?? selectedStorage.Id,
-    Name: availabilityStorage.Name || selectedStorage.Name,
-    NetUid: availabilityStorage.NetUid || selectedStorage.NetUid,
-    Organization: availabilityStorage.Organization || selectedStorage.Organization,
-    OrganizationId: availabilityStorage.OrganizationId ?? selectedStorage.OrganizationId,
-  }
-}
-
-function isSameStorageOrganization(
-  storage: ProductStorageStorage,
-  fromStorage: ProductStorageStorage | null,
-): boolean {
-  const fromOrganizationKey = getStorageOrganizationKey(fromStorage)
-
-  if (!fromOrganizationKey) {
-    return true
-  }
-
-  return getStorageOrganizationKey(storage) === fromOrganizationKey
-}
-
-function getStorageOrganizationKey(storage?: ProductStorageStorage | null): string {
-  if (!storage) {
-    return ''
-  }
-
-  if (storage.Organization?.NetUid) {
-    return storage.Organization.NetUid
-  }
-
-  const organizationId = storage.OrganizationId ?? storage.Organization?.Id
-
-  return organizationId ? String(organizationId) : ''
-}
-
-function getAvailabilityKey(availability?: ProductStorageAvailability): string {
-  if (!availability) {
-    return ''
-  }
-
-  if (availability.NetUid) {
-    return availability.NetUid
-  }
-
-  return [
-    availability.ProductNetUid || availability.Product?.NetUid || availability.ProductId,
-    availability.StorageNetUid || availability.Storage?.NetUid || availability.StorageId,
-    getProductCode(availability),
-  ]
-    .filter(Boolean)
-    .join(':')
-}
-
-function getProductNetUid(availability?: ProductStorageAvailability): string {
-  return availability?.Product?.NetUid || availability?.ProductNetUid || ''
-}
-
-function getStorageNetUid(availability?: ProductStorageAvailability): string {
-  return availability?.Storage?.NetUid || availability?.StorageNetUid || ''
-}
-
-function getAvailabilityProduct(availability?: ProductStorageAvailability): ProductStorageProduct | undefined {
-  if (!availability) {
-    return undefined
-  }
-
-  return availability.Product || {
-    Id: availability.ProductId,
-    Name: availability.ProductName,
-    NetUid: availability.ProductNetUid,
-    VendorCode: availability.VendorCode,
-  }
-}
-
-function getConsignmentKey(consignment?: ProductStorageAvailableConsignment): string {
-  if (!consignment) {
-    return ''
-  }
-
-  return String(consignment.ConsignmentItemId || `${consignment.ProductIncomeNumber || ''}:${consignment.FromDate || ''}`)
-}
-
-function hasReturnConsignmentItemId(consignment: ProductStorageAvailableConsignment): boolean {
-  return Boolean(consignment.ConsignmentItemId)
-}
-
-function matchesReturnConsignmentSearch(consignment: ProductStorageAvailableConsignment, normalizedSearchValue: string): boolean {
-  if (!normalizedSearchValue) {
-    return true
-  }
-
-  const searchableValue = normalizeReturnConsignmentSearchValue([
-    formatDate(consignment.FromDate),
-    consignment.ProductIncomeNumber,
-    getClientName(consignment.Supplier),
-    consignment.Organization?.FullName,
-    consignment.Organization?.Name,
-    formatAmount(consignment.RemainingQty),
-  ].filter(Boolean).join(' '))
-
-  return searchableValue.includes(normalizedSearchValue)
-}
-
-function normalizeReturnConsignmentSearchValue(value: string): string {
-  return value.trim().toLocaleLowerCase('uk-UA')
-}
-
-function getClientName(client?: { FullName?: string; Name?: string; SupplierName?: string } | null): string {
-  return client?.FullName || client?.SupplierName || client?.Name || ''
-}
-
-function getProductCode(availability: ProductStorageAvailability): string | undefined {
-  return availability.Product?.VendorCode || availability.VendorCode
-}
-
-function getProductName(availability: ProductStorageAvailability): string | undefined {
-  return availability.Product?.Name || availability.ProductName
-}
-
-function getStorageName(availability: ProductStorageAvailability): string | undefined {
-  return availability.Storage?.Name || availability.StorageName
-}
-
-function getQuantity(availability: ProductStorageAvailability): number | undefined {
-  return availability.Amount ?? availability.Qty
-}
-
-function getPlacements(availability: ProductStorageAvailability): ProductStoragePlacement[] {
-  return availability.Product?.ProductPlacements?.length
-    ? availability.Product.ProductPlacements
-    : availability.Placements || []
-}
-
-function formatPlacements(placements: ProductStoragePlacement[]): string {
-  const formattedPlacements = placements.reduce<string[]>((values, placement) => {
-    const value = formatPlacement(placement)
-
-    if (value) {
-      values.push(value)
-    }
-
-    return values
-  }, [])
-
-  return formattedPlacements.join(', ')
-}
-
-function formatPlacement(placement: ProductStoragePlacement): string {
-  const address = [placement.StorageNumber, placement.RowNumber, placement.CellNumber].filter(Boolean).join('-')
-  const qty = formatAmount(placement.Qty)
-
-  if (!address && qty === '-') {
-    return ''
-  }
-
-  if (!address) {
-    return `${translate('Кількість')} ${qty}`
-  }
-
-  return `${translate('Позиція')} ${address}. ${translate('Кількість')} ${qty}`
-}
-
-function formatAmount(value?: number): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return '-'
-  }
-
-  return amountFormatter.format(value)
-}
-
-function formatDate(value?: string | Date): string {
-  if (!value) {
-    return ''
-  }
-
-  const date = value instanceof Date ? value : new Date(value)
-
-  return Number.isNaN(date.getTime()) ? '' : dateFormatter.format(date)
-}
-
-function displayValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') {
-    return '-'
-  }
-
-  return String(value)
 }

@@ -146,15 +146,12 @@
   white-space: nowrap;
 }
 
-.supply-ukraine-orders-period-filter,
-.supply-ukraine-orders-date-input,
 .supply-ukraine-orders-search-input,
 .supply-ukraine-orders-currency-filter,
 .supply-ukraine-orders-type-filter {
   min-width: 0;
 }
 
-.supply-ukraine-orders-filter-label,
 .supply-ukraine-orders-search-input .mantine-InputWrapper-label,
 .supply-ukraine-orders-currency-filter .mantine-InputWrapper-label,
 .supply-ukraine-orders-type-filter .mantine-InputWrapper-label {
@@ -169,27 +166,6 @@
   margin-bottom: var(--supply-orders-label-gap);
 }
 
-.supply-ukraine-orders-period-filter {
-  display: grid;
-}
-
-.supply-ukraine-orders-period-fields {
-  align-items: center;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
-}
-
-.supply-ukraine-orders-period-separator {
-  background: var(--mantine-color-gray-3);
-  border-radius: 999px;
-  display: block;
-  height: 1px;
-  justify-self: center;
-  width: 10px;
-}
-
-.supply-ukraine-orders-date-input .mantine-Input-wrapper,
-.supply-ukraine-orders-date-input .mantine-Input-input,
 .supply-ukraine-orders-search-input .mantine-Input-wrapper,
 .supply-ukraine-orders-search-input .mantine-TextInput-input,
 .supply-ukraine-orders-currency-filter .mantine-Input-wrapper,
@@ -205,14 +181,6 @@
   height: var(--supply-orders-control-height);
   line-height: 1.2;
   min-height: var(--supply-orders-control-height);
-}
-
-.supply-ukraine-orders-date-input .mantine-InputWrapper-label {
-  color: var(--mantine-color-gray-9);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.2;
 }
 
 .supply-ukraine-orders-search-input .mantine-Input-wrapper,
@@ -245,20 +213,6 @@
   gap: 8px;
   margin: 0;
   min-height: 0;
-}
-
-.supply-ukraine-orders-date-input .mantine-TextInput-input::-webkit-datetime-edit,
-.supply-ukraine-orders-date-input .mantine-TextInput-input::-webkit-datetime-edit-fields-wrapper,
-.supply-ukraine-orders-date-input .mantine-TextInput-input::-webkit-datetime-edit-text,
-.supply-ukraine-orders-date-input .mantine-TextInput-input::-webkit-datetime-edit-month-field,
-.supply-ukraine-orders-date-input .mantine-TextInput-input::-webkit-datetime-edit-day-field,
-.supply-ukraine-orders-date-input .mantine-TextInput-input::-webkit-datetime-edit-year-field {
-  color: inherit;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 520;
-  letter-spacing: 0;
-  line-height: 1.2;
 }
 
 .supply-ukraine-orders-table {
@@ -331,7 +285,6 @@
   scrollbar-color: var(--mantine-color-gray-5) var(--mantine-color-gray-1);
   width: 100%;
 }
-
 
 .supply-invoice-main-cell {
   align-items: flex-start;
@@ -640,49 +593,10 @@
   white-space: nowrap;
 }
 
-.supply-order-two-line-cell,
 .supply-order-money-cell {
   min-width: 0;
 }
 
-.supply-order-two-line-primary,
-.supply-order-two-line-secondary {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.supply-order-two-line-primary {
-  color: var(--mantine-color-gray-8);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.supply-order-two-line-secondary {
-  color: var(--mantine-color-gray-6);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-  margin-top: 4px;
-}
-
-.supply-order-agreement-pill {
-  display: block;
-  border-radius: 999px;
-  font-size: 11px;
-  line-height: 16px;
-  margin-top: 4px;
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  width: fit-content;
-}
-
-.supply-order-two-line-cell,
 .supply-order-money-cell {
   display: block;
 }
@@ -749,19 +663,6 @@
   display: flex;
   justify-content: center;
   min-width: 0;
-}
-
-.supply-orders-official-costs-content.mantine-Modal-content {
-  border-radius: var(--app-radius-lg);
-}
-
-.supply-orders-official-costs-header.mantine-Modal-header {
-  min-height: 0;
-  padding: 16px 24px 8px;
-}
-
-.supply-orders-official-costs-body.mantine-Modal-body {
-  padding: 8px 24px 20px;
 }
 
 .supply-orders-official-costs-card.mantine-Card-root {
@@ -847,25 +748,6 @@
 
 .supply-orders-official-costs-field .mantine-Input-section {
   color: var(--mantine-color-gray-6);
-}
-
-.supply-orders-official-costs-footer {
-  padding-top: 2px;
-}
-
-.supply-orders-official-costs-footer .mantine-Button-root {
-  border-radius: 8px;
-  min-height: 32px;
-}
-
-.supply-orders-official-costs-footer .mantine-Button-label {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.supply-orders-official-costs-cancel.mantine-Button-root {
-  color: var(--brand-orange);
 }
 
 .supply-ukraine-orders-page .registry-caption-action { flex: 0 0 auto; white-space: nowrap; }

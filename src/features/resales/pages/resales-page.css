@@ -39,8 +39,7 @@
   white-space: nowrap;
 }
 
-.resales-modal-title,
-.resales-drawer-title {
+.resales-modal-title {
   font-family: var(--font-mono);
   letter-spacing: 0;
 }
@@ -338,8 +337,7 @@
   }
 }
 
-.resales-total-card,
-.resales-detail-value {
+.resales-total-card {
   border-color: var(--mantine-color-gray-2);
   border-radius: 8px;
   box-shadow: none;
@@ -372,14 +370,6 @@
   margin-top: 4px;
 }
 
-.resales-detail-value-text {
-  color: var(--mantine-color-gray-8);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  margin-top: 4px;
-}
-
 .resales-page__alert {
   margin: 12px 12px 0;
 }
@@ -405,69 +395,6 @@
   flex: 1 1 auto;
 }
 
-.resale-detail-shell {
-  height: 100%;
-}
-
-.resale-detail-overview {
-  display: grid;
-  flex: 0 0 auto;
-  padding: 8px 8px 8px;
-}
-
-.resale-detail-document {
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.resale-detail-summary {
-  align-items: stretch;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(248px, 1fr) minmax(520px, auto) auto;
-  padding: 12px 12px;
-  position: relative;
-}
-
-.resale-detail-summary::before {
-  background: var(--brand-orange);
-  bottom: 0;
-  content: '';
-  left: 0;
-  position: absolute;
-  top: 0;
-  width: 3px;
-}
-
-.resale-detail-summary__main {
-  align-self: center;
-  min-width: 0;
-}
-
-.resale-detail-summary__main .app-detail-title {
-  font-family: var(--font-mono);
-  font-size: 19px;
-  line-height: 1.15;
-  margin: 0;
-}
-
-.resale-detail-summary__metrics {
-  align-items: stretch;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(4, minmax(108px, 1fr));
-}
-
-.resale-detail-heading__meta {
-  color: var(--mantine-color-gray-7);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-
 .resale-detail-summary-metric {
   align-content: center;
   border-color: var(--mantine-color-gray-2);
@@ -479,8 +406,7 @@
   padding: 8px 8px;
 }
 
-.resale-detail-summary-metric span,
-.resale-detail-aux-metric span {
+.resale-detail-summary-metric span {
   color: var(--mantine-color-gray-6);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -489,8 +415,7 @@
   text-transform: uppercase;
 }
 
-.resale-detail-summary-metric strong,
-.resale-detail-aux-metric strong {
+.resale-detail-summary-metric strong {
   color: var(--mantine-color-gray-9);
   font-family: var(--font-mono);
   font-size: 14px;
@@ -505,40 +430,6 @@
 
 .resale-detail-summary-metric.is-danger strong {
   color: var(--mantine-color-red-6);
-}
-
-.resale-detail-summary__actions {
-  align-self: start;
-  flex-wrap: nowrap;
-}
-
-.resale-detail-content-grid {
-  border-top: 1px solid var(--mantine-color-gray-2);
-  display: grid;
-  gap: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.resale-detail-panel {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px 12px 12px;
-}
-
-.resale-detail-panel + .resale-detail-panel {
-  border-left: 1px solid var(--mantine-color-gray-2);
-}
-
-.resale-detail-panel .app-section-title {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.resale-detail-facts {
-  display: grid;
-  gap: 8px 16px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .resale-detail-fact {
@@ -562,58 +453,6 @@
 .resale-detail-fact .app-leader-row-label,
 .resale-detail-fact .app-leader-row-value {
   font-size: 12px;
-}
-
-.resale-detail-aux-metrics {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 2px;
-  padding-top: 8px;
-}
-
-.resale-detail-aux-metric {
-  border-right: 1px solid var(--mantine-color-gray-2);
-  display: grid;
-  min-width: 0;
-  padding-right: 8px;
-}
-
-.resale-detail-aux-metric:last-child {
-  border-right: 0;
-}
-
-.resale-detail-panel-heading .app-section-title {
-  flex: 1 1 auto;
-  margin: 0;
-}
-
-.resale-detail-client-overview {
-  display: grid;
-  gap: 8px 16px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.resale-detail-comment {
-  border: 1px solid var(--mantine-color-gray-2);
-  border-radius: 8px;
-  display: grid;
-  gap: 4px;
-  min-height: 56px;
-  padding: 8px 8px;
-}
-
-.resale-detail-comment__label {
-  color: var(--mantine-color-gray-6);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.resale-detail-comment__value {
-  color: var(--mantine-color-gray-9);
-  font-size: 13px;
-  line-height: 1.35;
 }
 
 .resale-detail-document-actions {
@@ -716,14 +555,6 @@
 }
 
 @media (max-width: 1180px) {
-  .resale-detail-summary {
-    grid-template-columns: minmax(220px, 1fr) minmax(440px, auto);
-  }
-
-  .resale-detail-summary__actions {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
 
   .resale-detail-command-bar {
     grid-template-columns: minmax(260px, 1fr) 168px 200px auto;
@@ -744,21 +575,6 @@
     justify-content: flex-start;
   }
 
-  .resale-detail-summary,
-  .resale-detail-content-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .resale-detail-panel + .resale-detail-panel {
-    border-left: 0;
-    border-top: 1px solid var(--mantine-color-gray-2);
-  }
-
-  .resale-detail-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .resale-detail-client-overview,
   .resale-edit-drawer__section--calculation {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -766,15 +582,6 @@
   .resale-edit-drawer__footer {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .resale-detail-summary__metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .resale-detail-summary__actions {
-    grid-column: auto;
-    justify-self: stretch;
   }
 
   .resale-detail-table-body {
