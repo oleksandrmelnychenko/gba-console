@@ -72,23 +72,29 @@ export type ResolvedWorkbookFilters = {
 type Target = { field: number; condition: ReportFilterCondition; names: readonly string[]; listQuery?: string
   aliases?: Readonly<Partial<Record<string, string>>> }
 
-const EQUALS = REPORT_FILTER_CONDITIONS.find(condition => condition.Type === 0)!
-const IN_LIST = REPORT_FILTER_CONDITIONS.find(condition => condition.Type === 2)!
+const FALLBACK_EQUALS: ReportFilterCondition = { Type: 0, Name: 'Дорівнює' }
+const FALLBACK_IN_LIST: ReportFilterCondition = { Type: 2, Name: 'У списку' }
 const IN_GROUP: ReportFilterCondition = { Type: 6, Name: 'У групі' }
 const LOOKUP_CONCURRENCY = 6
 
+function conditionByType(type: number, fallback: ReportFilterCondition): ReportFilterCondition {
+  return REPORT_FILTER_CONDITIONS?.find(condition => condition.Type === type) ?? fallback
+}
+
 function targets(fileName: string): Target[] {
+  const equals = conditionByType(0, FALLBACK_EQUALS)
+  const inList = conditionByType(2, FALLBACK_IN_LIST)
   if (fileName === SUPPLIER_WORKBOOK_FILE) return [
-    { field: 0, condition: IN_LIST, names: SUPPLIER_WORKBOOK_ORGANIZATIONS, listQuery: '' },
-    { field: 17, condition: IN_LIST, names: SUPPLIER_WORKBOOK_SUPPLIERS, aliases: SUPPLIER_WORKBOOK_AMG_NAMES },
+    { field: 0, condition: inList, names: SUPPLIER_WORKBOOK_ORGANIZATIONS, listQuery: '' },
+    { field: 17, condition: inList, names: SUPPLIER_WORKBOOK_SUPPLIERS, aliases: SUPPLIER_WORKBOOK_AMG_NAMES },
   ]
   if (fileName === SALES_BY_RESPONSIBLES_WORKBOOK_FILE) return [
-    { field: 0, condition: IN_LIST, names: SUPPLIER_WORKBOOK_ORGANIZATIONS, listQuery: '' },
+    { field: 0, condition: inList, names: SUPPLIER_WORKBOOK_ORGANIZATIONS, listQuery: '' },
   ]
   if (fileName === VPARIVANIE_WORKBOOK_FILE) return [
     { field: 4, condition: IN_GROUP, names: [VPARIVANIE_WORKBOOK_GROUP] },
-    { field: 5, condition: EQUALS, names: [VPARIVANIE_WORKBOOK_CUSTOMER] },
-    { field: 60, condition: EQUALS, names: [VPARIVANIE_WORKBOOK_MANAGER] },
+    { field: 5, condition: equals, names: [VPARIVANIE_WORKBOOK_CUSTOMER] },
+    { field: 60, condition: equals, names: [VPARIVANIE_WORKBOOK_MANAGER] },
   ]
   return []
 }

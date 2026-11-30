@@ -59,4 +59,18 @@ describe('login form', () => {
     expect(screen.getByText('Dashboard')).not.toBeNull()
     expect(screen.queryByRole('form')).toBeNull()
   })
+
+  it('exposes the DEV/QA switch on login when QA mode is active so users can switch back to DEV', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ active: 'qa', qaAvailable: true }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )))
+    try {
+      renderLogin()
+      expect(await screen.findByText('QA')).not.toBeNull()
+      expect(screen.getByText('DEV')).not.toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

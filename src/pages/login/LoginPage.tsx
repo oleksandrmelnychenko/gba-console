@@ -5,6 +5,7 @@ import { ArrowRight, CircleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import logoUrl from '../../assets/brand/gba-logo.svg'
+import { DataEnvironmentSwitch } from '../../app/layout/components/DataEnvironmentSwitch'
 import { useAuth } from '../../features/auth/useAuth'
 import { useI18n } from '../../shared/i18n/useI18n'
 import './login.css'
@@ -29,6 +30,9 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
+      <div className="login-env-bar">
+        <DataEnvironmentSwitch />
+      </div>
       <div className="login-content">
         <header className="login-brand">
           <img className="login-logo" src={logoUrl} alt="GBA" width={128} height={128} />

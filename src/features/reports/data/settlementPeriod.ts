@@ -2,9 +2,10 @@ import type { ReportDataset, ReportRequestBody } from '../types'
 import { formatKyivBusinessDate } from '../../../shared/date/dateTime'
 import { groupedSettlementConfigurationError, groupedSettlementPeriod, isGroupedSettlementDataset, requestGroupedSettlementPeriod } from './groupedSettlementPeriod'
 import { sourceCounterpartyGroupsConfigurationError } from './sourceCounterpartyGroups'
+import { SETTLEMENT_PERIOD_TITLE } from './nativeReportConstants'
 
 const SETTLEMENT_PERIOD_SOURCE = 41
-export const SETTLEMENT_PERIOD_TITLE = 'Взаєморозрахунки за договором: залишки та рух'
+export { SETTLEMENT_PERIOD_TITLE }
 export const SETTLEMENT_PERIOD_ROWS = [4, 41, 76, 77] as const
 export const SETTLEMENT_PERIOD_MEASURES = [88, 89, 90, 91] as const
 

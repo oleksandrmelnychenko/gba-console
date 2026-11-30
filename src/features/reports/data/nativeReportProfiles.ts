@@ -1,8 +1,10 @@
-import { DAY_ORGANIZATION_GROSS_PROFIT_TITLE } from './dayOrganizationGrossProfit'
 import { CURRENT_VPARIVANIE_TITLE } from './currentVparivanie'
 import { CASH_PERIOD_ALL_MEASURES, CASH_PERIOD_TITLE } from './cashPeriod'
-import { SETTLEMENT_PERIOD_TITLE } from './settlementPeriod'
-import { SUPPLIER_BATCH_GROSS_PROFIT_TITLE } from './supplierBatchGrossProfit'
+import {
+  DAY_ORGANIZATION_GROSS_PROFIT_TITLE,
+  SETTLEMENT_PERIOD_TITLE,
+  SUPPLIER_BATCH_GROSS_PROFIT_TITLE,
+} from './nativeReportConstants'
 
 const DOCUMENT_REPORT_PROFILES = [
   { dataSource: 41, title: SETTLEMENT_PERIOD_TITLE, rowGroupings: [4, 41, 76, 77], measurements: [88, 89, 90, 91] },

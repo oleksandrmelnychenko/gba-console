@@ -2,6 +2,7 @@ import { isProfitReadModeCapability, profitReadModeConfigurationError } from './
 import { isDayOrganizationBasisCapability } from './dayOrganizationBasis'
 import { isSupplierBasisCapability, requestSupplierBasis, supplierBasisConfigurationError } from './supplierBasis'
 import { groupedSettlementConfigurationError, requestGroupedSettlementPeriod } from './groupedSettlementPeriod'
+import { FENIX_BUYERS_ROOT_ID } from './nativeReportConstants'
 import type {
   ReportDataset,
   ReportProductClassification,
@@ -16,7 +17,7 @@ import type {
 const NATIVE_EXACT_FILTER_SOURCE = 2
 const DAY_ORGANIZATION_EXACT_FILTER_SOURCE = 35
 const SUPPLIER_GROSS_PROFIT_EXACT_FILTER_SOURCE = 38
-export const FENIX_BUYERS_ROOT_ID = '8AB2005056C0000811DEFC4535BB4D40'
+export { FENIX_BUYERS_ROOT_ID }
 const SOURCE_REFERENCE = /^[0-9a-f]{32}$/i
 const ZERO_REFERENCE = /^0{32}$/
 const PRODUCT_FIELDS = ['Version', 'SourceWorld', 'ProductKindId', 'IsService'] as const

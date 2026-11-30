@@ -6,15 +6,36 @@ export const AUTH_UNAUTHORIZED_EVENT = 'gba-console-auth-unauthorized'
 const STORAGE_KEY = 'gba_console_session'
 
 export function readSession(): AuthSession | null {
-  const raw = localStorage.getItem(STORAGE_KEY)
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
 
   if (!raw) {
     return null
   }
 
   try {
-    const session = JSON.parse(raw) as AuthSession
-    return session?.csrfToken || session?.userNetUid || session?.user ? session : null
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      clearSession()
+      return null
+    }
+    const candidate = parsed as Partial<AuthSession>
+    const validUser = candidate.user && typeof candidate.user === 'object' && !Array.isArray(candidate.user)
+      ? candidate.user
+      : undefined
+    const session: AuthSession = {
+      ...candidate,
+      user: validUser,
+    }
+    return (typeof session.csrfToken === 'string' && session.csrfToken.length > 0)
+      || (typeof session.userNetUid === 'string' && session.userNetUid.length > 0)
+      || Boolean(session.user)
+      ? session
+      : null
   } catch {
     clearSession()
     return null
@@ -22,12 +43,20 @@ export function readSession(): AuthSession | null {
 }
 
 export function saveSession(session: AuthSession): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+  } catch {
+    // Ignore storage quota or privacy-mode restrictions so active session state stays usable in memory.
+  }
   dispatchSessionChanged()
 }
 
 export function clearSession(): void {
-  localStorage.removeItem(STORAGE_KEY)
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Ignore storage access errors when clearing stale state.
+  }
   dispatchSessionChanged()
 }
 

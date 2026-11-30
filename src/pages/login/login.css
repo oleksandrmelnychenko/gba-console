@@ -15,7 +15,15 @@
   min-height: 100dvh;
   overflow: auto;
   padding: 40px 24px;
+  position: relative;
   scrollbar-gutter: stable both-edges;
+}
+
+.login-env-bar {
+  position: fixed;
+  right: 24px;
+  top: 16px;
+  z-index: 10;
 }
 
 .login-content {

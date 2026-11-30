@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
           groups: [
             {
               name: 'vendor-react',
-              test: /node_modules[\\/](react|react-dom|react-router-dom)[\\/]/,
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
               priority: 60,
             },
             {
@@ -73,7 +73,6 @@ export default defineConfig(({ mode }) => {
               name: 'vendor-pdfmake',
               test: /node_modules[\\/]pdfmake[\\/]/,
               priority: 40,
-              maxSize: 450 * 1024,
             },
             {
               name: 'vendor-xlsx',
@@ -94,57 +93,6 @@ export default defineConfig(({ mode }) => {
               name: 'vendor-icons',
               test: /node_modules[\\/](@tabler[\\/]icons-react|lucide-react)[\\/]/,
               priority: 20,
-              maxSize: 180 * 1024,
-            },
-            {
-              name: 'vendor',
-              test: /node_modules[\\/]/,
-              priority: 10,
-              maxSize: 240 * 1024,
-            },
-            {
-              name: 'reports-domain',
-              test: /src[\\/]features[\\/]reports[\\/](data|api|hooks)[\\/]/,
-              priority: 8,
-              maxSize: 200 * 1024,
-            },
-            {
-              name: 'reports-preview',
-              test: /src[\\/]features[\\/]reports[\\/]pages[\\/](ReportInlinePreview|ReportPreviewPages|ReportTableScrollArea|CurrentProductGroupsValue)/,
-              priority: 7,
-            },
-            {
-              name: 'reports-pickers',
-              test: /src[\\/]features[\\/]reports[\\/]pages[\\/](ReportSelectionsWorkspace|ReportValuePicker|NativeSalesProductPicker|CurrentVparivanieAnalysisValuePicker|ReportCounterpartyDirectory|ReportFieldPicker|CustomerGroup)/,
-              priority: 6,
-            },
-            {
-              name: 'reports-builder',
-              test: /src[\\/]features[\\/]reports[\\/]pages[\\/](LegacyReportBuilderWorkspace|constructor-desk[\\/]|ConstructorPresentationPanel|ReportOrderingPanel|ReportFilterExpressionPanel|ReportAbcClassificationPanel|ReportThresholdPanel|ReportTopGroupsPanel|ReportMeasureTree|ReportGroupingTree)/,
-              priority: 6,
-            },
-            {
-              name: 'reports-workbook-panels',
-              test: /src[\\/]features[\\/]reports[\\/]pages[\\/](workbook-desk[\\/]|CashSettlementSettingsPanels|ProfitWorkbookControls|CurrentVparivanie|CustomerGroupsPanel|NativePriceComparisonPanel|ReportTemplatesPanel|ReportDraftControl|StockQuantityFilterPanel|ReportNumberPresentationPanel|ReportPresentationCurrencyPanel|ReportModal)/,
-              priority: 6,
-            },
-            {
-              name: 'wizard-products',
-              test: /src[\\/]features[\\/]sales-ukraine[\\/]components[\\/]new-sale-wizard[\\/](NewSaleProductsStep|WizardCart|useWizardProduct|useWizardCart|ProductFullDetailPanel|WizardProduct|EditShoppingCartOverlay)/,
-              priority: 5,
-              maxSize: 220 * 1024,
-            },
-            {
-              name: 'wizard-client-review',
-              test: /src[\\/]features[\\/]sales-ukraine[\\/]components[\\/]new-sale-wizard[\\/](NewSaleClientStep|NewSaleReviewStep|WizardClient|useWizardClient|useWizardReview|useWizardDelivery|SaleDocumentWarehouseSelect)/,
-              priority: 4,
-              maxSize: 220 * 1024,
-            },
-            {
-              name: 'procurement-workspace',
-              test: /src[\\/]features[\\/]basket-supply-ukraine-order[\\/]components[\\/](Procurement|Procure|BudgetCart)/,
-              priority: 3,
-              maxSize: 220 * 1024,
             },
           ],
         },

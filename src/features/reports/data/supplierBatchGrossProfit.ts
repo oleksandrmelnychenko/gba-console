@@ -8,9 +8,10 @@ import { datasetGroupSelectionError, isDatasetGroupSelection } from './reportHie
 import { requestSourceBuyerSubtree, sourceBuyerSubtree } from './nativeExactFilters'
 import { readFilterExpressionCapabilities, reportFilterExpressionError, requestFilterExpression } from './reportFilterExpression'
 import { requestSupplierBasis, supplierBasisConfigurationError } from './supplierBasis'
+import { SUPPLIER_BATCH_GROSS_PROFIT_TITLE } from './nativeReportConstants'
 
 const SUPPLIER_BATCH_GROSS_PROFIT_SOURCE = 38
-export const SUPPLIER_BATCH_GROSS_PROFIT_TITLE = 'Валовий прибуток GBA за постачальниками (партії)'
+export { SUPPLIER_BATCH_GROSS_PROFIT_TITLE }
 export function isSupplierSourceWorldCapability(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const capability = value as Record<string, unknown>
