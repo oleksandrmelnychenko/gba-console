@@ -62,7 +62,7 @@ describe('1C export panel', () => {
     expect(request.types).toEqual([
       'Sale', 'SaleReturn', 'ProductIncome', 'ProductTransfer', 'WriteOff', 'Capitalization',
       'ReSale',
-      'ServiceIncome', 'CustomerOrder', 'CustomsDeclaration',
+      'ServiceIncome', 'CustomerOrder', 'CustomsDeclaration', 'DiscountSetup',
     ])
     expect(request.from).toBe(request.to)
     await waitFor(() => expect(save).toHaveBeenCalledWith(file))

@@ -24,6 +24,7 @@ export const ONE_C_EXPORT_TYPES = [
   'SupplyReturn',
   'CustomerOrder',
   'CustomsDeclaration',
+  'DiscountSetup',
 ] as const
 export type OneCExportDocumentType = (typeof ONE_C_EXPORT_TYPES)[number]
 
@@ -45,6 +46,7 @@ export const ONE_C_EXPORT_TYPE_LABELS: Record<OneCExportDocumentType, string> = 
   SupplyReturn: 'Повернення постачальникам',
   CustomerOrder: 'Замовлення покупців',
   CustomsDeclaration: 'ГТД по імпорту',
+  DiscountSetup: 'Знижки за товарними групами (спец. умови продажу)',
 }
 
 export type OneCExportRequest = {
