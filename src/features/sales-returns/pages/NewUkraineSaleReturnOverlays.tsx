@@ -53,6 +53,7 @@ import type {
   SalesReturnOrderItem,
   SalesReturnOrganization,
   SalesReturnProduct,
+  SalesReturnSale,
   SalesReturnStorage,
 } from '../types'
 import {
@@ -316,6 +317,7 @@ function CreateSaleReturnWorkspace({
     () => new Map(drafts.map((draft) => [getOrderItemKey(draft.orderItem), draft])),
     [drafts],
   )
+  const firstSelectedSale = drafts[0]?.orderItem.Order?.Sale
   const groupedDrafts = useMemo(() => groupDraftsByClient(drafts), [drafts])
 
   useEffect(() => {
@@ -577,7 +579,7 @@ function CreateSaleReturnWorkspace({
   }
 
   function openEditor(row: SaleItemRow) {
-    if (row.item.HasCompleteReturnMovement !== true) return
+    if (getReturnUnavailableReason(row, firstSelectedSale)) return
 
     editorRequestIdRef.current += 1
     storageRequestIdRef.current += 1
@@ -730,6 +732,7 @@ function CreateSaleReturnWorkspace({
 
   const saleItemColumns = useSaleItemColumns({
     draftByKey,
+    firstSelectedSale,
     onEdit: openEditor,
     onOpenProductCard,
     onRemove: removeDraft,
@@ -1098,6 +1101,7 @@ function ReturnDraftProduct({
 
 function useSaleItemColumns({
   draftByKey,
+  firstSelectedSale,
   onEdit,
   onOpenProductCard,
   onRemove,
@@ -1105,6 +1109,7 @@ function useSaleItemColumns({
   t,
 }: {
   draftByKey: Map<string, ReturnOrderItemDraft>
+  firstSelectedSale?: SalesReturnSale | null
   onEdit: (row: SaleItemRow) => void
   onOpenProductCard: (netId: string) => void
   onRemove: (row: SaleItemRow) => void
@@ -1128,7 +1133,7 @@ function useSaleItemColumns({
           return (
             <Checkbox
               aria-label={t('Обрати позицію')}
-              disabled={row.item.HasCompleteReturnMovement !== true}
+              disabled={!draft && Boolean(getReturnUnavailableReason(row, firstSelectedSale))}
               checked={Boolean(draft)}
               onChange={() =>
                 draft ? handlersRef.current.onRemove(row) : handlersRef.current.onEdit(row)
@@ -1276,9 +1281,8 @@ function useSaleItemColumns({
         cell: (row) => {
           const draft = draftByKey.get(getOrderItemKey(row.item))
 
-          if (row.item.HasCompleteReturnMovement !== true) {
-            const reason = getReturnUnavailableReason(row)
-
+          const reason = getReturnUnavailableReason(row, firstSelectedSale)
+          if (reason) {
             return (
               <Tooltip
                 multiline
@@ -1312,7 +1316,7 @@ function useSaleItemColumns({
 
           return (
             <Button
-              disabled={row.item.HasCompleteReturnMovement !== true}
+              disabled={Boolean(getReturnUnavailableReason(row, firstSelectedSale))}
               color="brand"
               size="xs"
               variant={isAdded ? 'default' : 'filled'}
@@ -1326,7 +1330,7 @@ function useSaleItemColumns({
         width: 100,
       },
     ],
-    [draftByKey, searchedVendorCode, t],
+    [draftByKey, firstSelectedSale, searchedVendorCode, t],
   )
 }
 

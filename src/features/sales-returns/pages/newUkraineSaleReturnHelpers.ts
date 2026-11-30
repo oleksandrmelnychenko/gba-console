@@ -1,6 +1,7 @@
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import type { DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import type {
+  EntityFields,
   ReturnOrderItemDraft,
   SalesReturn,
   SalesReturnClient,
@@ -92,7 +93,44 @@ export function invoicedQuantity(item: SalesReturnOrderItem): number | undefined
   return remaining === undefined ? undefined : remaining + (readNumber(item.ReturnedQty) ?? 0)
 }
 
-export function getReturnUnavailableReason(row: SaleItemRow): { label: string; hint: string } {
+function sameReturnEntity(left?: EntityFields | null, right?: EntityFields | null): boolean {
+  if (left?.Id && right?.Id) return left.Id === right.Id
+  const uid = left?.NetUid
+  return Boolean(uid && uid !== '00000000-0000-0000-0000-000000000000' && uid === right?.NetUid)
+}
+
+function getReturnScopeReason(selected?: SalesReturnSale | null, sale?: SalesReturnSale | null) {
+  if (!selected || selected === sale) return null
+
+  const first = selected.ClientAgreement
+  const next = sale?.ClientAgreement
+  if (!sameReturnEntity(first?.Client, next?.Client)) {
+    return {
+      label: 'Потрібен один клієнт',
+      hint: 'Оберіть накладні одного клієнта. Для іншого клієнта створіть окреме повернення.',
+    }
+  }
+
+  const firstAgreement = first?.Agreement
+  const nextAgreement = next?.Agreement
+  const firstOrgId = firstAgreement?.OrganizationId ?? firstAgreement?.Organization?.Id
+  const nextOrgId = nextAgreement?.OrganizationId ?? nextAgreement?.Organization?.Id
+  const sameOrganization = firstOrgId && nextOrgId
+    ? firstOrgId === nextOrgId
+    : sameReturnEntity(firstAgreement?.Organization, nextAgreement?.Organization)
+  if (!sameOrganization) {
+    return {
+      label: 'Потрібна одна організація',
+      hint: 'Оберіть накладні однієї організації. Для іншої організації створіть окреме повернення.',
+    }
+  }
+
+  return null
+}
+
+export function getReturnUnavailableReason(row: SaleItemRow, selected?: SalesReturnSale | null) {
+  if (row.item.HasCompleteReturnMovement === true) return getReturnScopeReason(selected, row.sale)
+
   if (row.item.HasCompleteReturnMovement !== false) {
     return {
       label: 'Складську готовність не підтверджено',
@@ -217,15 +255,10 @@ export function validateCreatePayload(drafts: ReturnOrderItemDraft[], t: (value:
     return t('Оберіть хоча б одну позицію для повернення')
   }
 
-  const clientNetIds = new Set(
-    drafts.flatMap((draft) => {
-      const netUid = draft.orderItem.Order?.Sale?.ClientAgreement?.Client?.NetUid
-      return netUid ? [netUid] : []
-    }),
-  )
-
-  if (clientNetIds.size > 1) {
-    return t('Повернення можна створити лише для одного клієнта')
+  const firstSale = drafts[0].orderItem.Order?.Sale
+  for (const draft of drafts) {
+    const reason = getReturnScopeReason(firstSale, draft.orderItem.Order?.Sale)
+    if (reason) return t(reason.hint)
   }
 
   const invalidDraft = drafts.find((draft) => !draft.storage?.Id || typeof draft.status !== 'number' || draft.qty <= 0)
