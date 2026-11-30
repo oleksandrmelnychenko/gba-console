@@ -1002,6 +1002,7 @@ function CreateSaleReturnWorkspace({
               <NumberInput
                 allowDecimal
                 decimalScale={3}
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
                 label={t('Кількість')}
                 description={
                   editor.row.item.Qty != null
