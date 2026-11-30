@@ -135,7 +135,8 @@ export function IncomeCashflowDetailDrawer({
                 metrics={
                   <>
                     <IncomeDetailMetric label={t('Сума')} currency={currency} value={formatMoney(income.Amount)} />
-                    <IncomeDetailMetric label={t('Сума в EUR')} currency="EUR" value={hasNumber(income.ManagementEuroAmount) ? formatMoney(income.ManagementEuroAmount) : hasNumber(income.EuroAmount) ? formatMoney(income.EuroAmount) : '—'} />
+                    <IncomeDetailMetric label={t('Сума в EUR (управлінська)')} currency="EUR" value={hasNumber(income.ManagementEuroAmount) ? formatMoney(income.ManagementEuroAmount) : hasNumber(income.EuroAmount) ? formatMoney(income.EuroAmount) : '—'} />
+                    <IncomeDetailMetric label={t('Сума в EUR (по взаєморозрахунках)')} currency="EUR" value={hasNumber(income.EuroAmount) ? formatMoney(income.EuroAmount) : '—'} />
                     <IncomeDetailMetric label={`${t('ПДВ')} · ${hasNumber(income.VatPercent) ? income.VatPercent : 0}%`} currency={currency} value={hasNumber(income.VAT) ? formatMoney(income.VAT) : '—'} />
                   </>
                 }
