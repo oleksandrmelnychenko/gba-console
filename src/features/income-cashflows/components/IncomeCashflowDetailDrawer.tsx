@@ -135,7 +135,7 @@ export function IncomeCashflowDetailDrawer({
                 metrics={
                   <>
                     <IncomeDetailMetric label={t('Сума')} currency={currency} value={formatMoney(income.Amount)} />
-                    <IncomeDetailMetric label={t('Сума в EUR')} currency="EUR" value={hasNumber(income.EuroAmount) ? formatMoney(income.EuroAmount) : '—'} />
+                    <IncomeDetailMetric label={t('Сума в EUR')} currency="EUR" value={hasNumber(income.ManagementEuroAmount) ? formatMoney(income.ManagementEuroAmount) : hasNumber(income.EuroAmount) ? formatMoney(income.EuroAmount) : '—'} />
                     <IncomeDetailMetric label={`${t('ПДВ')} · ${hasNumber(income.VatPercent) ? income.VatPercent : 0}%`} currency={currency} value={hasNumber(income.VAT) ? formatMoney(income.VAT) : '—'} />
                   </>
                 }
@@ -510,7 +510,7 @@ function formatMoney(value?: number): string {
   return moneyFormatter.format(amount)
 }
 
-function hasNumber(value?: number): value is number {
+function hasNumber(value?: number | null): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
