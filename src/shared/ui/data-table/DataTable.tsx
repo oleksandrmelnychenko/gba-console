@@ -99,6 +99,7 @@ export function DataTable<TData>({
   showDensityToggle = true,
   density: controlledDensity,
   onDensityChange,
+  onVisibleColumnsChange,
   toolbarLeft,
   toolbarRight,
   footer,
@@ -398,6 +399,12 @@ export function DataTable<TData>({
   const leadingSystemColumnsWidth = expandColumnWidth + selectColumnWidth
   const visibleLeafColumns = table.getVisibleLeafColumns()
   const headerGroups = table.getHeaderGroups()
+  useLayoutEffect(() => {
+    if (onVisibleColumnsChange) {
+      const headers = headerGroups[0]?.headers ?? []
+      onVisibleColumnsChange(headers.map(({ column }) => ({ id: column.id, width: Math.round(column.getSize()) })))
+    }
+  }, [onVisibleColumnsChange, headerGroups, effectiveColumnSizing])
   const firstHeaderGroupColumns = splitRightPinnedHeaders(headerGroups[0]?.headers ?? [])
   const baseTableWidth = table.getTotalSize() + leadingSystemColumnsWidth
   const shouldFillAvailableWidth = fillAvailableWidth || distributeAvailableWidth

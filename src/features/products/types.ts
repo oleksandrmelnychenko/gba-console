@@ -1,4 +1,6 @@
 import type { ProductSourceHistoryRow } from '../../shared/ui/product-movement-history/productSourceHistory'
+import type { DataTableDensity, DataTableVisibleColumn } from '../../shared/ui/data-table/types'
+
 export type EntityFields = {
   Created?: Date | string
   Deleted?: boolean
@@ -372,6 +374,7 @@ export type ProductMovementsParams = {
 }
 
 export type ProductMovementExportParams = {
+  layout?: { columns: DataTableVisibleColumn[]; density: DataTableDensity }
   from: string
   movementType: number
   productNetId: string

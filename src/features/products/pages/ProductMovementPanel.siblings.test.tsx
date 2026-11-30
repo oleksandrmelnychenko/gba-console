@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { writeDataTableLayout } from '../../../shared/ui/data-table/dataTableStorage'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { exportProductMovementsDocument, getProductMovements } from '../api/productsApi'
 import type { Product, ProductMovement, ProductSiblingCard, ProductSiblingCardRef } from '../types'
@@ -78,11 +79,11 @@ function renderWithProviders(children: ReactNode) {
   )
 }
 
-function renderMovementDrawer(cards?: ProductSiblingCard[]) {
+function renderMovementDrawer(cards?: ProductSiblingCard[], selectedProduct = product) {
   return renderWithProviders(
     <ProductActionDrawer
       activePanel="movement"
-      product={product}
+      product={selectedProduct}
       siblingCards={cards}
       onClose={vi.fn()}
       onProductSaved={vi.fn()}
@@ -189,6 +190,62 @@ describe('product stock summary with sibling cards', () => {
 
 
 describe('product movement drawer audit regressions', () => {
+  it('exports the visible movement columns in display order and applies the selected row height', async () => {
+    getProductMovementsMock.mockResolvedValueOnce([{
+      DocumentNumber: '00000029191', IncomeDocumentNumber: 'К0000000101', OutcomeQty: 2, IncomeQty: 0,
+      AccountingPrice: 24.53, StorageName: 'СКЛАД -1', OrganizationName: 'Фенікс',
+    }])
+    vi.mocked(exportProductMovementsDocument).mockResolvedValue({
+      DocumentURL: '/Data/Temp/movement.xlsx', PdfDocumentURL: '/Data/Temp/movement.pdf',
+    })
+    const netId = '86d63630-23bb-43fc-bc14-30310b33e85c'
+    renderMovementDrawer(undefined, {
+      Id: 39369276, NetUid: netId, VendorCode: '6170-02', Name: 'Комплект ремонтний напрямних супорта гальмівного',
+    })
+    await screen.findByText('00000029191')
+    for (const setting of ['Скинути вигляд', 'Компактно', 'Ціна документа']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Колонки' }))
+      fireEvent.click(await screen.findByText(setting, { selector: '.data-table-columns-dropdown .mantine-Menu-itemLabel' }))
+      if (setting !== 'Ціна документа') {
+        await waitFor(() => expect(document.querySelector('.data-table-columns-dropdown')).toBeNull())
+      }
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Висота рядків' }))
+    expect(movementHeaders()).not.toContain('Ціна документа')
+    expect(movementHeaders().slice(0, 2)).toEqual(['Документ', 'Номер'])
+    fireEvent.click(screen.getByRole('button', { name: 'Друк PDF' }))
+    const dialog = await screen.findByRole('dialog', { name: /Друк PDF/ })
+    expect(await within(dialog).findByText('Excel')).toBeTruthy()
+    expect(within(dialog).getByText('PDF')).toBeTruthy()
+    const request = vi.mocked(exportProductMovementsDocument).mock.calls[0][0]
+    expect(request.productNetId).toBe(netId)
+    expect(request.layout?.density).toEqual('normal')
+    const ids = request.layout!.columns.map(({ id }) => id)
+    expect(ids.slice(0, 2)).toEqual(['document', 'number'])
+    expect(ids).not.toContain('sourceDocumentPrice')
+    expect(ids).toContain('incomeNumber')
+    expect(ids).toHaveLength(movementHeaders().length)
+    expect(request.layout!.columns.every(({ width }) => width > 0)).toBe(true)
+  })
+
+  it('uses the saved widths and pinned order when the movement drawer is reopened', async () => {
+    writeDataTableLayout('product-movement', {
+      version: 'product-movement-2',
+      columnPinning: { left: ['incomeNumber', 'number'], right: ['document'] },
+      columnSizing: { incomeNumber: 210, number: 180 },
+      columnVisibility: { sourceDocumentVat: false },
+    })
+    vi.mocked(exportProductMovementsDocument).mockResolvedValue({ DocumentURL: '/Data/Temp/movement.xlsx' })
+    renderMovementDrawer()
+    await screen.findByText('FX-IN')
+    fireEvent.click(screen.getByRole('button', { name: 'Друк PDF' }))
+    await screen.findByText('Excel')
+    const layout = vi.mocked(exportProductMovementsDocument).mock.calls[0][0].layout!
+    expect(layout.columns.slice(0, 2)).toEqual([{ id: 'incomeNumber', width: 210 }, { id: 'number', width: 180 }])
+    expect(layout.columns.at(-1)?.id).toBe('document')
+    expect(layout.columns.map(({ id }) => id)).not.toContain('sourceDocumentVat')
+  })
+
   it('preserves separate FIFO rows of the same document without duplicate identities', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     getProductMovementsMock.mockResolvedValue([

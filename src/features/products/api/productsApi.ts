@@ -295,6 +295,11 @@ export async function exportProductMovementsDocument(
 ): Promise<ProductMovementExportDocument> {
   const result = await apiRequest<unknown>('/consignments/info/assortment/movement/document/export', {
     query: {
+      ...(params.layout && {
+        columns: params.layout.columns.map(({ id }) => id),
+        widths: params.layout.columns.map(({ width }) => width),
+        density: params.layout.density,
+      }),
       from: params.from,
       movementType: params.movementType,
       productNetId: params.productNetId,

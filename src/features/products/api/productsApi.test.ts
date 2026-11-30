@@ -235,6 +235,7 @@ describe('products API upload contracts', () => {
     })
 
     await expect(exportProductMovementsDocument({
+      layout: { density: 'normal', columns: [{ id: 'number', width: 180 }, { id: 'outcome', width: 120 }] },
       from: '2026-06-01',
       movementType: 0,
       productNetId: 'product-1',
@@ -251,6 +252,9 @@ describe('products API upload contracts', () => {
         network: 'Сервер експорту руху товару недоступний',
       },
       query: {
+        columns: ['number', 'outcome'],
+        widths: [180, 120],
+        density: 'normal',
         from: '2026-06-01',
         movementType: 0,
         productNetId: 'product-1',

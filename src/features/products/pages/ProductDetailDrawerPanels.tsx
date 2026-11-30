@@ -16,7 +16,7 @@ import { lazy, Suspense, type ReactNode, useCallback, useEffect, useMemo, useRed
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout, DataTableVisibleColumn } from '../../../shared/ui/data-table/types'
 import { useDataTableDensity } from '../../../shared/ui/data-table/useDataTableDensity'
 import { DocumentDetailLayout } from '../../../shared/ui/document-detail/DocumentDetail'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -561,6 +561,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
   })
   const { document: exportDocument, error: exportError, isExporting } = exportState
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
+  const [visibleColumns, setVisibleColumns] = useState<DataTableVisibleColumn[]>([])
   const { density, setDensity } = useDataTableDensity('product-movement', 'compact')
   const filterError = getDateRangeError(dateFrom, dateTo, t)
   const missingNetUidError = productNetUid ? null : t('У товару немає NetUid для завантаження руху товару')
@@ -573,7 +574,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
   useEffect(() => {
     dispatchExport({ document: null, error: null, isExporting: false })
     return () => { exportRequestRef.current += 1 }
-  }, [dateFrom, dateTo, includeSiblings, movementType, productNetUid, selectedTypes])
+  }, [dateFrom, dateTo, density, includeSiblings, movementType, productNetUid, selectedTypes, visibleColumns])
 
   useEffect(() => {
     if (filterError || typesError || !productNetUid) {
@@ -624,8 +625,10 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
     }
   }, [dateFrom, dateTo, filterError, includeSiblings, movementType, productNetUid, reloadKey, selectedTypes, t, typesError])
 
+  const canPrintView = Boolean(productNetUid) && !activeError && !includeSiblings && visibleColumns.length > 0
+
   async function exportMovements() {
-    if (!canExportMovements || !productNetUid || filterError || typesError || isExporting || includeSiblings) {
+    if (!canExportMovements || !productNetUid || !canPrintView || isExporting) {
       return
     }
 
@@ -635,6 +638,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
 
     try {
       const nextDocument = await exportProductMovementsDocument({
+        layout: { columns: visibleColumns, density },
         from: dateFrom,
         movementType: Number(movementType),
         productNetId: productNetUid,
@@ -698,7 +702,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
             {t('Оновити')}
           </Button>
           <PermissionGate permissionKey={PRODUCT_MOVEMENT_EXPORT_PERMISSION}>
-            <Button color="gray" variant="default" size="sm" disabled={!productNetUid || Boolean(filterError) || Boolean(typesError) || includeSiblings} leftSection={<PdfIcon size={20} />} loading={isExporting} onClick={() => void exportMovements()}>
+            <Button color="gray" variant="default" size="sm" disabled={!canPrintView} leftSection={<PdfIcon size={20} />} loading={isExporting} onClick={() => void exportMovements()}>
               {t('Друк PDF')}
             </Button>
           </PermissionGate>
@@ -715,6 +719,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
             defaultLayout={PRODUCT_MOVEMENT_DEFAULT_LAYOUT}
             density={density}
             onDensityChange={setDensity}
+            onVisibleColumnsChange={setVisibleColumns}
             emptyText={t('Рух товару не знайдено')}
             getRowId={(row, index) => getProductSiblingRowKey(row.Card, getProductMovementRowKey(row, `${row.DocumentNumber || 'movement'}-${index}`))}
             height="100%"

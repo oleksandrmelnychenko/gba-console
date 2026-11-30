@@ -10,6 +10,7 @@ import type {
 
 export type DataTableSortingState = SortingState
 export type DataTableDensity = 'compact' | 'normal'
+export type DataTableVisibleColumn = { id: string; width: number }
 export type DataTableDefaultLayout = {
   columnOrder?: ColumnOrderState
   columnVisibility?: VisibilityState
@@ -107,6 +108,7 @@ export type DataTableProps<TData> = {
   /** Controlled row density. When set, overrides the stored/default layout density. */
   density?: DataTableDensity
   onDensityChange?: (density: DataTableDensity) => void
+  onVisibleColumnsChange?: (columns: DataTableVisibleColumn[]) => void
   toolbarLeft?: ReactNode
   toolbarRight?: ReactNode
   footer?: ReactNode
