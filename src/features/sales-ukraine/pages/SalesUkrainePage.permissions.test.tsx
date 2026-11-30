@@ -346,16 +346,17 @@ describe('SalesUkrainePage event permissions', () => {
     expect(screen.queryByRole('button', { name: 'Дії' })).toBeNull()
   })
 
-  it('shows shipping unlock only with its own key and eligible sale state', async () => {
+  it.each([true, false])('shows shipping unlock only with its own key and eligible sale state (IsVatSale=%s)', async (isVatSale) => {
     grant(
       PermissionKeys.SalesUkraine.Sale.View,
       PermissionKeys.SalesUkraine.Sale.UnlockForShipping,
     )
     mocks.getSalesUkraine.mockResolvedValue([actionableSale({
-      BaseLifeCycleStatus: { Name: 'New', SaleLifeCycleType: 0 },
+      BaseLifeCycleStatus: { Name: 'Packaging', SaleLifeCycleType: 1 },
       ChangedToInvoice: '2026-08-17T11:00:00Z',
       IsAcceptedToPacking: false,
-      IsVatSale: true,
+      IsImported: false,
+      IsVatSale: isVatSale,
     })])
     renderPage()
 
@@ -364,7 +365,7 @@ describe('SalesUkrainePage event permissions', () => {
     expect(await screen.findByRole('menuitem', { name: 'Розблокувати для відвантаження' })).toBeTruthy()
   })
 
-  it('uses export_before_packing instead of role type for VAT documents and TTN', async () => {
+  it.each([true, false])('uses export_before_packing instead of role type for native invoice documents and TTN (IsVatSale=%s)', async (isVatSale) => {
     grant(
       PermissionKeys.SalesUkraine.Sale.View,
       PermissionKeys.SalesUkraine.Sale.ExportInvoice,
@@ -372,7 +373,8 @@ describe('SalesUkrainePage event permissions', () => {
     )
     mocks.getSalesUkraine.mockResolvedValue([actionableSale({
       IsAcceptedToPacking: false,
-      IsVatSale: true,
+      IsImported: false,
+      IsVatSale: isVatSale,
     })])
     const firstView = renderPage()
 
@@ -387,6 +389,27 @@ describe('SalesUkrainePage event permissions', () => {
     expect(await screen.findByRole('button', { name: 'Документи' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Дії' }))
     expect(await screen.findByRole('menuitem', { name: 'Друк ТТН' })).toBeTruthy()
+  })
+
+  it('does not block documents or show shipping unlock on 1C-imported sales with IsAcceptedToPacking=false', async () => {
+    grant(
+      PermissionKeys.SalesUkraine.Sale.View,
+      PermissionKeys.SalesUkraine.Sale.ExportInvoice,
+      PermissionKeys.SalesUkraine.Sale.UnlockForShipping,
+    )
+    mocks.getSalesUkraine.mockResolvedValue([actionableSale({
+      ChangedToInvoice: '2026-11-20T10:00:00Z',
+      IsAcceptedToPacking: false,
+      IsImported: true,
+      IsLocked: false,
+      IsVatSale: false,
+      TransporterId: undefined,
+    })])
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Документи' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Розблокувати для відвантаження' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Дії' })).toBeNull()
   })
 })
 

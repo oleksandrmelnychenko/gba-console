@@ -100,7 +100,15 @@ export function getReturnUnavailableReason(row: SaleItemRow): { label: string; h
     }
   }
 
-  if (row.item.Qty === 0 && (row.item.ReturnedQty ?? 0) > 0) {
+  const remainingQty = readNumber(row.item.Qty)
+  const returnedQty = readNumber(row.item.ReturnedQty) ?? 0
+  const importedReturnedQty = readNumber(row.item.ImportedReturnedQty) ?? 0
+  const availableQty = readNumber(row.item.AvailableQty)
+
+  if (
+    (remainingQty !== undefined && remainingQty - importedReturnedQty <= 0 && returnedQty + importedReturnedQty > 0)
+    || (availableQty !== undefined && availableQty <= 0 && ((remainingQty ?? 0) > 0 || returnedQty + importedReturnedQty > 0))
+  ) {
     return {
       label: 'Повністю повернено',
       hint: 'Усю кількість за цією позицією вже повернено. Залишок до повернення — 0.',
@@ -117,7 +125,7 @@ export function getReturnUnavailableReason(row: SaleItemRow): { label: string; h
   if (row.sale.IsAcceptedToPacking === false) {
     return {
       label: 'Не допущено до відвантаження',
-      hint: 'Перевірте стан відвантаження в розділі «Продажі». Повернення доступне після складського списання цієї позиції.',
+      hint: 'Розблокуйте продаж для відвантаження в розділі «Продажі» або проведіть оплату накладної. Повернення доступне після складського списання цієї позиції.',
     }
   }
 

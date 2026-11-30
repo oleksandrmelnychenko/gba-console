@@ -141,6 +141,7 @@ export type SalesOnlineShopSale = SalesOnlineShopEntity & {
   IsAcceptedToPacking?: boolean
   IsDevelopment?: boolean
   IsFullPayment?: boolean
+  IsImported?: boolean
   IsInvoice?: boolean
   IsLocked?: boolean
   IsPrinted?: boolean

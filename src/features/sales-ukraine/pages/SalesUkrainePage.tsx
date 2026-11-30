@@ -2205,12 +2205,13 @@ function getSaleActionAvailability(
     sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name,
   )
   const isPackaging = lifecycleStatusKey === 'Packaging' || lifecycleStatusKey === 'Packaged'
+  const isBlockedFromPacking = !sale.IsImported && !sale.IsAcceptedToPacking
   // A strictly NotPaid sale that has already been received hides edit-act,
   // print, audit, and delivery actions. PartialPaid stays available.
   const hideEditActActions = lifecycleStatusKey === 'Received' && unpaid
   const hidePrintBlock =
-    Boolean(sale.IsVatSale)
-    && !sale.IsAcceptedToPacking
+    lifecycleStatusKey !== 'New'
+    && isBlockedFromPacking
     && !canExportBeforePacking
   const showEdit = canEditSale && (sale.InputSaleMerges?.length ?? 0) === 0
 
@@ -2220,7 +2221,7 @@ function getSaleActionAvailability(
     hidePrintBlock,
     lifecycleStatusKey,
     positions,
-    showBang: packingAcceptanceLifecycleEligible && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking,
+    showBang: packingAcceptanceLifecycleEligible && isBlockedFromPacking,
     showEdit,
     showEditShift: showEdit && positions > 0 && !hideEditActActions,
     showOpenDeliveryDetails: canOpenDeliveryDetails && !hideEditActActions,
@@ -2230,8 +2231,7 @@ function getSaleActionAvailability(
     showWillNotShip:
       packingAcceptanceLifecycleEligible
       && canWillNotShip
-      && Boolean(sale.IsVatSale)
-      && !sale.IsAcceptedToPacking,
+      && isBlockedFromPacking,
     unpaid,
   }
 }

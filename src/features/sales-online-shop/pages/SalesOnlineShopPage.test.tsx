@@ -51,13 +51,14 @@ describe('SaleDetail', () => {
 })
 
 describe('SalesOnlineShopGridRow shipment acceptance', () => {
-  it('labels the action according to IsAcceptedToPacking=true semantics', () => {
+  it.each([true, false])('labels the action according to IsAcceptedToPacking=true semantics (IsVatSale=%s)', (isVatSale) => {
     const sale = {
       BaseLifeCycleStatus: { Name: 'New', SaleLifeCycleType: 0 },
       ChangedToInvoice: '2026-08-04T05:06:33Z',
       ClientAgreement: { Agreement: { Name: 'Договір' }, Client: { FullName: 'Клієнт' } },
       IsAcceptedToPacking: false,
-      IsVatSale: true,
+      IsImported: false,
+      IsVatSale: isVatSale,
       NetUid: 'dc8d6ccc-e2f3-4011-a73f-9be8a570b2ae',
       Order: { OrderItems: [] },
       SaleNumber: { Value: 'КАв00002566' },
@@ -99,6 +100,56 @@ describe('SalesOnlineShopGridRow shipment acceptance', () => {
       name: 'Розблокувати для відвантаження',
     })).toBeTruthy()
     expect(screen.queryByText(/не буде відвантажено/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Документи' })).toBeTruthy()
+  })
+
+  it('does not show ! or packing unlock action for 1C-imported online-shop sales', () => {
+    const sale = {
+      BaseLifeCycleStatus: { Name: 'Packaging', SaleLifeCycleType: 1 },
+      ChangedToInvoice: '2026-11-20T05:06:33Z',
+      ClientAgreement: { Agreement: { Name: 'Договір Фенікс' }, Client: { FullName: 'Клієнт' } },
+      IsAcceptedToPacking: false,
+      IsImported: true,
+      IsVatSale: false,
+      NetUid: 'dc8d6ccc-e2f3-4011-a73f-9be8a570b2ae',
+      Order: { OrderItems: [] },
+      SaleNumber: { Value: '00000039999' },
+    } as unknown as SalesOnlineShopSale
+    const noop = vi.fn()
+
+    const { container } = render(
+      <MantineProvider theme={theme}>
+        <I18nProvider>
+          <SalesOnlineShopGridRow
+            canEditSale={false}
+            canExpand={false}
+            canExportSaleDocuments
+            canOpenDeliveryDetails={false}
+            canOpenSale={false}
+            canPrintConsignmentNote={false}
+            canUnlock={false}
+            canViewAudit={false}
+            canWillNotShip
+            canExportBeforePacking={false}
+            isExpanded={false}
+            sale={sale}
+            saleKey="sale-imported"
+            onOpenAudit={noop}
+            onOpenConsignment={noop}
+            onOpenDetails={noop}
+            onOpenDiscount={noop}
+            onOpenEditor={noop}
+            onOpenSale={noop}
+            onToggleExpand={noop}
+            onUnlock={noop}
+            onWillNotShip={noop}
+          />
+        </I18nProvider>
+      </MantineProvider>,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Розблокувати для відвантаження' })).toBeNull()
+    expect(container.querySelector('.sg-bang:not(.sg-bang-placeholder)')).toBeNull()
     expect(screen.getByRole('button', { name: 'Документи' })).toBeTruthy()
   })
 

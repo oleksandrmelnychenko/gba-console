@@ -233,4 +233,85 @@ describe('SalesUkrainePage unlock state', () => {
     await waitFor(() => expect(screen.queryByText('Розблокувати продаж для відвантаження?')).toBeNull())
     expect(mocks.acceptSaleForPacking).not.toHaveBeenCalled()
   })
+
+  it('shows ! warning and unlocks a native non-VAT unpaid invoice (Фенікс / ФОП) for packing', async () => {
+    const nonVatBlockedInvoice: SalesUkraineSale = {
+      ...createSale(false),
+      BaseLifeCycleStatus: { Name: 'Packaging', SaleLifeCycleType: 1 },
+      BaseSalePaymentStatus: { Name: 'NotPaid', SalePaymentStatusType: 0 },
+      ChangedToInvoice: '2026-11-23T19:50:00Z',
+      ClientAgreement: {
+        Agreement: { Currency: { Code: 'UAH' }, Name: 'Договір Фенікс', WithVATAccounting: false },
+        Client: { FullName: 'Хмельницький - ПП Муляр Ю.А.', RegionCode: { Value: 'ХМЕ001' } },
+      },
+      IsAcceptedToPacking: false,
+      IsImported: false,
+      IsVatSale: false,
+      SaleNumber: { Value: '00000042500' },
+    }
+    mocks.getSalesUkraine.mockResolvedValueOnce([nonVatBlockedInvoice])
+    mocks.acceptSaleForPacking.mockResolvedValueOnce(null)
+
+    render(
+      <MantineProvider env="test" theme={theme}>
+        <Notifications />
+        <I18nProvider>
+          <MemoryRouter initialEntries={['/sales/ukraine/all']}>
+            <SalesUkrainePage />
+          </MemoryRouter>
+        </I18nProvider>
+      </MantineProvider>,
+    )
+
+    await screen.findByText('Хмельницький - ПП Муляр Ю.А.')
+    fireEvent.click(screen.getByRole('button', { name: 'Розблокувати для відвантаження' }))
+    await screen.findByText('Розблокувати продаж для відвантаження?')
+    fireEvent.click(screen.getByRole('button', { name: 'Підтвердити' }))
+
+    await waitFor(() => expect(mocks.acceptSaleForPacking).toHaveBeenCalledWith(
+      saleNetUid,
+      { operationId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' },
+    ))
+    await waitFor(() => expect(screen.queryByRole('button', {
+      name: 'Розблокувати для відвантаження',
+    })).toBeNull())
+  })
+
+  it.each([
+    { label: 'Packaging (1)', lifecycle: { Name: 'Packaging', SaleLifeCycleType: 1 }, isVatSale: false },
+    { label: 'Packaged (2)', lifecycle: { Name: 'Packaged', SaleLifeCycleType: 2 }, isVatSale: false },
+    { label: 'VAT Packaging (1)', lifecycle: { Name: 'Packaging', SaleLifeCycleType: 1 }, isVatSale: true },
+  ])('does not show ! or packing unlock action for 1C-imported sales ($label)', async ({ lifecycle, isVatSale }) => {
+    const importedSale: SalesUkraineSale = {
+      ...createSale(false),
+      BaseLifeCycleStatus: lifecycle,
+      BaseSalePaymentStatus: { Name: 'NotPaid', SalePaymentStatusType: 0 },
+      ChangedToInvoice: '2026-11-20T10:00:00Z',
+      IsAcceptedToPacking: false,
+      IsImported: true,
+      IsVatSale: isVatSale,
+      SaleNumber: { Value: '00000039999' },
+      TransporterId: 1,
+    }
+    mocks.getSalesUkraine.mockResolvedValueOnce([importedSale])
+
+    const { container } = render(
+      <MantineProvider env="test" theme={theme}>
+        <Notifications />
+        <I18nProvider>
+          <MemoryRouter initialEntries={['/sales/ukraine/all']}>
+            <SalesUkrainePage />
+          </MemoryRouter>
+        </I18nProvider>
+      </MantineProvider>,
+    )
+
+    await screen.findByText('Тестовий клієнт')
+    expect(screen.queryByRole('button', { name: 'Розблокувати для відвантаження' })).toBeNull()
+    expect(container.querySelector('.sg-bang')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Дії' }))
+    await screen.findByRole('menuitem', { name: 'Дані доставки' })
+    expect(screen.queryByRole('menuitem', { name: 'Розблокувати для відвантаження' })).toBeNull()
+  })
 })

@@ -72,8 +72,10 @@ export type SalesReturnPaymentStatus = {
 }
 
 export type SalesReturnOrderItem = EntityFields & {
+  AvailableQty?: number
   HasCompleteReturnMovement?: boolean | null
   Created?: Date | string
+  ImportedReturnedQty?: number
   IsSelected?: boolean
   Order?: SalesReturnOrder | null
   PricePerItem?: number

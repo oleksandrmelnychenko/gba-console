@@ -15,7 +15,7 @@ vi.mock('../../sales-ukraine/persistentSalesMutation', () => ({
 
 const apiMock = vi.mocked(apiRequest)
 let childReady: boolean | undefined
-let childQuantities: { Qty: number; ReturnedQty: number }
+let childQuantities: { AvailableQty?: number; ImportedReturnedQty?: number; Qty: number; ReturnedQty: number }
 let childSale: { IsAcceptedToPacking?: boolean; IsImported?: boolean; IsVatSale?: boolean }
 
 beforeEach(() => {
@@ -100,8 +100,8 @@ it('does not interpret missing stock readiness as permission to return', async (
 })
 
 it.each([
-  { name: 'invoice not released for shipment', sale: { IsAcceptedToPacking: false, IsImported: false },
-    label: 'Не допущено до відвантаження', hint: /Накладна КНо00002561, кількість у накладній 1\. Перевірте стан відвантаження в розділі «Продажі»\. Повернення доступне після складського списання цієї позиції\.$/ },
+  { name: 'native non-VAT invoice not released for shipment', sale: { IsAcceptedToPacking: false, IsImported: false, IsVatSale: false },
+    label: 'Не допущено до відвантаження', hint: /Накладна КНо00002561, кількість у накладній 1\. Розблокуйте продаж для відвантаження в розділі «Продажі» або проведіть оплату накладної\. Повернення доступне після складського списання цієї позиції\.$/ },
   { name: 'released but stock write-off incomplete', sale: { IsAcceptedToPacking: true, IsImported: false },
     label: 'Складське проведення не завершено', hint: /Накладна КНо00002561, кількість у накладній 1\. Складське списання цієї позиції ще не проведено повністю/ },
   { name: 'imported from 1C without a complete write-off', sale: { IsAcceptedToPacking: true, IsImported: true },
@@ -123,6 +123,17 @@ it('shows both returned units on an exhausted imported invoice', async () => {
   const row = results.getByText('КНо00002561').closest('tr')!
   expect(row.querySelector('[data-column-id="soldQty"]')?.textContent).toBe('2')
   expect(row.querySelector('[data-column-id="returnedQty"]')?.textContent).toBe('2')
+  const status = within(row).getByText('Повністю повернено')
+  fireEvent.mouseEnter(status)
+  expect(await screen.findByText(/кількість у накладній 2.*Залишок до повернення — 0/)).toBeTruthy()
+  expect(within(row).getByText('Додати').closest('button')!).toHaveProperty('disabled', true)
+})
+
+it('shows Повністю повернено when an imported 1C invoice reports ImportedReturnedQty exhausting Qty', async () => {
+  childQuantities = { ImportedReturnedQty: 2, Qty: 2, ReturnedQty: 0 }
+  childSale = { IsAcceptedToPacking: false, IsImported: true, IsVatSale: false }
+  const results = await search()
+  const row = results.getByText('КНо00002561').closest('tr')!
   const status = within(row).getByText('Повністю повернено')
   fireEvent.mouseEnter(status)
   expect(await screen.findByText(/кількість у накладній 2.*Залишок до повернення — 0/)).toBeTruthy()

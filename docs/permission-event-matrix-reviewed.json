@@ -52895,13 +52895,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e890a933aa1a",
+          "candidateId": "EPC-f3a8c878e9ff",
           "distance": 50,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути",
-          "line": 881,
+          "line": 887,
           "permissionKeys": [],
           "score": 12
         }
@@ -52909,7 +52909,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 831,
+        "line": 837,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -52938,13 +52938,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b1468a8c2390",
+          "candidateId": "EPC-09a01a7be7b1",
           "distance": 428,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => setConfirmState(null)}",
           "humanLabel": "Скасувати",
-          "line": 1109,
+          "line": 1115,
           "permissionKeys": [],
           "score": 19
         }
@@ -52952,7 +52952,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 681,
+        "line": 687,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -52984,13 +52984,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-932914015f02",
+          "candidateId": "EPC-643e7684c2b5",
           "distance": 433,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{runConfirm}",
           "humanLabel": null,
-          "line": 1112,
+          "line": 1118,
           "permissionKeys": [],
           "score": 10
         }
@@ -52998,7 +52998,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 679,
+        "line": 685,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53060,13 +53060,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e10a493103b9",
+          "candidateId": "EPC-9f6111cf6ba6",
           "distance": 221,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenEditor(sale)}",
           "humanLabel": "Відкрити продаж",
-          "line": 1382,
+          "line": 1388,
           "permissionKeys": [],
           "score": 14
         }
@@ -53074,7 +53074,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1161,
+        "line": 1167,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53105,13 +53105,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d274af21d456",
+          "candidateId": "EPC-efefdcf971e8",
           "distance": 220,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onWillNotShip(sale)}",
           "humanLabel": "Розблокувати для відвантаження",
-          "line": 1386,
+          "line": 1392,
           "permissionKeys": [],
           "score": 15
         }
@@ -53119,7 +53119,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1166,
+        "line": 1172,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53148,13 +53148,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-acdce47bfe5b",
+          "candidateId": "EPC-aa47241ddaf8",
           "distance": 3,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onToggleExpand(saleKey, sale)}",
           "humanLabel": null,
-          "line": 1402,
+          "line": 1408,
           "permissionKeys": [],
           "score": 23
         }
@@ -53162,7 +53162,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1405,
+        "line": 1411,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53193,13 +53193,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-1c1291e58d7e",
+          "candidateId": "EPC-9a07316fb324",
           "distance": 340,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenDiscount(sale)}",
           "humanLabel": "Знижка",
-          "line": 1507,
+          "line": 1513,
           "permissionKeys": [],
           "score": 16
         }
@@ -53207,7 +53207,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1167,
+        "line": 1173,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53238,13 +53238,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-2f22bac756a9",
+          "candidateId": "EPC-56ac3bb499df",
           "distance": 359,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenDetails(sale)}",
           "humanLabel": null,
-          "line": 1521,
+          "line": 1527,
           "permissionKeys": [
             "sales.ukraine.sale.open_delivery_details"
           ],
@@ -53254,7 +53254,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1162,
+        "line": 1168,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53285,13 +53285,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b649a1449ae7",
+          "candidateId": "EPC-d68a6e68f3ab",
           "distance": 372,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenSale(sale)}",
           "humanLabel": "Деталі",
-          "line": 1532,
+          "line": 1538,
           "permissionKeys": [
             "sales.ukraine.sale.open_details"
           ],
@@ -53301,7 +53301,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1160,
+        "line": 1166,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53330,13 +53330,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e10a493103b9",
+          "candidateId": "EPC-9f6111cf6ba6",
           "distance": 221,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenEditor(sale)}",
           "humanLabel": "Відкрити продаж",
-          "line": 1382,
+          "line": 1388,
           "permissionKeys": [],
           "score": 14
         }
@@ -53344,7 +53344,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1161,
+        "line": 1167,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53375,13 +53375,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-2f22bac756a9",
+          "candidateId": "EPC-56ac3bb499df",
           "distance": 359,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenDetails(sale)}",
           "humanLabel": null,
-          "line": 1521,
+          "line": 1527,
           "permissionKeys": [
             "sales.ukraine.sale.open_delivery_details"
           ],
@@ -53391,7 +53391,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1162,
+        "line": 1168,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53422,13 +53422,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-c7ef8252c6ad",
+          "candidateId": "EPC-676a7cabac59",
           "distance": 476,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenConsignment(sale)}",
           "humanLabel": "Друк ТТН",
-          "line": 1639,
+          "line": 1645,
           "permissionKeys": [],
           "score": 19
         }
@@ -53436,7 +53436,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1163,
+        "line": 1169,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53465,13 +53465,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d274af21d456",
+          "candidateId": "EPC-efefdcf971e8",
           "distance": 220,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onWillNotShip(sale)}",
           "humanLabel": "Розблокувати для відвантаження",
-          "line": 1386,
+          "line": 1392,
           "permissionKeys": [],
           "score": 15
         }
@@ -53479,7 +53479,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1166,
+        "line": 1172,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -53510,13 +53510,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-58c9de7c7582",
-          "distance": 1110,
+          "candidateId": "EPC-c549d470c110",
+          "distance": 1116,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onUnlock(sale)}",
           "humanLabel": "Розблокувати",
-          "line": 1654,
+          "line": 1660,
           "permissionKeys": [],
           "score": 10
         }
@@ -53555,13 +53555,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d1a9a03dc13e",
+          "candidateId": "EPC-692a915dcbac",
           "distance": 495,
           "evidenceType": "current_action",
           "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
           "handler": "{() => onOpenAudit(sale)}",
           "humanLabel": "Історія редагувань",
-          "line": 1659,
+          "line": 1665,
           "permissionKeys": [
             "sales.ukraine.sale.view_audit"
           ],
@@ -53571,7 +53571,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-online-shop/pages/SalesOnlineShopPage.tsx",
-        "line": 1164,
+        "line": 1170,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]

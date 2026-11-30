@@ -579,11 +579,17 @@ function SalesOnlineShopOrdersPage() {
             throw attempt.error
           }
 
+          setSales((current) => current.map((currentSale) => (
+            currentSale.NetUid === netId
+              ? { ...currentSale, IsAcceptedToPacking: true }
+              : currentSale
+          )))
+
           notifications.show({ color: 'green', message: t('Збережено') })
         },
       })
     },
-    [canWillNotShip, runSaleAcceptForPacking, setConfirmState, t],
+    [canWillNotShip, runSaleAcceptForPacking, setConfirmState, setSales, t],
   )
 
   const statusSelectData = useMemo(() => STATUS_OPTIONS.map((option) => ({ ...option, label: t(option.label) })), [t])
@@ -1263,16 +1269,16 @@ function getRowActionFlags(
     sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name,
   )
   const isPackaging = lifecycleStatusKey === 'Packaging' || lifecycleStatusKey === 'Packaged'
+  const isBlockedFromPacking = !sale.IsImported && !sale.IsAcceptedToPacking
   const packingDocumentsRestricted =
-    Boolean(sale.IsVatSale)
-    && !sale.IsAcceptedToPacking
+    isBlockedFromPacking
     && !permissions.canExportBeforePacking
   const showDocuments = permissions.canExportSaleDocuments && (lifecycleStatusKey === 'New' || !packingDocumentsRestricted)
   const showTtn = permissions.canPrintConsignmentNote && Boolean(sale.TransporterId) && isPackaging && !packingDocumentsRestricted
-  const showWillNotShip = packingAcceptanceLifecycleEligible && permissions.canWillNotShip && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking
+  const showWillNotShip = packingAcceptanceLifecycleEligible && permissions.canWillNotShip && isBlockedFromPacking
   const showUnlock = permissions.canUnlock && Boolean(sale.IsLocked)
   const showEdit = permissions.canEditSale && (sale.InputSaleMerges?.length ?? 0) === 0
-  const showBang = packingAcceptanceLifecycleEligible && Boolean(sale.IsVatSale) && !sale.IsAcceptedToPacking
+  const showBang = packingAcceptanceLifecycleEligible && isBlockedFromPacking
   const bangClickable = Boolean(sale.ChangedToInvoice) && permissions.canWillNotShip
   const showActions = showEdit
     || permissions.canOpenDeliveryDetails
