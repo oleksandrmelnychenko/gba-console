@@ -1130,7 +1130,7 @@ function OutgoingCashflowDetailDrawer({ row, onClose }: { row: OutgoingCashflowR
                 <DocumentDetailRow label={t('Організація')} value={<TableChip tone="product" value={displayValue(row.organization)} />} />
                 <DocumentDetailRow label={t('Відповідальний')} value={<TableChip tone="warning" value={displayValue(row.responsible)} />} />
                 <DocumentDetailRow mono label={t('Курс')} value={displayValue(row.order.ExchangeRate)} />
-                <DocumentDetailRow label={t('Сума в EUR')} value={<OutgoingDetailAmount value={formatMoneyOptional(row.order.EuroAmount ?? row.order.AfterExchangeAmount)} currency="EUR" />} />
+                <DocumentDetailRow label={t('Сума в EUR')} value={<OutgoingDetailAmount value={formatMoneyOptional(row.order.ManagementEuroAmount ?? row.order.EuroAmount ?? row.order.AfterExchangeAmount)} currency="EUR" />} />
                 <DocumentDetailRow mono label={t('ПДВ %')} value={hasNumber(row.order.VatPercent) ? displayValue(row.order.VatPercent) : displayValue(undefined)} />
               </DocumentDetailSection>
             </div>
@@ -1243,7 +1243,7 @@ function OutgoingCashflowDocumentStructureDrawer({
             />
             <DetailItem tone="source" label={t('Валюта')} mono value={displayValue(row.currency)} />
             <DetailItem label={t('Курс')} value={displayValue(row.order.ExchangeRate)} />
-            <DetailItem label={t('Сума в EUR')} mono value={formatMoneyOptional(row.order.EuroAmount ?? row.order.AfterExchangeAmount)} />
+            <DetailItem label={t('Сума в EUR')} mono value={formatMoneyOptional(row.order.ManagementEuroAmount ?? row.order.EuroAmount ?? row.order.AfterExchangeAmount)} />
             <DetailItem label={t('ПДВ %')} value={hasNumber(row.order.VatPercent) ? displayValue(row.order.VatPercent) : displayValue(undefined)} />
             <DetailItem label={t('ПДВ')} mono value={formatMoneyOptional(row.order.VAT)} />
             <DetailItem label={t('Кому видано')} value={displayValue(row.payedTo)} />

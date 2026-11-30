@@ -106,6 +106,7 @@ export type OutcomePaymentOrder = EntityFields & {
   DifferenceAmount?: number
   EuroAmount?: number
   ExchangeRate?: number
+  ManagementEuroAmount?: number | null
   FromDate?: string
   IsAccounting?: boolean
   IsCanceled?: boolean
