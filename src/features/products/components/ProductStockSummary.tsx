@@ -15,7 +15,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { ChevronRight, CircleAlert, Plus, RefreshCw, Save, SquarePen } from 'lucide-react'
-import { memo, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useReducer, useState } from 'react'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppModal } from '../../../shared/ui/AppModal'
@@ -55,6 +55,10 @@ type ProductPlacementGroup = {
   label: string
   qty: number
 }
+
+const PLACEMENT_QUANTITY_TOLERANCE = 1e-9
+
+type PlacementAvailability = ProductAvailability & { Amount: number }
 
 type ProductPlacementDraft = ProductPlacement & {
   DraftKey: string
@@ -218,7 +222,7 @@ function FreshProductPlacements({ availability, productNetId, onClose, onProduct
   onProductSaved?: (product: Product | null) => void
 }) {
   const { t } = useI18n()
-  const [snapshot, setSnapshot] = useState<ProductAvailability | null>(null)
+  const [snapshot, setSnapshot] = useState<PlacementAvailability | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [revision, bumpRevision] = useReducer((value: number) => value + 1, 0)
   function refresh() {
@@ -227,6 +231,9 @@ function FreshProductPlacements({ availability, productNetId, onClose, onProduct
     bumpRevision()
   }
   const storageId = availability.StorageId ?? availability.Storage?.Id
+  const refreshCardAmount = useEffectEvent((product: Product, amount: number) => {
+    if (availability.Amount !== amount) onProductSaved?.(product)
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -237,7 +244,24 @@ function FreshProductPlacements({ availability, productNetId, onClose, onProduct
         const product = await getProductByNetId(productNetId, controller.signal)
         const current = product?.ProductAvailabilities?.find(item => (item.StorageId ?? item.Storage?.Id) === storageId)
         if (product?.NetUid !== productNetId || !current) throw new Error(t('Склад більше не доступний у даних товару. Оновіть картку.'))
-        if (!cancelled) setSnapshot(current)
+        const amount = current.Amount
+        if (!isPlacementQuantity(amount)) throw new Error(t('Некоректний залишок складу'))
+        const rows = current.Storage?.ProductPlacements
+        if (!Array.isArray(rows)) throw new Error(t('Некоректні дані розміщень складу'))
+        const editableRows = rows.map(row => {
+          const qty = row.EditableQty ?? row.Qty
+          if (!isPlacementQuantity(row.Qty) || !isPlacementQuantity(qty) || qty - row.Qty > PLACEMENT_QUANTITY_TOLERANCE) {
+            throw new Error(t('Некоректні дані розміщень складу'))
+          }
+          return { ...row, Qty: qty }
+        })
+        if (sumProductPlacementQty(editableRows) - amount > PLACEMENT_QUANTITY_TOLERANCE) {
+          throw new Error(t('Кількість за місцями перевищує вільний залишок на складі'))
+        }
+        if (!cancelled) {
+          setSnapshot({ ...current, Amount: amount, Storage: { ...current.Storage, ProductPlacements: editableRows } })
+          refreshCardAmount(product, amount)
+        }
       } catch (loadError) {
         if (!cancelled) setError(loadError instanceof Error ? loadError.message : t('Не вдалося оновити розміщення'))
       }
@@ -253,11 +277,7 @@ function FreshProductPlacements({ availability, productNetId, onClose, onProduct
   if (!snapshot) return <Group role="status"><Loader size="sm" /><Text>{t('Оновлення розміщень')}</Text></Group>
   const placements = snapshot.Storage?.ProductPlacements ?? []
   return <Stack gap="sm">
-    <Group>
-      <Text>{t('Вільно на складі')}: {formatAmount(snapshot.Amount)}</Text>
-      <Text>{t('Кількість за розміщеннями')}: {formatAmount(sumProductPlacementQty(placements))}</Text>
-    </Group>
-    <Text size="sm" c="dimmed">{t('Вільна кількість враховує резерви. Кількість за розміщеннями змінюється після складського руху; резерв не списує товар із комірки. Тут показані лише записані розміщення.')}</Text>
+    <Text>{t('Вільно на складі')}: {formatAmount(snapshot.Amount)}</Text>
     {placements.length === 0 ? <Stack gap="xs">
       <Text>{t('Розміщення не записані')}</Text>
       <Button variant="default" onClick={refresh}>{t('Оновити розміщення')}</Button>
@@ -279,7 +299,7 @@ function ProductPlacementEditor({
   onProductSaved,
   placements,
 }: {
-  availability: ProductAvailability
+  availability: PlacementAvailability
   onClose: () => void
   onProductSaved?: (product: Product | null) => void
   placements: ProductPlacement[]
@@ -291,8 +311,8 @@ function ProductPlacementEditor({
   const [error, setError] = useState<string | null>(null)
   const [isEditing, setEditing] = useState(false)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
-  const originalTotal = useMemo(() => sumProductPlacementQty(placements), [placements])
   const draftTotal = useMemo(() => sumProductPlacementQty(drafts), [drafts])
+  const exceedsAvailability = draftTotal - availability.Amount > PLACEMENT_QUANTITY_TOLERANCE
   const groupedPlacements = useMemo(() => isEditing ? [] : groupProductPlacements(drafts), [drafts, isEditing])
   const canEditPlacements = hasPermission(PRODUCT_PLACEMENT_EDIT_PERMISSION)
 
@@ -349,10 +369,7 @@ function ProductPlacementEditor({
       return
     }
 
-    if (Math.abs(draftTotal - originalTotal) > 0.00001) {
-      setError(t('Сума кількості по місцях має збігатися з кількістю за розміщеннями до редагування'))
-      return
-    }
+    if (exceedsAvailability) return
 
     if (!tryStartSaving()) {
       return
@@ -381,7 +398,6 @@ function ProductPlacementEditor({
           <TableChip tone="product" value={displayValue(availability.Storage?.Organization?.Name)} />
         </Group>
         <Group gap="xs" wrap="nowrap">
-          <TableChip tone={Math.abs(draftTotal - originalTotal) > 0.00001 ? 'danger' : 'success'} value={`${formatAmount(draftTotal)} / ${formatAmount(originalTotal)}`} />
           {!isEditing && <Button size="xs" variant="default" leftSection={<RefreshCw size={14} />} onClick={onRefresh}>{t('Оновити розміщення')}</Button>}
           {!isEditing ? (
             <PermissionGate permissionKey={PRODUCT_PLACEMENT_EDIT_PERMISSION}>
@@ -393,9 +409,9 @@ function ProductPlacementEditor({
         </Group>
       </Group>
 
-      {error ? (
+      {exceedsAvailability || error ? (
         <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-          {error}
+          {exceedsAvailability ? t('Кількість за місцями перевищує вільний залишок на складі') : error}
         </Alert>
       ) : null}
 
@@ -427,7 +443,7 @@ function ProductPlacementEditor({
               <Button size="xs" color="gray" variant="default" disabled={isSaving} onClick={cancelEditing}>
                 {t('Скасувати')}
               </Button>
-              <Button size="xs" color={CREATE_ACTION_COLOR} leftSection={<Save size={14} />} loading={isSaving} onClick={() => void savePlacements()}>
+              <Button size="xs" color={CREATE_ACTION_COLOR} leftSection={<Save size={14} />} disabled={exceedsAvailability} loading={isSaving} onClick={() => void savePlacements()}>
                 {t('Зберегти')}
               </Button>
             </Group>
@@ -568,6 +584,10 @@ function stripProductPlacementDraft(placement: ProductPlacementDraft): ProductPl
 
 function getProductPlacementsKey(placements: ProductPlacement[]): string {
   return placements.map((placement, index) => `${placement.NetUid || placement.Id || index}:${placement.Qty || 0}`).join('|')
+}
+
+function isPlacementQuantity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
 function sumProductPlacementQty(placements: ProductPlacement[]): number {
