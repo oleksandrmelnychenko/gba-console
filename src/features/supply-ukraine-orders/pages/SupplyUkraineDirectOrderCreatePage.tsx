@@ -24,6 +24,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import './supply-order-create.css'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
+import { API_BASE_URL } from '../../../shared/config/env'
 import { formatLocalDateTime } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -907,12 +908,16 @@ function SupplierImportExtraFields({
 function UploadErrorsAlert({ response }: { response: UploadResponse }) {
   const { t } = useI18n()
   const missingVendorCodes = response.MissingVendorCodes || []
+  const apiBase = new URL(API_BASE_URL, window.location.origin)
+  const downloadPath = response.MissingVendorCodesFileUrl?.match(
+    /^(?:https?:\/\/[^/]+)?(\/Data\/Temp\/missing_products_[\w-]+\.xlsx(?:[?#].*)?)$/i,
+  )?.[1]
 
   return (
     <Alert color="red" icon={<CircleAlert size={18} />} title={t('Файл містить помилки')} variant="light">
       <Stack gap="xs">
-        {response.MissingVendorCodesFileUrl && (
-          <Anchor href={response.MissingVendorCodesFileUrl} rel="noreferrer" target="_blank">
+        {downloadPath && (
+          <Anchor href={new URL(downloadPath, apiBase).href} download>
             {t('Завантажити файл')}
           </Anchor>
         )}
