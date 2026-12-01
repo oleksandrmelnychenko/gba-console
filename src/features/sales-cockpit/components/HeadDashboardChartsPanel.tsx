@@ -2,9 +2,9 @@ import { userErrorText } from '../../../shared/api/userErrorText'
 import { OPENING_BALANCE_DATE_LABEL, OVERDUE_DEBT_RULE } from '../overdueDebtRule'
 import { describeOverdueWithOpeningBalance } from '../utils/debtBreakdown'
 import { TableChip } from '../../../shared/ui/TableChip'
-import { Alert, Group, Stack, Text } from '@mantine/core'
+import { Alert, Group, SegmentedControl, Stack, Text } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
-import { useEffect, useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AgingBars, type AgingSeries } from '../../../shared/ui/charts/AgingBars'
 import { formatBusinessDate } from '../../exchange-rates/utils'
@@ -12,6 +12,7 @@ import { getHeadDashboard } from '../api/salesCockpitApi'
 import { formatEur } from '../metricPresentation'
 import type { HeadDashboard, HeadTeamRow } from '../types'
 import { headChartManagerLabel } from '../utils/headChartManagerLabel'
+import { buildHeadManagerOutcomesRows, buildHeadManagerPlanRows } from '../utils/salesDashboardCharts'
 
 type ChartsState = {
   dashboard: HeadDashboard | null
@@ -54,6 +55,7 @@ export function HeadDashboardChartsPanel({
 }) {
   const { t } = useI18n()
   const [state, dispatch] = useReducer(chartsReducer, initialState)
+  const [planMetric, setPlanMetric] = useState<'shipped' | 'paid'>('shipped')
   const { dashboard, error, isLoading } = state
 
   useEffect(() => {
@@ -169,6 +171,31 @@ export function HeadDashboardChartsPanel({
     [t, hasCompleteTaskSplit],
   )
 
+  const planRows = useMemo(
+    () => buildHeadManagerPlanRows(rows, planMetric, 10),
+    [planMetric, rows],
+  )
+  const outcomesRows = useMemo(
+    () => buildHeadManagerOutcomesRows(rows, 10),
+    [rows],
+  )
+  const planSeries = useMemo<AgingSeries[]>(
+    () => [
+      { name: 'mtd', label: t('Факт MTD'), color: 'teal.6' },
+      { name: 'expected', label: t('Очікувано на дату'), color: 'orange.6' },
+      { name: 'target', label: t('Орієнтир'), color: 'gray.4' },
+    ],
+    [t],
+  )
+  const outcomesSeries = useMemo<AgingSeries[]>(
+    () => [
+      { name: 'done', label: t('Виконано'), color: 'teal.6' },
+      { name: 'sold', label: t('Продано'), color: 'blue.6' },
+      { name: 'dismissed', label: t('Відхилено'), color: 'gray.5' },
+    ],
+    [t],
+  )
+
   return (
     <section className="app-section-card cockpit-analytics-panel">
       <Stack gap={8}>
@@ -252,6 +279,52 @@ export function HeadDashboardChartsPanel({
             />
           </Stack>
           </div>
+
+          {rows.length > 0 && (
+            <>
+              <div className="cockpit-chart-card">
+                <Stack gap="xs">
+                  <Group justify="space-between" wrap="wrap">
+                    <Text className="cockpit-subtitle">{t('Факт vs орієнтир по менеджерах (EUR)')}</Text>
+                    <SegmentedControl
+                      aria-label={t('Показник плану менеджерів')}
+                      data={[
+                        { label: t('Накладні'), value: 'shipped' },
+                        { label: t('Оплати'), value: 'paid' },
+                      ]}
+                      size="xs"
+                      value={planMetric}
+                      onChange={(value) => setPlanMetric(value === 'paid' ? 'paid' : 'shipped')}
+                    />
+                  </Group>
+                  <AgingBars
+                    bucketKey="manager"
+                    data={planRows}
+                    emptyLabel={t('Дані відсутні')}
+                    isLoading={isLoading}
+                    money
+                    series={planSeries}
+                    valueFormatter={formatEur}
+                    withLegend
+                  />
+                </Stack>
+              </div>
+
+              <div className="cockpit-chart-card">
+                <Stack gap="xs">
+                  <Text className="cockpit-subtitle">{t('Результативність задач за місяць')}</Text>
+                  <AgingBars
+                    bucketKey="manager"
+                    data={outcomesRows}
+                    emptyLabel={t('Дані відсутні')}
+                    isLoading={isLoading}
+                    series={outcomesSeries}
+                    withLegend
+                  />
+                </Stack>
+              </div>
+            </>
+          )}
         </div>
       </Stack>
     </section>

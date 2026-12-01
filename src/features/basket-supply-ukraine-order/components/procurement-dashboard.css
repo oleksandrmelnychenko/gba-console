@@ -48,3 +48,22 @@ button.procurement-dashboard__metric:focus-visible { outline: 2px solid var(--br
 @media (min-width: 701px) { .procurement-dashboard__metrics[data-tiles="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .procurement-dashboard__metric--units > strong { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .procurement-dashboard__table .data-table-header-label { line-height: 1.15; white-space: normal; }
+.procurement-dashboard__charts-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.procurement-dashboard__chart-panel {
+  container: procure-card / inline-size;
+  min-width: 0;
+  overflow: clip;
+}
+.procurement-dashboard__chart-panel.is-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 960px) {
+  .procurement-dashboard__charts-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

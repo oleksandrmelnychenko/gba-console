@@ -26,6 +26,7 @@ import { AiFleetAnalyticsDashboard } from '../../ai-fleet/components/AiFleetAnal
 import { SyncSourceStatus } from './SyncSourceStatus'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { TableChip, type TableChipTone } from '../../../shared/ui/TableChip'
+import { HorizontalRankBars, truncateChartLabel, type RankedBarRow } from '../../../shared/ui/charts'
 
 type SystemWorkspaceProps = {
   showDirectory?: boolean
@@ -212,6 +213,16 @@ export function SystemWorkspace({ showDirectory = false }: SystemWorkspaceProps)
     (oldest, row) => row.warmupAgeHours === null || (oldest !== null && oldest >= row.warmupAgeHours) ? oldest : row.warmupAgeHours,
     null,
   )
+  const warmupAgeBars: RankedBarRow[] = statusRows.flatMap(({ row, state }) =>
+    row.warmupAgeHours === null
+      ? []
+      : [{
+          key: row.serviceId,
+          label: truncateChartLabel(row.serviceName, 20),
+          value: Math.round(row.warmupAgeHours * 10) / 10,
+          color: state === 'down' ? 'red.6' : state === 'warning' ? 'orange.6' : 'teal.6',
+        }],
+  )
   const fleetNote = error
     ? t('Перевірку телеметрії не завершено. Поточну готовність усіх сервісів не підтверджено.')
     : downCount > 0
@@ -352,6 +363,20 @@ export function SystemWorkspace({ showDirectory = false }: SystemWorkspaceProps)
             </table>
           </div>
         </div>
+
+        {!isInitialLoad && warmupAgeBars.length > 0 && (
+          <div className="role-dashboard-system-chart">
+            <Text className="role-dashboard-chart-eyebrow" mb={8}>
+              {t('Вік прогріву сервісів (год)')}
+            </Text>
+            <HorizontalRankBars
+              data={warmupAgeBars}
+              emptyLabel={t('Телеметрія віку прогріву відсутня')}
+              valueFormatter={(value) => `${warmupAgeFormatter.format(value)}\u00a0${t('год')}`}
+              yAxisWidth={152}
+            />
+          </div>
+        )}
       </div>
     </Card>
   )

@@ -1101,26 +1101,36 @@ button.role-dashboard-attention-item:focus-visible {
 .role-dashboard-comparison > .mantine-Text-root { font-family: var(--font-mono); font-size: 10px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .role-dashboard-comparison > .role-dashboard-comparison-period { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Finance keeps equal-width, top-aligned metrics without stretching short values. */
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid {
+/* Finance and Executive keep equal-width, top-aligned metrics without stretching short values. */
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi {
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi {
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
   padding: 12px;
   border-radius: 8px;
 }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-icon { width: 20px; height: 20px; }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-body { gap: 4px; }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-label { min-height: 28px; }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-value { margin-block: 4px; flex-wrap: wrap; line-height: 1.2; }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi.is-empty .role-dashboard-kpi-value { color: var(--mantine-color-gray-7); }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-reason { font-size: 11px; line-height: 1.4; }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-comparison { padding-top: 8px; border-top: 1px solid var(--mantine-color-gray-2); }
-.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-comparison > .mantine-Text-root { color: var(--mantine-color-gray-7); font-size: 11px; }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-icon,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-icon { width: 20px; height: 20px; }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-body,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-body { gap: 4px; }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-label,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-label { min-height: 28px; }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-value,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-value { margin-block: 4px; flex-wrap: wrap; line-height: 1.2; }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi.is-empty .role-dashboard-kpi-value,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi.is-empty .role-dashboard-kpi-value { color: var(--mantine-color-gray-7); }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-reason,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-reason { font-size: 11px; line-height: 1.4; }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-comparison,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-comparison { padding-top: 8px; border-top: 1px solid var(--mantine-color-gray-2); }
+.role-dashboard-kpis[data-workspace='finance'] .role-dashboard-comparison > .mantine-Text-root,
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-comparison > .mantine-Text-root { color: var(--mantine-color-gray-7); font-size: 11px; }
 
 .role-dashboard-payables { padding: 12px !important; margin-top: 8px; }
 .role-dashboard-payables__header { padding-bottom: 8px; border-bottom: 1px solid var(--mantine-color-gray-2); }
@@ -1134,14 +1144,18 @@ button.role-dashboard-attention-item:focus-visible {
 .role-dashboard-payables .role-dashboard-data-details { font-size: 11px; }
 
 @media (max-width: 1100px) {
-  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid,
+  .role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid,
+  .role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
-  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid { grid-template-columns: minmax(0, 1fr); }
-  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-label { min-height: 0; }
+  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-grid,
+  .role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-label,
+  .role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-label { min-height: 0; }
 }
 .role-dashboard-kpi.is-warning .role-dashboard-kpi-value,
 .role-dashboard-kpi.is-critical .role-dashboard-kpi-value { color: var(--mantine-color-gray-8); }
@@ -1159,6 +1173,169 @@ button.role-dashboard-attention-item:focus-visible {
   --paper-radius: var(--app-radius-md) !important;
 }
 
-.role-dashboard-page :is(.role-dashboard-kpi, .role-dashboard-sync, .ai-fleet-dashboard__score-card, .ai-fleet-dashboard__card) {
+.role-dashboard-page :is(.role-dashboard-kpi, .role-dashboard-sync, .ai-fleet-dashboard__score-card, .ai-fleet-dashboard__card, .role-dashboard-chart-card) {
   border-radius: var(--app-radius-md);
+}
+
+/* ---- Analytics decks, CEO cross-module pulse, & reusable donut breakdown ---- */
+.role-dashboard-analytics-grid,
+.role-dashboard-ceo-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.role-dashboard-chart-card {
+  container: dashboard-card / inline-size;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  overflow: clip;
+  background: var(--mantine-color-white);
+  border: 1px solid var(--mantine-color-gray-2);
+}
+
+.role-dashboard-chart-card.is-wide {
+  grid-column: 1 / -1;
+}
+
+.role-dashboard-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+}
+
+.role-dashboard-chart-head .app-section-title {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.role-dashboard-chart-body {
+  min-width: 0;
+}
+
+.role-dashboard-chart-eyebrow {
+  color: var(--mantine-color-gray-6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.role-dashboard-receivables-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+@container dashboard-card (max-width: 640px) {
+  .role-dashboard-receivables-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.role-dashboard-ceo-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.role-dashboard-ceo-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px;
+  background: var(--mantine-color-white);
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: var(--app-radius-md);
+}
+
+.role-dashboard-ceo-two-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.role-dashboard-ceo-three-charts {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+@container dashboard-card (max-width: 820px) {
+  .role-dashboard-ceo-three-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container dashboard-card (max-width: 560px) {
+  .role-dashboard-ceo-two-charts,
+  .role-dashboard-ceo-three-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.role-dashboard-system-chart {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--mantine-color-gray-2);
+}
+
+.role-dashboard-payables__visual {
+  padding: 12px;
+  background: var(--mantine-color-gray-0);
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: 8px;
+}
+
+.role-dashboard-payables__chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.role-dashboard-payables__bar {
+  height: 4px;
+  margin-top: 4px;
+  overflow: clip;
+  background: var(--mantine-color-gray-1);
+  border-radius: 999px;
+}
+
+.role-dashboard-payables__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.role-dashboard-payables__bar > span.is-payable {
+  background: var(--brand-orange);
+}
+
+.role-dashboard-payables__bar > span.is-advance {
+  background: var(--mantine-color-teal-6);
+}
+
+@media (max-width: 960px) {
+  .role-dashboard-analytics-grid,
+  .role-dashboard-ceo-pulse-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

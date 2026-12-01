@@ -242,12 +242,12 @@ function HeadDashboardPageContent() {
               </Stack>
 
               <Stack className="cockpit-head-main" gap={8}>
+                <HeadDashboardChartsPanel reloadKey={reloadKey} rows={rows} />
                 <HeadCoachingPanel managerId={selectedManagerId} onManagerChange={setSelectedManagerId} managers={rows.map(row => ({ id: row.manager_id, name: managerName(row) }))} onChanged={triggerReload} />
                 <HeadTaskBoard
                   managerId={selectedManagerId}
                   onManagerChange={setSelectedManagerId}
                 />
-                <HeadDashboardChartsPanel reloadKey={reloadKey} rows={rows} />
                 <DocumentaryResultsPanel head revision={reloadKey} />
               </Stack>
             </div>

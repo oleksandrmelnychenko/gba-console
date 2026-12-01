@@ -28,8 +28,16 @@ const LazyPayablesSnapshotPanel = lazy(() =>
 const LazyWorkspaceQueueModal = lazy(() =>
   import('./WorkspaceQueueModal').then((module) => ({ default: module.WorkspaceQueueModal })),
 )
+const LazyWorkspaceAnalyticsSection = lazy(() =>
+  import('./WorkspaceAnalyticsSection').then((module) => ({ default: module.WorkspaceAnalyticsSection })),
+)
+const LazyExecutiveCommandCenter = lazy(() =>
+  import('./ExecutiveCommandCenter').then((module) => ({ default: module.ExecutiveCommandCenter })),
+)
 
 type WorkspaceProps = {
+  availableWorkspaces?: DashboardWorkspaceKey[]
+  onSelectWorkspace?: (key: DashboardWorkspaceKey) => void
   period: DashboardWorkspacePeriod
   toolbarTarget?: HTMLElement | null
   workspaceKey: DashboardWorkspaceKey
@@ -69,13 +77,34 @@ export function RoleDashboardWorkspace(props: WorkspaceProps) {
           <LazyProcureDashboardTab />
         </Suspense>
       )
-    default:
+      default:
       return <SummaryWorkspace {...props} />
   }
 }
 
-function SummaryWorkspace({ period, toolbarTarget, workspaceKey }: WorkspaceProps) {
+function SummaryWorkspace({
+  availableWorkspaces,
+  onSelectWorkspace,
+  period,
+  toolbarTarget,
+  workspaceKey,
+}: WorkspaceProps) {
   const state = useWorkspaceSummary(workspaceKey, period)
+
+  if (workspaceKey === 'executive') {
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <LazyExecutiveCommandCenter
+          availableWorkspaces={availableWorkspaces}
+          period={period}
+          summaryState={state}
+          toolbarTarget={toolbarTarget}
+          onSelectWorkspace={onSelectWorkspace}
+        />
+      </Suspense>
+    )
+  }
+
   const summary = <WorkspaceSummary state={state} toolbarTarget={toolbarTarget} />
 
   if (workspaceKey === 'gba') {
@@ -103,7 +132,14 @@ function SummaryWorkspace({ period, toolbarTarget, workspaceKey }: WorkspaceProp
   return (
     <Stack gap={8}>
       {summary}
-      {(workspaceKey === 'finance' || workspaceKey === 'executive') && (
+      <Suspense fallback={null}>
+        <LazyWorkspaceAnalyticsSection
+          isLoading={state.isRefreshing && !state.summary}
+          summary={state.summary}
+          workspaceKey={workspaceKey}
+        />
+      </Suspense>
+      {workspaceKey === 'finance' && (
         <Suspense fallback={null}>
           <LazyPayablesSnapshotPanel key={workspaceKey} workspace={workspaceKey} />
         </Suspense>

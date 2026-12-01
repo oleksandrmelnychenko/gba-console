@@ -4,6 +4,7 @@ import { CircleAlert } from 'lucide-react'
 import { useEffect, useMemo, useReducer } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AgingBars, type AgingSeries } from '../../../shared/ui/charts/AgingBars'
+import { HorizontalRankBars } from '../../../shared/ui/charts/HorizontalRankBars'
 import { TaskTypeDonut } from '../../../shared/ui/charts/TaskTypeDonut'
 import { UrgencyDonut } from '../../../shared/ui/charts/UrgencyDonut'
 import type { TaskTypeSliceInput, UrgencySliceInput } from '../../../shared/ui/charts/donutData'
@@ -12,6 +13,7 @@ import { getDashboard } from '../api/salesCockpitApi'
 import { OVERDUE_DEBT_RULE } from '../overdueDebtRule'
 import type { CockpitDashboard, CockpitTaskType, CockpitUnconvertedDebt, CockpitUrgency } from '../types'
 import { OPENING_BALANCE_KEYS, collectDebtBreakdown, describeOverdueWithOpeningBalance } from '../utils/debtBreakdown'
+import { buildCompletedVsOpenRows } from '../utils/salesDashboardCharts'
 
 const URGENCY_LABEL: Record<CockpitUrgency, string> = {
   critical: 'Критично',
@@ -146,6 +148,8 @@ export function CockpitDashboardPanel({ reloadKey }: { reloadKey: number }) {
     }
   }, [dashboard?.completed_vs_open])
 
+  const completedVsOpenRows = useMemo(() => buildCompletedVsOpenRows(dashboard), [dashboard])
+
   const hasChartData =
     urgencyData.some((item) => item.value > 0) ||
     taskTypeData.some((item) => item.value > 0) ||
@@ -261,6 +265,21 @@ export function CockpitDashboardPanel({ reloadKey }: { reloadKey: number }) {
                 />
               </Stack>
             </Card>
+
+            {completedVsOpenRows.length > 0 && (
+              <Card className="cockpit-chart-card" padding="md" radius="md">
+                <Stack gap="xs">
+                  <Text className="cockpit-subtitle">{t('Статус та результати завдань')}</Text>
+                  <HorizontalRankBars
+                    data={completedVsOpenRows}
+                    emptyLabel={t('Немає статистики завдань')}
+                    height={196}
+                    isLoading={isLoading}
+                    yAxisWidth={128}
+                  />
+                </Stack>
+              </Card>
+            )}
           </div>
         ) : (
           <Text className="cockpit-dashboard-empty" c="dimmed" size="sm">

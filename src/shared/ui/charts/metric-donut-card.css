@@ -1,0 +1,73 @@
+.metric-donut-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.metric-donut-layout__ring {
+  flex: 0 0 auto;
+}
+
+.metric-donut-layout__legend {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.metric-donut-layout__row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  color: inherit;
+  text-align: left;
+  background: var(--mantine-color-gray-0);
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: 8px;
+}
+
+button.metric-donut-layout__row.is-interactive {
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+button.metric-donut-layout__row.is-interactive:hover {
+  background: var(--mantine-color-white);
+  border-color: var(--mantine-color-gray-4);
+}
+
+button.metric-donut-layout__row.is-interactive:focus-visible {
+  outline: 2px solid var(--app-focus-border);
+  outline-offset: 2px;
+}
+
+.metric-donut-layout__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.metric-donut-layout__value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metric-donut-layout__share {
+  color: var(--mantine-color-gray-6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

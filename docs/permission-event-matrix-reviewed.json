@@ -28,9 +28,9 @@
       "review_override": 156
     },
     "coveredWithoutBindingEvidence": 0,
-    "currentProductionActions": 2097,
+    "currentProductionActions": 2106,
     "currentPermissionBoundActions": 354,
-    "currentUnboundActions": 1743
+    "currentUnboundActions": 1752
   },
   "invariants": {
     "allInputRecordsClassified": true,
@@ -5173,7 +5173,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcureDashboardTab.tsx",
-        "line": 106,
+        "line": 112,
         "alternatives": []
       }
     },
@@ -5204,13 +5204,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-4601c9650de3",
+          "candidateId": "EPC-6d825a3e30a7",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcureDashboardTab.tsx",
           "handler": "{(event) => { event.preventDefault(); applyFilters() }}",
           "humanLabel": null,
-          "line": 330,
+          "line": 365,
           "permissionKeys": [],
           "score": 26
         }
@@ -5218,7 +5218,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcureDashboardTab.tsx",
-        "line": 330,
+        "line": 365,
         "alternatives": []
       }
     },
@@ -5249,13 +5249,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-87243e620a2e",
-          "distance": 114,
+          "candidateId": "EPC-4172579855e8",
+          "distance": 143,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcureDashboardTab.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути фільтри",
-          "line": 335,
+          "line": 370,
           "permissionKeys": [],
           "score": 12
         }
@@ -5263,7 +5263,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcureDashboardTab.tsx",
-        "line": 221,
+        "line": 227,
         "alternatives": []
       }
     },
@@ -5296,7 +5296,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcureDashboardTab.tsx",
-        "line": 106,
+        "line": 112,
         "alternatives": []
       }
     },
@@ -48123,7 +48123,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/role-dashboards/components/SystemWorkspace.tsx",
-        "line": 84,
+        "line": 85,
         "alternatives": []
       }
     },

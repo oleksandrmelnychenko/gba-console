@@ -85,6 +85,10 @@ export function DashboardPage() {
     () => catalog ? groupDashboardWorkspaceOptions(catalog, t) : [],
     [catalog, t],
   )
+  const availableWorkspaces = useMemo(
+    () => catalog?.workspaces.map((workspace) => workspace.key) ?? [],
+    [catalog],
+  )
 
   function selectWorkspace(value: string | null) {
     if (!catalog?.canSwitchWorkspace || !value || !catalog.workspaces.some((workspace) => workspace.key === value)) {
@@ -220,9 +224,11 @@ export function DashboardPage() {
 
       <Box className={`role-dashboard-content${usesInternalScroll ? ' role-dashboard-content--bounded' : ''}`}>
         <RoleDashboardWorkspace
+          availableWorkspaces={availableWorkspaces}
           period={period}
           toolbarTarget={catalog.canSwitchWorkspace || showsSharedPeriod ? toolbarSlot : undefined}
           workspaceKey={selectedWorkspace}
+          onSelectWorkspace={catalog.canSwitchWorkspace ? selectWorkspace : undefined}
         />
       </Box>
     </Stack>

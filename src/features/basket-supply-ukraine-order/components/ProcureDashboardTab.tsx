@@ -27,6 +27,7 @@ import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { AgingBars } from '../../../shared/ui/charts/AgingBars'
+import { HorizontalRankBars } from '../../../shared/ui/charts/HorizontalRankBars'
 import { UrgencyDonut } from '../../../shared/ui/charts/UrgencyDonut'
 import type { UrgencyLevel } from '../../../shared/ui/charts/chartTheme'
 import type { UrgencySliceInput } from '../../../shared/ui/charts/donutData'
@@ -35,6 +36,11 @@ import { formatBusinessDate } from '../../exchange-rates/utils'
 import { getSupplyDashboardSuppliers } from '../../supply-ukraine-orders/api/supplyUkraineOrdersApi'
 import type { Client } from '../../supply-ukraine-orders/types'
 import { getSupplyDashboardCharts } from '../api/procurementApi'
+import {
+  buildConfirmedCostBySupplierRows,
+  buildShortageComparisonRows,
+  buildSupplierUrgencyRows,
+} from '../procureDashboardCharts'
 import { summarizeProcurementCharts } from '../procureDashboardModel'
 import { formatDashboardQuantity, procurementQuantityFormat as qtyFormatter, quantityByUnit } from '../procurementQuantityFormat'
 import { topItemPosition, topItemShortage } from '../procurementTotals'
@@ -288,6 +294,35 @@ function ProcureDashboardTabContent() {
     urgencyFilter === 'critical' ? item.urgency === 'critical'
       : urgencyFilter === 'attention' ? ['critical', 'high'].includes(item.urgency) : true,
   ), [charts, urgencyFilter])
+  const shortageComparisonRows = useMemo(
+    () => buildShortageComparisonRows(filteredItems, 10),
+    [filteredItems],
+  )
+  const supplierUrgencyRows = useMemo(
+    () => buildSupplierUrgencyRows(filteredItems, 10),
+    [filteredItems],
+  )
+  const confirmedCostRows = useMemo(
+    () => buildConfirmedCostBySupplierRows(filteredItems, 10),
+    [filteredItems],
+  )
+  const shortageSeries = useMemo(
+    () => [
+      { dataKey: 'onHand', label: t('В наявності'), color: 'teal.6' },
+      { dataKey: 'reorderPoint', label: t('Точка замовлення'), color: 'orange.6' },
+      { dataKey: 'suggestedQty', label: t('Рекомендовано'), color: 'violet.6' },
+    ],
+    [t],
+  )
+  const supplierUrgencySeries = useMemo(
+    () => [
+      { dataKey: 'critical', label: t('Критична'), color: 'red.6', stackId: 'urgency' },
+      { dataKey: 'high', label: t('Висока'), color: 'orange.6', stackId: 'urgency' },
+      { dataKey: 'normal', label: t('Звичайна'), color: 'yellow.6', stackId: 'urgency' },
+      { dataKey: 'none', label: t('Достатньо'), color: 'teal.6', stackId: 'urgency' },
+    ],
+    [t],
+  )
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize))
   const page = pageSelection.charts === charts ? Math.min(pageSelection.page, totalPages) : 1
   const detailItem = charts?.top_items.find((item) => item.product_id === detailProductId)
@@ -378,6 +413,64 @@ function ProcureDashboardTabContent() {
             series={[{ name: t('Позицій'), color: 'orange.6' }]} valueFormatter={(value) => countFormatter.format(value)} /></section>}
           {mode === 'demand' && (selectedForecastSeries ? <DemandChart series={selectedForecastSeries} t={t} /> : <div className="procurement-dashboard__empty">{t('Прогнозів попиту не знайдено')}</div>)}
         </Card>
+        {hasTopItems && (
+          <section aria-label={t('Порівняльні графіки закупівель')} className="procurement-dashboard__charts-deck">
+            <Card className="app-section-card procurement-dashboard__chart-panel" padding={12} radius="md" withBorder>
+              <Stack gap={8}>
+                <div>
+                  <Text className="app-section-title" component="h2" fw={600} size="sm">{t('Запас, точка замовлення та рекомендація')}</Text>
+                  <Text c="dimmed" size="xs">{t('Натисніть на рядок товару для перегляду доказів і прогнозу')}</Text>
+                </div>
+                <HorizontalRankBars
+                  data={shortageComparisonRows}
+                  emptyLabel={t('У добірці таких позицій немає')}
+                  series={shortageSeries}
+                  valueFormatter={(value) => qtyFormatter.format(value)}
+                  withLegend
+                  yAxisWidth={152}
+                  onBarClick={(row) => setDetailProductId(row.productId)}
+                />
+              </Stack>
+            </Card>
+
+            {supplierUrgencyRows.length > 0 && (
+              <Card className="app-section-card procurement-dashboard__chart-panel" padding={12} radius="md" withBorder>
+                <Stack gap={8}>
+                  <div>
+                    <Text className="app-section-title" component="h2" fw={600} size="sm">{t('Пріоритетні позиції за постачальниками')}</Text>
+                    <Text c="dimmed" size="xs">{t('Кількість позицій у добірці за рівнем терміновості')}</Text>
+                  </div>
+                  <HorizontalRankBars
+                    data={supplierUrgencyRows}
+                    emptyLabel={t('Дані за постачальниками відсутні')}
+                    series={supplierUrgencySeries}
+                    valueFormatter={(value) => countFormatter.format(value)}
+                    withLegend
+                    yAxisWidth={136}
+                  />
+                </Stack>
+              </Card>
+            )}
+
+            {confirmedCostRows.length > 0 && (
+              <Card className="app-section-card procurement-dashboard__chart-panel is-wide" padding={12} radius="md" withBorder>
+                <Stack gap={8}>
+                  <div>
+                    <Text className="app-section-title" component="h2" fw={600} size="sm">{t('Підтверджена вартість поповнення за постачальниками (EUR)')}</Text>
+                    <Text c="dimmed" size="xs">{t('Враховано лише позиції з підтвердженим джерелом вартості для бюджету')}</Text>
+                  </div>
+                  <HorizontalRankBars
+                    data={confirmedCostRows}
+                    emptyLabel={t('Підтверджених вартостей немає')}
+                    money
+                    valueFormatter={(value) => `${qtyFormatter.format(value)}\u00a0EUR`}
+                    yAxisWidth={148}
+                  />
+                </Stack>
+              </Card>
+            )}
+          </section>
+        )}
       </>}
       {hasTopItems && <Card className="app-section-card procurement-dashboard__table" withBorder radius="md" padding={0}>
         <div className="procurement-dashboard__table-toolbar">
