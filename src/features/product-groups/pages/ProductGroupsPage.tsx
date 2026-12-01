@@ -24,6 +24,10 @@ import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { createProductGroup, getProductGroupCreateRootGroups, getProductGroups } from '../api/productGroupsApi'
+import {
+  discardPendingProductGroupCreateOperation,
+  readPendingProductGroupCreateOperation,
+} from '../api/productGroupCreateOperation'
 import { PRODUCT_GROUPS_ADD_PERMISSION } from '../permissions'
 import { ProductGroupForm } from '../components/ProductGroupForm'
 import type { ProductGroup, ProductSubGroup } from '../types'
@@ -87,6 +91,7 @@ function ProductGroupsPageContent() {
   const [isLoadingRootGroups, setLoadingRootGroups] = useValueState(false)
   const [isCreating, setCreating, tryStartCreating] = useBusyState()
   const [createModalOpened, setCreateModalOpened] = useValueState(false)
+  const [hasPendingCreateOperation, setHasPendingCreateOperation] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const openProductGroup = useCallback(
@@ -183,11 +188,41 @@ function ProductGroupsPageContent() {
     setSearchDraft('')
   }
 
+  function openCreateModal() {
+    const pending = readPendingProductGroupCreateOperation()
+
+    setCreateError(null)
+    setHasPendingCreateOperation(Boolean(pending))
+
+    if (pending?.draft) {
+      setCreateDraft({
+        ...createEmptyProductGroup(),
+        Description: pending.draft.Description,
+        FullName: pending.draft.FullName,
+        IsActive: pending.draft.IsActive,
+        Name: pending.draft.Name,
+      })
+      setSelectedRootNetUid(pending.draft.RootNetUid)
+    } else {
+      setCreateDraft(createEmptyProductGroup())
+      setSelectedRootNetUid(null)
+    }
+
+    setCreateModalOpened(true)
+  }
+
   function closeCreateModal() {
     setCreateModalOpened(false)
     setCreateError(null)
+    setHasPendingCreateOperation(false)
     setCreateDraft(createEmptyProductGroup())
     setSelectedRootNetUid(null)
+  }
+
+  function discardPendingCreate() {
+    discardPendingProductGroupCreateOperation()
+    setHasPendingCreateOperation(false)
+    setCreateError(null)
   }
 
   function setCreateField<TKey extends keyof ProductGroup>(key: TKey, value: ProductGroup[TKey]) {
@@ -205,7 +240,15 @@ function ProductGroupsPageContent() {
     }
 
     const selectedRootGroup = rootGroups.find((rootGroup) => rootGroup.NetUid === selectedRootNetUid) || null
-    const rootProductGroups: ProductSubGroup[] = selectedRootGroup ? [{ RootProductGroup: selectedRootGroup }] : []
+    const rootProductGroups: ProductSubGroup[] = selectedRootGroup
+      ? [{
+          RootProductGroup: {
+            Id: selectedRootGroup.Id,
+            NetUid: selectedRootGroup.NetUid,
+          },
+          RootProductGroupId: selectedRootGroup.Id,
+        }]
+      : []
     const payload = normalizeProductGroupForSave(createDraft, rootProductGroups)
     const validationError = validateProductGroup(payload)
 
@@ -222,6 +265,7 @@ function ProductGroupsPageContent() {
     try {
       const createdProductGroup = await createProductGroup(payload)
 
+      setHasPendingCreateOperation(false)
       notifications.show({
         color: 'green',
         message: t('Групу товарів створено'),
@@ -240,6 +284,7 @@ function ProductGroupsPageContent() {
         reload()
       }
     } catch (createError) {
+      setHasPendingCreateOperation(Boolean(readPendingProductGroupCreateOperation()))
       setCreateError(createError instanceof Error ? createError.message : t('Не вдалося створити групу товарів'))
     } finally {
       setCreating(false)
@@ -293,7 +338,7 @@ function ProductGroupsPageContent() {
                 size="sm"
                 styles={{ label: { fontFamily: 'var(--font-mono)', letterSpacing: 0 } }}
                 type="button"
-                onClick={() => setCreateModalOpened(true)}
+                onClick={openCreateModal}
               >
                 {t('Нова група')}
               </Button>
@@ -335,12 +380,14 @@ function ProductGroupsPageContent() {
       <ProductGroupCreateModal
         createDraft={createDraft}
         createError={createError}
+        hasPendingCreateOperation={hasPendingCreateOperation}
         isCreating={isCreating}
         isLoadingRootGroups={isLoadingRootGroups}
         opened={createModalOpened}
         rootGroups={rootGroups}
         selectedRootNetUid={selectedRootNetUid}
         onClose={closeCreateModal}
+        onDiscardPendingOperation={discardPendingCreate}
         onFieldChange={setCreateField}
         onRootGroupChange={setSelectedRootNetUid}
         onSubmit={handleCreate}
@@ -443,24 +490,28 @@ function useProductGroupColumns() {
 function ProductGroupCreateModal({
   createDraft,
   createError,
+  hasPendingCreateOperation,
   isCreating,
   isLoadingRootGroups,
   opened,
   rootGroups,
   selectedRootNetUid,
   onClose,
+  onDiscardPendingOperation,
   onFieldChange,
   onRootGroupChange,
   onSubmit,
 }: {
   createDraft: ProductGroup
   createError: string | null
+  hasPendingCreateOperation: boolean
   isCreating: boolean
   isLoadingRootGroups: boolean
   opened: boolean
   rootGroups: ProductGroup[]
   selectedRootNetUid: string | null
   onClose: () => void
+  onDiscardPendingOperation: () => void
   onFieldChange: ProductGroupFieldChange
   onRootGroupChange: (rootNetUid: string | null) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -480,7 +531,21 @@ function ProductGroupCreateModal({
         <Stack className="app-compact-form" gap={12}>
           {createError && (
             <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-              {createError}
+              <Stack gap={8}>
+                <Text size="sm">{createError}</Text>
+                {hasPendingCreateOperation && (
+                  <Button
+                    color="gray"
+                    disabled={isCreating}
+                    size="xs"
+                    type="button"
+                    variant="default"
+                    onClick={onDiscardPendingOperation}
+                  >
+                    {t('Скинути незавершену спробу')}
+                  </Button>
+                )}
+              </Stack>
             </Alert>
           )}
 

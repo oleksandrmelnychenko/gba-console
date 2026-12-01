@@ -6,7 +6,9 @@ import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { NewUkraineSaleReturnPage } from './NewUkraineSaleReturnPage'
 
 vi.mock('../../../shared/api/apiClient', () => ({ apiRequest: vi.fn() }))
-vi.mock('../../auth/useAuth', () => ({ useAuth: () => ({ session: { user: { Id: 7 } } }) }))
+vi.mock('../../auth/useAuth', () => ({
+  useAuth: () => ({ hasPermission: () => true, session: { user: { Id: 7 } } }),
+}))
 
 const vendorCode = '12342820 NR'
 const reason = 'Товар прибув пізніше заявленого терміну'

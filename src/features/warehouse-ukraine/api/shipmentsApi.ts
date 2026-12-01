@@ -333,6 +333,15 @@ function validatePersistedShipmentList(shipmentList: ShipmentList): void {
     'Відомість відвантаження не має збереженого ідентифікатора',
   )
 
+  if (shipmentList.FromDate !== undefined) {
+    const rawFromDate =
+      typeof shipmentList.FromDate === 'string' ? shipmentList.FromDate.trim() : shipmentList.FromDate
+
+    if (!rawFromDate || Number.isNaN(new Date(rawFromDate).getTime())) {
+      throw new SalesMutationPreflightValidationError('Вкажіть коректну дату відвантаження')
+    }
+  }
+
   if (!shipmentList.ShipmentListItems.length) {
     throw new SalesMutationPreflightValidationError(
       'Відомість відвантаження не містить продажів',

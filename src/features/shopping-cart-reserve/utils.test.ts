@@ -4,6 +4,7 @@ import {
   formatExchangeRate,
   getCartLocalCurrencyCode,
   getCartUahAmount,
+  getDaysRemaining,
   getOrderItemAmount,
   getOrderItemAmountCurrency,
 } from './utils'
@@ -37,6 +38,14 @@ describe('shopping cart reserve currency presentation', () => {
 
     expect(getOrderItemAmount(item, 'UAH')).toBe(10)
     expect(getOrderItemAmountCurrency('UAH')).toBe('EUR')
+  })
+
+  it('treats sub-24h future reservations as 1 day remaining instead of 0 expired', () => {
+    const inSixHours = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
+    const expiredTwoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+
+    expect(getDaysRemaining(inSixHours)).toBe(1)
+    expect(getDaysRemaining(expiredTwoHoursAgo)).toBeLessThanOrEqual(0)
   })
 })
 

@@ -6,9 +6,15 @@ import {
 } from './advanceReportRowPermissions'
 
 describe('advance report row permissions', () => {
-  it('treats missing id and local net uid as draft entities', () => {
+  it('treats missing id, empty GUID, and local net uid as draft entities', () => {
     expect(isLocalAdvanceReportEntity({ NetUid: 'local-row' })).toBe(true)
     expect(isLocalAdvanceReportEntity({ Id: 0 })).toBe(true)
+    expect(
+      isLocalAdvanceReportEntity({
+        Id: 0,
+        NetUid: '00000000-0000-0000-0000-000000000000',
+      }),
+    ).toBe(true)
   })
 
   it('locks persisted rows after the report is done', () => {

@@ -293,6 +293,31 @@ export async function getFinanceDirectorUsers(): Promise<User[]> {
   return readArrayPayload(result, ['Items', 'Users', 'Profiles', 'Data']) as User[]
 }
 
+export async function getConsumableOrderSpecificExchangeRate(params: {
+  fromCurrencyNetId: string
+  fromDate: string
+  toCurrencyNetId: string
+}): Promise<number> {
+  const result = await apiRequest<unknown>('/exchangerates/get/specific', {
+    query: {
+      fromCurrencyNetId: params.fromCurrencyNetId,
+      fromDate: params.fromDate,
+      toCurrencyNetId: params.toCurrencyNetId,
+    },
+  })
+
+  if (typeof result === 'number' && Number.isFinite(result)) {
+    return result
+  }
+
+  if (result && typeof result === 'object') {
+    const record = result as Record<string, unknown>
+    return readNumber(record.Amount) ?? readNumber(record.ExchangeRate) ?? readNumber(record.Value) ?? 0
+  }
+
+  return readNumber(result) ?? 0
+}
+
 function normalizeConsumableOrderCalculation(result: unknown): ConsumableOrderCalculation {
   const payload = result && typeof result === 'object' ? (result as Partial<ConsumableOrderCalculation>) : {}
 

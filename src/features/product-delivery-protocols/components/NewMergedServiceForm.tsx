@@ -100,6 +100,17 @@ function fromDateInput(value: string): Date | null {
     return null
   }
 
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-').map(Number)
+    const localDate = new Date(year, month - 1, day)
+
+    return localDate.getFullYear() === year &&
+      localDate.getMonth() === month - 1 &&
+      localDate.getDate() === day
+      ? localDate
+      : null
+  }
+
   const date = new Date(value)
 
   return Number.isNaN(date.getTime()) ? null : date
@@ -542,6 +553,14 @@ export function NewMergedServiceForm({
                 value={values.supplyInformationTaskGrossPrice}
                 onChange={(value) => update('supplyInformationTaskGrossPrice', String(value))}
               />
+              <AppDateInput
+                className="new-merged-service-control"
+                disabled={isSaving}
+                label={t('Сплатити до')}
+                type="date"
+                value={toDateInput(values.payToDate)}
+                onChange={(event) => update('payToDate', fromDateInput(event.currentTarget.value))}
+              />
               <Select
                 aria-invalid={Boolean(fieldErrors.supplyInformationTaskUser)}
                 aria-required="true"
@@ -573,18 +592,16 @@ export function NewMergedServiceForm({
               className="new-merged-service-control"
               disabled={isSaving}
               label={t('Рахунок')}
-              multiple
-              value={values.accountDocuments}
-              onChange={(files) => update('accountDocuments', files)}
+              value={values.accountDocuments[0] ?? null}
+              onChange={(file) => update('accountDocuments', file ? [file] : [])}
             />
             <FileInput
               clearable
               className="new-merged-service-control"
               disabled={isSaving}
               label={t('Акт надання послуг')}
-              multiple
-              value={values.actDocuments}
-              onChange={(files) => update('actDocuments', files)}
+              value={values.actDocuments[0] ?? null}
+              onChange={(file) => update('actDocuments', file ? [file] : [])}
             />
             <FileInput
               clearable
@@ -594,21 +611,6 @@ export function NewMergedServiceForm({
               multiple
               value={values.files}
               onChange={(files) => update('files', files)}
-            />
-            <AppDateInput
-              className="new-merged-service-control"
-              disabled={isSaving}
-              label={t('Сплатити до')}
-              type="date"
-              value={toDateInput(values.payToDate)}
-              onChange={(event) => update('payToDate', fromDateInput(event.currentTarget.value))}
-            />
-            <Textarea
-              className="new-merged-service-control is-wide"
-              disabled={isSaving}
-              label={t('Коментар')}
-              value={values.comment}
-              onChange={(event) => update('comment', event.currentTarget.value)}
             />
           </div>
         </NewMergedServiceSection>

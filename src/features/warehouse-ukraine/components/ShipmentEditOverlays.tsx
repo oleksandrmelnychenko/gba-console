@@ -51,7 +51,7 @@ import type {
   ShipmentSale,
 } from '../shipmentTypes'
 import type { WarehouseUkraineExportDocument } from '../types'
-import { displayValue, formatDateTime, getDateShiftedByDays, toDateTimeQuery } from './dateHelpers'
+import { displayValue, formatDateTime, getDateShiftedByDays } from './dateHelpers'
 import { hasWarehouseDocumentUrl } from './openWarehouseDocument'
 import { EditableTextValue, ShipmentSharedModals } from './ShipmentSharedModals'
 import {
@@ -83,7 +83,7 @@ import {
 let lastManualShipmentFilters: FilterDraft | null = null
 
 export type ShipmentEditOverlaysProps = {
-  filterWindow: FilterDraft
+  filterWindow?: FilterDraft
   onClose: () => void
   onSaved: () => void
   permissions: WarehouseShipmentPermissions
@@ -91,7 +91,6 @@ export type ShipmentEditOverlaysProps = {
 }
 
 export function ShipmentEditOverlays({
-  filterWindow,
   onClose,
   onSaved,
   permissions,
@@ -376,6 +375,17 @@ export function ShipmentEditOverlays({
       return
     }
 
+    const fromDateRaw =
+      typeof shipmentDraft.FromDate === 'string'
+        ? shipmentDraft.FromDate.trim()
+        : shipmentDraft.FromDate
+
+    if (!fromDateRaw || Number.isNaN(new Date(fromDateRaw).getTime())) {
+      setEditError(t('Вкажіть коректну дату'))
+
+      return
+    }
+
     if (!tryStartSaving()) {
       return
     }
@@ -384,10 +394,6 @@ export function ShipmentEditOverlays({
     try {
       const request: ShipmentListUpdateRequest = {
         shipmentList: shipmentDraft,
-        window: {
-          from: toDateTimeQuery(filterWindow.from, 'start'),
-          to: toDateTimeQuery(filterWindow.to, 'end'),
-        },
       }
       const attempt = await runShipmentListMutation<ShipmentListUpdateRequest, ShipmentList>(
         `shipment-list-update:${shipmentDraft.NetUid ?? shipmentDraft.Id ?? 'unknown'}`,

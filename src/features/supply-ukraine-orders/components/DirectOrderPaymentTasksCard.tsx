@@ -2,7 +2,7 @@ import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { Alert, Card, Group, Loader, Select, Stack, Text } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -49,10 +49,12 @@ const INVOICE_PAYMENT_SOURCE_PREFIX = 'invoice:'
 export function DirectOrderPaymentTasksCard({
   disabled = false,
   onError,
+  onProFormUpdated,
   order,
 }: {
   disabled?: boolean
   onError?: (message: string) => void
+  onProFormUpdated?: (proForm: SupplyProForm) => void
   order: DirectSupplyOrder
 }) {
   const runActionOnce = useSingleFlight()
@@ -82,6 +84,11 @@ export function DirectOrderPaymentTasksCard({
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
   const [error, setLocalError] = useValueState<string | null>(null)
   const selectedInvoice = invoice?.NetUid === selectedInvoiceNetId ? invoice : null
+  const selectedInvoiceNetIdRef = useRef<string | null>(selectedInvoiceNetId)
+
+  useEffect(() => {
+    selectedInvoiceNetIdRef.current = selectedInvoiceNetId
+  }, [selectedInvoiceNetId])
 
   const reportError = useCallback((cause: unknown, fallback: string) => {
     const message = cause instanceof Error ? cause.message : fallback
@@ -213,12 +220,15 @@ export function DirectOrderPaymentTasksCard({
     setLocalError(null)
 
     try {
+      const targetInvoiceNetId = nextInvoice.NetUid || selectedInvoiceNetId || ''
       const update = operation === 'create'
         ? createDirectSupplyOrderLogisticPaymentTask
         : deleteDirectSupplyOrderLogisticPaymentTask
       await update(order.NetUid, createInvoiceProtocolsPayload(nextInvoice, targetProtocols))
-      const reloaded = await getDirectSupplyOrderLogisticPaymentTasks(nextInvoice.NetUid || selectedInvoiceNetId || '')
-      setInvoice(reloaded)
+      const reloaded = await getDirectSupplyOrderLogisticPaymentTasks(targetInvoiceNetId)
+      if (selectedInvoiceNetIdRef.current === targetInvoiceNetId) {
+        setInvoice(reloaded)
+      }
     } catch (cause) {
       reportError(cause, t('Не вдалося зберегти протоколи'))
       throw cause
@@ -251,6 +261,7 @@ export function DirectOrderPaymentTasksCard({
       }
 
       setProForm(updated)
+      onProFormUpdated?.(updated)
     } catch (cause) {
       reportError(cause, t('Не вдалося зберегти протоколи'))
       throw cause
@@ -354,6 +365,7 @@ export function DirectOrderPaymentTasksCard({
             {paymentSources.length > 1 && (
               <Select
                 data={paymentSources}
+                disabled={isSaving}
                 label={t('Документ для платіжної задачі')}
                 value={selectedPaymentSource}
                 w={320}

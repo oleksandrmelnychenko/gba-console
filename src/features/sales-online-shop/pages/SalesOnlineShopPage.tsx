@@ -70,7 +70,7 @@ import { SaleDocumentsMenu, type SaleDocumentsMenuAnchor } from '../../sales-ukr
 import { reuseSaleSnapshots } from '../../sales-ukraine/saleSnapshot'
 import { isPackingAcceptanceSaleLifecycle } from '../../sales-ukraine/saleStatus'
 import { usePersistentSaleJsonMutationRunner } from '../../sales-ukraine/usePersistentSaleJsonMutation'
-import type { SalesUkraineSale } from '../../sales-ukraine/types'
+import type { SalesUkraineOrderItem, SalesUkraineSale } from '../../sales-ukraine/types'
 import { getSalesOnlineShop } from '../api/salesOnlineShopApi'
 import type {
   SalesOnlineShopFilters,
@@ -103,6 +103,7 @@ import {
   getTotalRows,
   isNewOrPackagingStatus,
   isUnpaidSale,
+  mergeExpandedSaleDetails,
   needsSaleDetails,
   replaceSaleInList,
   resolveRealtimeSale,
@@ -312,6 +313,7 @@ function SalesOnlineShopOrdersPage() {
   const [confirmState, setConfirmState] = useValueState<ConfirmState | null>(null)
   const [isConfirming, setConfirming, tryStartConfirming] = useBusyState()
   const [discountSale, setDiscountSale] = useValueState<SalesOnlineShopSale | null>(null)
+  const [discountOrderItem, setDiscountOrderItem] = useValueState<SalesUkraineOrderItem | null>(null)
   const [detailsSale, setDetailsSale] = useValueState<SalesOnlineShopSale | null>(null)
   const [consignmentSale, setConsignmentSale] = useValueState<SalesOnlineShopSale | null>(null)
   const [editorSale, setEditorSale] = useValueState<SalesOnlineShopSale | null>(null)
@@ -320,10 +322,14 @@ function SalesOnlineShopOrdersPage() {
   const [auditLoading, setAuditLoading] = useValueState(false)
   const [auditError, setAuditError] = useValueState<string | null>(null)
   const auditRequestRef = useRef(0)
+  const sheetRequestRef = useRef(0)
+  const discountRequestRef = useRef(0)
+  const deliveryRequestRef = useRef(0)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const realtimeReloadRef = useRef<number | null>(null)
   const backgroundReloadRef = useRef(false)
   const salesRef = useRef<SalesOnlineShopSale[]>(sales)
+  const expandedKeysRef = useRef<Set<string>>(expandedKeys)
   const searchCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
@@ -368,7 +374,11 @@ function SalesOnlineShopOrdersPage() {
           return sale
         }
 
-        const onlineSale = { ...(next as unknown as SalesOnlineShopSale), TotalRowsQty: sale.TotalRowsQty }
+        const onlineSale = {
+          ...(next as unknown as SalesOnlineShopSale),
+          HasDetails: true,
+          TotalRowsQty: sale.TotalRowsQty,
+        }
         setSales((current) => replaceSaleInList(current, onlineSale))
 
         return onlineSale
@@ -387,9 +397,10 @@ function SalesOnlineShopOrdersPage() {
         return
       }
 
+      const requestId = ++sheetRequestRef.current
       const next = await ensureSaleDetails(sale)
 
-      if (next) {
+      if (sheetRequestRef.current === requestId && next) {
         setSelectedSale(next)
       }
     },
@@ -397,18 +408,20 @@ function SalesOnlineShopOrdersPage() {
   )
 
   const openSaleDiscount = useCallback(
-    async (sale: SalesOnlineShopSale) => {
+    async (sale: SalesOnlineShopSale, orderItem: SalesUkraineOrderItem | null = null) => {
       if (!canEditSale) {
         return
       }
 
+      const requestId = ++discountRequestRef.current
       const next = await ensureSaleDetails(sale, getSalesUkraineEditDetails)
 
-      if (next) {
+      if (discountRequestRef.current === requestId && next) {
+        setDiscountOrderItem(orderItem)
         setDiscountSale(next)
       }
     },
-    [canEditSale, ensureSaleDetails, setDiscountSale],
+    [canEditSale, ensureSaleDetails, setDiscountOrderItem, setDiscountSale],
   )
 
   const openDeliveryDetails = useCallback(
@@ -417,8 +430,9 @@ function SalesOnlineShopOrdersPage() {
         return
       }
 
+      const requestId = ++deliveryRequestRef.current
       const next = await ensureSaleDetails(sale, getSalesUkraineDeliveryDetails)
-      if (next) {
+      if (deliveryRequestRef.current === requestId && next) {
         setDetailsSale(next)
       }
     },
@@ -644,7 +658,7 @@ function SalesOnlineShopOrdersPage() {
     void rowHandlersRef.current.openSaleSheet(sale)
   }, [])
   const handleRowOpenDiscount = useCallback((sale: SalesOnlineShopSale) => {
-    void rowHandlersRef.current.openSaleDiscount(sale)
+    void rowHandlersRef.current.openSaleDiscount(sale, null)
   }, [])
   const handleRowOpenAudit = useCallback((sale: SalesOnlineShopSale) => {
     rowHandlersRef.current.openAudit(sale)
@@ -664,8 +678,8 @@ function SalesOnlineShopOrdersPage() {
   const handleRowWillNotShip = useCallback((sale: SalesOnlineShopSale) => {
     rowHandlersRef.current.requestWillNotShip(sale)
   }, [])
-  const handleRowItemDiscount = useCallback((sale: SalesUkraineSale) => {
-    void rowHandlersRef.current.openSaleDiscount(sale as unknown as SalesOnlineShopSale)
+  const handleRowItemDiscount = useCallback((sale: SalesUkraineSale, orderItem: SalesUkraineOrderItem) => {
+    void rowHandlersRef.current.openSaleDiscount(sale as unknown as SalesOnlineShopSale, orderItem)
   }, [])
   const handleRowOpenDocuments = useCallback((sale: SalesOnlineShopSale, target: HTMLElement) => {
     setActionsMenuState(null)
@@ -706,6 +720,10 @@ function SalesOnlineShopOrdersPage() {
   useEffect(() => {
     salesRef.current = sales
   }, [sales])
+
+  useEffect(() => {
+    expandedKeysRef.current = expandedKeys
+  }, [expandedKeys])
 
   const scheduleRealtimeReload = useCallback(() => {
     if (realtimeReloadRef.current !== null) {
@@ -774,12 +792,35 @@ function SalesOnlineShopOrdersPage() {
         const nextSales = await getSalesOnlineShop(activeFilters, controller.signal)
 
         if (!cancelled) {
+          const { sales: mergedSales, rehydrate } = mergeExpandedSaleDetails(
+            nextSales,
+            salesRef.current,
+            expandedKeysRef.current,
+          )
+
           setSales((previous) =>
             reuseSaleSnapshots(
               previous as unknown as SalesUkraineSale[],
-              nextSales as unknown as SalesUkraineSale[],
+              mergedSales as unknown as SalesUkraineSale[],
             ) as unknown as SalesOnlineShopSale[],
           )
+
+          if (canOpenSale) {
+            for (const netUid of rehydrate) {
+              void getSalesUkraineSaleDetails(netUid)
+                .then((fresh) => {
+                  if (fresh && !cancelled) {
+                    setSales((current) =>
+                      replaceSaleInList(current, {
+                        ...(fresh as unknown as SalesOnlineShopSale),
+                        HasDetails: true,
+                      }),
+                    )
+                  }
+                })
+                .catch(() => undefined)
+            }
+          }
 
           if (isBackgroundReload) {
             setError(null)
@@ -803,7 +844,7 @@ function SalesOnlineShopOrdersPage() {
       cancelled = true
       controller.abort()
     }
-  }, [activeFilters, reloadKey, setError, setLoading, setSales, t])
+  }, [activeFilters, canOpenSale, reloadKey, setError, setLoading, setSales, t])
 
   function clearSearchCommitTimer() {
     if (searchCommitTimerRef.current) {
@@ -1019,7 +1060,10 @@ function SalesOnlineShopOrdersPage() {
           position="right"
           size="full"
           title={t('Деталі продажу')}
-          onClose={() => setSelectedSale(null)}
+          onClose={() => {
+            sheetRequestRef.current += 1
+            setSelectedSale(null)
+          }}
         >
           <Suspense fallback={null}>
             <LazyOnlineShopSaleDetail sale={selectedSale} />
@@ -1031,9 +1075,16 @@ function SalesOnlineShopOrdersPage() {
         <Suspense fallback={null}>
           <LazySaleDiscountModal
             loadSale={getSalesUkraineEditDetails}
+            orderItem={discountOrderItem}
             sale={asUkraineSale(discountSale)}
-            onClose={() => setDiscountSale(null)}
+            onClose={() => {
+              discountRequestRef.current += 1
+              setDiscountOrderItem(null)
+              setDiscountSale(null)
+            }}
             onSaved={() => {
+              discountRequestRef.current += 1
+              setDiscountOrderItem(null)
               setDiscountSale(null)
               reload()
             }}
@@ -1047,8 +1098,12 @@ function SalesOnlineShopOrdersPage() {
             canEdit={canEditSale}
             loadSale={getSalesUkraineDeliveryDetails}
             sale={asUkraineSale(detailsSale)}
-            onClose={() => setDetailsSale(null)}
+            onClose={() => {
+              deliveryRequestRef.current += 1
+              setDetailsSale(null)
+            }}
             onSaved={() => {
+              deliveryRequestRef.current += 1
               setDetailsSale(null)
               reload()
             }}
@@ -1073,6 +1128,7 @@ function SalesOnlineShopOrdersPage() {
             loadSale={getSalesUkraineEditDetails}
             sale={asUkraineSale(editorSale)}
             onClose={() => setEditorSale(null)}
+            onSaved={() => reload()}
           />
         </Suspense>
       ) : null}
@@ -1173,7 +1229,7 @@ const SalesOnlineShopGridRows = memo(function SalesOnlineShopGridRows({
   onOpenDiscount: (sale: SalesOnlineShopSale) => void
   onOpenDocuments: (sale: SalesOnlineShopSale, target: HTMLElement) => void
   onOpenActions: (sale: SalesOnlineShopSale, target: HTMLElement) => void
-  onOpenItemDiscount: (sale: SalesUkraineSale) => void
+  onOpenItemDiscount: (sale: SalesUkraineSale, orderItem: SalesUkraineOrderItem) => void
 }) {
   return sales.map((sale, index) => {
     const key = String(sale.NetUid || sale.Id || index)
@@ -1333,7 +1389,7 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
   const contract = saleAgreementLabel(sale.ClientAgreement?.Agreement?.Name)
   const transporter = getSaleTransporterName(sale)
   const localAmount = getNumber(sale.TotalAmountLocal) ?? getNumber(sale.TotalAmount)
-  const vat = getNumber(sale.Order?.TotalVat)
+  const vat = sale.IsVatSale ? getNumber(sale.Order?.TotalVat) : null
   const positions = getOrderItemCount(sale)
   const paymentColor = getPaymentStatusColor(sale)
   const {
@@ -1500,8 +1556,8 @@ export const SalesOnlineShopGridRow = memo(function SalesOnlineShopGridRow({
         <span className="sg-amt-unit">{getSecondaryAmountCode(sale)}</span>
       </div>
       <div className="sg-amt">
-        <span className="sg-amt-val">{formatAmount(vat)}</span>
-        <span className="sg-amt-unit">{t('ПДВ')}</span>
+        <span className="sg-amt-val">{sale.IsVatSale ? formatAmount(vat) : '—'}</span>
+        {sale.IsVatSale && <span className="sg-amt-unit">{t('ПДВ')}</span>}
       </div>
 
       <div className="sg-positions">

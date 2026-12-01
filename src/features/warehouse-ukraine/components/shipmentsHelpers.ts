@@ -43,7 +43,7 @@ export type FilterDraft = {
 
 export type ShipmentListUpdateRequest = {
   shipmentList: ShipmentList
-  window: { from: string; to: string }
+  window?: { from: string; to: string }
 }
 
 export type ActiveModal =

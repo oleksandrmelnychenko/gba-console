@@ -3,7 +3,7 @@ import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { ActionIcon, Anchor, Button, Group, Loader, NumberInput, Select, Stack, Table, Text, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Copy, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
@@ -57,7 +57,12 @@ export function NewOfferModal({
   const [created, setCreated] = useState<ClientShoppingCart | null>(null)
 
   function close() {
+    const wasCreated = created !== null
     setCreated(null)
+    if (wasCreated) {
+      onCreated()
+      return
+    }
     onClose()
   }
 
@@ -139,6 +144,7 @@ function NewOfferForm({
   const [lines, setLines] = useState<OffersNewLine[]>([])
   const [isCreating, setCreating, tryStartCreating] = useBusyState()
   const [productCardNetId, setProductCardNetId] = useState<string | null>(null)
+  const contextGenerationRef = useRef(0)
   const runCreateOffer = usePersistentCreateMutation('offer', 'new')
 
   useEffect(() => {
@@ -310,14 +316,21 @@ function NewOfferForm({
       return
     }
 
+    const generation = contextGenerationRef.current
     let availableQtyUk: number
 
     try {
       const agreement = agreements.find((item) => item.NetUid === agreementNetId)
       availableQtyUk = await getOfferProductAvailableQtyUk(netUid, agreementNetId, agreement?.Agreement?.WithVATAccounting)
     } catch {
-      notifications.show({ color: 'red', message: t('Не вдалося перевірити наявність товару. Спробуйте ще раз') })
+      if (contextGenerationRef.current === generation) {
+        notifications.show({ color: 'red', message: t('Не вдалося перевірити наявність товару. Спробуйте ще раз') })
+      }
 
+      return
+    }
+
+    if (contextGenerationRef.current !== generation) {
       return
     }
 
@@ -409,11 +422,13 @@ function NewOfferForm({
         searchValue={clientQuery}
         value={clientNetId}
         onChange={(value) => {
+          contextGenerationRef.current += 1
           setClientNetId(value)
           setSubClientNetId(null)
           setSubClients([])
           setAgreementNetId(null)
           setAgreements([])
+          setLines([])
         }}
         onSearchChange={setClientQuery}
       />
@@ -430,9 +445,11 @@ function NewOfferForm({
           placeholder={t('Без суб-клієнта')}
           value={subClientNetId}
           onChange={(value) => {
+            contextGenerationRef.current += 1
             setSubClientNetId(value)
             setAgreementNetId(null)
             setAgreements([])
+            setLines([])
           }}
         />
       )}
@@ -446,7 +463,13 @@ function NewOfferForm({
         placeholder={isLoadingAgreements ? t('Завантаження') : t('Оберіть договір')}
         rightSection={isLoadingAgreements ? <Loader size="xs" /> : null}
         value={agreementNetId}
-        onChange={setAgreementNetId}
+        onChange={(value) => {
+          if (value !== agreementNetId) {
+            contextGenerationRef.current += 1
+            setAgreementNetId(value)
+            setLines([])
+          }
+        }}
       />
 
       <Select

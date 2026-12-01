@@ -39,7 +39,7 @@ import { WorkbookPeriodField, WorkbookSettings } from './workbook-desk/WorkbookS
 import './warehouse-stock-movement.css'
 
 export type MovementHistoryRun = { token: number; action: ReportHistoryAction; request: StockMovementRequest
-  products: StockMovementLookupItem[]; groups: StockMovementLookupItem[]; storedNames?: Partial<Record<string, Record<string, string>>> }
+  products: StockMovementLookupItem[]; groups: StockMovementLookupItem[]; manufacturers?: StockMovementLookupItem[]; storedNames?: Partial<Record<string, Record<string, string>>> }
 type Props = { callerKey: string | null; canGenerate: boolean; onBusyChange?: (busy: boolean) => void; history?: MovementHistoryRun | null }
 type Setup = { capability: StockMovementCapability; warehouses: StockMovementLookupItem[]; organizations: StockMovementLookupItem[] }
 type Run = { request: StockMovementRequest; result: StockMovementResult }
@@ -138,7 +138,7 @@ function useMovementList<T>(enabled: boolean, load: (signal: AbortSignal) => Pro
   return { items: state.items, failed: state.failed, loaded: state.loaded === true, retry: () => setState(current => ({ ...current, failed: false, attempt: current.attempt + 1 })) }
 }
 
-function useMovementAttributes(enabled: boolean, needsTops: boolean) {
+function useMovementAttributes(enabled: boolean, needsTops: boolean, needsManufacturers: boolean) {
   const tops = useMovementList(enabled && needsTops, async signal => {
     const codes: string[] = []
     for (let offset = 0; offset <= 10000; offset += 30) {
@@ -149,8 +149,18 @@ function useMovementAttributes(enabled: boolean, needsTops: boolean) {
     return codes
   })
   const units = useMovementList(enabled, signal => getStockMovementMeasureUnits(signal))
-  return { tops: tops.items, topsFailed: tops.failed, retryTops: tops.retry, units: units.items, unitsFailed: units.failed, retryUnits: units.retry,
-    loaded: units.loaded && (!needsTops || tops.loaded) }
+  const manufacturers = useMovementList(enabled && needsManufacturers, signal => searchStockMovementManufacturers('', signal))
+  return {
+    tops: tops.items,
+    topsFailed: tops.failed,
+    retryTops: tops.retry,
+    units: units.items,
+    unitsFailed: units.failed,
+    retryUnits: units.retry,
+    manufacturers: manufacturers.items,
+    manufacturersFailed: manufacturers.failed,
+    loaded: units.loaded && (!needsTops || tops.loaded) && (!needsManufacturers || manufacturers.loaded),
+  }
 }
 
 function QuantityCell({ value, negativeRed, reason }: { value: number | null; negativeRed: boolean; reason: string }) {
@@ -257,8 +267,13 @@ export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChan
       || history.request.Filters?.some(filter => filter.Field === 'top')
     ),
   )
+  const historyNeedsManufacturers = Boolean(
+    history
+      && history.manufacturers === undefined
+      && history.request.Filters?.some(filter => filter.Field === 'manufacturer'),
+  )
   const draftNeedsTops = Boolean(draft?.filterRows.some(row => row.field === 'top'))
-  const attributes = useMovementAttributes(enabled, historyNeedsTops || draftNeedsTops)
+  const attributes = useMovementAttributes(enabled, historyNeedsTops || draftNeedsTops, historyNeedsManufacturers)
   const typed = draft ? stockMovementTypedText(draft) : ''
   const [typedText] = useDebouncedValue(typed, 400)
   const busy = status !== 'idle'
@@ -347,7 +362,9 @@ export function WarehouseStockMovementPanel({ callerKey, canGenerate, onBusyChan
     handledHistory.current = run.token
     const restored = movementDraftFromHistory(run.request, value.capability, defaultStockMovementDraft(value.capability), {
       warehouses: value.warehouses, organizations: value.organizations, units: attributes.unitsFailed ? null : attributes.units,
-      tops: attributes.topsFailed ? null : attributes.tops, products: run.products, groups: run.groups, storedNames: run.storedNames })
+      tops: attributes.topsFailed ? null : attributes.tops, products: run.products, groups: run.groups,
+      manufacturers: run.manufacturers ?? (attributes.manufacturersFailed ? null : attributes.manufacturers),
+      storedNames: run.storedNames })
     setDraft(restored.draft)
     setRun(null)
     setHistoryNotice(droppedSettingsLine(restored.dropped))

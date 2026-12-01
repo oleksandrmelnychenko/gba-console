@@ -450,11 +450,12 @@ function useSupplyUkraineOrdersPageController() {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
     const offset = (page - 1) * pageSize
+    const isAllTypes = activeFilters.type === 'all'
     const params = {
       currencyId: activeFilters.currencyId,
       from: activeFilters.from,
-      limit: pageSize,
-      offset,
+      limit: isAllTypes ? page * pageSize : pageSize,
+      offset: isAllTypes ? 0 : offset,
       supplierName: activeFilters.supplier,
       to: activeFilters.to,
       value: activeFilters.search ?? '',
@@ -495,9 +496,16 @@ function useSupplyUkraineOrdersPageController() {
       })
   }, [activeFilters, filterError, page, pageSize, reloadKey, t])
 
+  const pageOffset = (page - 1) * pageSize
   const rows = useMemo(
-    () => buildRows(state.toUkraineOrders, state.directOrders),
-    [state.directOrders, state.toUkraineOrders],
+    () => buildRows(
+      state.toUkraineOrders,
+      state.directOrders,
+      activeFilters.type === 'all' ? pageOffset : 0,
+      pageSize,
+      pageOffset,
+    ),
+    [activeFilters.type, pageOffset, pageSize, state.directOrders, state.toUkraineOrders],
   )
   const totalQty = state.toUkraineTotal + state.directTotal
   const totalPages = Math.max(1, Math.ceil(totalQty / pageSize))
@@ -2189,6 +2197,9 @@ function DownloadDocumentModal({
 function buildRows(
   toUkraineOrders: SupplyOrderUkraine[],
   directOrders: DirectSupplyOrder[],
+  sliceStart = 0,
+  pageSize = Number.POSITIVE_INFINITY,
+  indexOffset = 0,
 ): SupplyUkraineOrderRow[] {
   const supplierNames = buildSupplierDisplayNames([
     ...toUkraineOrders.map((order) => order.Supplier),
@@ -2199,7 +2210,9 @@ function buildRows(
     ...directOrders.map((order) => ({ ...mapDirectOrderRow(order), supplier: resolveSupplierName(order.Client, supplierNames) })),
   ].sort(compareRows)
 
-  return baseRows.map((row, index) => ({ ...row, index: index + 1 }))
+  return baseRows
+    .slice(sliceStart, sliceStart + pageSize)
+    .map((row, index) => ({ ...row, index: indexOffset + index + 1 }))
 }
 
 function mapToUkraineOrderRow(order: SupplyOrderUkraine): SupplyUkraineOrderRow {

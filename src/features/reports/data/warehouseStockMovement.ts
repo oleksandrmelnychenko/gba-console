@@ -581,7 +581,9 @@ export function summarizeStockMovementFilters(draft: StockMovementDraft, warehou
       case 'documentText': lines.push(`Документ руху Містить ${values}`); break
     }
   }
-  for (const condition of draft.conditions)
+  for (const condition of draft.conditions) {
+    if (!Number.isFinite(condition.Value)) continue
     lines.push(`Кількість ${STOCK_MOVEMENT_MEASURE_LABELS[condition.Measure].toLocaleLowerCase('uk')} ${STOCK_MOVEMENT_COMPARISON_LABELS[condition.Comparison]} ${condition.Value}`)
+  }
   return lines
 }

@@ -759,28 +759,32 @@ function DifferenceText({ item }: { item: ActReconciliationItem }) {
 }
 
 function buildStorageColumns(items: ActReconciliationItem[]): DataTableColumn<ActReconciliationItem>[] {
-  const availabilities = items[0]?.Availabilities || []
+  const seenStorageNetUids = new Set<string>()
+  const columns: DataTableColumn<ActReconciliationItem>[] = []
 
-  return availabilities.reduce<DataTableColumn<ActReconciliationItem>[]>((columns, availability) => {
-    const storageNetUid = availability.Storage?.NetUid
+  for (const item of items) {
+    for (const availability of item.Availabilities || []) {
+      const storageNetUid = availability.Storage?.NetUid
 
-    if (!storageNetUid) {
-      return columns
+      if (!storageNetUid || seenStorageNetUids.has(storageNetUid)) {
+        continue
+      }
+
+      seenStorageNetUids.add(storageNetUid)
+      columns.push({
+        id: `storage-${storageNetUid}`,
+        header: availability.Storage?.Name || '-',
+        width: 110,
+        minWidth: 90,
+        align: 'right',
+        enableSorting: false,
+        accessor: (row) => getStorageQty(row, storageNetUid),
+        cell: (row) => displayValue(getStorageQty(row, storageNetUid)),
+      })
     }
+  }
 
-    columns.push({
-      id: `storage-${storageNetUid}`,
-      header: availability.Storage?.Name || '-',
-      width: 110,
-      minWidth: 90,
-      align: 'right',
-      enableSorting: false,
-      accessor: (item) => getStorageQty(item, storageNetUid),
-      cell: (item) => displayValue(getStorageQty(item, storageNetUid)),
-    })
-
-    return columns
-  }, [])
+  return columns
 }
 
 function getStorageQty(item: ActReconciliationItem, storageNetUid: string): number | undefined {

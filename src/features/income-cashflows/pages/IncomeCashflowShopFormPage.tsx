@@ -28,7 +28,7 @@ import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import {
@@ -201,6 +201,9 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
   const [retailClientOptionSubmitGuard] = useState(
     createAutocompleteOptionSubmitGuard,
   )
+  const [clientInvoiceOptionSubmitGuard] = useState(
+    createAutocompleteOptionSubmitGuard,
+  )
   const [movementOptionSubmitGuard] = useState(
     createAutocompleteOptionSubmitGuard,
   )
@@ -329,6 +332,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
         amount: amount || current.amount,
         autoAllocate: Boolean(autoAllocate),
         clientInvoiceSearch: nextSelectedDebt ? getDebtDocumentNumber(nextSelectedDebt) : '',
+        exchangeRate: 0,
         organizationValue: nextOrganization ? getEntityValue(nextOrganization) : '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
         retailClientSearch: retailClient ? getRetailClientLabel(retailClient) : current.retailClientSearch || retailClientId,
@@ -479,7 +483,11 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
     const fromCurrencyNetId = selectedCurrency?.NetUid
     const toCurrencyNetId = selectedAgreementCurrency?.NetUid
 
-    if (!fromCurrencyNetId || !toCurrencyNetId) {
+    if (
+      !fromCurrencyNetId
+      || !toCurrencyNetId
+      || currenciesMatch(selectedCurrency, selectedAgreementCurrency)
+    ) {
       return
     }
 
@@ -491,16 +499,23 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
       toCurrencyNetId,
     })
       .then((nextRate) => {
-        if (!cancelled && nextRate > 0) {
-          setForm((current) => ({ ...current, exchangeRate: nextRate }))
+        if (!cancelled) {
+          setForm((current) => ({
+            ...current,
+            exchangeRate: nextRate > 0 ? nextRate : 0,
+          }))
         }
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!cancelled) {
+          setForm((current) => ({ ...current, exchangeRate: 0 }))
+        }
+      })
 
     return () => {
       cancelled = true
     }
-  }, [form.date, form.time, selectedAgreementCurrency?.NetUid, selectedCurrency?.NetUid, setForm])
+  }, [form.date, form.time, selectedAgreementCurrency, selectedCurrency, setForm])
 
   useEffect(() => {
     const amount = form.amount
@@ -551,6 +566,11 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
       return
     }
 
+    if (selectedRetailClient && getRetailClientLabel(selectedRetailClient) === value) {
+      updateForm({ retailClientSearch: value })
+      return
+    }
+
     retailClientSelectionRequestGuard.invalidate()
     setResolvingClient(false)
     setSelectedRetailClient(null)
@@ -559,6 +579,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
     setForm((current) => ({
       ...current,
       clientInvoiceSearch: '',
+      exchangeRate: 0,
       organizationValue: '',
       paymentRegisterValue: '',
       retailClientSearch: value,
@@ -586,6 +607,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
     setForm((current) => ({
       ...current,
       clientInvoiceSearch: '',
+      exchangeRate: 0,
       organizationValue: '',
       paymentRegisterValue: '',
       selectedAgreementValue: '',
@@ -627,9 +649,11 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
       return
     }
 
-    retailClientOptionSubmitGuard.markSubmitted(value)
+    const label = getRetailClientLabel(retailClient)
+    retailClientOptionSubmitGuard.markSubmitted(label)
+    setRetailClients((current) => includeEntity(current, retailClient))
     updateForm({
-      retailClientSearch: getRetailClientLabel(retailClient),
+      retailClientSearch: label,
       selectedRetailClientValue: netId,
     })
     void loadRetailAgreements(netId, retailClient)
@@ -642,6 +666,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
 
     updateForm({
       clientInvoiceSearch: '',
+      exchangeRate: 0,
       organizationValue: value || '',
       paymentRegisterValue: '',
       selectedAgreementValue: agreement?.Agreement ? getEntityValue(agreement.Agreement) : '',
@@ -656,6 +681,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
     const currency = register?.PaymentCurrencyRegisters?.[0]?.Currency || null
 
     updateForm({
+      exchangeRate: 0,
       paymentRegisterValue: value || '',
       selectedCurrencyValue: currency ? getEntityValue(currency) : '',
     })
@@ -664,6 +690,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
   function handleAgreementChanged(value: string | null) {
     updateForm({
       clientInvoiceSearch: '',
+      exchangeRate: 0,
       selectedAgreementValue: value || '',
       selectedDebtValues: [],
       selectedShopSaleValue: '',
@@ -681,15 +708,22 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
       return
     }
 
-    movementOptionSubmitGuard.markSubmitted(value)
+    const label = getEntityName(movement)
+    movementOptionSubmitGuard.markSubmitted(label)
+    setPaymentMovements((current) => includeEntity(current, movement))
     updateForm({
-      movementSearch: getEntityName(movement),
+      movementSearch: label,
       selectedMovementValue: getEntityValue(movement),
     })
   }
 
   function handleMovementSearchChanged(value: string) {
     if (movementOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ movementSearch: value })
+      return
+    }
+
+    if (activeMovement && getEntityName(activeMovement) === value) {
       updateForm({ movementSearch: value })
       return
     }
@@ -770,10 +804,31 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
   }
 
   function handleClientInvoiceSearchChanged(value: string) {
-    updateForm({
-      clientInvoiceSearch: value,
-      selectedDebtValues: [],
-      selectedShopSaleValue: '',
+    if (clientInvoiceOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ clientInvoiceSearch: value })
+      return
+    }
+
+    setForm((current) => {
+      if (current.selectedDebtValues.length === 1) {
+        const selectedDebt = selectIncomeCashflowDebtTargets(
+          visibleDebts,
+          current.selectedDebtValues,
+        )[0]
+        if (selectedDebt && getDebtDocumentNumber(selectedDebt) === value) {
+          return {
+            ...current,
+            clientInvoiceSearch: value,
+          }
+        }
+      }
+
+      return {
+        ...current,
+        clientInvoiceSearch: value,
+        selectedDebtValues: [],
+        selectedShopSaleValue: '',
+      }
     })
   }
 
@@ -786,12 +841,14 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
       return
     }
 
+    const invoiceLabel = getDebtDocumentNumber(debt)
+    clientInvoiceOptionSubmitGuard.markSubmitted(invoiceLabel)
     updateForm({
       amount: currenciesMatch(selectedCurrency, selectedAgreementCurrency)
         ? readDebtTotal(debt)
         : form.amount,
       autoAllocate: false,
-      clientInvoiceSearch: getDebtDocumentNumber(debt),
+      clientInvoiceSearch: invoiceLabel,
       selectedDebtValues: [getIncomeCashflowDebtTargetValue(debt)],
       selectedShopSaleValue: '',
     })
@@ -983,7 +1040,7 @@ function IncomeCashflowShopFormPageContent({ searchParams, onClose, onSaved }: I
               required
               searchable
               value={form.selectedCurrencyValue || null}
-              onChange={(value) => updateForm({ selectedCurrencyValue: value || '' })}
+              onChange={(value) => updateForm({ exchangeRate: 0, selectedCurrencyValue: value || '' })}
             />
             <Select
               className="cashflow-field-agreement"
@@ -1417,7 +1474,11 @@ function buildIncomePaymentOrder({
     ClientAgreement: paymentAgreementWithoutDocumentaryRead(selectedAgreement),
     Comment: form.comment.trim(),
     Currency: selectedCurrency,
-    ExchangeRate: form.exchangeRate || undefined,
+    ExchangeRate:
+      !currenciesMatch(selectedCurrency, selectedAgreement.Agreement?.Currency)
+      && form.exchangeRate > 0
+        ? form.exchangeRate
+        : undefined,
     FromDate: toIsoDateTime(form.date, form.time),
     IncomePaymentOrderType: resolveIncomePaymentOrderType(
       selectedRegister.Type,
@@ -1942,9 +2003,7 @@ function formatDate(value?: string): string {
 }
 
 function toIsoDateTime(dateValue: string, timeValue: string): string {
-  const date = new Date(`${dateValue || formatLocalDate(new Date())}T${timeValue || '00:00'}`)
-
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString()
+  return formatLocalInputDateTime(dateValue, timeValue || '00:00')
 }
 
 function toTimeValue(date: Date): string {

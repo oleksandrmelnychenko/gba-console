@@ -184,4 +184,166 @@ describe('DataTable v2 performance & accessibility contracts', () => {
     expect((screen.getByLabelText('row-1:qty') as HTMLInputElement).value).toBe('15')
     expect((screen.getByLabelText('row-2:qty') as HTMLInputElement).value).toBe('2')
   })
+
+  it('includes expanded detail row height in virtualizer measurements so open panels stay mounted while scrolling', () => {
+    const clientWidthSpy = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('data-table-scroll') ? 960 : 0
+      })
+    const clientHeightSpy = vi
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('data-table-scroll') ? 320 : 0
+      })
+    const offsetHeightSpy = vi
+      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('data-table-expanded-row')) return 420
+        if (this.classList.contains('data-table-row')) return 32
+        return 0
+      })
+
+    try {
+      const data: Item[] = Array.from({ length: 120 }, (_, i) => ({
+        id: `id-${i}`,
+        code: `ITEM-${i}`,
+      }))
+      const columns = [{ id: 'code', header: 'Код', accessor: (row: Item) => row.code }]
+
+      const { container } = render(
+        <MantineProvider env="test">
+          <I18nProvider>
+            <DataTable
+              columns={columns}
+              data={data}
+              getRowId={(row) => row.id}
+              height={320}
+              renderExpandedRow={(row) => <div data-testid={`expanded-${row.id}`}>Деталі {row.code}</div>}
+              showToolbar={false}
+              tableId="virtual-expanded-row-test"
+            />
+          </I18nProvider>
+        </MantineProvider>,
+      )
+
+      const expandButtons = screen.getAllByRole('button', { name: 'Розгорнути рядок' })
+      fireEvent.click(expandButtons[0]!)
+      expect(screen.getByTestId('expanded-id-0')).toBeTruthy()
+
+      const scrollEl = container.querySelector('.data-table-scroll') as HTMLDivElement
+      Object.defineProperty(scrollEl, 'scrollTop', { configurable: true, value: 416, writable: true })
+      fireEvent.scroll(scrollEl)
+
+      // At scrollTop=416px, row 0 (32 + 420 = 452px) is still in viewport and must remain mounted.
+      expect(screen.getByTestId('expanded-id-0')).toBeTruthy()
+    } finally {
+      offsetHeightSpy.mockRestore()
+      clientHeightSpy.mockRestore()
+      clientWidthSpy.mockRestore()
+    }
+  })
+
+  it('accounts for fill-stretched pinned column width in subsequent sticky left offsets', () => {
+    const clientWidthSpy = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('data-table-scroll') ? 1366 : 0
+      })
+
+    try {
+      const data: Item[] = [{ id: '1', code: 'C-01' }]
+      const columns = [
+        { id: 'status', header: 'Статус', width: 48, cell: () => 'OK' },
+        { id: 'client', header: 'Клієнт', width: 280, fill: true, accessor: (row: Item) => row.code },
+        { id: 'solvency', header: 'Оцінка', width: 96, cell: () => 'A' },
+        { id: 'rest', header: 'Інше', width: 1058, cell: () => '—' },
+      ]
+
+      const { container } = render(
+        <MantineProvider>
+          <I18nProvider>
+            <DataTable
+              columns={columns}
+              data={data}
+              defaultLayout={{ columnPinning: { left: ['status', 'client', 'solvency'] } }}
+              getRowId={(row) => row.id}
+              minWidth={1570}
+              renderExpandedRow={() => <div />}
+              showToolbar={false}
+              summaryCells={{ client: 'Всього', solvency: '100%' }}
+              tableId="pinned-fill-offset-test"
+            />
+          </I18nProvider>
+        </MantineProvider>,
+      )
+
+      // Leading expand column = 40px, status = 48px, base total = 40+48+280+96+1058 = 1522px,
+      // minWidth + 40 = 1610px => client stretches by +88px to 368px => solvency left = 40+48+368 = 456px.
+      const headers = container.querySelectorAll('thead th')
+      const solvencyHeader = headers[3] as HTMLElement
+      expect(solvencyHeader.style.left).toBe('456px')
+
+      const solvencyCell = container.querySelector('tbody td[data-column-id="solvency"]') as HTMLElement
+      expect(solvencyCell.style.left).toBe('456px')
+
+      const footerCells = container.querySelectorAll('tfoot td')
+      expect((footerCells[3] as HTMLElement).style.left).toBe('456px')
+    } finally {
+      clientWidthSpy.mockRestore()
+    }
+  })
+
+  it('hides column-hiding menu item when toolbar layout recovery controls are not rendered', () => {
+    const clientWidthSpy = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('data-table-scroll') ? 960 : 0
+      })
+
+    try {
+      const data: Item[] = [{ id: '1', code: 'ROW-1' }]
+      const columns = [
+        { id: 'code', header: 'Код', accessor: (row: Item) => row.code },
+      ]
+
+      const { container, rerender } = render(
+        <MantineProvider env="test">
+          <I18nProvider>
+            <DataTable
+              columns={columns}
+              data={data}
+              showLayoutControls
+              showToolbar={false}
+              tableId="no-toolbar-hide-guard-test"
+            />
+          </I18nProvider>
+        </MantineProvider>,
+      )
+
+      fireEvent.click(container.querySelector('.data-table-column-menu')!)
+      expect(screen.queryByText('Приховати колонку')).toBeNull()
+      expect(screen.getByText('Закріпити зліва')).toBeTruthy()
+      fireEvent.click(container.querySelector('.data-table-column-menu')!)
+
+      rerender(
+        <MantineProvider env="test">
+          <I18nProvider>
+            <DataTable
+              columns={columns}
+              data={data}
+              showLayoutControls
+              showToolbar
+              tableId="no-toolbar-hide-guard-test"
+            />
+          </I18nProvider>
+        </MantineProvider>,
+      )
+
+      fireEvent.click(container.querySelector('.data-table-column-menu')!)
+      expect(screen.getByText('Приховати колонку')).toBeTruthy()
+    } finally {
+      clientWidthSpy.mockRestore()
+    }
+  })
 })

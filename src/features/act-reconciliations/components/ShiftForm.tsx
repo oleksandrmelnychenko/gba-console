@@ -59,6 +59,10 @@ export function ShiftForm({
   const showPlacement = displayQtyField && Boolean(toStorage) && !toStorage?.ForDefective
 
   const qtyError = getQtyError(qty, maxAvailableQty, displayQtyField, t)
+  const sameStorageError =
+    fromStorageNetId && toStorageNetId && fromStorageNetId === toStorageNetId
+      ? t('Склад відправлення та склад отримання мають відрізнятися')
+      : null
   const placementComplete =
     !showPlacement ||
     (Boolean(placement.storageNumber) && Boolean(placement.rowNumber) && Boolean(placement.cellNumber))
@@ -66,6 +70,7 @@ export function ShiftForm({
     Boolean(fromDate) &&
     Boolean(fromStorageNetId) &&
     Boolean(toStorageNetId) &&
+    !sameStorageError &&
     !qtyError &&
     placementComplete &&
     !isSubmitting &&
@@ -114,6 +119,7 @@ export function ShiftForm({
         searchable
         data={storageOptions}
         disabled={storagesLoading}
+        error={sameStorageError}
         label={t('На склад')}
         placeholder={storagesLoading ? `${t('Завантаження')}...` : ''}
         value={toStorageNetId || null}
@@ -169,7 +175,7 @@ function getQtyError(
 
   const parsed = Number(qty)
 
-  if (!qty || Number.isNaN(parsed) || parsed < 1) {
+  if (!qty || Number.isNaN(parsed) || !Number.isFinite(parsed) || parsed <= 0) {
     return t('Вкажіть кількість')
   }
 

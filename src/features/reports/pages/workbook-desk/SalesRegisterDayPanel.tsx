@@ -55,9 +55,15 @@ export function SalesRegisterDayPanel({ workbook }: { workbook?: WorkbookRegiste
   const { t } = useI18n()
   const today = formatKyivBusinessDate()
   const yesterday = previousKyivDay(today) ?? ''
-  const initial = workbook && (workbook.from !== today || workbook.to !== today) ? workbook : { from: yesterday, to: yesterday }
-  const [day, setDay] = useState(initial.to)
-  const [from, setFrom] = useState(initial.from)
+  const useWorkbookRange = Boolean(workbook && (workbook.from !== today || workbook.to !== today))
+  const initialTo = useWorkbookRange && workbook
+    ? (yesterday && workbook.to > yesterday ? yesterday : workbook.to)
+    : yesterday
+  const initialFrom = useWorkbookRange && workbook
+    ? (initialTo && workbook.from > initialTo ? initialTo : workbook.from)
+    : yesterday
+  const [day, setDay] = useState(initialTo)
+  const [from, setFrom] = useState(initialFrom)
   const [world, setWorld] = useState('Fenix')
   const [search, setSearch] = useState('')
   const { result, error, loading, page, request } = useRegisterReport()

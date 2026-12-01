@@ -231,7 +231,11 @@ export function OutgoingCashOrderForm({ onCancel, onCreated }: OutgoingCashOrder
 
   function handleOrganizationChanged(value: string | null) {
     const organization = organizations.find((item) => getEntityValue(item) === value) || null
-    const nextRegisters = paymentRegisters.filter((register) => isRegisterForOrganization(register, organization))
+    const nextRegisters = paymentRegisters.filter(
+      (register) =>
+        isRegisterForOrganization(register, organization) &&
+        (registerTypeFilter === null || register.Type === registerTypeFilter),
+    )
     const mainRegister = nextRegisters.find((register) => register.IsMain) || nextRegisters[0] || null
     const currencyRegister = mainRegister?.PaymentCurrencyRegisters?.[0] || null
 
@@ -253,15 +257,18 @@ export function OutgoingCashOrderForm({ onCancel, onCreated }: OutgoingCashOrder
   }
 
   function handleMovementSubmit(value: string) {
-    const movement = paymentMovements.find((item) => getEntityValue(item) === value)
+    const movement =
+      paymentMovements.find((item) => getEntityValue(item) === value) ||
+      paymentMovements.find((item) => (item.OperationName || '') === value)
 
     if (!movement) {
       return
     }
 
-    movementOptionSubmitGuard.markSubmitted(value)
+    const movementLabel = movement.OperationName || ''
+    movementOptionSubmitGuard.markSubmitted(movementLabel)
     updateForm({
-      movementSearch: movement.OperationName || '',
+      movementSearch: movementLabel,
       selectedMovementValue: getEntityValue(movement),
     })
   }
@@ -273,10 +280,11 @@ export function OutgoingCashOrderForm({ onCancel, onCreated }: OutgoingCashOrder
       return
     }
 
-    userOptionSubmitGuard.markSubmitted(value)
+    const userLabel = getUserLabel(user)
+    userOptionSubmitGuard.markSubmitted(userLabel)
     updateForm({
       selectedColleagueValue: getEntityValue(user),
-      userSearch: getUserLabel(user),
+      userSearch: userLabel,
     })
   }
 
@@ -286,9 +294,17 @@ export function OutgoingCashOrderForm({ onCancel, onCreated }: OutgoingCashOrder
       return
     }
 
-    updateForm({
-      movementSearch: value,
-      selectedMovementValue: '',
+    setForm((current) => {
+      const currentSelected = paymentMovements.find(
+        (movement) => getEntityValue(movement) === current.selectedMovementValue,
+      )
+      const keepSelected = Boolean(currentSelected) && (currentSelected?.OperationName || '') === value
+
+      return {
+        ...current,
+        movementSearch: value,
+        selectedMovementValue: keepSelected ? current.selectedMovementValue : '',
+      }
     })
   }
 
@@ -298,9 +314,15 @@ export function OutgoingCashOrderForm({ onCancel, onCreated }: OutgoingCashOrder
       return
     }
 
-    updateForm({
-      selectedColleagueValue: '',
-      userSearch: value,
+    setForm((current) => {
+      const currentSelected = users.find((user) => getEntityValue(user) === current.selectedColleagueValue)
+      const keepSelected = Boolean(currentSelected) && getUserLabel(currentSelected) === value
+
+      return {
+        ...current,
+        selectedColleagueValue: keepSelected ? current.selectedColleagueValue : '',
+        userSearch: value,
+      }
     })
   }
 

@@ -118,14 +118,38 @@ describe('wizard final submission controller', () => {
     expect(loadSalesPendingMutation(scope)).toBeNull()
   })
 
-  it('keeps draft saving separate from final creation and closing', async () => {
-    const props = options()
-    const { result } = renderHook(useWizardSaleSubmission, { initialProps: props })
-    await act(async () => { expect(await result.current.saveSale()).toBe(true) })
+  it('keeps draft saving separate from final creation and closing across create and edit flows', async () => {
+    const createProps = options()
+    const { result: createResult } = renderHook(useWizardSaleSubmission, { initialProps: createProps })
+    await act(async () => { expect(await createResult.current.saveSale()).toBe(true) })
+    expect(mocks.create).toHaveBeenCalledOnce()
+    expect(mocks.create.mock.calls[0]?.[0]).toMatchObject({ IsEdited: true })
+    expect(mocks.update).not.toHaveBeenCalled()
+    expect(createProps.onSaved).toHaveBeenCalledWith(sale)
+    expect(createProps.onCreated).not.toHaveBeenCalled()
+    expect(createProps.onClose).not.toHaveBeenCalled()
+
+    const editProps = { ...options(), submitFlow: 'edit' as const }
+    const { result: editResult } = renderHook(useWizardSaleSubmission, { initialProps: editProps })
+    await act(async () => { expect(await editResult.current.saveSale()).toBe(true) })
     expect(mocks.update).toHaveBeenCalledOnce()
-    expect(mocks.create).not.toHaveBeenCalled()
-    expect(props.onSaved).toHaveBeenCalledWith(sale)
-    expect(props.onCreated).not.toHaveBeenCalled()
-    expect(props.onClose).not.toHaveBeenCalled()
+    expect(editProps.onSaved).toHaveBeenCalledWith(sale)
+    expect(editProps.onCreated).not.toHaveBeenCalled()
+    expect(editProps.onClose).not.toHaveBeenCalled()
+  })
+
+  it('updates TransporterId alongside Transporter when switching carriers', async () => {
+    const props = options()
+    props.sale = { ...sale, Transporter: { Id: 11, Name: 'Old' }, TransporterId: 11 }
+    props.value = { ...props.value, transporter: { Id: 22, Name: 'New' } }
+    const { result } = renderHook(useWizardSaleSubmission, { initialProps: props })
+
+    await act(async () => { await result.current.submitSale() })
+
+    expect(mocks.create).toHaveBeenCalledOnce()
+    expect(mocks.create.mock.calls[0]?.[0]).toMatchObject({
+      Transporter: { Id: 22, Name: 'New' },
+      TransporterId: 22,
+    })
   })
 })

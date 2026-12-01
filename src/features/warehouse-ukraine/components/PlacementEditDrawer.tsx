@@ -124,15 +124,25 @@ export function PlacementEditDrawer({
     const excludedQty = placement ? sumQtyExcept(placements, placement) : placedQty
     const defaultQty = placement?.Qty || Math.max(rowQty - excludedQty, 0)
     const hasAddresses = availableAddresses.length > 0
+    const isExistingCustomOrKnownPlacement = Boolean(placement && !isPlaceholderPlacement(placement))
+    const matchedAddress = isExistingCustomOrKnownPlacement && placement
+      ? availableAddresses.find(
+          (address) =>
+            ((address.StorageNumber || '') === (placement.StorageNumber || '') &&
+              (address.RowNumber || '') === (placement.RowNumber || '') &&
+              (address.CellNumber || '') === (placement.CellNumber || '')) ||
+            address.Address === buildAddress(placement),
+        )
+      : undefined
 
     setError(null)
     setDraft({
       editing: placement,
-      useNewAddress: !hasAddresses,
-      storageNumber: placement?.StorageNumber || '',
-      rowNumber: placement?.RowNumber || '',
-      cellNumber: placement?.CellNumber || '',
-      selectedAddress: hasAddresses ? availableAddresses[0].Address || '' : '',
+      useNewAddress: isExistingCustomOrKnownPlacement ? !matchedAddress : !hasAddresses,
+      storageNumber: isExistingCustomOrKnownPlacement ? placement?.StorageNumber || '' : '',
+      rowNumber: isExistingCustomOrKnownPlacement ? placement?.RowNumber || '' : '',
+      cellNumber: isExistingCustomOrKnownPlacement ? placement?.CellNumber || '' : '',
+      selectedAddress: matchedAddress?.Address || (hasAddresses ? availableAddresses[0].Address || '' : ''),
       qty: defaultQty,
     })
   }

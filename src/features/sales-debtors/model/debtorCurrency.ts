@@ -54,9 +54,20 @@ export function getStructureCurrencyTotals(total: DebtorDebtTotal | null): Debto
   }
 
   if (Array.isArray(total.Currencies)) {
-    return total.Currencies.filter((item) =>
-      toFiniteNumber(item.Total) !== 0 || item.TotalInEuro === null || toFiniteNumber(item.TotalInEuro) !== 0 ||
-      toFiniteNumber(item.CreditBalance) !== 0 || item.CreditBalanceEuro === null || toFiniteNumber(item.CreditBalanceEuro) !== 0,
+    return total.Currencies.filter(
+      (item) =>
+        toFiniteNumber(item.Total) !== 0 ||
+        item.TotalInEuro === null ||
+        toFiniteNumber(item.TotalInEuro) !== 0 ||
+        toFiniteNumber(item.CreditBalance) !== 0 ||
+        item.CreditBalanceEuro === null ||
+        toFiniteNumber(item.CreditBalanceEuro) !== 0 ||
+        toFiniteNumber(item.Advance) !== 0 ||
+        item.AdvanceEuro === null ||
+        toFiniteNumber(item.AdvanceEuro) !== 0 ||
+        toFiniteNumber(item.NetBalance) !== 0 ||
+        item.NetBalanceEuro === null ||
+        toFiniteNumber(item.NetBalanceEuro) !== 0,
     )
   }
 

@@ -97,7 +97,7 @@ export function SalesPanel({ netId }: SalesPanelProps) {
         const nextSales = await getSalesByClient({
           netId,
           from: parseDateInputValue(fromKey, new Date()),
-          to: parseDateInputValue(toKey, new Date()),
+          to: parseDateInputValue(toKey, new Date(), true),
         })
 
         if (!cancelled) {

@@ -45,12 +45,14 @@ type ProFormCardState = {
   files: File[]
   isEditing: boolean
   isSaving: boolean
+  orderNetUid?: string
 }
 
 type ProFormCardAction =
   | { type: 'addFiles', files: File[] }
   | { type: 'cancel', order: DirectSupplyOrder }
   | { type: 'removeLocalDocument', document: SupplyProFormDocument }
+  | { type: 'saved', order: DirectSupplyOrder }
   | { type: 'setDraft', patch: Partial<SupplyProForm> }
   | { type: 'setSaving', value: boolean }
   | { type: 'startEditing' }
@@ -154,7 +156,7 @@ export function DirectSupplyOrderProFormCard({
 
         if (nextOrder) {
           onOrderUpdated(nextOrder)
-          dispatch({ type: 'sync', order: nextOrder })
+          dispatch({ type: 'saved', order: nextOrder })
         } else {
           await onReload()
         }
@@ -329,8 +331,25 @@ function proFormCardReducer(state: ProFormCardState, action: ProFormCardAction):
         files: mergeProFormFiles(state.files, action.files),
       }
     case 'cancel':
-    case 'sync':
+    case 'saved':
       return createInitialProFormCardState(action.order)
+    case 'sync': {
+      if (state.isEditing && state.orderNetUid === action.order.NetUid) {
+        const incomingProForm = action.order.SupplyProForm
+        return {
+          ...state,
+          draft: {
+            ...state.draft,
+            Id: incomingProForm?.Id ?? state.draft.Id,
+            NetUid: incomingProForm?.NetUid ?? state.draft.NetUid,
+            PaymentDeliveryProtocols: incomingProForm?.PaymentDeliveryProtocols ?? state.draft.PaymentDeliveryProtocols,
+            Updated: incomingProForm?.Updated ?? state.draft.Updated,
+          },
+        }
+      }
+
+      return createInitialProFormCardState(action.order)
+    }
     case 'removeLocalDocument':
       return {
         ...state,
@@ -366,6 +385,7 @@ function createInitialProFormCardState(order: DirectSupplyOrder): ProFormCardSta
     files: [],
     isEditing: false,
     isSaving: false,
+    orderNetUid: order.NetUid,
   }
 }
 

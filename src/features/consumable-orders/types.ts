@@ -63,8 +63,12 @@ export type PaymentCurrencyRegister = EntityFields & {
 }
 
 export type PaymentRegister = EntityFields & {
+  IsActive?: boolean
+  IsMain?: boolean
+  IsSelected?: boolean
   Name?: string
   Organization?: Organization | null
+  OrganizationId?: number | null
   PaymentCurrencyRegisters?: PaymentCurrencyRegister[]
   Type?: number
 }
@@ -119,6 +123,7 @@ export type OutcomePaymentOrder = EntityFields & {
   Comment?: string
   ConsumableProductOrganization?: NamedEntity | null
   DifferenceAmount?: number
+  ExchangeRate?: number
   FromDate?: string
   IsCanceled?: boolean
   IsUnderReport?: boolean

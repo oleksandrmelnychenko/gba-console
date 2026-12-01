@@ -51,6 +51,7 @@ export type SalesReturnClient = NamedEntity & {
   ClientAgreements?: SalesReturnClientAgreement[]
   RegionCode?: SalesReturnRegionCode | null
   SubClients?: SalesReturnClientSubClient[]
+  USREOU?: string
 }
 
 export type SalesReturnClientSubClient = EntityFields & {
@@ -88,15 +89,19 @@ export type SalesReturnOrderItem = EntityFields & {
   TotalAmount?: number
   TotalAmountLocal?: number
   User?: SalesReturnUser | null
+  UserId?: number
 }
 
 export type SalesReturnOrder = EntityFields & {
   OrderItems?: SalesReturnOrderItem[]
   Sale?: SalesReturnSale | null
+  User?: SalesReturnUser | null
+  UserId?: number
 }
 
 export type SalesReturnSale = EntityFields & {
   BaseSalePaymentStatus?: SalesReturnPaymentStatus | null
+  Client?: SalesReturnClient | null
   ClientAgreement?: SalesReturnClientAgreement | null
   Created?: Date | string
   IsAcceptedToPacking?: boolean
@@ -108,11 +113,13 @@ export type SalesReturnSale = EntityFields & {
   TotalAmount?: number
   TotalAmountLocal?: number
   User?: SalesReturnUser | null
+  UserId?: number
 }
 
 export type SalesReturnItem = EntityFields & {
   Amount?: number
   AmountLocal?: number
+  CreatedBy?: SalesReturnUser | null
   OrderItem?: SalesReturnOrderItem | null
   Qty?: number
   SaleReturnItemStatus?: SalesReturnItemStatusValue
@@ -125,6 +132,7 @@ export type SalesReturn = EntityFields & {
   Client?: SalesReturnClient | null
   ClientAgreement?: SalesReturnClientAgreement | null
   CreatedBy?: SalesReturnUser | null
+  CreatedById?: number
   Currency?: SalesReturnCurrency | null
   FromDate?: Date | string
   IsCanceled?: boolean

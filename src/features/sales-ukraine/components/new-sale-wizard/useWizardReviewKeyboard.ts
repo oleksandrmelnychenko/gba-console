@@ -3,6 +3,7 @@ import { getWizardKeyboardSnapshot, isEditableTarget, useWizardKeyboard, useWiza
 
 type Options = {
   contextKey: string
+  canSaveDraft?: boolean
   finalSubmitOutcomePending: boolean
   busy: boolean
   submitSale: () => Promise<void>
@@ -49,7 +50,7 @@ export function useWizardReviewKeyboard(options: Options) {
     if (event.hotkey !== 'Enter' && event.hotkey !== 'Escape') return false
     if (event.nativeEvent.repeat) return true
     if (event.hotkey === 'Escape') {
-      if (current.finalSubmitOutcomePending) (current.onRequestClose ?? current.onClose)?.()
+      if (current.finalSubmitOutcomePending || !(current.canSaveDraft ?? true)) (current.onRequestClose ?? current.onClose)?.()
       else if (!current.busy) {
         cancelFocus()
         confirmRef.current = true
@@ -70,7 +71,7 @@ export function useWizardReviewKeyboard(options: Options) {
     cancelFocus()
     const current = latestRef.current
     const generation = generationRef.current
-    if (current.finalSubmitOutcomePending) { (current.onRequestClose ?? current.onClose)?.(); return }
+    if (current.finalSubmitOutcomePending || !(current.canSaveDraft ?? true)) { (current.onRequestClose ?? current.onClose)?.(); return }
     if (await current.saveSale() && generationRef.current === generation) latestRef.current.onClose?.()
   }, [cancelFocus])
   const handleCancelClose = useCallback(() => {

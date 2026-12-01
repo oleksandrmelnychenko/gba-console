@@ -3,6 +3,7 @@ import { CircleAlert, LayoutDashboard } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AiFeatureBadge } from '../../shared/ai/AiFeatureBadge'
+import { formatKyivBusinessDate } from '../../shared/date/dateTime'
 import { useI18n } from '../../shared/i18n/useI18n'
 import { PageHeaderTitle } from '../../shared/ui/page-header-actions/PageHeaderActions'
 import { ToolbarDateRangeFilter } from '../../shared/ui/ToolbarDateRangeFilter'
@@ -24,11 +25,31 @@ export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [catalog, setCatalog] = useState<DashboardWorkspaceCatalog | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [from, setFrom] = useState(() => firstDayOfCurrentMonth())
-  const [to, setTo] = useState(() => localDateValue(new Date()))
+  const [from, setFrom] = useState(() => firstDayOfMonth(formatKyivBusinessDate()))
+  const [to, setTo] = useState(() => formatKyivBusinessDate())
+  const [today, setToday] = useState(() => formatKyivBusinessDate())
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('month')
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null)
-  const today = useMemo(() => localDateValue(new Date()), [])
+
+  useEffect(() => {
+    const syncToday = () => {
+      const nextToday = formatKyivBusinessDate()
+      setToday((current) => (current === nextToday ? current : nextToday))
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncToday()
+      }
+    }
+
+    window.addEventListener('focus', syncToday)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      window.removeEventListener('focus', syncToday)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -79,31 +100,41 @@ export function DashboardPage() {
     }, { replace: true })
   }
 
+  function refreshToday(): string {
+    const nextToday = formatKyivBusinessDate()
+    setToday((current) => (current === nextToday ? current : nextToday))
+    return nextToday
+  }
+
   function applyPeriodPreset(value: string) {
     const preset = value as Exclude<PeriodPreset, 'custom'>
-    const nextTo = new Date()
-    let nextFrom = new Date(nextTo.getFullYear(), nextTo.getMonth(), nextTo.getDate())
+    const nextTo = refreshToday()
+    let nextFrom = nextTo
 
     if (preset === '7d') {
-      nextFrom.setDate(nextFrom.getDate() - 6)
+      nextFrom = addDays(nextTo, -6)
     } else if (preset === '30d') {
-      nextFrom.setDate(nextFrom.getDate() - 29)
+      nextFrom = addDays(nextTo, -29)
     } else if (preset === 'month') {
-      nextFrom = new Date(nextTo.getFullYear(), nextTo.getMonth(), 1)
+      nextFrom = firstDayOfMonth(nextTo)
     }
 
-    setFrom(localDateValue(nextFrom))
-    setTo(localDateValue(nextTo))
+    setFrom(nextFrom)
+    setTo(nextTo)
     setPeriodPreset(preset)
   }
 
   function applyCustomPeriod(range: { from: string; to: string }) {
-    if (!range.from || !range.to) {
+    const nextFrom = range.from || range.to
+    const nextTo = range.to || range.from
+
+    if (!nextFrom || !nextTo) {
       return
     }
 
-    setFrom(range.from)
-    setTo(range.to)
+    refreshToday()
+    setFrom(nextFrom)
+    setTo(nextTo)
     setPeriodPreset('custom')
   }
 
@@ -155,7 +186,13 @@ export function DashboardPage() {
           )}
 
           {showsSharedPeriod && (
-            <Group className="role-dashboard-period" gap={8} wrap="nowrap">
+            <Group
+              className="role-dashboard-period"
+              gap={8}
+              wrap="nowrap"
+              onFocusCapture={refreshToday}
+              onPointerDownCapture={refreshToday}
+            >
               <Box className="app-filter-field role-dashboard-period-presets">
                 <SegmentedControl
                   aria-label={t('Період')}
@@ -170,7 +207,7 @@ export function DashboardPage() {
                   onChange={applyPeriodPreset}
                 />
               </Box>
-              <ToolbarDateRangeFilter from={from} max={today} to={to} onChange={applyCustomPeriod} />
+              <ToolbarDateRangeFilter required from={from} max={today} to={to} onChange={applyCustomPeriod} />
               <Text className={`role-dashboard-period-range${periodPreset === 'custom' ? ' is-custom' : ''}`} aria-live="polite">
                 {formatDisplayDate(from)} — {formatDisplayDate(to)}
               </Text>
@@ -200,9 +237,8 @@ function readLastWorkspace(): string | null {
   }
 }
 
-function firstDayOfCurrentMonth(): string {
-  const today = new Date()
-  return localDateValue(new Date(today.getFullYear(), today.getMonth(), 1))
+function firstDayOfMonth(dateValue: string): string {
+  return `${dateValue.slice(0, 8)}01`
 }
 
 function formatDisplayDate(value: string): string {
@@ -211,12 +247,5 @@ function formatDisplayDate(value: string): string {
 
 function addDays(value: string, days: number): string {
   const [year, month, day] = value.split('-').map(Number)
-  return localDateValue(new Date(year, month - 1, day + days))
-}
-
-function localDateValue(value: Date): string {
-  const year = value.getFullYear()
-  const month = String(value.getMonth() + 1).padStart(2, '0')
-  const day = String(value.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
 }

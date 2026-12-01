@@ -303,9 +303,12 @@ describe('NewSaleReviewStep persistent file reconciliation', () => {
     renderStep({ canSubmit: false })
 
     const submit = document.querySelector<HTMLButtonElement>('.new-sale-review-actions__primary')
+    const saveDraft = screen.getByRole('button', { name: 'Зберегти' }) as HTMLButtonElement
 
     expect(submit?.disabled).toBe(true)
     expect(submit?.title).toBe('Недостатньо прав для завершення операції')
+    expect(saveDraft.disabled).toBe(true)
+    expect(saveDraft.title).toBe('Недостатньо прав для завершення операції')
     expect(mocks.createSale).not.toHaveBeenCalled()
   })
 
@@ -935,5 +938,49 @@ describe('NewSaleReviewStep persistent file reconciliation', () => {
     }))
     expect(mocks.updateSaleFromData).not.toHaveBeenCalled()
     expect(loadSalesPendingMutation(wizardFileScope)).toBe(null)
+  })
+
+  it('hides draft save in split mode and exits via onRequestClose on Escape without overwriting the source sale', () => {
+    const splitItem = createWizardSplitOrderItem({
+      NetUid: 'source-row-1',
+      Product: { CurrentLocalPrice: 40, CurrentPrice: 10, CurrentPriceEurToUah: 40, NetUid: 'product-1' },
+      Qty: 2,
+      TotalAmount: 20,
+      TotalAmountEurToUah: 80,
+      TotalAmountLocal: 80,
+    }, 1, undefined)
+    mocks.splitItems = [splitItem]
+    const { onClose, onRequestClose } = renderStep()
+
+    expect(screen.queryByRole('button', { name: 'Зберегти' })).toBeNull()
+
+    act(() => {
+      mocks.keyHandler?.({ hotkey: 'Escape', inEditable: false, nativeEvent: new KeyboardEvent('keydown', { key: 'Escape' }) })
+    })
+
+    expect(screen.queryByRole('button', { name: 'Підтвердити закриття' })).toBeNull()
+    expect(onRequestClose).toHaveBeenCalledOnce()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(mocks.updateSaleFromData).not.toHaveBeenCalled()
+    expect(mocks.createSalesUkraineSaleFromData).not.toHaveBeenCalled()
+  })
+
+  it('exits merged mode on Escape via onRequestClose without opening a dead save-draft modal', () => {
+    mocks.mergedSale = {
+      netUid: 'sale-1',
+      orderItems: [{ NetUid: 'item-1', Product: { NetUid: 'product-1' }, Qty: 1 }],
+      unionSale: null,
+    }
+    const { onRequestClose } = renderStep({ canConvertMergedToBill: true })
+
+    expect(screen.queryByRole('button', { name: 'Зберегти' })).toBeNull()
+
+    act(() => {
+      mocks.keyHandler?.({ hotkey: 'Escape', inEditable: false, nativeEvent: new KeyboardEvent('keydown', { key: 'Escape' }) })
+    })
+
+    expect(screen.queryByRole('button', { name: 'Підтвердити закриття' })).toBeNull()
+    expect(onRequestClose).toHaveBeenCalledOnce()
+    expect(mocks.updateSaleFromData).not.toHaveBeenCalled()
   })
 })

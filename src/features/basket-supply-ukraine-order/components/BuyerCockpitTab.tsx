@@ -79,6 +79,13 @@ type BuyerCockpitAction =
   | { type: 'failed'; error: string }
   | { type: 'loaded'; plan: ProducerPlan }
   | { type: 'loading' }
+  | {
+      type: 'patchItemTerms'
+      productId: number
+      moq: number | null
+      orderMultiple: number | null
+      suggestedQty: number
+    }
   | { type: 'reset' }
 
 const initialState: BuyerCockpitState = {
@@ -87,7 +94,7 @@ const initialState: BuyerCockpitState = {
   isLoading: false,
 }
 
-function cockpitReducer(_state: BuyerCockpitState, action: BuyerCockpitAction): BuyerCockpitState {
+function cockpitReducer(state: BuyerCockpitState, action: BuyerCockpitAction): BuyerCockpitState {
   switch (action.type) {
     case 'failed':
       return { plan: null, error: action.error, isLoading: false }
@@ -95,6 +102,27 @@ function cockpitReducer(_state: BuyerCockpitState, action: BuyerCockpitAction): 
       return { plan: action.plan, error: null, isLoading: false }
     case 'loading':
       return { plan: null, error: null, isLoading: true }
+    case 'patchItemTerms':
+      if (!state.plan) {
+        return state
+      }
+      return {
+        ...state,
+        plan: {
+          ...state.plan,
+          items: state.plan.items.map((planItem) =>
+            planItem.product_id === action.productId
+              ? {
+                  ...planItem,
+                  moq: action.moq,
+                  moq_basis: action.moq !== null ? 'buyer' : null,
+                  order_multiple: action.orderMultiple,
+                  suggested_qty: action.suggestedQty,
+                }
+              : planItem,
+          ),
+        },
+      }
     case 'reset':
       return initialState
   }
@@ -407,8 +435,37 @@ function BuyerCockpitTabContent() {
           order_multiple: orderMultiple,
         })
 
+        const nextSuggestedQty = applyTermsToSuggestedQty(item, moq, orderMultiple)
+        dispatch({
+          type: 'patchItemTerms',
+          productId: item.product_id,
+          moq,
+          orderMultiple,
+          suggestedQty: nextSuggestedQty,
+        })
+        setTermsDraft((current) => ({
+          ...current,
+          [item.product_id]: {
+            moq: moq ?? '',
+            order_multiple: orderMultiple ?? '',
+          },
+        }))
+        setDraftQty((current) => {
+          const currentDraftQty = current[item.product_id]
+          const wasCustomized =
+            lastEditedQty.current[item.product_id] !== undefined
+            || (typeof currentDraftQty === 'number' && currentDraftQty !== item.suggested_qty)
+
+          if (wasCustomized || feedbackDecision[item.product_id]) {
+            return current
+          }
+
+          return {
+            ...current,
+            [item.product_id]: nextSuggestedQty,
+          }
+        })
         setTermsStatus((current) => ({ ...current, [item.product_id]: 'saved' }))
-        reload()
       } catch (saveError) {
         setTermsStatus((current) => ({ ...current, [item.product_id]: 'idle' }))
         notifications.show({
@@ -417,7 +474,7 @@ function BuyerCockpitTabContent() {
         })
       }
     },
-    [can, selectedProducerId, t],
+    [can, feedbackDecision, selectedProducerId, t],
   )
 
   const submitFeedback = useCallback(
@@ -1231,6 +1288,30 @@ function toTermsNumber(value: number | '' | undefined, fallback: number | null):
   }
 
   return fallback
+}
+
+function applyTermsToSuggestedQty(
+  item: ReorderSuggestion,
+  moq: number | null,
+  orderMultiple: number | null,
+): number {
+  const baseQty = item.raw_qty ?? item.suggested_qty
+
+  if (!Number.isFinite(baseQty) || baseQty <= 0) {
+    return item.suggested_qty
+  }
+
+  let nextQty = baseQty
+
+  if (moq !== null && Number.isFinite(moq) && moq > 0 && nextQty < moq) {
+    nextQty = moq
+  }
+
+  if (orderMultiple !== null && Number.isFinite(orderMultiple) && orderMultiple > 0) {
+    nextQty = Math.ceil(nextQty / orderMultiple) * orderMultiple
+  }
+
+  return nextQty
 }
 
 function buildDraftQty(items: ReorderSuggestion[]): Record<number, number> {

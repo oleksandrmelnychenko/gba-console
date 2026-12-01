@@ -16,7 +16,7 @@ import { createClientResourceOrganization, createClientResourceVatRate, createCl
 import type { ClientResourceCurrency, ClientResourceOrganization, ClientResourceStorage, ClientResourceTaxInspection, ClientResourceVatRate } from '../types'
 import { isBusinessOrganizationVisible } from '../clientResourcePolicies'
 import { AppDateInput } from '../../../shared/ui/AppDateInput'
-import { ORGANIZATION_CREATE_PERMISSION, ORGANIZATION_DELETE_PERMISSION, ORGANIZATION_EDIT_PERMISSION, RESOURCE_MONO_STYLE, TAX_INSPECTION_CREATE_PERMISSION, TAX_INSPECTION_DELETE_PERMISSION, TAX_INSPECTION_EDIT_PERMISSION, TYPE_TAXATION_OPTIONS, UKRAINE_CULTURE, VAT_RATE_CREATE_PERMISSION, buildOrganizationPayload, buildTaxInspectionPayload, displayCurrency, displayTranslatedEntity, displayValue, formatVatRate, getAlternativeTranslation, getEntityKey, getTranslationNames, matchesSearch, organizationToFormValues, taxInspectionToFormValues, toEntityOptions, toOptionalEntityId, useClientResourcePagination, useResourceData, validateOrganizationForm, type ClientResourceDeleteTarget, type ClientResourceSection, type OrganizationEditorState, type OrganizationFormValues, type TaxInspectionEditorState, type TaxInspectionFormValues } from './clientResourcesHelpers'
+import { ORGANIZATION_CREATE_PERMISSION, ORGANIZATION_DELETE_PERMISSION, ORGANIZATION_EDIT_PERMISSION, RESOURCE_MONO_STYLE, TAX_INSPECTION_CREATE_PERMISSION, TAX_INSPECTION_DELETE_PERMISSION, TAX_INSPECTION_EDIT_PERMISSION, TYPE_TAXATION_OPTIONS, UKRAINE_CULTURE, VAT_RATE_CREATE_PERMISSION, buildOrganizationPayload, buildTaxInspectionPayload, displayCurrency, displayTranslatedEntity, displayValue, formatVatRate, getAlternativeTranslation, getEntityKey, getTranslationNames, matchesSearch, organizationToFormValues, taxInspectionToFormValues, toEntityOptions, toOptionalEntityId, useClientResourcePagination, useResourceData, validateOrganizationForm, withCurrentEntityOption, type ClientResourceDeleteTarget, type ClientResourceSection, type OrganizationEditorState, type OrganizationFormValues, type TaxInspectionEditorState, type TaxInspectionFormValues } from './clientResourcesHelpers'
 import { ResourceDataTable, TruncatedCell, DeleteResourceModal, ModalActions, ResourcePanel, PanelToolbar, Loadable } from './clientResourcesShared'
 
 export function OrganizationsPanel({ section }: { section: ClientResourceSection }) {
@@ -64,7 +64,10 @@ export function OrganizationsPanel({ section }: { section: ClientResourceSection
     setEditor({ mode: 'edit', organization })
   }
 
-  async function saveOrganization(values: OrganizationFormValues) {
+  async function saveOrganization(
+    values: OrganizationFormValues,
+    extraVatRates: ClientResourceVatRate[] = [],
+  ) {
     const validationError = validateOrganizationForm(values)
 
     if (validationError) {
@@ -78,11 +81,14 @@ export function OrganizationsPanel({ section }: { section: ClientResourceSection
     setFormError(null)
 
     try {
+      const mergedVatRates = extraVatRates.length > 0
+        ? [...vatRatesState.data, ...extraVatRates]
+        : vatRatesState.data
       const payload = buildOrganizationPayload(editor?.organization, values, {
         currencies: currenciesState.data,
         storages: storagesState.data,
         taxInspections: taxInspectionsState.data,
-        vatRates: vatRatesState.data,
+        vatRates: mergedVatRates,
       })
       const savedOrganization = editor?.mode === 'edit'
         ? await updateClientResourceOrganization(payload)
@@ -94,6 +100,9 @@ export function OrganizationsPanel({ section }: { section: ClientResourceSection
       })
       setEditor(null)
 
+      if (extraVatRates.length > 0) {
+        vatRatesState.reload()
+      }
       if (savedOrganization) {
         state.reload()
       }
@@ -331,7 +340,7 @@ function OrganizationEditorModal({
   title: string
   vatRates: ClientResourceVatRate[]
   onClose: () => void
-  onSave: (values: OrganizationFormValues) => void
+  onSave: (values: OrganizationFormValues, extraVatRates: ClientResourceVatRate[]) => void
 }) {
   const { can } = usePermissions()
   const [values, setValues] = useValueState<OrganizationFormValues>(() =>
@@ -351,7 +360,22 @@ function OrganizationEditorModal({
   const [newVatRateValue, setNewVatRateValue] = useValueState<number | ''>('')
   const [isVatPopoverOpen, setVatPopoverOpen] = useValueState(false)
   const [isCreatingVatRate, setCreatingVatRate, tryStartCreatingVatRate] = useBusyState()
-  const availableVatRates = useMemo(() => [...vatRates, ...extraVatRates], [vatRates, extraVatRates])
+  const availableVatRates = useMemo(
+    () => withCurrentEntityOption([...vatRates, ...extraVatRates], organization?.VatRate),
+    [vatRates, extraVatRates, organization?.VatRate],
+  )
+  const availableCurrencies = useMemo(
+    () => withCurrentEntityOption(currencies, organization?.Currency),
+    [currencies, organization?.Currency],
+  )
+  const availableStorages = useMemo(
+    () => withCurrentEntityOption(storages, organization?.Storage),
+    [storages, organization?.Storage],
+  )
+  const availableTaxInspections = useMemo(
+    () => withCurrentEntityOption(taxInspections, organization?.TaxInspection),
+    [taxInspections, organization?.TaxInspection],
+  )
 
   async function handleCreateVatRate() {
     if (!can(VAT_RATE_CREATE_PERMISSION)) {
@@ -373,12 +397,19 @@ function OrganizationEditorModal({
     try {
       const created = await createClientResourceVatRate(newVatRateValue)
 
-      if (created?.NetUid) {
-        setExtraVatRates((current) => [...current, created])
-        setField('VatRateId', created.NetUid)
+      if (created && typeof created.Id === 'number') {
+        setExtraVatRates((current) =>
+          current.some((item) => item.Id === created.Id) ? current : [...current, created],
+        )
+        setField('VatRateId', String(created.Id))
         setNewVatRateValue('')
         setVatPopoverOpen(false)
       }
+    } catch (createError) {
+      notifications.show({
+        color: 'red',
+        message: createError instanceof Error ? createError.message : translate('Не вдалося створити ставку ПДВ'),
+      })
     } finally {
       setCreatingVatRate(false)
     }
@@ -389,7 +420,7 @@ function OrganizationEditorModal({
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          onSave(values)
+          onSave(values, extraVatRates)
         }}
       >
         <Stack className="app-compact-form" gap="md">
@@ -427,7 +458,7 @@ function OrganizationEditorModal({
             />
             <Select
               clearable
-              data={toEntityOptions(currencies, (currency) => currency.Code ? `${currency.Code} · ${displayValue(currency.Name)}` : displayValue(currency.Name))}
+              data={toEntityOptions(availableCurrencies, (currency) => currency.Code ? `${currency.Code} · ${displayValue(currency.Name)}` : displayValue(currency.Name))}
               label={translate("Валюта")}
               placeholder={translate("Оберіть валюту")}
               value={values.CurrencyId}
@@ -435,7 +466,7 @@ function OrganizationEditorModal({
             />
             <Select
               clearable
-              data={toEntityOptions(storages, (storage) => displayValue(storage.Name))}
+              data={toEntityOptions(availableStorages, (storage) => displayValue(storage.Name))}
               label={translate("Основний склад продажу")}
               placeholder={translate("Оберіть основний склад продажу")}
               value={values.StorageId}
@@ -443,7 +474,7 @@ function OrganizationEditorModal({
             />
             <Select
               clearable
-              data={toEntityOptions(taxInspections, (inspection) => displayValue(inspection.InspectionName))}
+              data={toEntityOptions(availableTaxInspections, (inspection) => displayValue(inspection.InspectionName))}
               label={translate("Податкова")}
               placeholder={translate("Оберіть податкову")}
               value={values.TaxInspectionId}

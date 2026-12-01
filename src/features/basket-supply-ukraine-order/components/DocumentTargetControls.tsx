@@ -43,11 +43,23 @@ export function DocumentTargetControls({
   const sadOptions = toDocumentSelectOptions(notSentSads, t)
   const canSelectExisting =
     documentState.documentType === 'taxFree' ? taxFreeOptions.length > 0 : sadOptions.length > 0
+  const effectiveSelectExisting = documentState.isSelectExistingDocument && canSelectExisting
 
   function patchDocumentState(patch: Partial<BasketSupplyDocumentState>) {
     onChange({
       ...documentState,
       ...patch,
+    })
+  }
+
+  function handleDocumentTypeChange(value: string) {
+    const nextDocumentType = value as BasketSupplyDocumentType
+    const nextCanSelectExisting =
+      nextDocumentType === 'taxFree' ? taxFreeOptions.length > 0 : sadOptions.length > 0
+
+    patchDocumentState({
+      documentType: nextDocumentType,
+      ...(nextCanSelectExisting ? {} : { isSelectExistingDocument: false }),
     })
   }
 
@@ -59,17 +71,17 @@ export function DocumentTargetControls({
             data={documentTypeOptions}
             disabled={disabled}
             value={documentState.documentType}
-            onChange={(value) => patchDocumentState({ documentType: value as BasketSupplyDocumentType })}
+            onChange={handleDocumentTypeChange}
           />
           <Switch
-            checked={documentState.isSelectExistingDocument && canSelectExisting}
+            checked={effectiveSelectExisting}
             disabled={disabled || !canSelectExisting}
             label={t('Вибрати існуючий')}
             onChange={(event) => patchDocumentState({ isSelectExistingDocument: event.currentTarget.checked })}
           />
         </Group>
 
-        {documentState.documentType === 'taxFree' && documentState.isSelectExistingDocument && (
+        {documentState.documentType === 'taxFree' && effectiveSelectExisting && (
           <Select
             clearable
             data={taxFreeOptions}
@@ -84,7 +96,7 @@ export function DocumentTargetControls({
 
         {documentState.documentType === 'sad' && (
           <Group align="end" gap="sm" grow>
-            {documentState.isSelectExistingDocument ? (
+            {effectiveSelectExisting ? (
               <Select
                 clearable
                 data={sadOptions}

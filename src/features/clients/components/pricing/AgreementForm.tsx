@@ -510,6 +510,14 @@ function toInputDate(value?: Date | string): string {
     return ''
   }
 
+  if (typeof value === 'string') {
+    const match = /^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(value.trim())
+
+    if (match) {
+      return match[1]
+    }
+  }
+
   const date = value instanceof Date ? value : new Date(value)
 
   if (Number.isNaN(date.getTime())) {

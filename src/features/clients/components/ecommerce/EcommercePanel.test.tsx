@@ -117,4 +117,48 @@ describe('EcommercePanel', () => {
       message: 'Пароль змінено',
     })
   })
+
+  it('propagates Updated from changeClientPassword response and preserves ClearCartAfterDays = 0', async () => {
+    const onChange = vi.fn()
+    changeClientPasswordMock.mockResolvedValue({
+      NetUid: 'client-1',
+      Updated: '2026-12-01T12:00:00Z',
+    })
+
+    render(
+      <MantineProvider env="test" theme={theme}>
+        <I18nProvider>
+          <EcommercePanel
+            canChangePassword
+            canEditSettings
+            client={{
+              ClearCartAfterDays: 0,
+              MobileNumber: '+380-source',
+              NetUid: 'client-1',
+              Updated: '2026-12-01T10:00:00Z',
+            }}
+            onChange={onChange}
+          />
+        </I18nProvider>
+      </MantineProvider>,
+    )
+
+    const reserveInput = screen.getByRole('textbox', { name: 'Резерв кошика, днів' }) as HTMLInputElement
+    expect(reserveInput.value).toBe('0')
+
+    fireEvent.change(reserveInput, { target: { value: '5' } })
+    fireEvent.change(reserveInput, { target: { value: '0' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ ClearCartAfterDays: 0 }))
+
+    fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'Password_1' } })
+    fireEvent.change(screen.getByLabelText('Підтвердити пароль'), { target: { value: 'Password_1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Змінити пароль' }))
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+        NetUid: 'client-1',
+        Updated: '2026-12-01T12:00:00Z',
+      }))
+    })
+  })
 })

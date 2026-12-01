@@ -17,10 +17,10 @@
   },
   "candidates": [
     {
-      "id": "EPC-accd930aa783",
+      "id": "EPC-c8e1e5a74eb5",
       "column": 15,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleReviewStep.tsx",
-      "line": 163,
+      "line": 164,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -33,10 +33,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-d76e72cf9ef1",
+      "id": "EPC-b3f8734e55aa",
       "column": 27,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleReviewStep.tsx",
-      "line": 239,
+      "line": 240,
       "component": "ActionIcon",
       "controlType": "button",
       "event": "button.click",
@@ -49,10 +49,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-6865cd5e1754",
+      "id": "EPC-d38ff575383e",
       "column": 19,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleReviewStep.tsx",
-      "line": 362,
+      "line": 363,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -65,10 +65,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-828926d28199",
+      "id": "EPC-2db46faa1a5f",
       "column": 17,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleReviewStep.tsx",
-      "line": 366,
+      "line": 375,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -81,10 +81,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-cb5132d76e37",
+      "id": "EPC-1fdcc7374dbe",
       "column": 19,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 460,
+      "line": 459,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -97,10 +97,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-967dff91d6b6",
+      "id": "EPC-25d1acf856ae",
       "column": 21,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 462,
+      "line": 461,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -113,10 +113,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-cb5dc0f5c4bc",
+      "id": "EPC-f77e2e21fbbb",
       "column": 19,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 466,
+      "line": 465,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -129,10 +129,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-6cceba954bfb",
+      "id": "EPC-c5c07af3875f",
       "column": 5,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1363,
+      "line": 1362,
       "component": "ActionIcon",
       "controlType": "button",
       "event": "button.click",
@@ -145,10 +145,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-b2f9fdb270f3",
+      "id": "EPC-0da669ef91c9",
       "column": 15,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1517,
+      "line": 1516,
       "component": "UnstyledButton",
       "controlType": "button",
       "event": "button.click",
@@ -161,10 +161,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-17da524f7984",
+      "id": "EPC-b0e3f1438e8c",
       "column": 13,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1535,
+      "line": 1534,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -177,10 +177,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-3b4bdd053c2d",
+      "id": "EPC-61bed9526d72",
       "column": 13,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1544,
+      "line": 1543,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",

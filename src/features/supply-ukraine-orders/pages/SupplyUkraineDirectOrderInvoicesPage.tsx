@@ -17,7 +17,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { ArrowLeft, Check, CircleAlert, ClipboardList, ReceiptText, FileInput as FileInputIcon, Package, RefreshCw, Trash2 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useReducer, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import './supply-order-detail.css'
 import './supply-order-invoices.css'
@@ -116,6 +116,7 @@ type PageState = {
   activeTab: string
   invoiceDetailsByNetId: Record<string, SupplyInvoice>
   invoiceEditor: InvoiceEditorState | null
+  invoiceRefreshSeq: number
   invoiceUploadOpen: boolean
   informationProtocolKeys: SupplyInformationDeliveryProtocolKey[]
   isInvoiceLoading: boolean
@@ -141,6 +142,7 @@ const INITIAL_PAGE_STATE: PageState = {
   error: null,
   invoiceDetailsByNetId: {},
   invoiceEditor: null,
+  invoiceRefreshSeq: 0,
   invoiceUploadOpen: false,
   informationProtocolKeys: [],
   isInvoiceLoading: false,
@@ -232,6 +234,7 @@ function useSupplyUkraineDirectOrderInvoicesPageModel() {
     error,
     invoiceDetailsByNetId,
     invoiceEditor,
+    invoiceRefreshSeq,
     invoiceUploadOpen,
     informationProtocolKeys,
     isInvoiceLoading,
@@ -431,8 +434,13 @@ function useSupplyUkraineDirectOrderInvoicesPageModel() {
     }
   }, [canEditInvoice, t])
 
+  const lastFetchedRefreshSeqRef = useRef(0)
+
   useEffect(() => {
-    if (!selectedInvoiceNetId || invoiceDetailsByNetId[selectedInvoiceNetId]) {
+    const forceRefresh = invoiceRefreshSeq !== lastFetchedRefreshSeqRef.current
+    lastFetchedRefreshSeqRef.current = invoiceRefreshSeq
+
+    if (!selectedInvoiceNetId || (!forceRefresh && invoiceDetailsByNetId[selectedInvoiceNetId])) {
       return
     }
 
@@ -471,7 +479,7 @@ function useSupplyUkraineDirectOrderInvoicesPageModel() {
     return () => {
       cancelled = true
     }
-  }, [invoiceDetailsByNetId, selectedInvoiceNetId, t])
+  }, [invoiceDetailsByNetId, invoiceRefreshSeq, selectedInvoiceNetId, t])
 
   async function reloadOrder(nextSelectedInvoiceNetId = selectedInvoiceNetId) {
     if (!id) {
@@ -1274,21 +1282,11 @@ function InvoiceSelector({
                 const invoiceNetId = invoice.NetUid || null
                 const nextInvoice = getSelectedInvoice(invoiceNetId, model.invoiceDetailsByNetId, model.invoices)
 
-                model.setPageState((current) => {
-                  // Evict the cached details so every click re-fetches
-                  // /supplies/invoices/items/get, like the legacy client.
-                  const nextDetails = { ...current.invoiceDetailsByNetId }
-
-                  if (invoiceNetId) {
-                    delete nextDetails[invoiceNetId]
-                  }
-
-                  return {
-                    invoiceDetailsByNetId: nextDetails,
-                    selectedInvoiceNetId: invoiceNetId,
-                    selectedPackListNetId: getValidPackListNetId(current.selectedPackListNetId, nextInvoice),
-                  }
-                })
+                model.setPageState((current) => ({
+                  invoiceRefreshSeq: current.invoiceRefreshSeq + 1,
+                  selectedInvoiceNetId: invoiceNetId,
+                  selectedPackListNetId: getValidPackListNetId(current.selectedPackListNetId, nextInvoice),
+                }))
               }}
             >
               <span className="supply-invoice-selector-kind">{t('Інвойс')}</span>

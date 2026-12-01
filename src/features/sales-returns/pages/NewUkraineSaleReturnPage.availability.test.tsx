@@ -7,6 +7,13 @@ import { NewUkraineSaleReturnPage } from './NewUkraineSaleReturnPage'
 
 vi.mock('../../../shared/api/apiClient', () => ({ apiRequest: vi.fn() }))
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }))
+vi.mock('../../auth/useAuth', () => ({
+  useAuth: () => ({
+    hasPermission: () => true,
+    session: { userNetUid: 'user-1' },
+    user: { id: 1, netUid: 'user-1' },
+  }),
+}))
 vi.mock('../../products/components/ProductCardModal', () => ({ ProductCardModal: () => null }))
 vi.mock('../../sales-ukraine/persistentSalesMutation', () => ({
   usePersistentSalesMutation: () => vi.fn(),

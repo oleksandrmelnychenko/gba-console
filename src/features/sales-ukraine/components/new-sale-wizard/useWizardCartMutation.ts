@@ -237,7 +237,9 @@ export function useWizardCartMutation({
     pendingMutationRef.current = null
 
     releaseShell()
-    onPendingMutationChange?.(false)
+    onPendingMutationChange?.(
+      Boolean(reconciliationErrorRef.current && reconciliationContextRef.current === mutationContextKey),
+    )
     queueMicrotask(() => {
       if (!cancelled && mountedRef.current && mutationContextRef.current === mutationContextKey) {
         setPendingMutationError(null)
@@ -393,6 +395,9 @@ export function useWizardCartMutation({
       reconciliationErrorRef.current = null
       reconciliationContextRef.current = null
       setReconciliationError(null)
+      onPendingMutationChange?.(
+        Boolean(pendingMutationRef.current && pendingMutationRef.current.context === context),
+      )
 
       return true
     } catch (reconcileError) {
@@ -404,6 +409,7 @@ export function useWizardCartMutation({
       reconciliationErrorRef.current = message
       reconciliationContextRef.current = context
       setReconciliationError(message)
+      onPendingMutationChange?.(true)
       notifications.show({
         autoClose: false,
         color: 'orange',
@@ -445,7 +451,9 @@ export function useWizardCartMutation({
 
     if (mountedRef.current) {
       setPendingMutationError(null)
-      onPendingMutationChange?.(false)
+      onPendingMutationChange?.(
+        Boolean(reconciliationErrorRef.current && reconciliationContextRef.current === mutationContextRef.current),
+      )
     }
   }
 
@@ -510,6 +518,7 @@ export function useWizardCartMutation({
       reconciliationErrorRef.current = null
       reconciliationContextRef.current = null
       setReconciliationError(null)
+      onPendingMutationChange?.(false)
     }
 
     return true
@@ -662,6 +671,9 @@ export function useWizardCartMutation({
       reconciliationErrorRef.current = null
       reconciliationContextRef.current = null
       setReconciliationError(null)
+      onPendingMutationChange?.(
+        Boolean(pendingMutationRef.current && pendingMutationRef.current.context === context),
+      )
       notifications.show({ color: 'green', message: t('Кошик оновлено') })
     } catch (reconcileError) {
       if (isCurrentMutationContext(context)) {
@@ -669,6 +681,7 @@ export function useWizardCartMutation({
         reconciliationErrorRef.current = message
         reconciliationContextRef.current = context
         setReconciliationError(message)
+        onPendingMutationChange?.(true)
         notifications.show({ color: 'red', message })
       }
     } finally {

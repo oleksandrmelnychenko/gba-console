@@ -1,9 +1,24 @@
+import { hasManualConsumableVatOverride } from './consumableOrderCalculations'
 import type { ConsumablesOrder } from './types'
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function sanitizeConsumableOrderPayload(order: ConsumablesOrder): ConsumablesOrder {
   const sanitized = stripLocalIdentities(order) as ConsumablesOrder
+
+  if (Array.isArray(sanitized.ConsumablesOrderItems)) {
+    sanitized.ConsumablesOrderItems = sanitized.ConsumablesOrderItems.map((item) => {
+      if (!item || (typeof item.Id === 'number' && item.Id > 0) || !hasManualConsumableVatOverride(item)) {
+        return item
+      }
+
+      // Server CalculateAndValidateItem only honors explicit VAT over formula VAT when VatPercent is 0.
+      return {
+        ...item,
+        VatPercent: 0,
+      }
+    })
+  }
 
   if (!Number.isInteger(order.Id) || Number(order.Id) <= 0) {
     delete sanitized.SupplyPaymentTaskId

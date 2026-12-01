@@ -42,6 +42,11 @@ import {
   updateConsumableOrder,
 } from '../api/consumableOrdersApi'
 import {
+  applyManualConsumableOrderItemVat,
+  hasManualConsumableVatOverride,
+  roundConsumableMoney,
+} from '../consumableOrderCalculations'
+import {
   buildOrderPayload,
   EXISTING_ORDER_MUTATION_DISCLOSURE,
   getConsumableOrderMutationLocks,
@@ -148,7 +153,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
-  const [isCalculating, setCalculating, tryStartCalculating] = useBusyState()
+  const [isCalculating, setCalculating] = useValueState(false)
   const mutationIdentityRef = useRef<object>({})
   const recalculateRequestRef = useRef(0)
   const searchRequestRef = useRef<Record<string, number>>({})
@@ -333,16 +338,24 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
 
   const recalculateOrder = useCallback(
     async (nextOrder: ConsumablesOrder) => {
-      const requestId = recalculateRequestRef.current + 1
-      recalculateRequestRef.current = requestId
-      if (!tryStartCalculating()) {
+      const fallbackOrder = applyLocalOrderTotals(nextOrder)
+      const hasVisibleItems = (fallbackOrder.ConsumablesOrderItems || []).some((item) => !item.Deleted)
+
+      if (!hasVisibleItems) {
+        recalculateRequestRef.current += 1
+        setCalculating(false)
+        setOrder(fallbackOrder)
         return
       }
+
+      const requestId = recalculateRequestRef.current + 1
+      recalculateRequestRef.current = requestId
+      setCalculating(true)
 
       try {
         const calculationPayload = buildOrderPayload({
           form,
-          order: nextOrder,
+          order: fallbackOrder,
           selectedAgreement,
           selectedResponsibleUser,
           selectedStorage,
@@ -351,11 +364,15 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
         const calculation = await calculateConsumableOrder(calculationPayload)
         const calculatedOrder = calculation.Collection[0]
         if (recalculateRequestRef.current === requestId) {
-          setOrder(calculatedOrder ? normalizeOrderForForm(calculatedOrder) : nextOrder)
+          setOrder(
+            calculatedOrder
+              ? mergeCalculatedOrderPreservingLocalState(calculatedOrder, fallbackOrder)
+              : fallbackOrder,
+          )
         }
       } catch {
         if (recalculateRequestRef.current === requestId) {
-          setOrder(nextOrder)
+          setOrder(fallbackOrder)
         }
       } finally {
         if (recalculateRequestRef.current === requestId) {
@@ -371,7 +388,6 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
       selectedSupplier,
       setCalculating,
       setOrder,
-      tryStartCalculating,
     ],
   )
 
@@ -387,22 +403,60 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
     navigate(returnPath, { replace: true })
   }
 
+  function handleSupplierSearchChange(value: string) {
+    setForm((current) => {
+      const currentSelected = suppliers.find((item) => getEntityValue(item) === current.selectedSupplierValue)
+      const keepSelected =
+        Boolean(currentSelected) &&
+        normalizeSearchValue(getEntityLabel(currentSelected)) === normalizeSearchValue(value)
+
+      return {
+        ...current,
+        selectedAgreementValue: keepSelected ? current.selectedAgreementValue : '',
+        selectedSupplierValue: keepSelected ? current.selectedSupplierValue : '',
+        supplierSearch: value,
+      }
+    })
+  }
+
   function handleSupplierSubmit(value: string) {
-    const supplier = suppliers.find((item) => getEntityValue(item) === value)
+    const supplier =
+      suppliers.find((item) => getEntityValue(item) === value) ||
+      suppliers.find((item) => normalizeSearchValue(getEntityLabel(item)) === normalizeSearchValue(value))
 
     if (!supplier) {
       return
     }
 
-    updateForm({
-      selectedAgreementValue: '',
-      selectedSupplierValue: getEntityValue(supplier),
+    const nextSupplierValue = getEntityValue(supplier)
+
+    setForm((current) => ({
+      ...current,
+      selectedAgreementValue: current.selectedSupplierValue === nextSupplierValue ? current.selectedAgreementValue : '',
+      selectedSupplierValue: nextSupplierValue,
       supplierSearch: getEntityLabel(supplier),
+    }))
+  }
+
+  function handleStorageSearchChange(value: string) {
+    setForm((current) => {
+      const currentSelected = storages.find((item) => getEntityValue(item) === current.selectedStorageValue)
+      const keepSelected =
+        Boolean(currentSelected) &&
+        normalizeSearchValue(getEntityLabel(currentSelected)) === normalizeSearchValue(value)
+
+      return {
+        ...current,
+        selectedStorageValue: keepSelected ? current.selectedStorageValue : '',
+        storageSearch: value,
+      }
     })
   }
 
   function handleStorageSubmit(value: string) {
-    const storage = storages.find((item) => getEntityValue(item) === value)
+    const storage =
+      storages.find((item) => getEntityValue(item) === value) ||
+      storages.find((item) => normalizeSearchValue(getEntityLabel(item)) === normalizeSearchValue(value))
 
     if (!storage) {
       return
@@ -433,22 +487,43 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
     }))
   }
 
-  function toggleDocumentDeleted(document: ConsumablesOrderDocument) {
+  function toggleDocumentDeleted(document: ConsumablesOrderDocument, documentIndex?: number) {
     if (!canMutate) {
+      return
+    }
+
+    if (!document.Id || document.Id <= 0) {
+      setNewDocuments((files) => removeFirstMatchingFile(files, document))
+      setOrder((current) => {
+        const documents = current.ConsumablesOrderDocuments || []
+        let removed = false
+
+        return {
+          ...current,
+          ConsumablesOrderDocuments: documents.filter((item, index) => {
+            if (removed) {
+              return true
+            }
+
+            const isTarget =
+              typeof documentIndex === 'number'
+                ? index === documentIndex
+                : isSameDocument(item, document)
+
+            if (isTarget) {
+              removed = true
+              return false
+            }
+
+            return true
+          }),
+        }
+      })
       return
     }
 
     setOrder((current) => {
       const documents = current.ConsumablesOrderDocuments || []
-
-      if (!document.Id && document.NetUid) {
-        setNewDocuments((files) => removeFirstMatchingFile(files, document))
-
-        return {
-          ...current,
-          ConsumablesOrderDocuments: documents.filter((item) => item.NetUid !== document.NetUid),
-        }
-      }
 
       return {
         ...current,
@@ -502,34 +577,36 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
   }
 
   async function saveEditorItem() {
-    if (isEconomicMutationLocked || isMutationLocked) {
-      return
-    }
+    return runActionOnce('saveEditorItem', async () => {
+      if (isEconomicMutationLocked || isMutationLocked) {
+        return
+      }
 
-    const resolvedItem = resolveEditorItemSelections(itemEditor, productOptions, costMovements)
-    const validationError = validateItem(resolvedItem, t)
+      const resolvedItem = resolveEditorItemSelections(itemEditor, productOptions, costMovements)
+      const validationError = validateItem(resolvedItem, t)
 
-    if (validationError) {
-      setItemEditor((current) => ({ ...current, error: validationError, item: resolvedItem }))
-      return
-    }
+      if (validationError) {
+        setItemEditor((current) => ({ ...current, error: validationError, item: resolvedItem }))
+        return
+      }
 
-    const item = normalizeCalculatedItem(resolvedItem)
-    const nextItems = [...activeItems]
+      const item = normalizeCalculatedItem(resolvedItem)
+      const nextItems = [...activeItems]
 
-    if (itemEditor.mode === 'edit' && itemEditor.index !== null) {
-      nextItems[itemEditor.index] = item
-    } else {
-      nextItems.push({ ...item, Id: -1, NetUid: item.NetUid || createLocalId() })
-    }
+      if (itemEditor.mode === 'edit' && itemEditor.index !== null) {
+        nextItems[itemEditor.index] = item
+      } else {
+        nextItems.push({ ...item, Id: -1, NetUid: item.NetUid || createLocalId() })
+      }
 
-    const nextOrder = {
-      ...order,
-      ConsumablesOrderItems: nextItems,
-    }
+      const nextOrder = applyLocalOrderTotals({
+        ...order,
+        ConsumablesOrderItems: nextItems,
+      })
 
-    closeItemEditor()
-    await recalculateOrder(nextOrder)
+      closeItemEditor()
+      await recalculateOrder(nextOrder)
+    })
   }
 
   async function toggleItemDeleted(item: ConsumablesOrderItem, index: number) {
@@ -540,13 +617,13 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
 
       const nextItems = toggleDeletedItemAtIndex(activeItems, index)
 
-      const nextOrder = {
+      const nextOrder = applyLocalOrderTotals({
         ...order,
         ConsumablesOrderItems: nextItems,
-      }
+      })
 
       if (item.Deleted) {
-        setOrder(nextOrder)
+        await recalculateOrder(nextOrder)
         return
       }
 
@@ -556,7 +633,12 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
 
   function updateEditorItem(patch: Partial<ConsumablesOrderItem>) {
     setItemEditor((current) => {
-      const nextItem = normalizeCalculatedItem({ ...current.item, ...patch })
+      const nextItem = normalizeCalculatedItem({
+        ...current.item,
+        ...patch,
+        TotalPrice: patch.TotalPrice,
+        VAT: patch.VAT,
+      })
 
       return {
         ...current,
@@ -570,10 +652,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
     setItemEditor((current) => ({
       ...current,
       error: null,
-      item: {
-        ...current.item,
-        VAT: value,
-      },
+      item: applyManualConsumableOrderItemVat(current.item, value),
     }))
   }
 
@@ -764,7 +843,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
                 label={t('Постачальник послуг')}
                 placeholder={t('Почніть вводити назву')}
                 value={form.supplierSearch}
-                onChange={(value) => updateForm({ selectedSupplierValue: '', supplierSearch: value })}
+                onChange={handleSupplierSearchChange}
                 onOptionSubmit={handleSupplierSubmit}
               />
               <Select
@@ -813,7 +892,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
                 label={t('Склад')}
                 placeholder={t('Почніть вводити склад')}
                 value={form.storageSearch}
-                onChange={(value) => updateForm({ selectedStorageValue: '', storageSearch: value })}
+                onChange={handleStorageSearchChange}
                 onOptionSubmit={handleStorageSubmit}
               />
               <Textarea
@@ -968,7 +1047,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
                       action={document.Deleted ? 'restore' : 'delete'}
                       disabled={isMutationLocked}
                       label={document.Deleted ? t('Відновити файл') : t('Видалити файл')}
-                      onClick={() => toggleDocumentDeleted(document)}
+                      onClick={() => toggleDocumentDeleted(document, index)}
                     />
                   </div>
                 )
@@ -1499,12 +1578,80 @@ function shouldKeepEditorCostMovement(item: ConsumablesOrderItem, value: string)
 function calculateLocalTotals(items: ConsumablesOrderItem[]) {
   return items.reduce(
     (total, item) => ({
-      totalWithVat: total.totalWithVat + (item.TotalPriceWithVAT || 0),
-      totalWithoutVat: total.totalWithoutVat + (item.TotalPrice || 0),
-      vat: total.vat + (item.VAT || 0),
+      totalWithVat: roundConsumableMoney(total.totalWithVat + (item.TotalPriceWithVAT || 0)),
+      totalWithoutVat: roundConsumableMoney(total.totalWithoutVat + (item.TotalPrice || 0)),
+      vat: roundConsumableMoney(total.vat + (item.VAT || 0)),
     }),
     { totalWithVat: 0, totalWithoutVat: 0, vat: 0 },
   )
+}
+
+function applyLocalOrderTotals(order: ConsumablesOrder): ConsumablesOrder {
+  const visibleItems = (order.ConsumablesOrderItems || []).filter((item) => !item.Deleted)
+  const localTotals = calculateLocalTotals(visibleItems)
+
+  return {
+    ...order,
+    TotalAmount: localTotals.totalWithVat,
+    TotalAmountWithoutVAT: localTotals.totalWithoutVat,
+  }
+}
+
+function mergeCalculatedOrderPreservingLocalState(
+  calculatedOrder: ConsumablesOrder,
+  fallbackOrder: ConsumablesOrder,
+): ConsumablesOrder {
+  const normalizedCalculated = normalizeOrderForForm(calculatedOrder)
+  const fallbackItems = fallbackOrder.ConsumablesOrderItems || []
+  const fallbackActiveItems = fallbackItems.filter((item) => !item.Deleted)
+  const calculatedItems = normalizedCalculated.ConsumablesOrderItems || []
+  let activeCalculatedIndex = 0
+
+  const mergedItems =
+    calculatedItems.length === fallbackActiveItems.length
+      ? fallbackItems.map((localItem) => {
+          if (localItem.Deleted) {
+            return localItem
+          }
+
+          const calculatedItem = calculatedItems[activeCalculatedIndex]
+          activeCalculatedIndex += 1
+
+          if (!calculatedItem) {
+            return localItem
+          }
+
+          return {
+            ...calculatedItem,
+            Id: localItem.Id && localItem.Id > 0 ? localItem.Id : localItem.Id ?? -1,
+            NetUid: localItem.NetUid || calculatedItem.NetUid,
+            ...(hasManualConsumableVatOverride(localItem)
+              ? {
+                  TotalPrice: localItem.TotalPrice,
+                  VAT: localItem.VAT,
+                  VatPercent: localItem.VatPercent,
+                }
+              : {}),
+          }
+        })
+      : calculatedItems
+
+  const mergedVisibleTotals = calculateLocalTotals(mergedItems.filter((item) => !item.Deleted))
+
+  return {
+    ...normalizedCalculated,
+    ConsumablesOrderDocuments: fallbackOrder.ConsumablesOrderDocuments || [],
+    ConsumablesOrderItems: mergedItems,
+    TotalAmount:
+      typeof normalizedCalculated.TotalAmount === 'number' && Number.isFinite(normalizedCalculated.TotalAmount)
+        ? normalizedCalculated.TotalAmount
+        : mergedVisibleTotals.totalWithVat,
+    TotalAmountWithoutVAT:
+      typeof normalizedCalculated.TotalAmountWithoutVAT === 'number' &&
+      Number.isFinite(normalizedCalculated.TotalAmountWithoutVAT)
+        ? normalizedCalculated.TotalAmountWithoutVAT
+        : mergedVisibleTotals.totalWithoutVat,
+  }
 }
 
 function flattenConsumableProducts(categories: ConsumableProductCategory[]): ConsumableProduct[] {

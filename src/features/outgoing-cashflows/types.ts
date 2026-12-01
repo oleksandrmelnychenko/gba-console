@@ -81,11 +81,13 @@ export type ConsumablesOrder = EntityFields & {
   ConsumableProductOrganization?: NamedEntity | null
   ConsumablesOrderItems?: ConsumablesOrderItem[]
   ConsumablesStorage?: NamedEntity | null
+  IsPayed?: boolean
   Number?: string
   OrganizationFromDate?: string
   OrganizationNumber?: string
   TotalAmount?: number
   TotalAmountWithoutVAT?: number
+  TotalPaidAmount?: number
 }
 
 export type OutcomePaymentOrderConsumablesOrder = EntityFields & {

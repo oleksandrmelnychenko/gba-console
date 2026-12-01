@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { currentVparivanieConfigurationError } from './currentVparivanie'
 import { currentVparivanieDataset } from './currentVparivanie.test-fixtures'
 import { CURRENT_REGIONAL_FILTERS_ERROR, currentVparivanieRegionalAvailable, currentVparivanieRegionalRequest, normalizeCurrentVparivanieRegional } from './currentVparivanieRegional'
 import { analysisRequest } from './currentVparivanieAnalysis.test-fixtures'
@@ -60,4 +61,63 @@ it('passes one chosen manufacturer to the regional form and refuses several', ()
   expect(one.error).toBeNull()
   expect(one.request.selections).toMatchObject([{ SelectedField: { Type: 75 }, FilterCondition: { Type: 0 }, Values: [{ Data: { Id: '5501' } }] }])
   expect(currentVparivanieRegionalRequest(pick(2, 5501, 5502)).error).toBe(CURRENT_REGIONAL_FILTERS_ERROR)
+})
+
+it('merges same-field OR filters, retains anchored OR filterExpression, and rejects unanchored OR in regional mode', () => {
+  const fullDataset = {
+    ...regionalDataset,
+    currentVparivanie: {
+      ...(regionalDataset.currentVparivanie as object),
+      FullScopeVersion: 1,
+      FullScopeContract: 'OneOurSnapshotCompleteSelectedScope',
+      FullScopeMaximumRows: 500000,
+      FullScopeMaximumSelectedProducts: 4096,
+      FullScopeMaximumColumns: 256,
+      FullScopeMaximumAddressedCells: 1000000,
+    },
+  }
+
+  const sameFieldOr = currentVparivanieRegionalRequest({
+    ...analysisRequest(),
+    selections: [
+      { IsChecked: true, SelectedField: { Type: 1, Name: 'Товар' }, FilterCondition: { Type: 0, Name: 'Рівне' }, Values: [{ Data: { Id: '101' }, Name: 'A', Value: 0 }] },
+      { IsChecked: true, SelectedField: { Type: 1, Name: 'Товар' }, FilterCondition: { Type: 0, Name: 'Рівне' }, Values: [{ Data: { Id: '102' }, Name: 'B', Value: 0 }] },
+    ],
+    filterExpression: { Version: 1, Root: { Kind: 2, Children: [{ Kind: 3, SelectionIndex: 0 }, { Kind: 3, SelectionIndex: 1 }] } },
+  })
+  expect(sameFieldOr.error).toBeNull()
+  expect(sameFieldOr.request.filterExpression).toBeUndefined()
+  expect(sameFieldOr.request.selections).toMatchObject([
+    { SelectedField: { Type: 1 }, FilterCondition: { Type: 2 }, Values: [{ Data: { Id: '101' } }, { Data: { Id: '102' } }] },
+  ])
+  expect(currentVparivanieConfigurationError(sameFieldOr.request, fullDataset)).toBeNull()
+
+  const anchoredOr = currentVparivanieRegionalRequest({
+    ...analysisRequest(),
+    selections: [
+      { IsChecked: true, SelectedField: { Type: 1, Name: 'Товар' }, FilterCondition: { Type: 0, Name: 'Рівне' }, Values: [{ Data: { Id: '101' }, Name: 'A', Value: 0 }] },
+      { IsChecked: false, SelectedField: { Type: 21, Name: 'Склад' }, FilterCondition: { Type: 0, Name: 'Рівне' }, Values: [] },
+      { IsChecked: true, SelectedField: { Type: 4, Name: 'Товарна група' }, FilterCondition: { Type: 6, Name: 'В групі' }, Values: [{ Data: { Id: '20' }, Name: 'Група', Value: 0 }] },
+    ],
+    filterExpression: { Version: 1, Root: { Kind: 2, Children: [{ Kind: 3, SelectionIndex: 0 }, { Kind: 3, SelectionIndex: 2 }] } },
+  })
+  expect(anchoredOr.error).toBeNull()
+  expect(anchoredOr.request.filterExpression).toEqual({
+    Version: 1,
+    Root: { Kind: 2, Children: [{ Kind: 3, SelectionIndex: 0 }, { Kind: 3, SelectionIndex: 1 }] },
+  })
+  expect(currentVparivanieConfigurationError(anchoredOr.request, fullDataset)).toBeNull()
+
+  const unanchoredOr = currentVparivanieRegionalRequest({
+    ...analysisRequest(),
+    selections: [
+      { IsChecked: true, SelectedField: { Type: 1, Name: 'Товар' }, FilterCondition: { Type: 0, Name: 'Рівне' }, Values: [{ Data: { Id: '101' }, Name: 'A', Value: 0 }] },
+      { IsChecked: true, SelectedField: { Type: 5, Name: 'Покупець' }, FilterCondition: { Type: 0, Name: 'Рівне' }, Values: [{ Data: { Id: '50' }, Name: 'Клієнт', Value: 0 }] },
+    ],
+    filterExpression: { Version: 1, Root: { Kind: 2, Children: [{ Kind: 3, SelectionIndex: 0 }, { Kind: 3, SelectionIndex: 1 }] } },
+  })
+  expect(unanchoredOr.error).toBeNull()
+  expect(currentVparivanieConfigurationError(unanchoredOr.request, fullDataset)).toBe(
+    'Кожна гілка «АБО» має містити відбір товару або товарної групи.',
+  )
 })

@@ -144,9 +144,22 @@ describe('Product storages canonical permission guards', () => {
       expect.objectContaining({
         productTransfer: expect.objectContaining({
           IsManagement: true,
+          Organization: expect.objectContaining({ Id: 1, Name: 'Організація 1' }),
           ToStorage: expect.objectContaining({ NetUid: 'storage-2' }),
         }),
       }),
     ))
+  })
+
+  it('blocks cross-organization destination warehouses in official single-item transfers', async () => {
+    allowedPermissions.add(PermissionKeys.WarehouseAccounting.Storages.Page.View)
+    allowedPermissions.add(PermissionKeys.WarehouseAccounting.Storages.PositionAction.Management)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Операція зі складської позиції' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Перемістити' }))
+
+    expect(await screen.findByText('Оберіть склад призначення')).toBeTruthy()
+    expect(createProductStorageTransfer).not.toHaveBeenCalled()
   })
 })

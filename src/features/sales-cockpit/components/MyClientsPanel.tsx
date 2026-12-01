@@ -317,7 +317,14 @@ export function MyClientsPanel({ onContact, onTasks, revision = 0 }: { onContact
 function ClientRecommendationsInline({ client, onSaleCreated }: { client: CockpitClient; onSaleCreated: () => void }) {
   return (
     <RecommendationAgreementScope clientNetId={client.client_net_uid}>
-      {(agreement) => <ClientRecommendationsForAgreement client={client} agreement={agreement as SalesUkraineClientAgreement} onSaleCreated={onSaleCreated} />}
+      {(agreement) => (
+        <ClientRecommendationsForAgreement
+          key={agreement.NetUid || String(agreement.Id || 'agreement')}
+          client={client}
+          agreement={agreement as SalesUkraineClientAgreement}
+          onSaleCreated={onSaleCreated}
+        />
+      )}
     </RecommendationAgreementScope>
   )
 }
@@ -353,6 +360,7 @@ function ClientRecommendationsForAgreement({
 
     async function load() {
       setSelectedKeys(new Set())
+      setState({ agreement: null, error: null, isLoading: true, products: [] })
 
       try {
         const active = agreement
@@ -419,7 +427,10 @@ function ClientRecommendationsForAgreement({
     [isVatSale, selectedKeys, state.products],
   )
 
-  const offerDisabledReason = !state.agreement
+  const isAgreementCurrent = Boolean(
+    !state.isLoading && state.agreement && state.agreement.NetUid === agreement.NetUid,
+  )
+  const offerDisabledReason = !isAgreementCurrent
     ? t('Щоб створити пропозицію, додайте клієнту активний договір')
     : chosen.length === 0
       ? t('Виберіть хоча б один товар')
@@ -427,7 +438,12 @@ function ClientRecommendationsForAgreement({
 
   async function handleCreateOffer() {
     return runActionOnce('handleCreateOffer', async () => {
-      if (!can(PermissionKeys.SalesUkraineOffers.Offer.Create) || !state.agreement || chosen.length === 0) {
+      if (
+        !can(PermissionKeys.SalesUkraineOffers.Offer.Create) ||
+        !isAgreementCurrent ||
+        !state.agreement ||
+        chosen.length === 0
+      ) {
         return
       }
 
@@ -444,7 +460,7 @@ function ClientRecommendationsForAgreement({
   }
 
   function handleOpenSaleWizard() {
-    if (!state.agreement?.NetUid || chosen.length === 0) {
+    if (!isAgreementCurrent || !state.agreement?.NetUid || chosen.length === 0) {
       return
     }
 

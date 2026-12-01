@@ -752,10 +752,7 @@ function useProductStoragesPageModel() {
             FromDate: actionFromDate,
             FromStorage: fromStorage,
             IsManagement: actionForm.isManagement && canUseManagementActions,
-            Organization:
-              actionModal.scope === 'single'
-                ? selectedToStorage.Organization || null
-                : fromStorage.Organization || null,
+            Organization: fromStorage.Organization || selectedToStorage.Organization || null,
             ProductTransferItems: buildTransferItems(actionModal, actionForm),
             ToStorage: selectedToStorage,
           },

@@ -112,9 +112,11 @@ export function SaleEditorDrawer({
   loadSale = getSaleById,
   sale,
   onClose,
+  onSaved,
 }: {
   loadSale?: typeof getSaleById
   onClose: () => void
+  onSaved?: (sale: SalesUkraineSale | null) => void
   sale: SalesUkraineSale | null
 }) {
   const { t } = useI18n()
@@ -128,12 +130,20 @@ export function SaleEditorDrawer({
       title={sale ? `${t('Продаж')} ${sale.SaleNumber?.Value || ''}`.trim() : t('Продаж')}
       onClose={onClose}
     >
-      {sale && <SaleEditorContent key={sale.NetUid || sale.Id} initialSale={sale} loadSale={loadSale} />}
+      {sale && <SaleEditorContent key={sale.NetUid || sale.Id} initialSale={sale} loadSale={loadSale} onSaved={onSaved} />}
     </AppDrawer>
   )
 }
 
-function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkraineSale; loadSale: typeof getSaleById }) {
+function SaleEditorContent({
+  initialSale,
+  loadSale,
+  onSaved,
+}: {
+  initialSale: SalesUkraineSale
+  loadSale: typeof getSaleById
+  onSaved?: (sale: SalesUkraineSale | null) => void
+}) {
   const { t } = useI18n()
   const { can } = usePermissions()
   const canConvertMergedToBill = can(PermissionKeys.SalesUkraine.Sale.ConvertMergedToBill)
@@ -155,11 +165,23 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
   const [isMergedOpen, setMergedOpen] = useValueState(false)
   const [isReassignOpen, setReassignOpen] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
+  const shouldNotifySavedRef = useRef(false)
+  const onSavedRef = useRef(onSaved)
+  useEffect(() => {
+    onSavedRef.current = onSaved
+  }, [onSaved])
+  const reloadAfterSave = () => {
+    shouldNotifySavedRef.current = true
+    reload()
+  }
   const [activeTab, setActiveTab] = useState<SaleEditorTab>('products')
   const cartMutation = usePersistentSalesCartMutation({
     recoverOnOpen: true,
     context: `sale-editor:${String(initialSale.NetUid || initialSale.Id || '')}`,
-    onCommitted: setSale,
+    onCommitted: (committedSale) => {
+      setSale(committedSale)
+      onSavedRef.current?.(committedSale)
+    },
     onRejected: (message) => notifications.show({ color: 'orange', message, autoClose: 5000 }),
     reconcile: async () => {
       const netUid = sale.NetUid || initialSale.NetUid
@@ -193,7 +215,12 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
           if (!next || next.HasDetails === false || !next.Order) {
             setError(t('Не вдалося завантажити повні дані продажу'))
           } else {
-            setSale({ ...next, HasDetails: true })
+            const hydrated = { ...next, HasDetails: true }
+            setSale(hydrated)
+            if (shouldNotifySavedRef.current) {
+              shouldNotifySavedRef.current = false
+              onSavedRef.current?.(hydrated)
+            }
           }
         }
       } catch (loadError) {
@@ -322,7 +349,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
 
       notifications.show({ color: 'green', message: t('Товар видалено') })
       setDeletingItem(null)
-      reload()
+      reloadAfterSave()
     } catch (error) {
       notifications.show({ color: 'red', message: error instanceof Error ? error.message : t('Не вдалося видалити товар') })
     } finally {
@@ -405,7 +432,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
       notifications.show({ color: 'green', message: t('Накладну створено') })
       setConvertOpen(false)
       setInvoiceTtnFile(null)
-      reload()
+      reloadAfterSave()
     } catch (error) {
       notifications.show({ color: 'red', message: error instanceof Error ? error.message : t('Не вдалося створити накладну') })
     } finally {
@@ -594,7 +621,12 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
         </div>
         ) : (
         <div className="sale-editor-tab-panel">
-          <ClientTab canReassign={isEditable && canReassign} sale={sale} onSwitched={reload} />
+          <ClientTab
+            key={sale.ClientAgreement?.NetUid || 'none'}
+            canReassign={isEditable && canReassign}
+            sale={sale}
+            onSwitched={reloadAfterSave}
+          />
         </div>
         )}
       </div>
@@ -605,7 +637,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
         sale={sale}
         onAdded={() => {
           setAddOpen(false)
-          reload()
+          reloadAfterSave()
         }}
         onClose={() => setAddOpen(false)}
       />
@@ -617,7 +649,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
         onClose={() => setEditingItem(null)}
         onSaved={() => {
           setEditingItem(null)
-          reload()
+          reloadAfterSave()
         }}
       />
 
@@ -627,7 +659,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
         onClose={() => setDetailsOpen(false)}
         onSaved={() => {
           setDetailsOpen(false)
-          reload()
+          reloadAfterSave()
         }}
       />
 
@@ -635,7 +667,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
         canCreateInvoice={canConvertMergedToBill}
         canEdit={isEditable}
         saleNetId={isMergedOpen ? sale.NetUid ?? null : null}
-        onChanged={reload}
+        onChanged={reloadAfterSave}
         onClose={() => setMergedOpen(false)}
       />
 
@@ -645,7 +677,7 @@ function SaleEditorContent({ initialSale, loadSale }: { initialSale: SalesUkrain
         onClose={() => setReassignOpen(false)}
         onReassigned={() => {
           setReassignOpen(false)
-          reload()
+          reloadAfterSave()
         }}
       />
 

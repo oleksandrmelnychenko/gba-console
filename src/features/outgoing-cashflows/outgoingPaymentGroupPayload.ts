@@ -1,4 +1,7 @@
-import { buildConsumableOrderPaymentLinks } from '../consumable-orders/paymentPayload'
+import {
+  areSameCurrencies,
+  buildConsumableOrderPaymentLinks,
+} from '../consumable-orders/paymentPayload'
 import type { ConsumablesOrder } from '../consumable-orders/types'
 import type {
   Client,
@@ -55,10 +58,23 @@ export function buildOutgoingPaymentGroupPayload({
   selectedSupplyOrganization: SupplyOrganization | null
   selectedUnpaidOrders: ConsumablesOrder[]
 }): OutcomePaymentOrderCreatePayload {
+  const agreementCurrency =
+    operationType === OUTCOME_OPERATION_TYPE.OtherOutcome
+      ? null
+      : selectedSupplyOrganization
+        ? selectedSupplyAgreement?.Currency || null
+        : selectedClient
+          ? selectedClientAgreement?.Agreement?.Currency || null
+          : null
+  const exchangeRate =
+    !areSameCurrencies(selectedCurrencyRegister.Currency, agreementCurrency)
+    && form.exchangeRate > 0
+      ? form.exchangeRate
+      : undefined
   const payload: OutcomePaymentOrderCreatePayload = {
     Amount: form.amount,
     Comment: form.comment.trim(),
-    ExchangeRate: form.exchangeRate || undefined,
+    ExchangeRate: exchangeRate,
     FromDate: toIsoDateTime(form.date, form.time),
     IsAccounting: form.isAccounting,
     IsManagementAccounting: form.isManagementAccounting,
@@ -83,8 +99,15 @@ export function buildOutgoingPaymentGroupPayload({
     payload.ConsumableProductOrganization = selectedSupplyOrganization
     payload.SupplyOrganizationAgreement = selectedSupplyAgreement || undefined
     if (selectedUnpaidOrders.length > 0) {
-      payload.OutcomePaymentOrderConsumablesOrders =
-        buildConsumableOrderPaymentLinks(selectedUnpaidOrders, form.amount)
+      payload.OutcomePaymentOrderConsumablesOrders = buildConsumableOrderPaymentLinks(
+        selectedUnpaidOrders,
+        form.amount,
+        {
+          exchangeRate: form.exchangeRate || undefined,
+          orderCurrency: selectedSupplyAgreement?.Currency || null,
+          paymentCurrency: selectedCurrencyRegister.Currency || null,
+        },
+      )
     }
   } else if (selectedClient) {
     payload.ClientAgreement = selectedClientAgreement || undefined

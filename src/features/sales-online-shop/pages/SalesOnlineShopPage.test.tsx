@@ -6,6 +6,11 @@ import { theme } from '../../../shared/theme/theme'
 import { SaleDetail } from '../components/OnlineShopSaleDetail'
 import type { SalesOnlineShopSale } from '../types'
 import { SalesOnlineShopGridRow, SalesOnlineShopPage } from './SalesOnlineShopPage'
+import {
+  getOrderItemUahAmount,
+  mergeExpandedSaleDetails,
+  needsSaleDetails,
+} from './salesOnlineShopHelpers'
 
 const { usePermissionsMock } = vi.hoisted(() => ({
   usePermissionsMock: vi.fn(() => ({ can: () => false, isLoading: false })),
@@ -470,6 +475,31 @@ describe('BUG-1253 online shop registry payment status', () => {
       IsFullPayment: true,
     })
     expect(screen.getByText('Статус оплати невідомий (ПО)')).toBeTruthy()
+  })
+
+  it('hides VAT lines on non-VAT online shop rows and expanded details, and preserves expanded items across list reloads', () => {
+    expect(getOrderItemUahAmount({ TotalAmountEurToUah: 0 }, 10, 42)).toBe(420)
+    expect(getOrderItemUahAmount({ TotalAmountEurToUah: 0 }, 0, 42)).toBe(0)
+    expect(needsSaleDetails({ NetUid: 'sale-no-items' })).toBe(true)
+
+    const hydrated: SalesOnlineShopSale = {
+      HasDetails: true,
+      NetUid: 'sale-expanded',
+      Order: { OrderItems: [{ NetUid: 'item-1', Qty: 2 }] },
+    }
+    const listReload: SalesOnlineShopSale[] = [{ HasDetails: false, NetUid: 'sale-expanded' }]
+    const merged = mergeExpandedSaleDetails(listReload, [hydrated], new Set(['sale-expanded']))
+    expect(merged.sales[0]?.Order?.OrderItems).toEqual([{ NetUid: 'item-1', Qty: 2 }])
+    expect(merged.rehydrate).toEqual(['sale-expanded'])
+
+    renderPaymentRow({
+      ClientAgreement: { Agreement: { Currency: { Code: 'UAH' } } },
+      IsVatSale: false,
+      NetUid: 'non-vat-1',
+      SaleNumber: { Value: 'К0001' },
+      TotalAmountLocal: 1200,
+    })
+    expect(screen.queryByText(/^ПДВ\b/)).toBeNull()
   })
 
   function renderPaymentRow(sale: SalesOnlineShopSale) {

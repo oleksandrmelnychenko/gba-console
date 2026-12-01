@@ -45,6 +45,8 @@ export type ClientAgreementsPanelProps = {
   currencies: Currency[]
   pricings: Pricing[]
   promotionalPricings: Pricing[]
+  disabled?: boolean
+  sourceManaged?: boolean
   isRetailClient?: boolean
   isLoading?: boolean
   isSaving?: boolean
@@ -128,6 +130,8 @@ export function ClientAgreementsPanel({
   currencies,
   pricings,
   promotionalPricings,
+  disabled = false,
+  sourceManaged: clientSourceManaged = false,
   isRetailClient = false,
   isLoading = false,
   isSaving = false,
@@ -146,7 +150,8 @@ export function ClientAgreementsPanel({
   const { t } = useI18n()
   const { hasPermission } = useAuth()
   const { isSourceManagedAgreement } = useClientSourceOwnership()
-  const canEdit = hasPermission(EDIT_AGREEMENT_PERMISSION)
+  const canEdit = hasPermission(EDIT_AGREEMENT_PERMISSION) && !disabled
+  const canCreate = canEdit && (!clientSourceManaged || sourceEditMode === 'manual')
   const canExportDocument = hasPermission(EXPORT_AGREEMENT_DOCUMENT_PERMISSION)
 
   const [state, dispatch] = useReducer(agreementsPanelReducer, initialAgreementsPanelState)
@@ -223,6 +228,7 @@ export function ClientAgreementsPanel({
         {canEdit && (
           <Button
             color={CREATE_ACTION_COLOR}
+            disabled={!canCreate}
             leftSection={<Plus size={16} />}
             size="xs"
             onClick={openCreate}

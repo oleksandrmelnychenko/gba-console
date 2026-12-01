@@ -8,6 +8,11 @@ import {
   mapAvailabilityToItemModel,
   rowsShareSingleStorage,
 } from './resalesFlowHelpers'
+import {
+  applyConsignmentDocumentDefaults,
+  buildDefaultConsignmentNoteSetting,
+  getResaleUahAmount,
+} from './pages/resalesHelpers'
 import type { CreatedResaleAvailabilityWithTotals, GroupingResaleAvailability } from './types'
 
 function availability(ProductId: number, FromStorageId?: number): GroupingResaleAvailability {
@@ -78,5 +83,50 @@ describe('resales flow helpers', () => {
     expect(getDateRangeError('2026-02-31', '2026-03-01')).toBe('Оберіть коректний діапазон дат')
     expect(getDateRangeError('2026-06-02T10:00', '2026-06-02T09:59')).toBe('Дата “Від” не може бути більшою за дату “До”')
     expect(getDateRangeError('2026-06-02T09:00', '2026-06-02T09:59')).toBeNull()
+  })
+
+  it('computes UAH amounts accurately for UAH and foreign-currency resales when TotalAmountEurToUah is zero', () => {
+    const uahAgreement = { Agreement: { Currency: { Code: 'UAH' } } }
+    const eurAgreement = { Agreement: { Currency: { Code: 'EUR' } } }
+
+    expect(getResaleUahAmount({
+      ClientAgreement: uahAgreement,
+      TotalAmount: 100,
+      TotalAmountEurToUah: 0,
+      TotalAmountLocal: 5000,
+    })).toBe(5000)
+
+    expect(getResaleUahAmount({
+      ClientAgreement: uahAgreement,
+      TotalAmount: 3200,
+      TotalAmountEurToUah: 0,
+      TotalAmountLocal: 0,
+    })).toBe(3200)
+
+    expect(getResaleUahAmount({
+      ClientAgreement: eurAgreement,
+      TotalAmount: 1200,
+      TotalAmountEurToUah: 0,
+      TotalAmountLocal: 1200,
+    })).toBeUndefined()
+
+    expect(getResaleUahAmount({
+      ClientAgreement: eurAgreement,
+      TotalAmount: 1200,
+      TotalAmountEurToUah: 51600,
+      TotalAmountLocal: 1200,
+    })).toBe(51600)
+  })
+
+  it('preserves saved consignment LoadingPoint when organization address default is empty', () => {
+    const defaults = buildDefaultConsignmentNoteSetting({ SaleNumber: { Value: '00045' } })
+    expect(defaults.LoadingPoint).toBe('')
+
+    const applied = applyConsignmentDocumentDefaults(
+      { ...defaults, LoadingPoint: 'м. Львів, вул. Городоцька 1', Name: 'Шаблон 1' },
+      defaults,
+    )
+    expect(applied.LoadingPoint).toBe('м. Львів, вул. Городоцька 1')
+    expect(applied.Number).toBe('P45')
   })
 })

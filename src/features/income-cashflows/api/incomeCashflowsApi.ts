@@ -496,10 +496,18 @@ export async function getIncomeCashflowSpecificExchangeRate(params: {
 
 export async function getCurrentEuroExchangeRate(): Promise<number> {
   const result = await apiRequest<unknown>('/exchangerates/get/current')
-  const rates = Array.isArray(result) ? (result as Array<Record<string, unknown>>) : []
-  const euro = rates.find((rate) => rate.Code === 'EUR')
+  const rates = readArrayPayload(
+    result,
+    ['Items', 'ExchangeRates', 'Rates', 'Data', 'Collection'],
+  ) as Array<Record<string, unknown>>
+  const euro = rates.find(
+    (rate) =>
+      String(rate.Code || '').toUpperCase() === 'EUR'
+      || (rate.Currency && typeof rate.Currency === 'object'
+        && String((rate.Currency as Record<string, unknown>).Code || '').toUpperCase() === 'EUR'),
+  )
 
-  return euro && typeof euro.Amount === 'number' ? euro.Amount : 0
+  return euro ? readNumberPayload(euro.Amount) : 0
 }
 
 export async function calculateIncomeCashflowExchange(params: {

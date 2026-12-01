@@ -2,8 +2,9 @@ import {
   Select,
   type AutocompleteProps,
   type ComboboxItem,
+  type SelectProps,
 } from '@mantine/core'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 
 export interface SearchableSelectProps extends AutocompleteProps {
   nothingFoundMessage?: ReactNode
@@ -22,32 +23,33 @@ interface SearchableOption extends ComboboxItem {
  */
 export function SearchableSelect({
   className,
+  classNames,
   clearable = true,
-  comboboxProps,
   data,
-  defaultDropdownOpened,
-  disabled,
-  dropdownOpened,
-  filter,
-  label,
-  leftSection,
-  limit,
-  maxLength,
+  defaultValue: _defaultValue,
   maxDropdownHeight = 280,
   nothingFoundMessage = 'Нічого не знайдено',
-  onBlur,
   onChange,
+  onChangeCapture,
   onClear,
-  onDropdownClose,
-  onDropdownOpen,
   onOptionSubmit,
-  required,
-  renderOption,
-  rightSection,
-  selectionPlaceholder = 'Оберіть значення',
-  style,
-  value = '',
+  placeholder,
+  selectionPlaceholder,
+  styles,
+  vars: _vars,
+  value,
+  ...rest
 }: SearchableSelectProps) {
+  void _defaultValue
+  void _vars
+  const isControlled = value !== undefined
+  const resolvedInputValue = value ?? ''
+  const suppressSelectChangeRef = useRef(false)
+  /* Text the user just typed into the input. Mantine also rewrites the search
+     internally (on blur, on clear and whenever `value` becomes null); only
+     search changes that echo a real input edit are forwarded to `onChange`, so
+     caller-owned free text and entity selections survive focus changes. */
+  const pendingUserSearchRef = useRef<string | null>(null)
   const options = useMemo(() => normalizeOptions(data), [data])
   const optionByLabel = useMemo(() => {
     const map = new Map<string, SearchableOption>()
@@ -58,37 +60,68 @@ export function SearchableSelect({
     }
     return map
   }, [options])
-  const selectedOption = value ? (optionByLabel.get(value) ?? null) : null
+  const optionByValue = useMemo(() => {
+    const map = new Map<string, SearchableOption>()
+    for (const option of options) {
+      if (!map.has(option.value)) {
+        map.set(option.value, option)
+      }
+    }
+    return map
+  }, [options])
+  const selectedOption = resolvedInputValue
+    ? (optionByLabel.get(resolvedInputValue) ?? null)
+    : null
+  const selectValue = selectedOption?.value ?? null
   const resolvedClassName = className
     ? `app-searchable-select ${className}`
     : 'app-searchable-select'
+  const resolvedPlaceholder = placeholder ?? selectionPlaceholder ?? 'Оберіть значення'
 
   return (
     <Select
+      {...rest}
       allowDeselect={false}
       className={resolvedClassName}
+      classNames={classNames as SelectProps['classNames']}
       clearable={clearable}
-      comboboxProps={comboboxProps}
       data={options}
-      defaultDropdownOpened={defaultDropdownOpened}
-      disabled={disabled}
-      dropdownOpened={dropdownOpened}
-      filter={filter}
-      label={label}
-      leftSection={leftSection}
-      limit={limit}
       maxDropdownHeight={maxDropdownHeight}
-      maxLength={maxLength}
       nothingFoundMessage={nothingFoundMessage}
-      placeholder={selectionPlaceholder}
-      required={required}
-      renderOption={renderOption}
-      rightSection={rightSection}
+      placeholder={resolvedPlaceholder}
       searchable
-      style={style}
-      value={selectedOption?.value ?? null}
-      onBlur={onBlur}
+      searchValue={isControlled ? resolvedInputValue : undefined}
+      styles={styles as SelectProps['styles']}
+      value={selectValue}
+      onChangeCapture={(event) => {
+        const input = event.currentTarget
+        const typed = input.value
+        const root = input.getRootNode() as Document | ShadowRoot
+        const isExternalWrite = root.activeElement !== input
+
+        if (isExternalWrite) {
+          /* Autofill / extensions write without focusing the input. Mantine
+             only reconciles writes that match an option label (reported via
+             Select.onChange), so forward free text to the caller here. */
+          if (!optionByLabel.has(typed) && typed !== resolvedInputValue) {
+            onChange?.(typed)
+          }
+        } else {
+          pendingUserSearchRef.current = typed
+          queueMicrotask(() => {
+            if (pendingUserSearchRef.current === typed) {
+              pendingUserSearchRef.current = null
+            }
+          })
+        }
+        onChangeCapture?.(event)
+      }}
       onChange={(nextValue, option) => {
+        if (suppressSelectChangeRef.current) {
+          suppressSelectChangeRef.current = false
+          return
+        }
+
         if (nextValue === null) {
           onChange?.('')
           return
@@ -96,12 +129,35 @@ export function SearchableSelect({
 
         onChange?.(option?.label ?? nextValue)
       }}
-      onClear={onClear}
-      onDropdownClose={onDropdownClose}
-      onDropdownOpen={onDropdownOpen}
-      onOptionSubmit={onOptionSubmit}
+      onClear={() => {
+        suppressSelectChangeRef.current = false
+        pendingUserSearchRef.current = null
+        onClear?.()
+      }}
+      onOptionSubmit={(submittedValue) => {
+        const submittedOption = optionByValue.get(submittedValue)
+        const nextLabel = submittedOption?.label ?? submittedValue
+
+        pendingUserSearchRef.current = null
+        suppressSelectChangeRef.current = true
+        queueMicrotask(() => {
+          suppressSelectChangeRef.current = false
+        })
+
+        if (nextLabel !== resolvedInputValue) {
+          onChange?.(nextLabel)
+        }
+
+        onOptionSubmit?.(submittedValue)
+      }}
       onSearchChange={(search) => {
-        if (search !== selectedOption?.label) {
+        const typed = pendingUserSearchRef.current
+        if (typed === null || typed !== search) {
+          return
+        }
+
+        pendingUserSearchRef.current = null
+        if (!isControlled || search !== resolvedInputValue) {
           onChange?.(search)
         }
       }}

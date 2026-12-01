@@ -53,13 +53,19 @@ type ConsumableStorageFormPageState = {
   users: UserProfile[]
 }
 
+type ConsumableStorageFormPagePatch =
+  | Partial<ConsumableStorageFormPageState>
+  | ((state: ConsumableStorageFormPageState) => Partial<ConsumableStorageFormPageState>)
+
 function pageStateReducer(
   state: ConsumableStorageFormPageState,
-  patch: Partial<ConsumableStorageFormPageState>,
+  patch: ConsumableStorageFormPagePatch,
 ): ConsumableStorageFormPageState {
+  const resolvedPatch = typeof patch === 'function' ? patch(state) : patch
+
   return {
     ...state,
-    ...patch,
+    ...resolvedPatch,
   }
 }
 
@@ -158,7 +164,19 @@ function ConsumableStorageFormPageContent() {
         const nextUsers = await searchConsumableStorageUsers(debouncedUserSearchValue.trim())
 
         if (isActive) {
-          dispatchPageState({ users: includeEntity(nextUsers, responsibleUser) })
+          dispatchPageState((current) => {
+            const activeSelectedUser =
+              current.users.find(
+                (user) => getEntityValue(user) === current.form.responsibleUserNetUid,
+              ) || null
+
+            return {
+              users: includeEntity(
+                includeEntity(nextUsers, responsibleUser),
+                activeSelectedUser,
+              ),
+            }
+          })
         }
       } catch (loadError) {
         if (isActive) {

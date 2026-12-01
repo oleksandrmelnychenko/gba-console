@@ -160,10 +160,22 @@ function normalizeExportDocument(result: unknown): DepreciatedOrderExportDocumen
   }
 
   const payload = result as Record<string, unknown>
+  const documentUrl =
+    typeof payload.DocumentURL === 'string' && payload.DocumentURL.trim()
+      ? payload.DocumentURL
+      : typeof payload.XlsxDocument === 'string'
+        ? payload.XlsxDocument
+        : ''
+  const pdfDocumentUrl =
+    typeof payload.PdfDocumentURL === 'string' && payload.PdfDocumentURL.trim()
+      ? payload.PdfDocumentURL
+      : typeof payload.PdfDocument === 'string'
+        ? payload.PdfDocument
+        : ''
 
   return {
-    DocumentURL: typeof payload.DocumentURL === 'string' ? payload.DocumentURL : '',
-    PdfDocumentURL: typeof payload.PdfDocumentURL === 'string' ? payload.PdfDocumentURL : '',
+    DocumentURL: documentUrl,
+    PdfDocumentURL: pdfDocumentUrl,
   }
 }
 

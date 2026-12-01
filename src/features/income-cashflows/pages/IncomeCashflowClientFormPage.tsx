@@ -32,7 +32,7 @@ import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import {
@@ -232,6 +232,9 @@ function IncomeCashflowClientFormPageContent() {
   const [counterpartyOptionSubmitGuard] = useState(
     createAutocompleteOptionSubmitGuard,
   )
+  const [payerOptionSubmitGuard] = useState(
+    createAutocompleteOptionSubmitGuard,
+  )
   const [movementOptionSubmitGuard] = useState(
     createAutocompleteOptionSubmitGuard,
   )
@@ -286,6 +289,7 @@ function IncomeCashflowClientFormPageContent() {
     clientAgreementNetId: selectedClientAgreement?.NetUid,
     clientNetId: selectedClient?.NetUid,
     counterpartySearch: form.counterpartySearch,
+    selectedClientAliases: selectedClient ? [getEntityName(selectedClient)] : [],
     selectedClientName: selectedClient
       ? getIncomeCashflowCounterpartyLabel(selectedClient)
       : '',
@@ -410,7 +414,20 @@ function IncomeCashflowClientFormPageContent() {
     const controller = new AbortController()
     const timeoutId = window.setTimeout(() => {
       if (!value) {
-        setCounterparties([])
+        setCounterparties((current) => {
+          const retained: Client[] = []
+          if (!isSupplierSearch && selectedClient) {
+            return includeEntity(retained, selectedClient)
+          }
+          if (isSupplierSearch && selectedSupplyOrganization) {
+            return includeEntity(retained, selectedSupplyOrganization)
+          }
+          const matched = findIncomeCashflowCounterpartyByOption(
+            current,
+            form.counterpartySearch,
+          )
+          return matched ? includeEntity(retained, matched) : []
+        })
         return
       }
 
@@ -422,7 +439,22 @@ function IncomeCashflowClientFormPageContent() {
       )
         .then((nextCounterparties) => {
           if (!cancelled) {
-            setCounterparties(nextCounterparties)
+            setCounterparties((current) => {
+              let merged = nextCounterparties
+              const matched = findIncomeCashflowCounterpartyByOption(
+                current,
+                form.counterpartySearch,
+              )
+              if (matched) {
+                merged = includeEntity(merged, matched)
+              }
+              if (!isSupplierSearch && selectedClient) {
+                merged = includeEntity(merged, selectedClient)
+              } else if (isSupplierSearch && selectedSupplyOrganization) {
+                merged = includeEntity(merged, selectedSupplyOrganization)
+              }
+              return merged
+            })
           }
         })
         .catch(() => undefined)
@@ -433,7 +465,16 @@ function IncomeCashflowClientFormPageContent() {
       controller.abort()
       window.clearTimeout(timeoutId)
     }
-  }, [counterpartySearchValue, form.searchType, operationType, setCounterparties])
+  }, [
+    counterpartySearchValue,
+    form.counterpartySearch,
+    form.searchType,
+    isSupplierSearch,
+    operationType,
+    selectedClient,
+    selectedSupplyOrganization,
+    setCounterparties,
+  ])
 
   useEffect(() => {
     if (operationType !== IncomePaymentOperationType.ClientPayment) {
@@ -492,7 +533,11 @@ function IncomeCashflowClientFormPageContent() {
     const fromCurrencyNetId = selectedCurrency?.NetUid
     const toCurrencyNetId = agreementCurrency?.NetUid
 
-    if (!fromCurrencyNetId || !toCurrencyNetId) {
+    if (
+      !fromCurrencyNetId
+      || !toCurrencyNetId
+      || currenciesMatch(selectedCurrency, agreementCurrency)
+    ) {
       return
     }
 
@@ -504,24 +549,35 @@ function IncomeCashflowClientFormPageContent() {
       toCurrencyNetId,
     })
       .then((nextRate) => {
-        if (!cancelled && nextRate > 0) {
-          setForm((current) => ({ ...current, exchangeRate: nextRate }))
+        if (!cancelled) {
+          setForm((current) => ({
+            ...current,
+            exchangeRate: nextRate > 0 ? nextRate : 0,
+          }))
         }
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!cancelled) {
+          setForm((current) => ({ ...current, exchangeRate: 0 }))
+        }
+      })
 
     return () => {
       cancelled = true
     }
-  }, [agreementCurrency?.NetUid, form.date, form.time, selectedCurrency?.NetUid, setForm])
+  }, [agreementCurrency, form.date, form.time, selectedCurrency, setForm])
 
   useEffect(() => {
     const amount = form.amount
     const fromCurrencyId = selectedCurrency?.Id
     const toCurrencyId = agreementCurrency?.Id
 
-    if (!amount || !fromCurrencyId || !toCurrencyId) {
-      setForm((current) => ({ ...current, calculatedValue: 0 }))
+    if (
+      !amount
+      || !fromCurrencyId
+      || !toCurrencyId
+      || currenciesMatch(selectedCurrency, agreementCurrency)
+    ) {
       return
     }
 
@@ -538,12 +594,16 @@ function IncomeCashflowClientFormPageContent() {
           setForm((current) => ({ ...current, calculatedValue: calculation?.ConvertedAmount || 0 }))
         }
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!cancelled) {
+          setForm((current) => ({ ...current, calculatedValue: 0 }))
+        }
+      })
 
     return () => {
       cancelled = true
     }
-  }, [agreementCurrency?.Id, form.amount, form.exchangeRate, selectedCurrency?.Id, setForm])
+  }, [agreementCurrency, form.amount, form.exchangeRate, selectedCurrency, setForm])
 
   function updateForm(patch: Partial<FormState>) {
     setForm((current) => ({ ...current, ...patch }))
@@ -551,6 +611,7 @@ function IncomeCashflowClientFormPageContent() {
 
   function handleRegisterTypeChanged(value: string) {
     counterpartyOptionSubmitGuard.clear()
+    payerOptionSubmitGuard.clear()
     counterpartySelectionRequestGuard.invalidate()
     setResolvingCounterparty(false)
     navigate(`${INCOME_CASHFLOWS_PATH}/new/client?type=${value}&operationType=${operationType}`, { replace: true })
@@ -558,6 +619,7 @@ function IncomeCashflowClientFormPageContent() {
 
   function handleOperationChanged(value: string) {
     counterpartyOptionSubmitGuard.clear()
+    payerOptionSubmitGuard.clear()
     counterpartySelectionRequestGuard.invalidate()
     setResolvingCounterparty(false)
     navigate(`${INCOME_CASHFLOWS_PATH}/new/client?type=${registerType}&operationType=${value}`, { replace: true })
@@ -565,6 +627,7 @@ function IncomeCashflowClientFormPageContent() {
 
   function handleSearchTypeChanged(value: string) {
     counterpartyOptionSubmitGuard.clear()
+    payerOptionSubmitGuard.clear()
     setCounterparties([])
     setPayerClients([])
     clearCounterpartySelection({
@@ -580,6 +643,17 @@ function IncomeCashflowClientFormPageContent() {
       return
     }
 
+    const activeCounterparty = isSupplierSearch
+      ? selectedSupplyOrganization
+      : selectedClient
+    if (
+      activeCounterparty
+      && getIncomeCashflowCounterpartyLabel(activeCounterparty) === value
+    ) {
+      updateForm({ counterpartySearch: value })
+      return
+    }
+
     clearCounterpartySelection({
       counterpartySearch: value,
       payerSearch: '',
@@ -587,7 +661,12 @@ function IncomeCashflowClientFormPageContent() {
   }
 
   function handlePayerSearchChanged(value: string) {
-    if (counterpartyOptionSubmitGuard.consumeChange(value)) {
+    if (payerOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ payerSearch: value })
+      return
+    }
+
+    if (selectedClient && getEntityName(selectedClient) === value) {
       updateForm({ payerSearch: value })
       return
     }
@@ -600,6 +679,7 @@ function IncomeCashflowClientFormPageContent() {
 
   function clearCounterpartySelection(patch: Partial<FormState> = {}) {
     counterpartyOptionSubmitGuard.clear()
+    payerOptionSubmitGuard.clear()
     counterpartySelectionRequestGuard.invalidate()
     setResolvingCounterparty(false)
     setSelectedClient(null)
@@ -611,6 +691,8 @@ function IncomeCashflowClientFormPageContent() {
     setAvailableOrganizations(organizations)
     setForm((current) => ({
       ...current,
+      calculatedValue: 0,
+      exchangeRate: 0,
       selectedAgreementValue: '',
       selectedDebtValues: [],
       ...patch,
@@ -619,10 +701,14 @@ function IncomeCashflowClientFormPageContent() {
 
   async function handleCounterpartySubmit(value: string) {
     return runActionOnce('handleCounterpartySubmit', async () => {
-      const counterparty = findIncomeCashflowCounterpartyByOption(
+      const directCounterparty = findIncomeCashflowCounterpartyByOption(
         counterparties,
         value,
-      ) || payerClients.find((item) => getEntityName(item) === value)
+      )
+      const payerCounterparty = directCounterparty
+        ? undefined
+        : payerClients.find((item) => getEntityName(item) === value)
+      const counterparty = directCounterparty || payerCounterparty
 
       if (!counterparty) {
         return
@@ -632,13 +718,20 @@ function IncomeCashflowClientFormPageContent() {
         operationType,
         form.searchType,
       )
+      const counterpartyLabel = getIncomeCashflowCounterpartyLabel(counterparty) || value
+
+      if (payerCounterparty) {
+        payerOptionSubmitGuard.markSubmitted(value)
+      }
 
       if (payloadKind === 'supplier') {
-        counterpartyOptionSubmitGuard.markSubmitted(value)
-        await selectSupplyOrganization(counterparty as SupplyOrganization, value)
+        counterpartyOptionSubmitGuard.markSubmitted(counterpartyLabel)
+        setCounterparties((current) => includeEntity(current, counterparty))
+        await selectSupplyOrganization(counterparty as SupplyOrganization, counterpartyLabel)
       } else if (payloadKind === 'client') {
-        counterpartyOptionSubmitGuard.markSubmitted(value)
-        await selectClient(counterparty, value)
+        counterpartyOptionSubmitGuard.markSubmitted(counterpartyLabel)
+        setCounterparties((current) => includeEntity(current, counterparty))
+        await selectClient(counterparty, counterpartyLabel)
       }
     })
   }
@@ -659,7 +752,9 @@ function IncomeCashflowClientFormPageContent() {
     setClientDebtTotal(null)
     setForm((current) => ({
       ...current,
+      calculatedValue: 0,
       counterpartySearch: label,
+      exchangeRate: 0,
       selectedAgreementValue: '',
       selectedDebtValues: [],
     }))
@@ -701,7 +796,9 @@ function IncomeCashflowClientFormPageContent() {
       setAgreementsLoadState('loaded')
       setForm((current) => ({
         ...current,
+        calculatedValue: 0,
         counterpartySearch: label,
+        exchangeRate: 0,
         isAccounting: isAmgOrganization(nextOrganization),
         organizationValue: nextOrganization ? getEntityValue(nextOrganization) : '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
@@ -736,7 +833,9 @@ function IncomeCashflowClientFormPageContent() {
     setClientDebtTotal(null)
     setForm((current) => ({
       ...current,
+      calculatedValue: 0,
       counterpartySearch: label,
+      exchangeRate: 0,
       selectedAgreementValue: '',
       selectedDebtValues: [],
     }))
@@ -773,7 +872,9 @@ function IncomeCashflowClientFormPageContent() {
       setAgreementsLoadState('loaded')
       setForm((current) => ({
         ...current,
+        calculatedValue: 0,
         counterpartySearch: label,
+        exchangeRate: 0,
         isAccounting: isAmgOrganization(nextOrganization),
         organizationValue: nextOrganization ? getEntityValue(nextOrganization) : '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
@@ -804,6 +905,8 @@ function IncomeCashflowClientFormPageContent() {
 
       setSupplyOrganizationAgreements(nextAgreements)
       updateForm({
+        calculatedValue: 0,
+        exchangeRate: 0,
         isAccounting: isAmgOrganization(organization),
         organizationValue: value || '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
@@ -819,6 +922,8 @@ function IncomeCashflowClientFormPageContent() {
 
     setClientAgreements(nextClientAgreements)
     updateForm({
+      calculatedValue: 0,
+      exchangeRate: 0,
       isAccounting: isAmgOrganization(organization),
       organizationValue: value || '',
       paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
@@ -833,6 +938,8 @@ function IncomeCashflowClientFormPageContent() {
     const currency = register?.PaymentCurrencyRegisters?.[0]?.Currency || null
 
     updateForm({
+      calculatedValue: 0,
+      exchangeRate: 0,
       paymentRegisterValue: value || '',
       selectedCurrencyValue: currency ? getEntityValue(currency) : '',
     })
@@ -841,12 +948,16 @@ function IncomeCashflowClientFormPageContent() {
   function handleAgreementChanged(value: string | null) {
     if (isSupplierSearch) {
       updateForm({
+        calculatedValue: 0,
+        exchangeRate: 0,
         selectedAgreementValue: value || '',
       })
       return
     }
 
     updateForm({
+      calculatedValue: 0,
+      exchangeRate: 0,
       selectedAgreementValue: value || '',
       selectedDebtValues: [],
     })
@@ -857,6 +968,7 @@ function IncomeCashflowClientFormPageContent() {
 
     updateForm({
       amount,
+      ...(amount <= 0 ? { calculatedValue: 0 } : {}),
       vatAmount: calculateVatAmount(amount, form.vatRate),
     })
   }
@@ -888,15 +1000,22 @@ function IncomeCashflowClientFormPageContent() {
       return
     }
 
-    movementOptionSubmitGuard.markSubmitted(value)
+    const label = getEntityName(movement)
+    movementOptionSubmitGuard.markSubmitted(label)
+    setPaymentMovements((current) => includeEntity(current, movement))
     updateForm({
-      movementSearch: getEntityName(movement),
+      movementSearch: label,
       selectedMovementValue: getEntityValue(movement),
     })
   }
 
   function handleMovementSearchChanged(value: string) {
     if (movementOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ movementSearch: value })
+      return
+    }
+
+    if (activeMovement && getEntityName(activeMovement) === value) {
       updateForm({ movementSearch: value })
       return
     }
@@ -1230,7 +1349,13 @@ function IncomeCashflowClientFormPageContent() {
                 required
                 searchable
                 value={form.selectedCurrencyValue || null}
-                onChange={(value) => updateForm({ selectedCurrencyValue: value || '' })}
+                onChange={(value) =>
+                  updateForm({
+                    calculatedValue: 0,
+                    exchangeRate: 0,
+                    selectedCurrencyValue: value || '',
+                  })
+                }
               />
               <Select
                 className="cashflow-field-agreement"
@@ -1324,7 +1449,12 @@ function IncomeCashflowClientFormPageContent() {
             <div className="income-cashflow-client-form__exchange-summary">
               <span>{t('До зарахування')}</span>
               <strong className="app-money">
-                {formatMoney(form.calculatedValue || form.amount)} {agreementCurrency.Code || agreementCurrency.Name}
+                {formatMoney(
+                  currenciesMatch(selectedCurrency, agreementCurrency)
+                    ? form.amount
+                    : (form.calculatedValue || form.amount),
+                )}{' '}
+                {agreementCurrency.Code || agreementCurrency.Name}
               </strong>
               <small>
                 {selectedCurrency.Code || selectedCurrency.Name} → {agreementCurrency.Code || agreementCurrency.Name}
@@ -1690,12 +1820,19 @@ function buildIncomePaymentOrder({
         selectedDebtValues: form.selectedDebtValues,
       })
     : { clientDebts: [], saleTargets: [] }
+  const targetAgreementCurrency = counterpartyPayloadKind === 'supplier'
+    ? selectedSupplyAgreement?.Currency || null
+    : selectedClientAgreement?.Agreement?.Currency || null
   const order: IncomePaymentOrder = {
     Amount: form.amount,
     ArrivalNumber: form.entranceNumber.trim(),
     Comment: form.comment.trim(),
     Currency: selectedCurrency,
-    ExchangeRate: form.exchangeRate || undefined,
+    ExchangeRate:
+      !currenciesMatch(selectedCurrency, targetAgreementCurrency)
+      && form.exchangeRate > 0
+        ? form.exchangeRate
+        : undefined,
     FromDate: toIsoDateTime(form.date, form.time),
     IncomePaymentOrderType: resolveIncomePaymentOrderType(
       selectedRegister.Type ?? registerType,
@@ -2206,9 +2343,7 @@ function calculateVatAmount(amount: number, vatRate: number): number {
 }
 
 function toIsoDateTime(dateValue: string, timeValue: string): string {
-  const date = new Date(`${dateValue || formatLocalDate(new Date())}T${timeValue || '00:00'}`)
-
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString()
+  return formatLocalInputDateTime(dateValue, timeValue || '00:00')
 }
 
 function toTimeValue(date: Date): string {

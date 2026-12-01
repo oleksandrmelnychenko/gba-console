@@ -53,6 +53,7 @@ let harness: SalesMutationStorageHarness
 
 describe('ShipmentsTab «Підбір» queued auto-selection', () => {
   beforeEach(() => {
+    Element.prototype.scrollIntoView ??= () => {}
     harness = installSalesMutationStorageHarness()
     clearAllSalesPendingMutations()
     vi.clearAllMocks()
@@ -198,11 +199,39 @@ describe('ShipmentsTab «Підбір» queued auto-selection', () => {
     expect(new Set(operationIds).size).toBe(3)
     expect(screen.queryByText(TOMBSTONE_MESSAGE)).toBeNull()
   })
+
+  it('preserves a non-first selected transporter across tab switches without firing create/auto twice', async () => {
+    const secondTransporterNetId = '33333333-3333-4333-8333-333333333333'
+    getShipmentTransportersByTypeMock.mockResolvedValue([
+      { NetUid: TRANSPORTER_NET_ID, Name: 'Автолюкс' },
+      { NetUid: secondTransporterNetId, Name: 'Нова Пошта' },
+    ])
+
+    renderShipmentsTab()
+    await waitFor(() => expect(getAutoShipmentListMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByDisplayValue('Автолюкс'))
+    fireEvent.click(await screen.findByText('Нова Пошта'))
+    await waitFor(() => expect(getAutoShipmentListMock).toHaveBeenCalledTimes(2))
+    expect(getAutoShipmentListMock.mock.calls[1]?.[0]).toMatchObject({
+      transporterNetId: secondTransporterNetId,
+    })
+
+    getAutoShipmentListMock.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Усі' }))
+    await waitFor(() => expect(getAllShipmentListsMock).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Підбір' }))
+
+    await waitFor(() => expect(getAutoShipmentListMock).toHaveBeenCalledTimes(1))
+    expect(getAutoShipmentListMock.mock.calls[0]?.[0]).toMatchObject({
+      transporterNetId: secondTransporterNetId,
+    })
+  })
 })
 
 function renderShipmentsTab() {
   return render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <I18nProvider>
         <ShipmentsTab
           createRequest={1}

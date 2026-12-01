@@ -553,7 +553,7 @@ function SupplierOrganizationBankCell({ organization }: { organization: SupplyOr
 function SupplierOrganizationBalanceCell({ organization }: { organization: SupplyOrganization }) {
   const rawAmount = organization.TotalAgreementsCurrentEuroAmount
   const amount = formatMoney(rawAmount)
-  const currency = amount ? getAgreementCurrencies(organization) || 'EUR' : ''
+  const currency = amount ? 'EUR' : ''
   const isNegative = typeof rawAmount === 'number' && rawAmount < 0
 
   return (

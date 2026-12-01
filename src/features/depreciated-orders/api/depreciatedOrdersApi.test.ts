@@ -62,4 +62,16 @@ describe('depreciatedOrdersApi protected write-off routes', () => {
       method: 'POST',
     }))
   })
+
+  it('normalizes XlsxDocument and PdfDocument fields on write-off export', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      PdfDocument: '/exports/write-off.pdf',
+      XlsxDocument: '/exports/write-off.xlsx',
+    })
+
+    await expect(exportDepreciatedOrderDocument('order-2')).resolves.toEqual({
+      DocumentURL: '/exports/write-off.xlsx',
+      PdfDocumentURL: '/exports/write-off.pdf',
+    })
+  })
 })

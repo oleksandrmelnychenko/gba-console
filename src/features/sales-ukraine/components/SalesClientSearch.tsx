@@ -142,8 +142,13 @@ export function SalesClientSearch({
           value={search}
           onBlur={() => combobox.closeDropdown()}
           onChange={(event) => {
+            const nextSearch = event.currentTarget.value
             selectedLabelRef.current = ''
-            setSearch(event.currentTarget.value)
+            setSearch(nextSearch)
+            if (value) {
+              valueRef.current = ''
+              onChange('')
+            }
             combobox.openDropdown()
             combobox.updateSelectedOptionIndex()
           }}

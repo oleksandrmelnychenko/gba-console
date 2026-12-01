@@ -41,15 +41,23 @@ function renderReserveExpandToggle({ isExpanded, label, onToggle }: DataTableExp
 }
 
 type CartReserveTableProps = {
+  canOpenClient?: boolean
+  canOpenProductDetails?: boolean
   carts: ShoppingCartReserveItem[]
   isLoading: boolean
   onOpenClient: (cart: ShoppingCartReserveItem) => void
 }
 
-export function CartReserveTable({ carts, isLoading, onOpenClient }: CartReserveTableProps) {
+export function CartReserveTable({
+  canOpenClient = true,
+  canOpenProductDetails = true,
+  carts,
+  isLoading,
+  onOpenClient,
+}: CartReserveTableProps) {
   const { t } = useI18n()
   const [productCardNetId, setProductCardNetId] = useState<string | null>(null)
-  const columns = useCartColumns(onOpenClient)
+  const columns = useCartColumns(onOpenClient, canOpenClient)
 
   return (
     <div className="cart-reserve-table">
@@ -73,18 +81,25 @@ export function CartReserveTable({ carts, isLoading, onOpenClient }: CartReserve
         tableId="shopping-cart-reserve-summary"
         renderExpandedRow={(cart) => (
           <CartReserveItems
+            canOpenProductDetails={canOpenProductDetails}
             cart={cart}
-            onOpenProductCard={setProductCardNetId}
+            onOpenProductCard={(netId) => {
+              if (canOpenProductDetails) {
+                setProductCardNetId(netId)
+              }
+            }}
           />
         )}
         renderExpandToggle={renderReserveExpandToggle}
       />
-      <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+      {canOpenProductDetails && (
+        <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
+      )}
     </div>
   )
 }
 
-function useCartColumns(onOpenClient: (cart: ShoppingCartReserveItem) => void) {
+function useCartColumns(onOpenClient: (cart: ShoppingCartReserveItem) => void, canOpenClient: boolean) {
   const { t } = useI18n()
 
   return useMemo<DataTableColumn<ShoppingCartReserveItem>[]>(
@@ -99,7 +114,7 @@ function useCartColumns(onOpenClient: (cart: ShoppingCartReserveItem) => void) {
         cell: (cart) => {
           const clientName = getCartClientName(cart)
 
-          return (
+          return canOpenClient ? (
             <Anchor
               className="cart-reserve-client-link"
               component="button"
@@ -112,6 +127,8 @@ function useCartColumns(onOpenClient: (cart: ShoppingCartReserveItem) => void) {
             >
               {clientName || t('Без назви')}
             </Anchor>
+          ) : (
+            <Text className="cart-reserve-client-link">{clientName || t('Без назви')}</Text>
           )
         },
       },
@@ -167,20 +184,22 @@ function useCartColumns(onOpenClient: (cart: ShoppingCartReserveItem) => void) {
         },
       },
     ],
-    [onOpenClient, t],
+    [canOpenClient, onOpenClient, t],
   )
 }
 
 function CartReserveItems({
+  canOpenProductDetails,
   cart,
   onOpenProductCard,
 }: {
+  canOpenProductDetails: boolean
   cart: ShoppingCartReserveItem
   onOpenProductCard: (productNetId: string) => void
 }) {
   const { t } = useI18n()
   const localCurrencyCode = getCartLocalCurrencyCode(cart)
-  const allColumns = useCartItemColumns(localCurrencyCode, onOpenProductCard)
+  const allColumns = useCartItemColumns(localCurrencyCode, onOpenProductCard, canOpenProductDetails)
   const items = cart.OrderItems || []
   const columns = allColumns.filter((column) => {
     if (column.id === 'seller') return items.some((item) => item.User?.LastName?.trim())
@@ -229,7 +248,11 @@ function getDaysPillClass(daysRemaining: number | null): string {
   return 'is-green'
 }
 
-function useCartItemColumns(localCurrencyCode: string, onOpenProductCard: (productNetId: string) => void) {
+function useCartItemColumns(
+  localCurrencyCode: string,
+  onOpenProductCard: (productNetId: string) => void,
+  canOpenProductDetails: boolean,
+) {
   return useMemo<DataTableColumn<CartReserveOrderItem>[]>(
     () => [
       {
@@ -242,7 +265,7 @@ function useCartItemColumns(localCurrencyCode: string, onOpenProductCard: (produ
           const netId = item.Product?.NetUid
           const code = item.Product?.VendorCode || ''
 
-          return netId ? (
+          return netId && canOpenProductDetails ? (
             <Anchor
               className="cart-reserve-code-link"
               component="button"
@@ -276,7 +299,7 @@ function useCartItemColumns(localCurrencyCode: string, onOpenProductCard: (produ
               />
             )}
             <Stack className="cart-reserve-product-copy" gap={2}>
-              {item.Product?.NetUid ? (
+              {item.Product?.NetUid && canOpenProductDetails ? (
                 <Anchor
                   className="cart-reserve-product-link"
                   component="button"
@@ -374,6 +397,6 @@ function useCartItemColumns(localCurrencyCode: string, onOpenProductCard: (produ
         ),
       },
     ],
-    [localCurrencyCode, onOpenProductCard],
+    [canOpenProductDetails, localCurrencyCode, onOpenProductCard],
   )
 }

@@ -11,8 +11,10 @@ import {
   updateProductGroup,
 } from './productGroupsApi'
 import {
+  discardPendingProductGroupCreateOperation,
   ProductGroupCreateOperationStorageError,
   ProductGroupCreateRetryConflictError,
+  readPendingProductGroupCreateOperation,
 } from './productGroupCreateOperation'
 import type { ProductGroup } from '../types'
 
@@ -275,6 +277,49 @@ describe('productGroupsApi create retry safety', () => {
     await createProductGroup(retry)
 
     expect(getOperationId(0)).toBe(getOperationId(1))
+  })
+
+  it('ignores volatile RootProductGroup metadata and supports discarding a stale failed attempt', async () => {
+    const first = createPayload()
+    first.RootProductGroups = [{
+      RootProductGroup: {
+        Id: 11,
+        Name: 'Гальма',
+        NetUid: '00000011-2222-4222-8222-222222222222',
+        TotalProduct: 42,
+      },
+      RootProductGroupId: 11,
+    }]
+    const refreshedParentRetry = createPayload()
+    refreshedParentRetry.RootProductGroups = [{
+      RootProductGroup: {
+        Id: 11,
+        Name: 'Гальма (оновлено)',
+        NetUid: '00000011-2222-4222-8222-222222222222',
+        TotalProduct: 43,
+      },
+      RootProductGroupId: 11,
+    }]
+
+    apiRequestMock
+      .mockRejectedValueOnce(Object.assign(new Error('bad gateway'), { status: 502 }))
+      .mockRejectedValueOnce(Object.assign(new Error('still down'), { status: 502 }))
+      .mockResolvedValueOnce(createPayload())
+
+    await expect(createProductGroup(first)).rejects.toThrow('bad gateway')
+    expect(readPendingProductGroupCreateOperation()?.draft).toMatchObject({
+      Name: 'Brakes',
+      RootNetUid: '00000011-2222-4222-8222-222222222222',
+    })
+
+    await expect(createProductGroup(refreshedParentRetry)).rejects.toThrow('still down')
+    expect(getOperationId(0)).toBe(getOperationId(1))
+
+    discardPendingProductGroupCreateOperation()
+    expect(readPendingProductGroupCreateOperation()).toBeNull()
+
+    await createProductGroup({ ...createPayload(), Name: 'New group after discard' })
+    expect(getOperationId(2)).not.toBe(getOperationId(0))
   })
 })
 

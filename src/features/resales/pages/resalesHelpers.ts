@@ -120,6 +120,7 @@ export type ConsignmentNoteDrawerState = {
 }
 
 export type NewResaleRouteState = {
+  backgroundLocation?: unknown
   returnPath?: string
 }
 
@@ -551,7 +552,7 @@ export function applyConsignmentDocumentDefaults(
   return {
     ...defaults,
     ...setting,
-    LoadingPoint: defaults.LoadingPoint,
+    LoadingPoint: setting.LoadingPoint?.trim() ? setting.LoadingPoint : defaults.LoadingPoint,
     Number: defaults.Number,
   }
 }
@@ -768,11 +769,41 @@ export function formatAmount(value?: number): string {
   return amountFormatter.format(value)
 }
 
-export function getResaleUahAmount(resale: { ClientAgreement?: ResaleClientAgreement | null; TotalAmount?: number; TotalAmountLocal?: number; TotalAmountEurToUah?: number }): number | undefined {
-  if (typeof resale.TotalAmountEurToUah === 'number' && Number.isFinite(resale.TotalAmountEurToUah)) {
+export function getResaleUahAmount(resale: {
+  ClientAgreement?: ResaleClientAgreement | null
+  TotalAmount?: number
+  TotalAmountLocal?: number
+  TotalAmountEurToUah?: number
+}): number | undefined {
+  const currencyCode = resale.ClientAgreement?.Agreement?.Currency?.Code
+
+  if (currencyCode === 'UAH' || !resale.ClientAgreement) {
+    if (
+      typeof resale.TotalAmountLocal === 'number' &&
+      Number.isFinite(resale.TotalAmountLocal) &&
+      resale.TotalAmountLocal > 0
+    ) {
+      return resale.TotalAmountLocal
+    }
+
+    if (typeof resale.TotalAmount === 'number' && Number.isFinite(resale.TotalAmount)) {
+      return resale.TotalAmount
+    }
+
+    if (typeof resale.TotalAmountLocal === 'number' && Number.isFinite(resale.TotalAmountLocal)) {
+      return resale.TotalAmountLocal
+    }
+  }
+
+  if (
+    typeof resale.TotalAmountEurToUah === 'number' &&
+    Number.isFinite(resale.TotalAmountEurToUah) &&
+    (resale.TotalAmountEurToUah > 0 || resale.TotalAmount === 0)
+  ) {
     return resale.TotalAmountEurToUah
   }
-  return resale.ClientAgreement?.Agreement?.Currency?.Code === 'UAH' ? resale.TotalAmountLocal : undefined
+
+  return undefined
 }
 
 export function formatMoney(value?: number): string {

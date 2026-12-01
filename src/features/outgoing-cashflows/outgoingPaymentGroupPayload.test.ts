@@ -171,4 +171,58 @@ describe('buildOutgoingPaymentGroupPayload', () => {
     expect(payload.ConsumableProductOrganization).toBeUndefined()
     expect(payload.SupplyOrganizationAgreement).toBeUndefined()
   })
+
+  it('converts UAH payment amount by exchangeRate before closing selected EUR consumable orders', () => {
+    const payload = buildOutgoingPaymentGroupPayload({
+      form: {
+        ...baseForm,
+        amount: 4550,
+        exchangeRate: 45.5,
+      },
+      operationType: OUTCOME_OPERATION_TYPE.PaymentToSupplier,
+      selectedClient: null,
+      selectedClientAgreement: null,
+      selectedCurrencyRegister: {
+        Currency: { Code: 'UAH', Id: 10038 },
+        Id: 41,
+      },
+      selectedMovement: { Id: 51 },
+      selectedOrganization: { Id: 61 },
+      selectedRegister: { Id: 71, Type: PaymentRegisterType.Bank },
+      selectedSupplyAgreement: supplierAgreement,
+      selectedSupplyOrganization: supplier,
+      selectedUnpaidOrders: [
+        { Id: 1, NetUid: 'eur-order-1', TotalAmount: 100, TotalPaidAmount: 0 },
+        { Id: 2, NetUid: 'eur-order-2', TotalAmount: 100, TotalPaidAmount: 0 },
+      ],
+    })
+
+    expect(payload.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.IsPayed).toBe(true)
+    expect(payload.OutcomePaymentOrderConsumablesOrders?.[1]?.ConsumablesOrder?.IsPayed).toBe(false)
+  })
+
+  it('omits stale ExchangeRate when register currency matches agreement currency', () => {
+    const payload = buildOutgoingPaymentGroupPayload({
+      form: {
+        ...baseForm,
+        amount: 100,
+        exchangeRate: 45.5,
+      },
+      operationType: OUTCOME_OPERATION_TYPE.PaymentToSupplier,
+      selectedClient: null,
+      selectedClientAgreement: null,
+      selectedCurrencyRegister: {
+        Currency: { Code: 'EUR', Id: 2 },
+        Id: 42,
+      },
+      selectedMovement: { Id: 51 },
+      selectedOrganization: { Id: 61 },
+      selectedRegister: { Id: 71, Type: PaymentRegisterType.Bank },
+      selectedSupplyAgreement: supplierAgreement,
+      selectedSupplyOrganization: supplier,
+      selectedUnpaidOrders: [],
+    })
+
+    expect(payload.ExchangeRate).toBeUndefined()
+  })
 })

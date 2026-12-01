@@ -20,4 +20,10 @@ export function kyivContactDateToUtc(value: string): string {
   return new Date(matches[0]).toISOString()
 }
 const display = new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', dateStyle: 'short', timeStyle: 'short' })
-export function formatContactDate(value: string): string { return display.format(new Date(value)) }
+export function formatContactDate(value: string | null | undefined): string {
+  if (!value || !value.trim()) {
+    return '—'
+  }
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? '—' : display.format(parsed)
+}

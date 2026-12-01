@@ -20,7 +20,7 @@ import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { usePermissions } from '../../auth/usePermissions'
@@ -30,23 +30,28 @@ import {
   createPaymentMovement,
   getConsumableOrderForPayment,
   getConsumableOrderOrganizations,
+  getConsumableOrderSpecificExchangeRate,
   getPaymentMovements,
   searchPaymentMovements,
   searchPaymentRegisters,
 } from '../api/consumableOrdersApi'
 import {
   MONEY_EPSILON,
+  areSameCurrencies,
   buildPaymentPayload,
   calculateLocalTotal,
+  convertPaymentAmountToOrderCurrency,
   getPaidAmount,
   getPaymentTotalAmount,
   getPaymentSupplyOrganization,
   getRemainingPaymentAmount,
+  hasCrossCurrency,
   isPaymentCoveringOutstandingAmount,
 } from '../paymentPayload'
 import type {
   ConsumablesOrder,
   ConsumablesOrderItem,
+  Currency,
   NamedEntity,
   Organization,
   PaymentCurrencyRegister,
@@ -68,6 +73,7 @@ type PayFormState = {
   amount: number
   comment: string
   date: string
+  exchangeRate: number
   movementSearch: string
   organizationValue: string
   paymentRegisterValue: string
@@ -151,9 +157,13 @@ function ConsumableOrderPayPageContent({
     () => organizations.find((organization) => getEntityValue(organization) === form.organizationValue) || null,
     [form.organizationValue, organizations],
   )
+  const filteredRegisters = useMemo(
+    () => paymentRegisters.filter((register) => doesRegisterBelongToOrganization(register, selectedOrganization)),
+    [paymentRegisters, selectedOrganization],
+  )
   const selectedRegister = useMemo(
-    () => paymentRegisters.find((register) => getEntityValue(register) === form.paymentRegisterValue) || null,
-    [form.paymentRegisterValue, paymentRegisters],
+    () => filteredRegisters.find((register) => getEntityValue(register) === form.paymentRegisterValue) || null,
+    [filteredRegisters, form.paymentRegisterValue],
   )
   const selectedCurrencyRegister = useMemo(
     () =>
@@ -170,7 +180,7 @@ function ConsumableOrderPayPageContent({
     [form.movementSearch, form.selectedMovementValue, paymentMovements],
   )
   const organizationOptions = useMemo(() => toEntityOptions(organizations, getOrganizationDisplayName), [organizations])
-  const registerOptions = useMemo(() => toEntityOptions(paymentRegisters), [paymentRegisters])
+  const registerOptions = useMemo(() => toEntityOptions(filteredRegisters), [filteredRegisters])
   const currencyOptions = useMemo(() => toCurrencyOptions(selectedRegister?.PaymentCurrencyRegisters || []), [selectedRegister])
   const movementOptions = useMemo(() => toEntityOptions(paymentMovements, (movement) => movement?.OperationName || ''), [paymentMovements])
   const items = order?.ConsumablesOrderItems?.filter((item) => !item.Deleted) || []
@@ -178,11 +188,15 @@ function ConsumableOrderPayPageContent({
   const paidAmount = order ? getPaidAmount(order) : 0
   const remainingAmount = order ? getRemainingPaymentAmount(order) : 0
   const isOrderPaid = Boolean(order?.IsPayed) || Boolean(order && isPaymentCoveringOutstandingAmount(order, 0))
+  const orderCurrency = order?.SupplyOrganizationAgreement?.Currency || null
+  const paymentCurrency = selectedCurrencyRegister?.Currency || null
+  const isCrossCurrency = hasCrossCurrency(paymentCurrency, orderCurrency)
+  const effectiveExchangeRate = isCrossCurrency ? form.exchangeRate : 0
   const currencyLabel =
-    selectedCurrencyRegister?.Currency?.Code ||
-    selectedCurrencyRegister?.Currency?.Name ||
-    order?.SupplyOrganizationAgreement?.Currency?.Code ||
-    order?.SupplyOrganizationAgreement?.Currency?.Name ||
+    orderCurrency?.Code ||
+    orderCurrency?.Name ||
+    paymentCurrency?.Code ||
+    paymentCurrency?.Name ||
     ''
   const supplierLabel = displayValue(
     getEntityLabel(order?.SupplyOrganizationAgreement?.SupplyOrganization) ||
@@ -232,8 +246,11 @@ function ConsumableOrderPayPageContent({
         })
         const calculatedOrder = calculation?.Collection[0] || nextOrder
         const defaultOrganization = calculatedOrder.SupplyOrganizationAgreement?.Organization || nextOrganizations[0] || null
-        const defaultRegister = nextRegisters[0] || null
-        const defaultCurrencyRegister = defaultRegister?.PaymentCurrencyRegisters?.[0] || null
+        const defaultRegister = selectDefaultRegisterForOrganization(nextRegisters, defaultOrganization)
+        const defaultCurrencyRegister = selectDefaultCurrencyRegister(
+          defaultRegister,
+          calculatedOrder.SupplyOrganizationAgreement?.Currency || null,
+        )
         const totalAmount = calculation?.Total || calculatedOrder.TotalAmount || calculateLocalTotal(calculatedOrder.ConsumablesOrderItems || [])
         const paidAmount = nextOrder.TotalPaidAmount || 0
         const remainingAmount = totalAmount - paidAmount
@@ -251,6 +268,7 @@ function ConsumableOrderPayPageContent({
         setForm((current) => ({
           ...current,
           amount: defaultAmount,
+          exchangeRate: 0,
           organizationValue: defaultOrganization ? getEntityValue(defaultOrganization) : '',
           paymentRegisterValue: defaultRegister ? getEntityValue(defaultRegister) : '',
           selectedCurrencyRegisterValue: defaultCurrencyRegister ? getEntityValue(defaultCurrencyRegister) : '',
@@ -287,6 +305,43 @@ function ConsumableOrderPayPageContent({
     return () => window.clearTimeout(timeoutId)
   }, [form.movementSearch, setPaymentMovements])
 
+  useEffect(() => {
+    const fromCurrencyNetId = paymentCurrency?.NetUid
+    const toCurrencyNetId = orderCurrency?.NetUid
+
+    if (!isCrossCurrency || !fromCurrencyNetId || !toCurrencyNetId || !isValidLocalDate(form.date)) {
+      return
+    }
+
+    let cancelled = false
+
+    void getConsumableOrderSpecificExchangeRate({
+      fromCurrencyNetId,
+      fromDate: formatLocalInputDateTime(form.date, isValidLocalTime(form.time) ? form.time : '00:00'),
+      toCurrencyNetId,
+    })
+      .then((nextRate) => {
+        if (!cancelled) {
+          setForm((current) => ({
+            ...current,
+            exchangeRate: nextRate > 0 ? nextRate : 0,
+          }))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setForm((current) => ({
+            ...current,
+            exchangeRate: 0,
+          }))
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [form.date, form.time, isCrossCurrency, orderCurrency?.NetUid, paymentCurrency?.NetUid, setForm])
+
   if (!id) {
     return <Navigate replace to={ORDERS_PATH} />
   }
@@ -295,13 +350,51 @@ function ConsumableOrderPayPageContent({
     setForm((current) => ({ ...current, ...patch }))
   }
 
-  function handleRegisterChanged(value: string | null) {
-    const register = paymentRegisters.find((item) => getEntityValue(item) === value) || null
-    const currencyRegister = register?.PaymentCurrencyRegisters?.[0] || null
+  function handleOrganizationChanged(value: string | null) {
+    const nextOrganization = organizations.find((item) => getEntityValue(item) === value) || null
+    const nextRegister = selectDefaultRegisterForOrganization(paymentRegisters, nextOrganization)
+    const nextCurrencyRegister = selectDefaultCurrencyRegister(nextRegister, orderCurrency)
 
     updateForm({
+      exchangeRate: 0,
+      organizationValue: value || '',
+      paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
+      selectedCurrencyRegisterValue: nextCurrencyRegister ? getEntityValue(nextCurrencyRegister) : '',
+    })
+  }
+
+  function handleRegisterChanged(value: string | null) {
+    const register = filteredRegisters.find((item) => getEntityValue(item) === value) || null
+    const currencyRegister = selectDefaultCurrencyRegister(register, orderCurrency)
+
+    updateForm({
+      exchangeRate: 0,
       paymentRegisterValue: value || '',
       selectedCurrencyRegisterValue: currencyRegister ? getEntityValue(currencyRegister) : '',
+    })
+  }
+
+  function handleCurrencyRegisterChanged(value: string | null) {
+    updateForm({
+      exchangeRate: 0,
+      selectedCurrencyRegisterValue: value || '',
+    })
+  }
+
+  function handleMovementSearchChange(value: string) {
+    setForm((current) => {
+      const currentSelectedMovement = paymentMovements.find(
+        (movement) => getEntityValue(movement) === current.selectedMovementValue,
+      )
+      const keepSelected =
+        Boolean(currentSelectedMovement) &&
+        normalizeSearchValue(currentSelectedMovement?.OperationName) === normalizeSearchValue(value)
+
+      return {
+        ...current,
+        movementSearch: value,
+        selectedMovementValue: keepSelected ? current.selectedMovementValue : '',
+      }
     })
   }
 
@@ -384,12 +477,15 @@ function ConsumableOrderPayPageContent({
 
     const validationError = validatePaymentForm({
       amount: form.amount,
+      date: form.date,
+      exchangeRate: effectiveExchangeRate,
       order,
       selectedCurrencyRegister,
       selectedMovement,
       selectedOrganization,
       selectedRegister,
       t,
+      time: form.time,
     })
 
     if (validationError) {
@@ -401,6 +497,7 @@ function ConsumableOrderPayPageContent({
       amount: form.amount,
       comment: form.comment,
       date: form.date,
+      exchangeRate: effectiveExchangeRate,
       order,
       selectedCurrencyRegister: selectedCurrencyRegister as PaymentCurrencyRegister,
       selectedMovement: selectedMovement as PaymentMovement,
@@ -536,6 +633,19 @@ function ConsumableOrderPayPageContent({
               value={form.amount}
               onChange={(value) => updateForm({ amount: toNumber(value) })}
             />
+            {isCrossCurrency ? (
+              <NumberInput
+                allowNegative={false}
+                className="consumable-order-pay-control is-compact is-rate"
+                decimalScale={6}
+                disabled={isLoading || isSaving || isOrderPaid}
+                label={t('Курс')}
+                leftSection={<Coins size={15} />}
+                min={0}
+                value={effectiveExchangeRate}
+                onChange={(value) => updateForm({ exchangeRate: toNumber(value) })}
+              />
+            ) : null}
             <Select
               className="consumable-order-pay-control is-organization"
               data={organizationOptions}
@@ -544,7 +654,7 @@ function ConsumableOrderPayPageContent({
               leftSection={<Receipt size={15} />}
               searchable
               value={form.organizationValue || null}
-              onChange={(value) => updateForm({ organizationValue: value || '' })}
+              onChange={handleOrganizationChanged}
             />
             <Select
               className="consumable-order-pay-control is-register"
@@ -564,7 +674,7 @@ function ConsumableOrderPayPageContent({
               leftSection={<Wallet size={15} />}
               searchable
               value={form.selectedCurrencyRegisterValue || null}
-              onChange={(value) => updateForm({ selectedCurrencyRegisterValue: value || '' })}
+              onChange={handleCurrencyRegisterChanged}
             />
             <SearchableSelect
               className="consumable-order-pay-control is-movement"
@@ -573,7 +683,7 @@ function ConsumableOrderPayPageContent({
               label={t('Стаття руху коштів')}
               leftSection={<Receipt size={15} />}
               value={form.movementSearch}
-              onChange={(value) => updateForm({ movementSearch: value, selectedMovementValue: '' })}
+              onChange={handleMovementSearchChange}
               onOptionSubmit={handleMovementSubmit}
             />
             <TextInput
@@ -760,6 +870,7 @@ function createInitialForm(): PayFormState {
     amount: 0,
     comment: '',
     date: formatLocalDate(now),
+    exchangeRate: 0,
     movementSearch: '',
     organizationValue: '',
     paymentRegisterValue: '',
@@ -771,27 +882,41 @@ function createInitialForm(): PayFormState {
 
 function validatePaymentForm({
   amount,
+  date,
+  exchangeRate,
   order,
   selectedCurrencyRegister,
   selectedMovement,
   selectedOrganization,
   selectedRegister,
   t,
+  time,
 }: {
   amount: number
+  date: string
+  exchangeRate: number
   order: ConsumablesOrder
   selectedCurrencyRegister: PaymentCurrencyRegister | null
   selectedMovement: PaymentMovement | null
   selectedOrganization: Organization | null
   selectedRegister: PaymentRegister | null
   t: (value: string) => string
+  time: string
 }): string | null {
-  if (!order.ConsumablesOrderItems?.length) {
+  if (!order.ConsumablesOrderItems?.some((item) => !item.Deleted)) {
     return t('У накладній немає позицій для оплати')
   }
 
   if (!getPaymentSupplyOrganization(order)) {
     return t('У накладній не вказано постачальника')
+  }
+
+  if (!isValidLocalDate(date)) {
+    return t('Вкажіть коректну дату')
+  }
+
+  if (!isValidLocalTime(time)) {
+    return t('Вкажіть коректний час')
   }
 
   if (!selectedOrganization) {
@@ -800,6 +925,10 @@ function validatePaymentForm({
 
   if (!selectedRegister) {
     return t('Оберіть касу або рахунок')
+  }
+
+  if (!doesRegisterBelongToOrganization(selectedRegister, selectedOrganization)) {
+    return t('Обрана каса або рахунок не належить організації')
   }
 
   if (!selectedCurrencyRegister) {
@@ -820,11 +949,104 @@ function validatePaymentForm({
     return t('Накладна вже оплачена')
   }
 
-  if (amount - remainingAmount > MONEY_EPSILON) {
+  const orderCurrency = order.SupplyOrganizationAgreement?.Currency || null
+  const paymentCurrency = selectedCurrencyRegister.Currency || null
+  const isCrossCurrency = hasCrossCurrency(paymentCurrency, orderCurrency)
+
+  if (isCrossCurrency && (!Number.isFinite(exchangeRate) || exchangeRate <= 0)) {
+    return t('Вкажіть курс валюти')
+  }
+
+  const amountInOrderCurrency = convertPaymentAmountToOrderCurrency({
+    amount,
+    exchangeRate: isCrossCurrency ? exchangeRate : undefined,
+    orderCurrency,
+    paymentCurrency,
+  })
+
+  if (amountInOrderCurrency - remainingAmount > MONEY_EPSILON) {
     return t('Сума перевищує залишок до оплати')
   }
 
   return null
+}
+
+function doesRegisterBelongToOrganization(
+  register: PaymentRegister,
+  organization: Organization | null,
+): boolean {
+  if (!organization) {
+    return true
+  }
+
+  const registerOrgValue = getEntityValue(register.Organization)
+  const organizationValue = getEntityValue(organization)
+
+  if (registerOrgValue && organizationValue) {
+    return registerOrgValue === organizationValue
+  }
+
+  if (register.OrganizationId && organization.Id) {
+    return register.OrganizationId === organization.Id
+  }
+
+  if (register.Organization || register.OrganizationId) {
+    return false
+  }
+
+  return true
+}
+
+function selectDefaultRegisterForOrganization(
+  registers: PaymentRegister[],
+  organization: Organization | null,
+): PaymentRegister | null {
+  const matching = registers.filter((register) => doesRegisterBelongToOrganization(register, organization))
+
+  return matching.find((register) => register.IsMain) || matching[0] || null
+}
+
+function selectDefaultCurrencyRegister(
+  register: PaymentRegister | null,
+  preferredCurrency?: Currency | null,
+): PaymentCurrencyRegister | null {
+  const currencyRegisters = register?.PaymentCurrencyRegisters || []
+
+  if (!currencyRegisters.length) {
+    return null
+  }
+
+  if (preferredCurrency) {
+    const matching = currencyRegisters.find((item) => areSameCurrencies(item.Currency, preferredCurrency))
+    if (matching) {
+      return matching
+    }
+  }
+
+  return currencyRegisters[0] || null
+}
+
+function isValidLocalDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+
+  if (!match) {
+    return false
+  }
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day))
+
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  )
+}
+
+function isValidLocalTime(value: string): boolean {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
 }
 
 function toEntityOptions<T extends NamedEntity>(entities: T[], labelGetter = getEntityLabel): SelectOption[] {

@@ -63,7 +63,7 @@ it('opens a history entry with its saved settings, builds it fresh and names wha
   rememberHistoryRun(ID, 'open')
   page()
   await waitFor(() => expect(previewStockReport).toHaveBeenCalledTimes(1))
-  expect(getReportHistorySettings).toHaveBeenCalledWith(ID)
+  expect(getReportHistorySettings).toHaveBeenCalledWith(ID, expect.any(AbortSignal))
   const request = vi.mocked(previewStockReport).mock.calls[0][0]
   expect(request.dataSource).toBe(3)
   expect(request.from).toBe('2026-11-01')

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { calculateConsumableOrderItemTotals } from './consumableOrderCalculations'
+import {
+  applyManualConsumableOrderItemVat,
+  calculateConsumableOrderItemTotals,
+  hasManualConsumableVatOverride,
+} from './consumableOrderCalculations'
 
 describe('consumable order calculations', () => {
   it('treats price per item as VAT-inclusive amount like the server', () => {
@@ -51,5 +55,24 @@ describe('consumable order calculations', () => {
       VAT: 20,
       VatPercent: 20,
     })
+  })
+
+  it('preserves manual 1-kopiyka VAT adjustments when VatPercent is present', () => {
+    const adjusted = applyManualConsumableOrderItemVat({
+      PricePerItem: 100,
+      Qty: 2,
+      VAT: 33.34,
+      VatPercent: 20,
+    })
+
+    expect(adjusted).toEqual({
+      PricePerItem: 100,
+      Qty: 2,
+      TotalPrice: 166.66,
+      TotalPriceWithVAT: 200,
+      VAT: 33.34,
+      VatPercent: 20,
+    })
+    expect(hasManualConsumableVatOverride(adjusted)).toBe(true)
   })
 })

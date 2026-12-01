@@ -298,7 +298,11 @@ export function ReportSelectionsCard({
       ? datasetHierarchyDescriptor(dataset, draftSelection.SelectedField.Type, draftSelection.SelectedField.Name)
       : undefined
   const hierarchyStatus = useAnalysisHierarchyStatus(needsHierarchyStatus(draftDescriptor))
-  const draftItemSearch = useDatasetItemSearch(dataSource, draftField, documentLookup.mode)
+  const draftItemSearch = useDatasetItemSearch(
+    dataSource,
+    analysisHierarchy(draftDescriptor)?.itemField ?? draftField,
+    documentLookup.mode,
+  )
   const draftValueError = draftSelection
     ? returnItemStatusSelectionError(request, dataset, draftSelection) ??
       (analysis
@@ -822,7 +826,11 @@ export function InlineReportSelection({
     ? analysis.filters.find((field) => field.type === selection.SelectedField.Type)
     : datasetHierarchyDescriptor(dataset, selection.SelectedField.Type, selection.SelectedField.Name)
   const hierarchyStatus = useAnalysisHierarchyStatus(needsHierarchyStatus(descriptor))
-  const itemSearch = useDatasetItemSearch(dataSource, selection.SelectedField.Type, documentLookup.mode)
+  const itemSearch = useDatasetItemSearch(
+    dataSource,
+    analysisHierarchy(descriptor)?.itemField ?? selection.SelectedField.Type,
+    documentLookup.mode,
+  )
   const valueError =
     returnItemStatusSelectionError(request, dataset, selection) ??
     (analysis

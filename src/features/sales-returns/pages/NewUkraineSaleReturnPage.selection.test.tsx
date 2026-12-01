@@ -6,7 +6,9 @@ import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { NewUkraineSaleReturnPage } from './NewUkraineSaleReturnPage'
 
 vi.mock('../../../shared/api/apiClient', () => ({ apiRequest: vi.fn() }))
-vi.mock('../../auth/useAuth', () => ({ useAuth: () => ({ session: { user: { Id: 7 } } }) }))
+vi.mock('../../auth/useAuth', () => ({
+  useAuth: () => ({ hasPermission: () => true, session: { user: { Id: 7 } } }),
+}))
 
 const clientA = { Id: 636069, NetUid: '1c135c19-1be2-4854-ae08-346ec20d0ec3' }
 const clientB = { Id: 635509, NetUid: 'f841238b-b6f2-40a0-8ebd-6bc969de251a' }

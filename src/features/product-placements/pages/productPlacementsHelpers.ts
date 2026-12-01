@@ -1,4 +1,4 @@
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDate, toDateTimeQuery } from '../../../shared/date/dateTime'
 import { translate } from '../../../shared/i18n/translate'
 import type { DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import type {
@@ -103,7 +103,7 @@ export function getDefaultDateTo(): string {
 }
 
 export function toEndOfDayIso(dateValue: string): string {
-  return new Date(`${dateValue}T23:59:59.999`).toISOString()
+  return toDateTimeQuery(dateValue, 'end')
 }
 
 export function getFilterError(dateTo: string, selectedStorageIds: string[]): string | null {

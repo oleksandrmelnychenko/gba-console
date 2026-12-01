@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { OUTCOME_OPERATION_TYPE } from '../outgoing-cashflows/outgoingCreateTypes'
-import { buildConsumableOrderPaymentLinks, buildPaymentPayload } from './paymentPayload'
+import {
+  buildConsumableOrderPaymentLinks,
+  buildPaymentPayload,
+  calculateLocalTotal,
+  convertPaymentAmountToOrderCurrency,
+} from './paymentPayload'
 import type { ConsumablesOrder, Organization, PaymentCurrencyRegister, PaymentMovement, PaymentRegister } from './types'
 
 const basePaymentInput = {
@@ -67,6 +72,83 @@ describe('consumable order payment payload', () => {
 
     expect(links?.[0]?.ConsumablesOrder?.IsPayed).toBe(true)
     expect(links?.[1]?.ConsumablesOrder?.IsPayed).toBe(false)
+  })
+
+  it('converts cross-currency UAH register payments to EUR invoice currency before closing invoices and preserves local FromDate', () => {
+    const eurCurrency = { Code: 'EUR', Id: 2, NetUid: 'eur-1' }
+    const uahCurrency = { Code: 'UAH', Id: 1, NetUid: 'uah-1' }
+    const eurOrder = createOrder({
+      SupplyOrganizationAgreement: { Currency: eurCurrency, NetUid: 'agreement-eur' },
+      TotalAmount: 1000,
+      TotalPaidAmount: 0,
+    })
+
+    const partialPayload = buildPaymentPayload({
+      ...basePaymentInput,
+      amount: 1000,
+      date: '2026-06-08',
+      exchangeRate: 45.5,
+      order: eurOrder,
+      selectedCurrencyRegister: { Currency: uahCurrency, NetUid: 'uah-reg' } as PaymentCurrencyRegister,
+      time: '00:30',
+    })
+
+    expect(partialPayload.ExchangeRate).toBe(45.5)
+    expect(partialPayload.FromDate).toBe('2026-06-08T00:30:00')
+    expect(partialPayload.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.IsPayed).toBe(false)
+
+    const fullPayload = buildPaymentPayload({
+      ...basePaymentInput,
+      amount: 45500,
+      exchangeRate: 45.5,
+      order: eurOrder,
+      selectedCurrencyRegister: { Currency: uahCurrency, NetUid: 'uah-reg' } as PaymentCurrencyRegister,
+    })
+
+    expect(fullPayload.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.IsPayed).toBe(true)
+    expect(
+      convertPaymentAmountToOrderCurrency({
+        amount: 4550,
+        exchangeRate: 45.5,
+        orderCurrency: eurCurrency,
+        paymentCurrency: uahCurrency,
+      }),
+    ).toBe(100)
+  })
+
+  it('closes only one 100 EUR order when paying 4550 UAH at rate 45.5 across two 100 EUR orders', () => {
+    const eurCurrency = { Code: 'EUR', Id: 2, NetUid: 'eur-1' }
+    const uahCurrency = { Code: 'UAH', Id: 1, NetUid: 'uah-1' }
+    const firstOrder = createOrder({
+      NetUid: 'eur-order-1',
+      SupplyOrganizationAgreement: { Currency: eurCurrency },
+      TotalAmount: 100,
+      TotalPaidAmount: 0,
+    })
+    const secondOrder = createOrder({
+      NetUid: 'eur-order-2',
+      SupplyOrganizationAgreement: { Currency: eurCurrency },
+      TotalAmount: 100,
+      TotalPaidAmount: 0,
+    })
+
+    const links = buildConsumableOrderPaymentLinks([firstOrder, secondOrder], 4550, {
+      exchangeRate: 45.5,
+      orderCurrency: eurCurrency,
+      paymentCurrency: uahCurrency,
+    })
+
+    expect(links?.[0]?.ConsumablesOrder?.IsPayed).toBe(true)
+    expect(links?.[1]?.ConsumablesOrder?.IsPayed).toBe(false)
+  })
+
+  it('excludes Deleted: true items from calculateLocalTotal', () => {
+    expect(
+      calculateLocalTotal([
+        { TotalPriceWithVAT: 120 },
+        { Deleted: true, TotalPriceWithVAT: 300 },
+      ]),
+    ).toBe(120)
   })
 })
 

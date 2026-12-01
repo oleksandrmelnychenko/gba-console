@@ -157,6 +157,7 @@ export type PaymentRegisterCurrencyExchange = EntityFields & {
   FromPaymentCurrencyRegisterId?: number
   IncomeNumber?: number | string
   IsCanceled?: boolean
+  IsImportLocked?: boolean
   IsUpdated?: boolean
   Number?: number | string
   PaymentMovementOperation?: PaymentMovementOperation | null

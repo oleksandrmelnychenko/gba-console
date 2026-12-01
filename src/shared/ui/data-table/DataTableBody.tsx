@@ -1,9 +1,18 @@
-import { Fragment, memo, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { ActionIcon, Checkbox, Table } from '@mantine/core'
 import { ChevronRight } from 'lucide-react'
 import { flexRender, type Cell, type Column, type Row, type Table as TableInstance } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { getPinnedStyle } from './dataTablePinning'
+import { getPinnedStyle, type PinnedColumnOffsets } from './dataTablePinning'
 import { hasTextSelectionWithin } from './dataTableRowInteraction'
 import type { DataTableColumnMeta, DataTableDensity, DataTableExpandToggleOptions } from './types'
 
@@ -40,6 +49,7 @@ type DataTableBodyProps<TData> = {
   isLoading: boolean
   overscan?: number
   pinnedLeftOffset?: number
+  pinnedOffsets?: PinnedColumnOffsets
   scrollElement?: HTMLElement | null
   selectLeftOffset?: number
   selectedRowIds?: ReadonlySet<string>
@@ -65,6 +75,7 @@ type DataTableBodyRowProps<TData> = {
   measureElement?: (node: Element | null) => void
   onRowClick?: (row: TData) => void
   pinnedLeftOffset: number
+  pinnedOffsets?: PinnedColumnOffsets
   row: Row<TData>
   rowIndex: number
   selectLeftOffset: number
@@ -87,15 +98,66 @@ function DataTableBodyRowInner<TData>({
   measureElement,
   onRowClick,
   pinnedLeftOffset,
+  pinnedOffsets,
   row,
   rowIndex,
   selectLeftOffset,
   selection,
   totalColumnCount,
 }: DataTableBodyRowProps<TData>) {
+  const summaryRowRef = useRef<HTMLTableRowElement | null>(null)
+  const expandedObserverRef = useRef<ResizeObserver | null>(null)
   const canExpand = expand ? expand.canExpandRow(row.original) : false
   const isSelectable = selection ? selection.isRowSelectable(row.original) : false
   const { leading, rightPinned } = splitRightPinnedCells(row.getVisibleCells())
+
+  const handleSummaryRowRef = useCallback(
+    (node: HTMLTableRowElement | null) => {
+      summaryRowRef.current = node
+      measureElement?.(node)
+    },
+    [measureElement],
+  )
+
+  const handleExpandedRowRef = useCallback(
+    (node: HTMLTableRowElement | null) => {
+      expandedObserverRef.current?.disconnect()
+      expandedObserverRef.current = null
+
+      if (!node || !measureElement) {
+        return
+      }
+
+      if (summaryRowRef.current?.isConnected) {
+        measureElement(summaryRowRef.current)
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(() => {
+          if (summaryRowRef.current?.isConnected) {
+            measureElement(summaryRowRef.current)
+          }
+        })
+        observer.observe(node)
+        expandedObserverRef.current = observer
+      }
+    },
+    [measureElement],
+  )
+
+  useLayoutEffect(() => {
+    if (measureElement && summaryRowRef.current?.isConnected) {
+      measureElement(summaryRowRef.current)
+    }
+  }, [isExpanded, measureElement, rowIndex])
+
+  useLayoutEffect(
+    () => () => {
+      expandedObserverRef.current?.disconnect()
+      expandedObserverRef.current = null
+    },
+    [],
+  )
 
   function renderCell(cell: Cell<TData, unknown>) {
     const meta = cell.column.columnDef.meta as
@@ -109,7 +171,7 @@ function DataTableBodyRowInner<TData>({
         className={`mantine-Table-td ${createDataCellClassName(meta)}`}
         data-column-id={cell.column.id}
         style={{
-          ...getPinnedStyle(cell.column, 1, pinnedLeftOffset),
+          ...getPinnedStyle(cell.column, 1, pinnedLeftOffset, pinnedOffsets),
           width: columnWidth,
           minWidth: cell.column.columnDef.minSize,
           maxWidth: cell.column.id === fillColumnId ? undefined : cell.column.columnDef.maxSize,
@@ -135,7 +197,7 @@ function DataTableBodyRowInner<TData>({
   return (
     <Fragment>
       <tr
-        ref={measureElement}
+        ref={measureElement ? handleSummaryRowRef : undefined}
         className={rowClasses}
         data-index={rowIndex}
         onClick={onRowClick
@@ -211,7 +273,10 @@ function DataTableBodyRowInner<TData>({
         {rightPinned.map(renderCell)}
       </tr>
       {expand && canExpand && isExpanded ? (
-        <tr className="mantine-Table-tr data-table-expanded-row">
+        <tr
+          ref={measureElement ? handleExpandedRowRef : undefined}
+          className="mantine-Table-tr data-table-expanded-row"
+        >
           <td className="mantine-Table-td data-table-expanded-cell" colSpan={totalColumnCount}>
             <div className="data-table-expanded-content">
               {expand.renderExpandedRow(row.original)}
@@ -235,6 +300,7 @@ export function DataTableBody<TData>({
   isLoading,
   overscan = DEFAULT_VIRTUAL_OVERSCAN,
   pinnedLeftOffset = 0,
+  pinnedOffsets,
   scrollElement = null,
   selectLeftOffset = 0,
   selectedRowIds,
@@ -269,7 +335,28 @@ export function DataTableBody<TData>({
       }
       return baseRowHeight
     },
+    getItemKey: (index) => rows[index]?.id ?? index,
     getScrollElement: () => scrollElement,
+    measureElement: (element) => {
+      const summaryRow = element.classList.contains('data-table-expanded-row')
+        ? element.previousElementSibling
+        : element
+      const expandedRow = element.classList.contains('data-table-expanded-row')
+        ? element
+        : element.nextElementSibling?.classList.contains('data-table-expanded-row')
+          ? element.nextElementSibling
+          : null
+
+      const summaryHeight = getElementBlockSize(summaryRow)
+      const expandedHeight = expandedRow ? getElementBlockSize(expandedRow) : 0
+      const measured = summaryHeight + expandedHeight
+
+      if (measured > 0) {
+        return measured
+      }
+
+      return expandedRow ? baseRowHeight + EXPANDED_ROW_EXTRA_ESTIMATE : baseRowHeight
+    },
     overscan,
   })
 
@@ -308,7 +395,7 @@ export function DataTableBody<TData>({
                   key={column.id}
                   className={`mantine-Table-td ${createDataCellClassName(meta)} data-table-skeleton-cell data-table-skeleton-cell-align-${align}`}
                   style={{
-                    ...getPinnedStyle(column, 1, pinnedLeftOffset),
+                    ...getPinnedStyle(column, 1, pinnedLeftOffset, pinnedOffsets),
                     width: columnWidth,
                     minWidth: column.columnDef.minSize,
                     maxWidth: column.id === fillColumnId ? undefined : column.columnDef.maxSize,
@@ -342,7 +429,7 @@ export function DataTableBody<TData>({
                   key={column.id}
                   className={`mantine-Table-td ${createDataCellClassName(meta)} data-table-skeleton-cell data-table-skeleton-cell-align-${align}`}
                   style={{
-                    ...getPinnedStyle(column, 1, pinnedLeftOffset),
+                    ...getPinnedStyle(column, 1, pinnedLeftOffset, pinnedOffsets),
                     width: columnWidth,
                     minWidth: column.columnDef.minSize,
                     maxWidth: column.id === fillColumnId ? undefined : column.columnDef.maxSize,
@@ -402,6 +489,7 @@ export function DataTableBody<TData>({
               measureElement={expand ? rowVirtualizer.measureElement : undefined}
               onRowClick={onRowClick}
               pinnedLeftOffset={pinnedLeftOffset}
+              pinnedOffsets={pinnedOffsets}
               row={row}
               rowIndex={virtualRow.index}
               selectLeftOffset={selectLeftOffset}
@@ -446,6 +534,7 @@ export function DataTableBody<TData>({
             isSelected={isSelected}
             onRowClick={onRowClick}
             pinnedLeftOffset={pinnedLeftOffset}
+            pinnedOffsets={pinnedOffsets}
             row={row}
             rowIndex={rowIndex}
             selectLeftOffset={selectLeftOffset}
@@ -504,4 +593,17 @@ function createSkeletonLineStyle(rowIndex: number, columnIndex: number): CSSProp
       (rowIndex + columnIndex) % SKELETON_LINE_WIDTHS.length
     ],
   } as CSSProperties
+}
+
+function getElementBlockSize(element: Element | null): number {
+  if (!element) {
+    return 0
+  }
+
+  const rectHeight = element.getBoundingClientRect().height
+  if (rectHeight > 0) {
+    return Math.round(rectHeight)
+  }
+
+  return element instanceof HTMLElement ? element.offsetHeight : 0
 }

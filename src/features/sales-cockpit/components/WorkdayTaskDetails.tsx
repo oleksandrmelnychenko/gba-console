@@ -74,7 +74,7 @@ function TaskOutcome({ value }: { value: unknown }) {
 }
 function TaskStatusEntry({ entry }: { entry: Record<string, unknown> }) {
   const { t } = useI18n()
-  return <Text size="xs">{typeof entry.at === 'string' ? formatContactDate(entry.at) : '—'} · {t(STATUS_LABELS[String(entry.to)] ?? String(entry.to ?? ''))}{typeof entry.reason === 'string' ? ` · ${entry.reason}` : ''}</Text>
+  return <Text size="xs">{typeof entry.at === 'string' && entry.at.trim() ? formatContactDate(entry.at) : '—'} · {t(STATUS_LABELS[String(entry.to)] ?? String(entry.to ?? ''))}{typeof entry.reason === 'string' ? ` · ${entry.reason}` : ''}</Text>
 }
 // Legacy notes and transitions have no IDs. Content plus an occurrence number keeps
 // existing rows stable when a new distinct history record is added at the start.

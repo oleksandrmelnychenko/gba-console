@@ -150,7 +150,7 @@ export function ResalesPage() {
         const dateQuery = buildResalesDateQuery(fromDate, toDate)
         const nextItems = await getResales({
           from: dateQuery.from,
-          isFiltered: page === 1,
+          isFiltered: Boolean(fromDate || toDate),
           limit: pageSize,
           offset,
           status: Number(status),
@@ -158,11 +158,17 @@ export function ResalesPage() {
         })
 
         if (!cancelled) {
-          setListState({
+          if (nextItems.length === 0 && page > 1) {
+            setPage((currentPage) => Math.max(1, currentPage - 1))
+            return
+          }
+
+          const nextTotal = readTotal(nextItems)
+          setListState((currentState) => ({
             isLoading: false,
             items: nextItems,
-            total: readTotal(nextItems),
-          })
+            total: typeof nextTotal === 'number' ? nextTotal : page === 1 ? 0 : currentState.total,
+          }))
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -181,7 +187,7 @@ export function ResalesPage() {
     return () => {
       cancelled = true
     }
-  }, [filterError, fromDate, offset, page, pageSize, reloadKey, setError, setListState, status, t, toDate])
+  }, [filterError, fromDate, offset, page, pageSize, reloadKey, setError, setListState, setPage, status, t, toDate])
 
   async function handleExport(resale: ReSale, type: ResaleDownloadDocumentType) {
     return runActionOnce('handleExport', async () => {

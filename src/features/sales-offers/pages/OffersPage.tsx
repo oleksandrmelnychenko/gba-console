@@ -67,6 +67,7 @@ function OffersPageContent() {
   const [error, setError] = useValueState<string | null>(null)
   const [expandedNetId, setExpandedNetId] = useValueState<string | null>(null)
   const [reasonOffer, setReasonOffer] = useValueState<ClientShoppingCart | null>(null)
+  const [reasonItem, setReasonItem] = useValueState<OfferOrderItem | null>(null)
   const [isReasonOpen, setReasonOpen] = useValueState(false)
   const [isNewOpen, setNewOpen] = useValueState(false)
   const [confirmState, setConfirmState] = useValueState<ConfirmState | null>(null)
@@ -138,6 +139,7 @@ function OffersPageContent() {
       return
     }
 
+    setReasonItem(null)
     setReasonOffer(offer)
     setReasonOpen(true)
   }
@@ -147,7 +149,8 @@ function OffersPageContent() {
       return
     }
 
-    setReasonOffer({ Id: offer.Id, NetUid: offer.NetUid, Number: offer.Number, OrderItems: [item] })
+    setReasonItem(item)
+    setReasonOffer(offer)
     setReasonOpen(true)
   }
 
@@ -308,9 +311,14 @@ function OffersPageContent() {
       <OfferReasonDrawer
         offer={reasonOffer}
         opened={canEdit && isReasonOpen}
-        onClose={() => setReasonOpen(false)}
+        targetItem={reasonItem}
+        onClose={() => {
+          setReasonOpen(false)
+          setReasonItem(null)
+        }}
         onSaved={() => {
           setReasonOpen(false)
+          setReasonItem(null)
           refresh()
         }}
       />

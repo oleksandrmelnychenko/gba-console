@@ -2,6 +2,7 @@ import { Alert, Box, Button, TextInput, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, FileChartColumn, Plus, Search } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -15,6 +16,7 @@ import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/pagina
 import { TableChip } from '../../../shared/ui/TableChip'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
+import { useAuth } from '../../auth/useAuth'
 import { ProductCardModal } from '../../products/components/ProductCardModal'
 import {
   SalesPendingMutationRecoveredError,
@@ -29,6 +31,7 @@ import type { SalesReturn, SalesReturnDocument } from '../types'
 import { displayValue, formatDateTime, formatMoney, readNumber } from '../utils'
 import './new-ukraine-sale-return-page.css'
 import {
+  canCancelSaleReturn,
   filterReturns,
   getReturnUserName,
   getSaleNumbers,
@@ -42,6 +45,31 @@ const LazyNewUkraineSaleReturnOverlays = lazy(() => import('./NewUkraineSaleRetu
 export function NewUkraineSaleReturnPage() {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
+  const { hasPermission, session, user } = useAuth()
+  const canManageReturns = hasPermission(PermissionKeys.SystemPages.SalesUkraineReturns.View)
+  const canCreateAnyReturn = hasPermission(PermissionKeys.SalesUkraine.Sale.CreateAnyReturn)
+  const canCancelAnyReturn = hasPermission(PermissionKeys.SalesUkraine.Sale.CancelAnyReturn)
+  const canOpenProductDetails = hasPermission(PermissionKeys.ProductsAssortment.Page.View)
+  const currentUserNetUid = (
+    user?.NetUid ??
+    (user as { netUid?: string } | null)?.netUid ??
+    session?.userNetUid ??
+    session?.user?.NetUid ??
+    ''
+  )
+    .trim()
+    .toLowerCase()
+  const rawUserId =
+    user?.Id ??
+    (user as { id?: number } | null)?.id ??
+    session?.user?.Id ??
+    (session?.user as { id?: number } | undefined)?.id
+  const currentUserId = typeof rawUserId === 'number' && rawUserId > 0 ? rawUserId : null
+  const canCreateReturn =
+    canManageReturns &&
+    (canCreateAnyReturn ||
+      hasPermission(PermissionKeys.SalesUkraine.Sale.Create) ||
+      Boolean(currentUserNetUid || currentUserId))
   const runCancelMutation = usePersistentSalesMutation(
     'sale-return-cancel',
     'ukraine-sale-return:cancel',
@@ -71,7 +99,10 @@ export function NewUkraineSaleReturnPage() {
   const [productCardNetId, setProductCardNetId] = useState<string | null>(null)
 
   const { items, isLoading } = listState
-  const filteredItems = useMemo(() => filterReturns(items, searchValue), [items, searchValue])
+  const filteredItems = useMemo(
+    () => (searchDraft.trim() === searchValue ? items : filterReturns(items, searchDraft)),
+    [items, searchDraft, searchValue],
+  )
   const offset = (page - 1) * pageSize
   const canMoveForward = items.length === pageSize
 
@@ -141,6 +172,9 @@ export function NewUkraineSaleReturnPage() {
   }
 
   function openCreate() {
+    if (!canCreateReturn) {
+      return
+    }
     setCreateSessionKey((value) => value + 1)
     setProductCardNetId(null)
     setCreateOpened(true)
@@ -170,8 +204,19 @@ export function NewUkraineSaleReturnPage() {
     })
   }
 
+  const canCancelReturn = useMemo(
+    () => (saleReturn: SalesReturn) =>
+      canCancelSaleReturn(saleReturn, {
+        canCancelAnyReturn,
+        canManageReturns,
+        currentUserId,
+        currentUserNetUid,
+      }),
+    [canCancelAnyReturn, canManageReturns, currentUserId, currentUserNetUid],
+  )
+
   async function confirmCancel() {
-    if (!cancelCandidate?.NetUid) {
+    if (!cancelCandidate?.NetUid || !canCancelReturn(cancelCandidate)) {
       return
     }
 
@@ -221,8 +266,13 @@ export function NewUkraineSaleReturnPage() {
   }
 
   const returnColumns = useReturnColumns({
+    canCancel: canCancelReturn,
     exportingNetId,
-    onCancel: setCancelCandidate,
+    onCancel: (candidate) => {
+      if (canCancelReturn(candidate)) {
+        setCancelCandidate(candidate)
+      }
+    },
     onExport: handleExport,
   })
 
@@ -287,14 +337,16 @@ export function NewUkraineSaleReturnPage() {
                 {t('Сформувати звіт')}
               </Button>
             </Tooltip>
-            <Button
-              color={CREATE_ACTION_COLOR}
-              size="sm"
-              leftSection={<Plus size={16} />}
-              onClick={openCreate}
-            >
-              {t('Створити')}
-            </Button>
+            {canCreateReturn ? (
+              <Button
+                color={CREATE_ACTION_COLOR}
+                size="sm"
+                leftSection={<Plus size={16} />}
+                onClick={openCreate}
+              >
+                {t('Створити')}
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -346,7 +398,11 @@ export function NewUkraineSaleReturnPage() {
             onCloseDownloadModal={() => setDownloadModalOpened(false)}
             onCloseReport={() => setReportOpened(false)}
             onCloseSelectedReturn={() => setSelectedReturn(null)}
-            onOpenProductCard={setProductCardNetId}
+            onOpenProductCard={(netId) => {
+              if (canOpenProductDetails) {
+                setProductCardNetId(netId)
+              }
+            }}
             onReturnCreated={() => {
               setCreateOpened(false)
               setReloadKey((value) => value + 1)
@@ -355,7 +411,7 @@ export function NewUkraineSaleReturnPage() {
         </Suspense>
       ) : null}
 
-      {productCardNetId ? (
+      {canOpenProductDetails && productCardNetId ? (
         <ProductCardModal
           productNetId={productCardNetId}
           onClose={() => setProductCardNetId(null)}
@@ -366,19 +422,21 @@ export function NewUkraineSaleReturnPage() {
 }
 
 function useReturnColumns({
+  canCancel,
   exportingNetId,
   onCancel,
   onExport,
 }: {
+  canCancel: (saleReturn: SalesReturn) => boolean
   exportingNetId: string | null
   onCancel: (saleReturn: SalesReturn) => void
   onExport: (saleReturn: SalesReturn) => void
 }): DataTableColumn<SalesReturn>[] {
   const { t } = useI18n()
-  const handlersRef = useRef({ onCancel, onExport })
+  const handlersRef = useRef({ canCancel, onCancel, onExport })
 
   useEffect(() => {
-    handlersRef.current = { onCancel, onExport }
+    handlersRef.current = { canCancel, onCancel, onExport }
   })
 
   return useMemo<DataTableColumn<SalesReturn>[]>(
@@ -442,6 +500,7 @@ function useReturnColumns({
         align: 'right',
         cell: (saleReturn) => (
           <ReturnActionsCell
+            canCancel={canCancel(saleReturn)}
             exportingNetId={exportingNetId}
             saleReturn={saleReturn}
             onCancel={(candidate) => handlersRef.current.onCancel(candidate)}
@@ -453,16 +512,18 @@ function useReturnColumns({
         minWidth: 78,
       },
     ],
-    [exportingNetId, t],
+    [canCancel, exportingNetId, t],
   )
 }
 
 function ReturnActionsCell({
+  canCancel,
   exportingNetId,
   saleReturn,
   onCancel,
   onExport,
 }: {
+  canCancel: boolean
   exportingNetId: string | null
   saleReturn: SalesReturn
   onCancel: (saleReturn: SalesReturn) => void
@@ -478,12 +539,14 @@ function ReturnActionsCell({
         loading={exportingNetId === saleReturn.NetUid}
         onClick={() => onExport(saleReturn)}
       />
-      <TableRowAction
-        action="cancel"
-        disabled={saleReturn.IsCanceled}
-        label={t('Скасувати')}
-        onClick={() => onCancel(saleReturn)}
-      />
+      {canCancel ? (
+        <TableRowAction
+          action="cancel"
+          disabled={saleReturn.IsCanceled}
+          label={t('Скасувати')}
+          onClick={() => onCancel(saleReturn)}
+        />
+      ) : null}
     </div>
   )
 }

@@ -46,7 +46,7 @@ export function EcommercePanel({
     const parsed = typeof value === 'number' ? value : parseInt(value, 10)
     onChange({
       ...client,
-      ClearCartAfterDays: Number.isFinite(parsed) && parsed ? parsed : DEFAULT_CLEAR_CART_AFTER_DAYS,
+      ClearCartAfterDays: Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_CLEAR_CART_AFTER_DAYS,
     })
   }
 
@@ -67,11 +67,12 @@ export function EcommercePanel({
     setChanging(true)
 
     try {
-      await changeClientPassword(client.NetUid ?? '', password, mobileNumber)
-      if (!sourceManaged) {
+      const updatedClient = await changeClientPassword(client.NetUid ?? '', password, mobileNumber)
+      if (!sourceManaged || updatedClient?.Updated !== undefined) {
         onChange({
           ...client,
-          MobileNumber: mobileNumber,
+          ...(updatedClient?.Updated !== undefined ? { Updated: updatedClient.Updated } : {}),
+          ...(!sourceManaged ? { MobileNumber: mobileNumber } : {}),
         })
       }
       setPassword('')

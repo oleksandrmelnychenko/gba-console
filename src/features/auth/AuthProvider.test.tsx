@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../shared/auth/permissionKeys'
 import { AuthProvider } from './AuthProvider'
+import { ProtectedRoute } from './components/ProtectedRoute'
 import { useAuth } from './useAuth'
 
 const mocks = vi.hoisted(() => ({
@@ -65,6 +67,7 @@ function deferred<T>() {
 describe('AuthProvider permission refresh', () => {
   beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
     mocks.getCurrentUserProfile.mockReset().mockResolvedValue(null)
     mocks.getMyPermissions.mockReset()
     mocks.getServerSession.mockReset().mockResolvedValue({ csrfToken: 'csrf-token' })
@@ -160,5 +163,105 @@ describe('AuthProvider permission refresh', () => {
       expect(screen.getByTestId('location').textContent).toBe('/login')
     })
     expect(localStorage.getItem('gba_console_session')).toBeNull()
+  })
+
+  it('rolls back session when /profiles/me fails during login and preserves return path for retry', async () => {
+    mocks.getServerSession.mockResolvedValueOnce(null)
+    mocks.getMyPermissions.mockResolvedValue({ catalogVersion: null, permissionKeys: [] })
+    mocks.signIn.mockResolvedValue({ csrfToken: 'csrf-login', userNetUid: 'user-1' })
+    mocks.getCurrentUserProfile
+      .mockRejectedValueOnce(new Error('Сервер тимчасово недоступний'))
+      .mockResolvedValueOnce({ NetUid: 'user-1', FullName: 'Тест Користувач' })
+
+    sessionStorage.setItem('gba:auth:return-path', '/clients?page=2')
+
+    function LoginFlowProbe() {
+      const { isAuthenticated, isLoading, login, user } = useAuth()
+      const loc = useLocation()
+      const [err, setErr] = useState('')
+
+      return (
+        <>
+          <span data-testid="auth">{String(isAuthenticated)}</span>
+          <span data-testid="loading">{String(isLoading)}</span>
+          <span data-testid="user">{user?.FullName ?? 'none'}</span>
+          <span data-testid="path">{`${loc.pathname}${loc.search}`}</span>
+          <span data-testid="error">{err}</span>
+          <button
+            type="button"
+            onClick={() => {
+              void login('u', 'p').catch((e: unknown) => {
+                setErr(e instanceof Error ? e.message : 'failed')
+              })
+            }}
+          >
+            sign-in
+          </button>
+        </>
+      )
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <LoginFlowProbe />
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'sign-in' }))
+    await waitFor(() => expect(screen.getByTestId('error').textContent).toBe('Сервер тимчасово недоступний'))
+
+    expect(screen.getByTestId('auth').textContent).toBe('false')
+    expect(screen.getByTestId('path').textContent).toBe('/login')
+    expect(localStorage.getItem('gba_console_session')).toBeNull()
+    expect(sessionStorage.getItem('gba:auth:return-path')).toBe('/clients?page=2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'sign-in' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('auth').textContent).toBe('true')
+      expect(screen.getByTestId('user').textContent).toBe('Тест Користувач')
+      expect(screen.getByTestId('path').textContent).toBe('/clients?page=2')
+    })
+  })
+
+  it('remembers deep-link return path when ProtectedRoute redirects after non-401 session failure', async () => {
+    mocks.getServerSession.mockResolvedValueOnce(null)
+    mocks.getMyPermissions.mockResolvedValue({ catalogVersion: null, permissionKeys: [] })
+    mocks.signIn.mockResolvedValue({ csrfToken: 'csrf-ok', userNetUid: 'user-2' })
+    mocks.getCurrentUserProfile.mockResolvedValue({ NetUid: 'user-2', FullName: 'Оператор' })
+
+    function LoginAction() {
+      const { login } = useAuth()
+      return <button type="button" onClick={() => void login('op', 'pw')}>do-login</button>
+    }
+
+    function DeepTarget() {
+      const loc = useLocation()
+      return <div data-testid="deep-target">{`${loc.pathname}${loc.search}`}</div>
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/sales/ukraine/all?search=123']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginAction />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/sales/ukraine/all" element={<DeepTarget />} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+    const loginBtn = await screen.findByRole('button', { name: 'do-login' })
+    expect(sessionStorage.getItem('gba:auth:return-path')).toBe('/sales/ukraine/all?search=123')
+
+    fireEvent.click(loginBtn)
+    await waitFor(() => {
+      expect(screen.getByTestId('deep-target').textContent).toBe('/sales/ukraine/all?search=123')
+    })
   })
 })

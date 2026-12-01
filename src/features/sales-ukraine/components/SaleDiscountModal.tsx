@@ -88,8 +88,17 @@ function SaleDiscountForm({
     'sale-discount',
   )
 
-  const numericAmount = typeof amount === 'number' ? amount : Number(String(amount).replace(',', '.'))
-  const isAmountValid = Number.isFinite(numericAmount) && numericAmount > -100 && numericAmount < 100
+  const hasMixedItemDiscounts = !orderItem && hasMixedSaleItemDiscounts(sale)
+  const rawAmount = typeof amount === 'string' ? amount.trim() : amount
+  const hasExplicitAmount = rawAmount !== ''
+  const numericAmount = typeof rawAmount === 'number'
+    ? rawAmount
+    : hasExplicitAmount
+      ? Number(rawAmount.replace(',', '.'))
+      : null
+  const isAmountValid =
+    numericAmount !== null && Number.isFinite(numericAmount) && numericAmount > -100 && numericAmount < 100
+  const canSubmitWithoutPercentage = !canEditPercentage || (!hasExplicitAmount && hasMixedItemDiscounts)
 
   async function save() {
     if (!canEditComment || isSaving) {
@@ -127,7 +136,7 @@ function SaleDiscountForm({
         return
       }
 
-      if (canEditPercentage && !isAmountValid) {
+      if (!canSubmitWithoutPercentage && !isAmountValid) {
         notifications.show({ color: 'red', message: t('Некоректний відсоток') })
 
         return
@@ -233,7 +242,31 @@ function getInitialDiscount(
   orderItem: SalesUkraineOrderItem | null,
   showZero: boolean,
 ): number | string {
-  const discount = orderItem ? orderItem.OneTimeDiscount : sale.Order?.OrderItems?.[0]?.OneTimeDiscount
+  if (orderItem) {
+    const discount = orderItem.OneTimeDiscount
+
+    return typeof discount === 'number' && (discount !== 0 || showZero) ? discount : ''
+  }
+
+  const items = sale.Order?.OrderItems ?? []
+
+  if (items.length === 0 || hasMixedSaleItemDiscounts(sale)) {
+    return ''
+  }
+
+  const discount = items[0]?.OneTimeDiscount
 
   return typeof discount === 'number' && (discount !== 0 || showZero) ? discount : ''
+}
+
+function hasMixedSaleItemDiscounts(sale: SalesUkraineSale): boolean {
+  const items = sale.Order?.OrderItems ?? []
+
+  if (items.length < 2) {
+    return false
+  }
+
+  const firstDiscount = items[0]?.OneTimeDiscount ?? 0
+
+  return items.some((item) => (item.OneTimeDiscount ?? 0) !== firstDiscount)
 }

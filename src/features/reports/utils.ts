@@ -34,12 +34,39 @@ export function getEntityDisplayName(entity?: ReportEntity | null): string {
   return typeof rawName === 'number' ? String(rawName) : String(rawName || translate('Без назви'))
 }
 
+function parseReportDateInput(value: Date | string): Date {
+  if (value instanceof Date) {
+    return value
+  }
+
+  const trimmed = value.trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+  if (match) {
+    const year = Number(match[1])
+    const month = Number(match[2])
+    const day = Number(match[3])
+    const localDate = new Date(0)
+    localDate.setHours(0, 0, 0, 0)
+    localDate.setFullYear(year, month - 1, day)
+    if (
+      localDate.getFullYear() === year &&
+      localDate.getMonth() === month - 1 &&
+      localDate.getDate() === day
+    ) {
+      return localDate
+    }
+    return new Date(Number.NaN)
+  }
+
+  return new Date(value)
+}
+
 export function formatDate(value?: Date | string | null): string {
   if (!value) {
     return '-'
   }
 
-  const date = value instanceof Date ? value : new Date(value)
+  const date = parseReportDateInput(value)
 
   if (Number.isNaN(date.getTime())) {
     return '-'

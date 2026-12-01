@@ -70,6 +70,7 @@ function RecommendationsForAgreement({
 
   const clientNetId = client.NetUid || ''
   const canCreateSale = hasPermission(PermissionKeys.SalesUkraine.Sale.Create)
+  const canCreateOffer = hasPermission(PermissionKeys.SalesUkraineOffers.Offer.Create)
   const canExcludeProduct = hasPermission(PermissionKeys.Clients.Recommendations.ExcludeProduct)
   const isVatSale = Boolean(agreement?.Agreement?.WithVATAccounting)
   const selectedCount = selectedKeys.size
@@ -115,7 +116,7 @@ function RecommendationsForAgreement({
 
   async function handleCreateOffer() {
     return runActionOnce('handleCreateOffer', async () => {
-      if (!agreement) {
+      if (!canCreateOffer || !agreement) {
         return
       }
 
@@ -183,7 +184,7 @@ function RecommendationsForAgreement({
                   </span>
                 </Tooltip>
               )}
-              {canCreateSale && (
+              {canCreateOffer && (
                 <Group gap={8} wrap="wrap" align="end">
                   <Tooltip disabled={!createSaleDisabledReason} label={createSaleDisabledReason} withArrow>
                     <span>
@@ -245,7 +246,7 @@ function RecommendationsForAgreement({
               <RecommendationsList
                 isVatSale={isVatSale}
                 products={products}
-                selectable={canCreateSale}
+                selectable={canCreateSale || canCreateOffer}
                 selectedKeys={selectedKeys}
                 onExclude={canExcludeProduct ? handleExcludeProduct : undefined}
                 onPreview={(product) => dispatch({ product, type: 'previewProduct' })}

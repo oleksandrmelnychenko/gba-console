@@ -1,5 +1,5 @@
 import { getTimeZoneHeader, toQueryString, type QueryParams } from '../date/dateTime'
-import { clearSession, notifyUnauthorized, readSession, saveSession } from '../auth/session'
+import { clearSession, notifyUnauthorized, readSession, saveRefreshedSession } from '../auth/session'
 import type { AuthSession } from '../auth/types'
 import { API_BASE_URL, API_LANGUAGE } from '../config/env'
 import { translate } from '../i18n/translate'
@@ -466,7 +466,7 @@ async function refreshStoredSessionCore(): Promise<AuthSession | null> {
 
   const token = unwrapApiResponse<TokenResponse | null>(payload)
   const nextSession = toAuthSession(token, session)
-  saveSession(nextSession)
+  saveRefreshedSession(nextSession)
 
   return nextSession
 }

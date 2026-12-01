@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import {
+  exportAccountingCashFlowDocument,
   exportCounterpartyAccountingCashFlowDocument,
   getAccountingCashFlow,
   getAccountingCashFlowCounterparty,
@@ -14,7 +15,7 @@ import {
 import { getIncomeCashflowForAccountingCashFlow } from '../../income-cashflows/api/incomeCashflowsApi'
 import { getSalesUkraineSaleDetails } from '../../sales-ukraine/api/salesUkraineApi'
 import type { AccountingCashFlowHeadItem } from '../types'
-import { ClientAccountingCashFlowPage } from './AccountingCashFlowPage'
+import { ClientAccountingCashFlowPage, SupplierAccountingCashFlowPage } from './AccountingCashFlowPage'
 
 const allowedPermissions = new Set<string>()
 
@@ -56,6 +57,7 @@ vi.mock('../../../shared/ui/data-table/DataTable', () => ({
 
 vi.mock('../api/accountingCashFlowApi', async (importOriginal) => ({
   ...await importOriginal<typeof import('../api/accountingCashFlowApi')>(),
+  exportAccountingCashFlowDocument: vi.fn(),
   exportCounterpartyAccountingCashFlowDocument: vi.fn(),
   getAccountingCashFlow: vi.fn(),
   getAccountingCashFlowCounterparty: vi.fn(),
@@ -174,6 +176,41 @@ describe('accounting cash-flow permissions', () => {
     allowedPermissions.delete(PermissionKeys.Clients.AccountingCashFlow.Export)
     fireEvent.click(exportButton)
 
+    expect(exportAccountingCashFlowDocument).not.toHaveBeenCalled()
+    expect(exportCounterpartyAccountingCashFlowDocument).not.toHaveBeenCalled()
+  })
+
+  it('routes supplier export through exportAccountingCashFlowDocument with supplier mode', async () => {
+    allowedPermissions.add(PermissionKeys.Clients.AccountingCashFlow.Open)
+    allowedPermissions.add(PermissionKeys.Clients.AccountingCashFlow.Export)
+    vi.mocked(exportAccountingCashFlowDocument).mockResolvedValue({
+      DocumentURL: 'https://example.com/supplier.xlsx',
+      PdfDocumentURL: 'https://example.com/supplier.pdf',
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/accounting/cash-flow/suppliers/supplier-1']}>
+        <MantineProvider>
+          <I18nProvider>
+            <Routes>
+              <Route path="/accounting/cash-flow/suppliers/:id" element={<SupplierAccountingCashFlowPage />} />
+            </Routes>
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
+    )
+
+    const exportButton = await screen.findByRole('button', { name: 'Експорт / друк' })
+    fireEvent.click(exportButton)
+
+    await waitFor(() =>
+      expect(exportAccountingCashFlowDocument).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mode: 'supplier',
+          netId: 'agreement-1',
+        }),
+      ),
+    )
     expect(exportCounterpartyAccountingCashFlowDocument).not.toHaveBeenCalled()
   })
 

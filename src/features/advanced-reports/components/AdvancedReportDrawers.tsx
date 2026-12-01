@@ -23,6 +23,7 @@ import {
   getPayedTo,
   getRelatedOrderKey,
   hasNumber,
+  isActiveAssignedPaymentOrder,
 } from '../advancedReportHelpers'
 import type {
   AdvancedReportRow,
@@ -119,7 +120,7 @@ export function AdvancedReportDetailDrawer({
             {relatedOrders.length > 0 ? (
               relatedOrders.map((item, index) => {
                 const order = item.ConsumablesOrder
-                const itemsCount = order?.ConsumablesOrderItems?.length || 0
+                const itemsCount = (order?.ConsumablesOrderItems || []).filter((orderItem) => !orderItem.Deleted).length
 
                 return (
                   <SimpleGrid key={getRelatedOrderKey(item, index)} cols={{ base: 1, sm: 2 }}>
@@ -168,7 +169,9 @@ export function AdvancedReportDocumentStructureDrawer({
 }) {
   const { t } = useI18n()
   const assignedOrders = getActiveAssignedPaymentOrders(row?.order.AssignedPaymentOrders)
-  const rootAssignedOrder = row?.order.RootAssignedPaymentOrder || null
+  const rootAssignedOrder = isActiveAssignedPaymentOrder(row?.order.RootAssignedPaymentOrder)
+    ? row.order.RootAssignedPaymentOrder
+    : null
   const calculatedTotal = calculatedOrder?.Amount
 
   return (
@@ -306,8 +309,10 @@ function AssignedPaymentOrderBlock({
   title: string
 }) {
   const { t } = useI18n()
-  const assignedOutcome = assignedPaymentOrder.AssignedOutcomePaymentOrder || assignedPaymentOrder.RootOutcomePaymentOrder
-  const assignedIncome = assignedPaymentOrder.AssignedIncomePaymentOrder || assignedPaymentOrder.RootIncomePaymentOrder
+  const rawOutcome = assignedPaymentOrder.AssignedOutcomePaymentOrder || assignedPaymentOrder.RootOutcomePaymentOrder
+  const assignedOutcome = rawOutcome && !rawOutcome.Deleted ? rawOutcome : null
+  const rawIncome = assignedPaymentOrder.AssignedIncomePaymentOrder || assignedPaymentOrder.RootIncomePaymentOrder
+  const assignedIncome = rawIncome && !rawIncome.Deleted ? rawIncome : null
 
   return (
     <DocumentDetailSection title={title} stacked>
@@ -337,15 +342,23 @@ function AdvanceReportStructureSummary({
   parentOrder: OutcomePaymentOrder
 }) {
   const { t } = useI18n()
-  const assignedOutcome = assignedPaymentOrder.AssignedOutcomePaymentOrder || assignedPaymentOrder.RootOutcomePaymentOrder
-  const assignedIncome = assignedPaymentOrder.AssignedIncomePaymentOrder || assignedPaymentOrder.RootIncomePaymentOrder
-  const currency =
+  const rawOutcome = assignedPaymentOrder.AssignedOutcomePaymentOrder || assignedPaymentOrder.RootOutcomePaymentOrder
+  const assignedOutcome = rawOutcome && !rawOutcome.Deleted ? rawOutcome : null
+  const rawIncome = assignedPaymentOrder.AssignedIncomePaymentOrder || assignedPaymentOrder.RootIncomePaymentOrder
+  const assignedIncome = rawIncome && !rawIncome.Deleted ? rawIncome : null
+  const parentCurrency =
+    parentOrder.PaymentCurrencyRegister?.Currency?.Code ||
+    parentOrder.PaymentCurrencyRegister?.Currency?.Name ||
+    assignedOutcome?.PaymentCurrencyRegister?.Currency?.Code ||
+    assignedOutcome?.PaymentCurrencyRegister?.Currency?.Name ||
+    assignedIncome?.Currency?.Code ||
+    assignedIncome?.Currency?.Name
+  const assignedCurrency =
     assignedIncome?.Currency?.Code ||
     assignedIncome?.Currency?.Name ||
     assignedOutcome?.PaymentCurrencyRegister?.Currency?.Code ||
     assignedOutcome?.PaymentCurrencyRegister?.Currency?.Name ||
-    parentOrder.PaymentCurrencyRegister?.Currency?.Code ||
-    parentOrder.PaymentCurrencyRegister?.Currency?.Name
+    parentCurrency
   const advanceReportTotal = hasNumber(calculatedTotal) ? calculatedTotal : parentOrder.Amount
 
   return (
@@ -358,12 +371,12 @@ function AdvanceReportStructureSummary({
       <DetailItem
         label={t('Сума авансового звіту')}
         mono
-        value={formatMoneyWithCurrency(advanceReportTotal, currency)}
+        value={formatMoneyWithCurrency(advanceReportTotal, parentCurrency)}
       />
       <DetailItem
         label={t('Сума зв’язки')}
         mono
-        value={formatMoneyWithCurrency(assignedPaymentOrder.Amount, currency)}
+        value={formatMoneyWithCurrency(assignedPaymentOrder.Amount, assignedCurrency)}
       />
     </SimpleGrid>
   )

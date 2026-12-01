@@ -116,8 +116,9 @@ describe('debtorCurrency', () => {
 
   it('retains credit-only and unknown structure currencies without netting them into debt', () => {
     const credit = { CurrencyCode: 'USD', Total: 0, TotalInEuro: 0, CreditBalance: 25, CreditBalanceEuro: null }
+    const advance = { CurrencyCode: 'EUR', Total: 0, TotalInEuro: 0, Advance: 50, AdvanceEuro: 50 }
     const unknown = { CurrencyCode: 'UAH', Total: 100, TotalInEuro: null }
-    expect(getStructureCurrencyTotals({ Currencies: [credit, unknown] })).toEqual([credit, unknown])
+    expect(getStructureCurrencyTotals({ Currencies: [credit, advance, unknown] })).toEqual([credit, advance, unknown])
     expect(getDebtorCurrencyAmounts({ CurrencyDebts: [{ CurrencyCode: 'USD', RemainderDebt: 100, CreditBalance: 25 }] }, 'RemainderDebt'))
       .toEqual([{ currencyCode: 'USD', amount: 100 }])
     expect(getDebtorCurrencyAmounts({ CurrencyDebts: [{ CurrencyCode: 'USD', RemainderDebt: 100, CreditBalance: 25 }] }, 'CreditBalance'))

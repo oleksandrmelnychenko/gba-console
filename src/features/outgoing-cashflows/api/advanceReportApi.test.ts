@@ -251,6 +251,138 @@ describe('advanceReportApi', () => {
 
     expect(apiRequestMock).not.toHaveBeenCalled()
   })
+
+  it('restores local-entry NetUid and pending ConsumablesOrderDocuments on calculated advance report state', async () => {
+    const order: AdvanceReportOrder = {
+      Amount: 500,
+      NetUid: 'order-1',
+      OutcomePaymentOrderConsumablesOrders: [
+        {
+          ConsumablesOrder: {
+            ConsumablesOrderDocuments: [{ FileName: 'scan-1.pdf', NetUid: 'local-doc-1' }],
+            ConsumablesOrderItems: [{ NetUid: 'local-item-1', Qty: 1, TotalPriceWithVAT: 200 }],
+            NetUid: 'local-order-1',
+          },
+          NetUid: 'local-entry-1',
+        },
+      ],
+    }
+
+    apiRequestMock.mockResolvedValueOnce({
+      Amount: 500,
+      NetUid: 'order-1',
+      OutcomePaymentOrderConsumablesOrders: [
+        {
+          ConsumablesOrder: {
+            ConsumablesOrderDocuments: [],
+            ConsumablesOrderItems: [{ Qty: 1, TotalPriceWithVAT: 200 }],
+          },
+        },
+      ],
+    })
+
+    const calculated = await calculateAdvanceReportOrder(order)
+
+    expect(calculated?.OutcomePaymentOrderConsumablesOrders?.[0]?.NetUid).toBe('local-entry-1')
+    expect(calculated?.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.NetUid).toBe('local-order-1')
+    expect(
+      calculated?.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.ConsumablesOrderDocuments,
+    ).toEqual([{ FileName: 'scan-1.pdf', NetUid: 'local-doc-1' }])
+  })
+
+  it('preserves original advance Amount on calculateAdvanceReportOrder while keeping server calculated Amount on income-cashflows boundary and zeroing ConsumablesOrder totals before posting', async () => {
+    const order: AdvanceReportOrder = {
+      Amount: 1000,
+      NetUid: 'order-advance-1',
+      OutcomePaymentOrderConsumablesOrders: [
+        {
+          ConsumablesOrder: {
+            ConsumablesOrderItems: [
+              { NetUid: 'local-item-1', Qty: 1, TotalPrice: 1000, TotalPriceWithVAT: 1200, VAT: 200 },
+              { Deleted: true, Id: 9, NetUid: 'deleted-item-9', Qty: 1, TotalPriceWithVAT: 300 },
+            ],
+            NetUid: 'local-order-1',
+            TotalAmount: 1200,
+            TotalAmountWithoutVAT: 1000,
+          },
+          NetUid: 'local-entry-1',
+        },
+        {
+          ConsumablesOrder: { Id: 88, NetUid: 'deleted-order-88', TotalAmount: 500 },
+          Deleted: true,
+          Id: 77,
+          NetUid: 'deleted-entry-77',
+        },
+      ],
+    }
+
+    apiRequestMock
+      .mockResolvedValueOnce({
+        Amount: 1200,
+        NetUid: 'order-advance-1',
+        OutcomePaymentOrderConsumablesOrders: [
+          {
+            ConsumablesOrder: {
+              ConsumablesOrderItems: [
+                { Id: 0, NetUid: '00000000-0000-0000-0000-000000000000', Qty: 1, TotalPriceWithVAT: 1200 },
+              ],
+              Id: 0,
+              NetUid: '00000000-0000-0000-0000-000000000000',
+              TotalAmount: 1200,
+              TotalAmountWithoutVAT: 1000,
+            },
+            Id: 0,
+            NetUid: '00000000-0000-0000-0000-000000000000',
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        Amount: 1200,
+        NetUid: 'order-advance-1',
+      })
+
+    const editCalculated = await calculateAdvanceReportOrder(order)
+    const sentBody = apiRequestMock.mock.calls[0][1]?.body as AdvanceReportOrder
+
+    expect(sentBody.OutcomePaymentOrderConsumablesOrders).toHaveLength(1)
+    expect(sentBody.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.TotalAmount).toBe(0)
+    expect(sentBody.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.TotalAmountWithoutVAT).toBe(0)
+    expect(sentBody.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.ConsumablesOrderItems).toHaveLength(1)
+
+    expect(editCalculated?.Amount).toBe(1000)
+    expect(editCalculated?.OutcomePaymentOrderConsumablesOrders).toHaveLength(2)
+    expect(editCalculated?.OutcomePaymentOrderConsumablesOrders?.[0]?.NetUid).toBe('local-entry-1')
+    expect(
+      editCalculated?.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.ConsumablesOrderItems?.[0]?.NetUid,
+    ).toBe('local-item-1')
+
+    const structureCalculated = await calculateIncomeCashflowAdvanceReportOrder(order)
+    expect(structureCalculated?.Amount).toBe(1200)
+  })
+
+  it('restores local-item NetUids when calculateAdvanceReportConsumableOrder returns empty GUIDs', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      Collection: [
+        {
+          ConsumablesOrderItems: [
+            { Id: 0, NetUid: '00000000-0000-0000-0000-000000000000', Qty: 2, TotalPriceWithVAT: 240 },
+          ],
+          Id: 0,
+          NetUid: '00000000-0000-0000-0000-000000000000',
+        },
+      ],
+    })
+
+    const calculated = await calculateAdvanceReportConsumableOrder({
+      ConsumablesOrderDocuments: [{ FileName: 'act.pdf', NetUid: 'local-doc' }],
+      ConsumablesOrderItems: [{ NetUid: 'local-item-42', Qty: 2 }],
+      NetUid: 'local-order-42',
+    })
+
+    expect(calculated?.NetUid).toBe('local-order-42')
+    expect(calculated?.ConsumablesOrderItems?.[0]?.NetUid).toBe('local-item-42')
+    expect(calculated?.ConsumablesOrderDocuments).toEqual([{ FileName: 'act.pdf', NetUid: 'local-doc' }])
+  })
 })
 
 function createOrderWithLocalNetUids(): AdvanceReportOrder {

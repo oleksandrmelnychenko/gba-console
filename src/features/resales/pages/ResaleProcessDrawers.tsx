@@ -12,7 +12,6 @@ import {
 } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
-import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
@@ -279,8 +278,9 @@ export function ResaleProcessDrawer({
   const [processForm, setProcessForm] = useValueState<ProcessDrawerState>(() =>
     createProcessDrawerState(processData),
   )
-  const [isRecalculating, setRecalculating, tryStartRecalculating] = useBusyState()
+  const [isRecalculating, setRecalculating] = useValueState(false)
   const [productCardNetId, setProductCardNetId] = useValueState<string | null>(null)
+  const rowsRef = useRef<ResaleAvailabilityItemModel[]>(processForm.rows)
   const recalculateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const recalculateRequestRef = useRef(0)
   const {
@@ -318,9 +318,17 @@ export function ResaleProcessDrawer({
     [clientAgreements, processForm.activeProcessData?.Organization],
   )
 
+  useEffect(() => {
+    rowsRef.current = processForm.rows
+  }, [processForm.rows])
+
   useEffect(
     () => () => {
-      cancelPendingProcessRecalculate()
+      if (recalculateTimerRef.current) {
+        clearTimeout(recalculateTimerRef.current)
+        recalculateTimerRef.current = null
+      }
+      recalculateRequestRef.current += 1
     },
     [],
   )
@@ -338,18 +346,17 @@ export function ResaleProcessDrawer({
   }
 
   function updateRow(index: number, patch: Partial<ResaleAvailabilityItemModel>) {
-    const nextRows = processForm.rows.map((row, rowIndex) =>
+    const nextRows = rowsRef.current.map((row, rowIndex) =>
       rowIndex === index ? applyResaleItemPatch(row, patch) : row,
     )
+    rowsRef.current = nextRows
 
     scheduleProcessRecalculate(nextRows)
 
     setProcessForm((currentForm) => ({
       ...currentForm,
       isDirty: true,
-      rows: currentForm.rows.map((row, rowIndex) =>
-        rowIndex === index ? applyResaleItemPatch(row, patch) : row,
-      ),
+      rows: nextRows,
     }))
   }
 
@@ -360,6 +367,7 @@ export function ResaleProcessDrawer({
     }
 
     recalculateRequestRef.current += 1
+    setRecalculating(false)
 
     return recalculateRequestRef.current
   }
@@ -377,33 +385,29 @@ export function ResaleProcessDrawer({
     rowsOverride?: ResaleAvailabilityItemModel[],
     requestId = cancelPendingProcessRecalculate(),
   ) {
-    const rowsToRecalculate = rowsOverride ?? processForm.rows
+    const rowsToRecalculate = rowsOverride ?? rowsRef.current
 
-    if (!rowsToRecalculate.length) {
+    if (!rowsToRecalculate.length || recalculateRequestRef.current !== requestId) {
       return
     }
 
-    if (!tryStartRecalculating()) {
-      return
-    }
+    setRecalculating(true)
     setProcessForm((currentForm) => ({ ...currentForm, warning: null }))
 
     try {
-      if (recalculateRequestRef.current !== requestId) {
-        return
-      }
-
       const result = await onRecalculate(rowsToRecalculate)
 
       if (recalculateRequestRef.current === requestId) {
         if (result.warning) {
           setProcessForm((currentForm) => ({ ...currentForm, warning: result.warning || null }))
         } else if (result.data) {
+          const recalculatedRows = result.data.ReSaleAvailabilityItemModels || []
+          rowsRef.current = recalculatedRows
           setProcessForm((currentForm) => ({
             ...currentForm,
             activeProcessData: result.data || null,
             isDirty: false,
-            rows: result.data?.ReSaleAvailabilityItemModels || [],
+            rows: recalculatedRows,
             warning: null,
           }))
         }

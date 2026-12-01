@@ -93,7 +93,7 @@ function buildServiceFromForm(values: NewMergedServiceFormValues): MergedService
 
   if (values.isSupplyInformationTask) {
     const informationTask: SupplyInformationTask = {
-      Comment: values.supplyInformationTaskComment,
+      Comment: values.supplyInformationTaskComment || values.comment,
       FromDate: values.payToDate ? formatLocalDateTime(values.payToDate) : undefined,
       GrossPrice: Number(values.supplyInformationTaskGrossPrice) || 0,
       User: values.supplyInformationTaskUser,
@@ -112,7 +112,7 @@ function buildServiceFromForm(values: NewMergedServiceFormValues): MergedService
 
   if (values.createTask) {
     const task: SupplyPaymentTask = {
-      Comment: values.taskComment,
+      Comment: values.taskComment || values.comment,
       PayToDate: values.taskPayToDate ? formatLocalDateTime(values.taskPayToDate) : undefined,
       SupplyPaymentTaskDocuments: [],
       User: values.taskUser,
@@ -122,7 +122,7 @@ function buildServiceFromForm(values: NewMergedServiceFormValues): MergedService
 
   if (values.createAccountingTask) {
     const accountingTask: SupplyPaymentTask = {
-      Comment: values.accountingTaskComment,
+      Comment: values.accountingTaskComment || values.comment,
       PayToDate: values.accountingTaskPayToDate ? formatLocalDateTime(values.accountingTaskPayToDate) : undefined,
       SupplyPaymentTaskDocuments: [],
       User: values.accountingTaskUser,

@@ -86,6 +86,13 @@ export type OutcomePaymentOrderConsumablesOrder = EntityFields & {
   ConsumablesOrder?: ConsumablesOrder | null
 }
 
+export type CompanyCarFueling = EntityFields & {
+  TotalPrice?: number
+  TotalPriceWithVat?: number
+  VatAmount?: number
+  VatPercent?: number
+}
+
 export type OutcomePaymentOrder = EntityFields & {
   AdvanceNumber?: string
   AfterExchangeAmount?: number
@@ -93,6 +100,7 @@ export type OutcomePaymentOrder = EntityFields & {
   ArrivalNumber?: string
   Colleague?: (NamedEntity & { UserRole?: NamedEntity | null }) | null
   Comment?: string
+  CompanyCarFuelings?: CompanyCarFueling[]
   DifferenceAmount?: number
   ExchangeRate?: number
   FromDate?: string

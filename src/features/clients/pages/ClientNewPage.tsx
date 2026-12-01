@@ -507,9 +507,12 @@ export function ClientNewPage() {
   }
 
   async function handleRegionChange(region: Region | null) {
+    const requestId = regionCodeRequestRef.current + 1
+    regionCodeRequestRef.current = requestId
     setRegionCodeError(undefined)
 
     if (!region) {
+      setLoadingRegionCode(false)
       setDraft((currentDraft) => ({
         ...currentDraft,
         Region: undefined,
@@ -529,16 +532,28 @@ export function ClientNewPage() {
     try {
       const regionCode = await getAvailableRegionCode(region)
 
+      if (regionCodeRequestRef.current !== requestId) {
+        return
+      }
+
       if (regionCode) {
-        setDraft((currentDraft) => ({
-          ...currentDraft,
-          RegionCode: regionCode,
-        }))
+        setDraft((currentDraft) =>
+          currentDraft.Region?.NetUid === region.NetUid
+            ? {
+                ...currentDraft,
+                RegionCode: regionCode,
+              }
+            : currentDraft,
+        )
       }
     } catch (regionCodeError) {
-      setError(regionCodeError instanceof Error ? regionCodeError.message : t('Не вдалося отримати код регіону'))
+      if (regionCodeRequestRef.current === requestId) {
+        setError(regionCodeError instanceof Error ? regionCodeError.message : t('Не вдалося отримати код регіону'))
+      }
     } finally {
-      setLoadingRegionCode(false)
+      if (regionCodeRequestRef.current === requestId) {
+        setLoadingRegionCode(false)
+      }
     }
   }
 

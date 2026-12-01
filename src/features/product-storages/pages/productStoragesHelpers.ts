@@ -316,8 +316,7 @@ export function buildToStorageOptions(
   },
 ): { label: string; value: string }[] {
   const canUseCrossOrganizationStorages =
-    actionOptions.canUseManagementActions &&
-    (actionOptions.scope === 'single' || actionOptions.isManagement)
+    actionOptions.canUseManagementActions && actionOptions.isManagement
 
   return storages.reduce<Array<{ label: string; value: string }>>((options, storage) => {
     if (!storage.NetUid || isSameStorage(storage, fromStorage)) {

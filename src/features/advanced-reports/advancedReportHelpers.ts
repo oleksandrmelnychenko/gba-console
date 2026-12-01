@@ -28,7 +28,7 @@ export function buildAdvancedReportRows(orders: OutcomePaymentOrder[]): Advanced
   const rows: AdvancedReportRow[] = []
 
   for (const order of orders) {
-    if (!order.AdvanceNumber) {
+    if (order.Deleted || !order.AdvanceNumber) {
       continue
     }
     rows.push(toAdvancedReportRow(order, rows.length))
@@ -38,7 +38,7 @@ export function buildAdvancedReportRows(orders: OutcomePaymentOrder[]): Advanced
 }
 
 function toAdvancedReportRow(order: OutcomePaymentOrder, index: number): AdvancedReportRow {
-  const firstConsumablesOrder = order.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder
+  const firstConsumablesOrder = getActiveRelatedConsumableOrders(order)[0]?.ConsumablesOrder
 
   return {
     amount: order.Amount,
@@ -57,7 +57,7 @@ function toAdvancedReportRow(order: OutcomePaymentOrder, index: number): Advance
     paymentRegister: order.PaymentCurrencyRegister?.PaymentRegister?.Name,
     responsible: getEntityName(order.User),
     role: order.Colleague?.UserRole?.Name,
-    rootAssigned: Boolean(order.RootAssignedPaymentOrder),
+    rootAssigned: isActiveAssignedPaymentOrder(order.RootAssignedPaymentOrder),
     storage: getEntityName(firstConsumablesOrder?.ConsumablesStorage),
   }
 }
@@ -77,6 +77,9 @@ function getConsumableProductOrganizationNames(
 ): string[] {
   const names: string[] = []
   for (const item of items) {
+    if (item.Deleted || item.ConsumablesOrder?.Deleted) {
+      continue
+    }
     const name = getEntityName(item.ConsumablesOrder?.ConsumableProductOrganization)
     if (name) {
       names.push(name)
@@ -97,18 +100,49 @@ export function getEntityName(entity?: NamedEntity | null): string | undefined {
   )
 }
 
+export function isActiveAssignedPaymentOrder(
+  assignedPaymentOrder?: AssignedPaymentOrder | null,
+): assignedPaymentOrder is AssignedPaymentOrder {
+  if (!assignedPaymentOrder || assignedPaymentOrder.Deleted) {
+    return false
+  }
+
+  const hasActiveOutcome =
+    Boolean(
+      assignedPaymentOrder.AssignedOutcomePaymentOrder
+      && !assignedPaymentOrder.AssignedOutcomePaymentOrder.Deleted,
+    ) ||
+    Boolean(
+      assignedPaymentOrder.RootOutcomePaymentOrder
+      && !assignedPaymentOrder.RootOutcomePaymentOrder.Deleted,
+    )
+  const hasActiveIncome =
+    Boolean(
+      assignedPaymentOrder.AssignedIncomePaymentOrder
+      && !assignedPaymentOrder.AssignedIncomePaymentOrder.Deleted,
+    ) ||
+    Boolean(
+      assignedPaymentOrder.RootIncomePaymentOrder
+      && !assignedPaymentOrder.RootIncomePaymentOrder.Deleted,
+    )
+
+  return hasActiveOutcome || hasActiveIncome
+}
+
 export function hasDocumentStructure(order: OutcomePaymentOrder): boolean {
   return (
-    Boolean(order.RootAssignedPaymentOrder && !order.RootAssignedPaymentOrder.Deleted) ||
-    Boolean((order.AssignedPaymentOrders || []).some((assignedPaymentOrder) => !assignedPaymentOrder.Deleted))
+    isActiveAssignedPaymentOrder(order.RootAssignedPaymentOrder) ||
+    getActiveAssignedPaymentOrders(order.AssignedPaymentOrders).length > 0
   )
 }
 
 export function getDocumentStructureOutcomeToCalculate(order: OutcomePaymentOrder): OutcomePaymentOrder | null {
-  const rootOutcome =
-    order.RootAssignedPaymentOrder?.AssignedOutcomePaymentOrder ||
-    order.RootAssignedPaymentOrder?.RootOutcomePaymentOrder ||
-    null
+  const activeRootLink = isActiveAssignedPaymentOrder(order.RootAssignedPaymentOrder)
+    ? order.RootAssignedPaymentOrder
+    : null
+  const rootOutcome = activeRootLink
+    ? activeRootLink.AssignedOutcomePaymentOrder || activeRootLink.RootOutcomePaymentOrder || null
+    : null
 
   if (rootOutcome && !rootOutcome.Deleted) {
     return rootOutcome
@@ -122,7 +156,9 @@ export function getDocumentStructureOutcomeToCalculate(order: OutcomePaymentOrde
 }
 
 export function getActiveAssignedPaymentOrders(orders?: AssignedPaymentOrder[]): AssignedPaymentOrder[] {
-  return (orders || []).filter((assignedPaymentOrder) => !assignedPaymentOrder.Deleted)
+  return (orders || []).filter((assignedPaymentOrder) =>
+    isActiveAssignedPaymentOrder(assignedPaymentOrder),
+  )
 }
 
 export function getActiveRelatedConsumableOrders(

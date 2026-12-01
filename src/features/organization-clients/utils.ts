@@ -29,6 +29,21 @@ export function createAgreement(currency: Currency, fromDate: string): Organizat
   }
 }
 
+export function getOrganizationClientAgreementRowId(
+  agreement: OrganizationClientAgreement,
+  index: number,
+): string {
+  if (agreement.NetUid && agreement.NetUid !== EMPTY_NET_UID) {
+    return agreement.NetUid
+  }
+
+  if (typeof agreement.Id === 'number' && agreement.Id > 0) {
+    return String(agreement.Id)
+  }
+
+  return `unsaved-${index}`
+}
+
 export function getOrganizationClientName(client: OrganizationClient): string {
   return client.FullName?.trim() || translate('Без назви')
 }

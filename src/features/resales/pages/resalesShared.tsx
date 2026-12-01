@@ -156,11 +156,21 @@ export function ResaleSummaryMetric({ label, value, danger = false }: { label: s
   )
 }
 
-export function ResaleDetailMoney({ label, value, danger = false }: { label: string; value?: number; danger?: boolean }) {
+export function ResaleDetailMoney({
+  currencyCode = 'UAH',
+  danger = false,
+  label,
+  value,
+}: {
+  currencyCode?: string
+  danger?: boolean
+  label: string
+  value?: number
+}) {
   return (
     <div className={`document-detail-metric${danger ? ' is-danger' : ''}`}>
       <span>{label}</span>
-      <strong>{formatMoney(value) || '—'} <TableChip tone="source" value="UAH" /></strong>
+      <strong>{formatMoney(value) || '—'} <TableChip tone="source" value={currencyCode || 'UAH'} /></strong>
     </div>
   )
 }

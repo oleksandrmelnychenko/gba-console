@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { refreshAuthSession, withAuthSessionLock } from './apiClient'
 import { apiRequestStream, assertApiStreamCurrent } from './apiStreamClient'
-import { AUTH_UNAUTHORIZED_EVENT, readSession, saveSession } from '../auth/session'
+import { AUTH_UNAUTHORIZED_EVENT, clearSession, readSession, saveSession } from '../auth/session'
 
 const session = { userNetUid: '11111111-1111-1111-1111-111111111111', csrfToken: 'test-csrf-original' }
 const response = (status: number, value: unknown = {}) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
@@ -103,5 +104,136 @@ describe('opt-in session-bound raw API response', () => {
     await vi.waitFor(() => expect(initialCount).toBe(3)); expect(refreshCount).toBe(2)
     current.resolve(response(200, { UserNetUid: session.userNetUid, CsrfToken: 'test-current-refresh' }))
     await Promise.all([nextPending, joined]); expect(refreshCount).toBe(2); expect(readSession()?.csrfToken).toBe('test-current-refresh')
+  })
+
+  it('keeps active streams alive when refreshAuthSession rotates CSRF for the same user', async () => {
+    const streamResponse = deferred<Response>()
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/usermanagement/token/refresh')) {
+        return Promise.resolve(
+          response(200, {
+            Body: {
+              UserNetUid: session.userNetUid,
+              CsrfToken: 'test-csrf-scheduler-rotated',
+              AccessTokenExpiresIn: 900,
+            },
+          }),
+        )
+      }
+      return streamResponse.promise
+    })
+
+    const signal = new AbortController().signal
+    const pendingStream = apiRequestStream('/report/stream', { ...context(signal), method: 'POST', body: '{}' })
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+
+    // Routine background refresh rotates CSRF for the same user while stream is in flight
+    const refreshed = await refreshAuthSession(readSession()?.accessTokenExpiresAt)
+    expect(refreshed?.csrfToken).toBe('test-csrf-scheduler-rotated')
+
+    const resolvedResponse = response(200, { ok: true })
+    streamResponse.resolve(resolvedResponse)
+
+    const result = await pendingStream
+    expect(result).toBe(resolvedResponse)
+    expect(() => assertApiStreamCurrent(result, signal)).not.toThrow()
+  })
+
+  it('does not abort a second caller sharing refresh when the first caller aborts', async () => {
+    const refreshDeferred = deferred<Response>()
+    let refreshCalls = 0
+    let streamCalls = 0
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.endsWith('/usermanagement/token/refresh')) {
+        refreshCalls += 1
+        return new Promise<Response>((resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true })
+          void refreshDeferred.promise.then(resolve, reject)
+        })
+      }
+      streamCalls += 1
+      return Promise.resolve(response(streamCalls <= 2 ? 401 : 200))
+    })
+
+    const caller1 = new AbortController()
+    const caller2 = new AbortController()
+    const pending1 = apiRequestStream('/x', context(caller1.signal))
+    const pending2 = apiRequestStream('/y', context(caller2.signal))
+    const caller1Rejected = expect(pending1).rejects.toMatchObject({ name: 'AbortError' })
+
+    await vi.waitFor(() => expect(refreshCalls).toBe(1))
+    caller1.abort()
+    await caller1Rejected
+
+    refreshDeferred.resolve(response(200, { Body: { UserNetUid: session.userNetUid, CsrfToken: 'shared-csrf-2' } }))
+    const result2 = await pending2
+    expect(result2.status).toBe(200)
+    expect(refreshCalls).toBe(1)
+    expect(readSession()?.csrfToken).toBe('shared-csrf-2')
+  })
+
+  it('serializes stream token refresh inside withAuthSessionLock so logout waits for in-flight refresh', async () => {
+    const refreshDeferred = deferred<Response>()
+    const events: string[] = []
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/usermanagement/token/refresh')) {
+        events.push('refresh-started')
+        return refreshDeferred.promise
+      }
+      return Promise.resolve(response(events.length === 0 ? 401 : 200))
+    })
+
+    const streamPending = apiRequestStream('/x', context())
+    await vi.waitFor(() => expect(events).toEqual(['refresh-started']))
+
+    const logoutPending = withAuthSessionLock(async () => {
+      events.push('logout-entered-lock')
+      clearSession()
+    })
+
+    await Promise.resolve()
+    expect(events).toEqual(['refresh-started'])
+
+    refreshDeferred.resolve(response(200, { Body: { UserNetUid: session.userNetUid, CsrfToken: 'csrf-before-logout' } }))
+    await Promise.allSettled([streamPending, logoutPending])
+
+    expect(events).toEqual(['refresh-started', 'logout-entered-lock'])
+    expect(readSession()).toBeNull()
+  })
+
+  it('keeps streams alive and reuses the CSRF token when another tab refreshes the session', async () => {
+    const firstAttempt = deferred<Response>()
+    let streamCalls = 0
+    let refreshCalls = 0
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/usermanagement/token/refresh')) {
+        refreshCalls += 1
+        return Promise.resolve(response(500))
+      }
+      streamCalls += 1
+      return streamCalls === 1 ? firstAttempt.promise : Promise.resolve(response(200))
+    })
+
+    const signal = new AbortController().signal
+    const pending = apiRequestStream('/x', { ...context(signal), method: 'POST', body: '{}' })
+    await vi.waitFor(() => expect(streamCalls).toBe(1))
+
+    // A separate module instance shares localStorage but none of this tab's memory.
+    vi.resetModules()
+    const otherTab = await import('../auth/session')
+    otherTab.saveRefreshedSession({ ...session, csrfToken: 'test-csrf-other-tab' })
+
+    firstAttempt.resolve(response(401))
+    const result = await pending
+
+    expect(result.status).toBe(200)
+    expect(refreshCalls).toBe(0)
+    expect(streamCalls).toBe(2)
+    expect(new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers).get('X-CSRF-Token')).toBe('test-csrf-other-tab')
+    expect(unauthorized).not.toHaveBeenCalled()
+    expect(() => assertApiStreamCurrent(result, signal)).not.toThrow()
+
+    otherTab.saveSession({ ...session, csrfToken: 'test-csrf-other-tab-login' })
+    expect(() => assertApiStreamCurrent(result, signal)).toThrow(/Authentication changed/)
   })
 })

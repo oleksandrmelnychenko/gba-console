@@ -3,7 +3,7 @@ import type { SalesUkraineOrderItem, SalesUkraineSale } from '../types'
 export function buildSaleDiscountPayload(
   sale: SalesUkraineSale,
   orderItem: SalesUkraineOrderItem | null,
-  amount: number,
+  amount: number | null,
   comment: string,
   canEditPercentage: boolean,
 ): SalesUkraineSale {
@@ -18,7 +18,7 @@ export function buildSaleDiscountPayload(
     Id: item.Id,
     NetUid: item.NetUid,
     Updated: item.Updated,
-    OneTimeDiscount: canEditPercentage ? amount : item.OneTimeDiscount,
+    OneTimeDiscount: canEditPercentage && amount !== null ? amount : item.OneTimeDiscount,
     OneTimeDiscountComment: comment,
   })
 

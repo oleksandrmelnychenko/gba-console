@@ -124,7 +124,7 @@ function CompanyCarFormPageContent() {
         const initialOrganization = initialCompanyCar.Organization || null
         dispatchPageState({
           companyCar: initialCompanyCar,
-          form: toFormState(initialCompanyCar, initialOrganization),
+          form: nextCompanyCar ? toFormState(nextCompanyCar, initialOrganization) : createEmptyForm(),
           organizations: includeEntity(nextOrganizations, initialOrganization),
           type: 'loaded',
         })
@@ -171,17 +171,29 @@ function CompanyCarFormPageContent() {
       return
     }
 
-    const mileage = parseDecimal(form.mileage)
-    const fuelAmount = parseDecimal(form.fuelAmount)
-    const tankCapacity = parseDecimal(form.tankCapacity)
+    const parsedMileage = parseOptionalDecimal(form.mileage)
+    const parsedFuelAmount = parseOptionalDecimal(form.fuelAmount)
+    const parsedTankCapacity = parseOptionalDecimal(form.tankCapacity)
+    const inCityConsumption = parseDecimal(form.inCityConsumption)
+    const outsideCityConsumption = parseDecimal(form.outsideCityConsumption)
+    const mixedModeConsumption = parseDecimal(form.mixedModeConsumption)
 
-    if (!fuelAmount) {
+    if (parsedFuelAmount === null || parsedFuelAmount < 0) {
       dispatchPageState({ error: t('Введіть кількість пального'), type: 'set-error' })
       return
     }
 
-    if (!mileage) {
+    if (parsedMileage === null || parsedMileage < 0) {
       dispatchPageState({ error: t('Введіть пробіг'), type: 'set-error' })
+      return
+    }
+
+    const fuelAmount = parsedFuelAmount
+    const mileage = parsedMileage
+    const tankCapacity = parsedTankCapacity ?? 0
+
+    if (tankCapacity < 0 || inCityConsumption < 0 || outsideCityConsumption < 0 || mixedModeConsumption < 0) {
+      dispatchPageState({ error: t('Значення не можуть бути відʼємними'), type: 'set-error' })
       return
     }
 
@@ -194,12 +206,12 @@ function CompanyCarFormPageContent() {
       ...companyCar,
       CarBrand: form.carBrand,
       FuelAmount: fuelAmount,
-      InCityConsumption: parseDecimal(form.inCityConsumption),
+      InCityConsumption: inCityConsumption,
       LicensePlate: form.licensePlate,
       Mileage: mileage,
-      MixedModeConsumption: parseDecimal(form.mixedModeConsumption),
+      MixedModeConsumption: mixedModeConsumption,
       Organization: selectedOrganization,
-      OutsideCityConsumption: parseDecimal(form.outsideCityConsumption),
+      OutsideCityConsumption: outsideCityConsumption,
       TankCapacity: tankCapacity,
     }
 
@@ -508,10 +520,10 @@ function createEmptyForm(): CompanyCarFormState {
 function toFormState(companyCar: CompanyCar, organization: Organization | null): CompanyCarFormState {
   return {
     carBrand: companyCar.CarBrand || '',
-    fuelAmount: formatField(companyCar.FuelAmount),
+    fuelAmount: formatZeroableField(companyCar.FuelAmount),
     inCityConsumption: formatField(companyCar.InCityConsumption),
     licensePlate: companyCar.LicensePlate || '',
-    mileage: formatField(companyCar.Mileage),
+    mileage: formatZeroableField(companyCar.Mileage),
     mixedModeConsumption: formatField(companyCar.MixedModeConsumption),
     organizationNetUid: getEntityValue(organization) || '',
     outsideCityConsumption: formatField(companyCar.OutsideCityConsumption),
@@ -519,8 +531,24 @@ function toFormState(companyCar: CompanyCar, organization: Organization | null):
   }
 }
 
+function formatZeroableField(value?: number): string {
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
+}
+
 function formatField(value?: number): string {
   return typeof value === 'number' && Number.isFinite(value) && value !== 0 ? String(value) : ''
+}
+
+function parseOptionalDecimal(value: string): number | null {
+  const trimmed = value.trim()
+
+  if (!trimmed) {
+    return null
+  }
+
+  const parsed = Number(trimmed.replace(/,/g, '.'))
+
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 function parseDecimal(value: string): number {

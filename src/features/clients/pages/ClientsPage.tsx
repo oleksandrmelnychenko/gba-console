@@ -213,7 +213,11 @@ function useClientsPageModel() {
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const offset = (page - 1) * pageSize
   const canMoveForward = clients.length === pageSize
-  const totalPages = typeof totalCount === 'number' && totalCount > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : page + (canMoveForward ? 1 : 0)
+  const isFiltered = Boolean(debouncedSearchValue.trim()) || activeFilter !== 'all' || roleFilter.length > 0
+  const totalPages = !isFiltered && typeof totalCount === 'number' && totalCount > 0
+    ? Math.max(1, Math.ceil(totalCount / pageSize))
+    : undefined
+  const hasNext = canMoveForward && (totalPages === undefined || page < totalPages)
   const canCreateClient = hasPermission(CLIENT_CREATE_PERMISSION)
   const canOpenCashFlow = hasPermission(CLIENT_CASH_FLOW_PERMISSION)
   const canViewClient = hasPermission(CLIENT_VIEW_PERMISSION)
@@ -275,7 +279,13 @@ function useClientsPageModel() {
     canOpenActions,
   )
   const solvencyClientIds = useMemo(
-    () => clients.map((client) => client.Id).filter((id): id is number => typeof id === 'number'),
+    () => Array.from(
+      new Set(
+        clients
+          .map((client) => client.Id)
+          .filter((id): id is number => typeof id === 'number' && id > 0),
+      ),
+    ),
     [clients],
   )
   const solvencyClientIdsKey = solvencyClientIds.join(',')
@@ -684,6 +694,7 @@ function useClientsPageModel() {
     isTableBusy,
     page,
     pageSize,
+    hasNext,
     totalPages,
     changePageSize,
     reload,
@@ -702,6 +713,7 @@ function useClientsPageModel() {
     handleSwitchActive,
     openCashFlow,
     openClient,
+    openClientActions,
     openClientStructure,
     openCounterpartyGroups,
     openCreateClient,
@@ -775,6 +787,7 @@ function ClientsPageView({ model }: { model: ReturnType<typeof useClientsPageMod
     isTableBusy,
     page,
     pageSize,
+    hasNext,
     totalPages,
     changePageSize,
     reload,
@@ -793,6 +806,7 @@ function ClientsPageView({ model }: { model: ReturnType<typeof useClientsPageMod
     handleSwitchActive,
     openCashFlow,
     openClient,
+    openClientActions,
     openClientStructure,
     openCounterpartyGroups,
     openCreateClient,
@@ -826,6 +840,7 @@ function ClientsPageView({ model }: { model: ReturnType<typeof useClientsPageMod
           <ClientsFilterToolbar
             activeFilter={activeFilter}
             clientTypes={clientTypes}
+            hasNext={hasNext}
             isExporting={clientAction === 'export'}
             canExport={canExportClients}
             isTableBusy={isTableBusy}
@@ -900,7 +915,7 @@ function ClientsPageView({ model }: { model: ReturnType<typeof useClientsPageMod
             loadingText={t('Завантаження клієнтів')}
             minWidth={1570}
             renderExpandedRow={(client) => (
-              <ClientFolderChildren client={client} onSelect={setSelectedClient} />
+              <ClientFolderChildren client={client} onSelect={openClientActions} />
             )}
             showLayoutControls
             tableId="clients"
@@ -973,6 +988,7 @@ function ClientsFilterToolbar({
   activeFilter,
   canExport,
   clientTypes,
+  hasNext,
   isExporting,
   isTableBusy,
   page,
@@ -996,6 +1012,7 @@ function ClientsFilterToolbar({
   activeFilter: ActiveFilter
   canExport: boolean
   clientTypes: ClientType[]
+  hasNext: boolean
   isExporting: boolean
   isTableBusy: boolean
   page: number
@@ -1005,7 +1022,7 @@ function ClientsFilterToolbar({
   searchFieldOptions: Array<{ label: string; value: string }>
   searchInputRef: RefObject<HTMLInputElement | null>
   searchValue: string
-  totalPages: number
+  totalPages?: number
   onChangePageSize: (value: string | null) => void
   onExport: () => void
   onRefresh: () => void
@@ -1094,6 +1111,7 @@ function ClientsFilterToolbar({
           </Tooltip>
         )}
         <Paginator
+          hasNext={hasNext}
           isLoading={isTableBusy}
           page={page}
           pageSize={pageSize}

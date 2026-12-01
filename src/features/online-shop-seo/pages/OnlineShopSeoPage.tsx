@@ -1357,7 +1357,12 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
   async function handleContactImageChange(file: File | null) {
     const mode = editingContact ? 'edit' : 'create'
 
-    if (!file || (mode === 'edit' ? !canEditContact : !canCreateContact)) {
+    if (mode === 'edit' ? !canEditContact : !canCreateContact) {
+      return
+    }
+
+    if (!file) {
+      setContactField('ImgUrl', '')
       return
     }
 
@@ -2808,12 +2813,15 @@ function getOnlineShopClientAgreementName(client: OnlineShopClient) {
 }
 
 function getOnlineShopClientAgreementEntity(client: OnlineShopClient) {
-  const agreements = [
-    client.ClientAgreement?.Agreement,
-    ...(client.ClientAgreements || []).map((agreement) => agreement.Agreement),
-  ].filter((agreement): agreement is NonNullable<typeof agreement> => Boolean(agreement))
+  const candidates = [
+    client.Agreement,
+    !client.ClientAgreement?.Deleted ? client.ClientAgreement?.Agreement : undefined,
+    ...(client.ClientAgreements || [])
+      .filter((item) => !item.Deleted)
+      .map((item) => item.Agreement),
+  ].filter((agreement): agreement is NonNullable<typeof agreement> => Boolean(agreement && !agreement.Deleted))
 
-  return client.Agreement || agreements[0]
+  return candidates.find((agreement) => agreement.IsActive !== false) || candidates[0]
 }
 
 function getOnlineShopClientAgreementOrganizationName(client: OnlineShopClient) {

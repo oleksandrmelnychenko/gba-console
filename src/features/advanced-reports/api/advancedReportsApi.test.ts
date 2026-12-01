@@ -5,6 +5,10 @@ import {
   getAdvancedReportPaymentMovements,
   getAdvancedReports,
 } from './advancedReportsApi'
+import {
+  buildAdvancedReportRows,
+  getDocumentStructureOutcomeToCalculate,
+} from '../advancedReportHelpers'
 import type { OutcomePaymentOrder } from '../types'
 
 vi.mock('../../../shared/api/apiClient', () => ({
@@ -105,5 +109,110 @@ describe('advancedReportsApi', () => {
       '/payments/movements/advanced-reports/report/open/all',
       '/payments/movements/advanced-reports/report/edit/all',
     ])
+  })
+
+  it('recursively strips Deleted: true fuelings, links, and nested orders and zeroes ConsumablesOrder totals on structure calculate', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      Collection: [
+        {
+          AdvanceNumber: 'AR-1',
+          Amount: 500,
+          AssignedPaymentOrders: [
+            {
+              Amount: 100,
+              AssignedIncomePaymentOrder: { Amount: 100, Deleted: true, NetUid: 'del-inc' },
+              NetUid: 'link-deleted-target',
+            },
+            {
+              Amount: 200,
+              AssignedIncomePaymentOrder: { Amount: 200, NetUid: 'active-inc' },
+              NetUid: 'link-active-target',
+            },
+          ],
+          CompanyCarFuelings: [
+            { Id: 1, NetUid: 'fuel-active', TotalPriceWithVat: 150 },
+            { Deleted: true, Id: 2, NetUid: 'fuel-deleted', TotalPriceWithVat: 99 },
+          ],
+          NetUid: 'order-1',
+          RootAssignedPaymentOrder: {
+            Amount: 500,
+            Deleted: true,
+            NetUid: 'deleted-root-link',
+            RootOutcomePaymentOrder: { Amount: 500, NetUid: 'root-outcome-1' },
+          },
+        },
+      ],
+      TotalRowsQty: 1,
+    })
+
+    const registry = await getAdvancedReports({
+      from: '2026-06-01',
+      limit: 20,
+      offset: 0,
+      to: '2026-06-03',
+    })
+
+    const normalizedOrder = registry.Collection[0]
+    expect(normalizedOrder.CompanyCarFuelings).toEqual([
+      { Id: 1, NetUid: 'fuel-active', TotalPriceWithVat: 150 },
+    ])
+    expect(normalizedOrder.RootAssignedPaymentOrder).toBeNull()
+    expect(normalizedOrder.AssignedPaymentOrders).toHaveLength(1)
+    expect(normalizedOrder.AssignedPaymentOrders?.[0]?.NetUid).toBe('link-active-target')
+
+    const rows = buildAdvancedReportRows([
+      {
+        AdvanceNumber: 'AR-2',
+        NetUid: 'order-with-deleted-root',
+        RootAssignedPaymentOrder: {
+          Deleted: true,
+          RootOutcomePaymentOrder: { Amount: 300, NetUid: 'root-out' },
+        },
+      },
+    ])
+    expect(rows[0].rootAssigned).toBe(false)
+    expect(
+      getDocumentStructureOutcomeToCalculate({
+        NetUid: 'order-with-deleted-root',
+        RootAssignedPaymentOrder: {
+          Deleted: true,
+          RootOutcomePaymentOrder: { Amount: 300, NetUid: 'root-out' },
+        },
+      }),
+    ).toBeNull()
+
+    apiRequestMock.mockResolvedValueOnce({ Amount: 250, NetUid: 'order-1' })
+    await calculateAdvancedReportOrder({
+      Amount: 500,
+      CompanyCarFuelings: [
+        { Id: 1, NetUid: 'fuel-active', TotalPriceWithVat: 150 },
+        { Deleted: true, Id: 2, NetUid: 'fuel-deleted', TotalPriceWithVat: 99 },
+      ],
+      NetUid: 'order-1',
+      OutcomePaymentOrderConsumablesOrders: [
+        {
+          ConsumablesOrder: {
+            ConsumablesOrderItems: [{ NetUid: 'item-1', TotalPriceWithVAT: 100 }],
+            NetUid: 'cons-1',
+            TotalAmount: 100,
+            TotalAmountWithoutVAT: 80,
+          },
+          NetUid: 'junc-1',
+        },
+        {
+          ConsumablesOrder: { NetUid: 'cons-del', TotalAmount: 999 },
+          Deleted: true,
+          NetUid: 'junc-del',
+        },
+      ],
+    })
+
+    const calcBody = apiRequestMock.mock.calls[1][1]?.body as OutcomePaymentOrder
+    expect(calcBody.CompanyCarFuelings).toHaveLength(1)
+    expect(calcBody.OutcomePaymentOrderConsumablesOrders).toHaveLength(1)
+    expect(calcBody.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.TotalAmount).toBe(0)
+    expect(
+      calcBody.OutcomePaymentOrderConsumablesOrders?.[0]?.ConsumablesOrder?.TotalAmountWithoutVAT,
+    ).toBe(0)
   })
 })

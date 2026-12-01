@@ -4,6 +4,7 @@ import {
   cancelSaleReturn,
   createDirectSaleReturn,
   createSaleReturn,
+  getSaleReturns,
   getSalesForReturn,
   getSalesForReturnLimit,
   getStoragesByOrganization,
@@ -13,6 +14,11 @@ import {
   searchReturnProducts,
   searchSalesReturnClients,
 } from './salesReturnsApi'
+import {
+  canCancelSaleReturn,
+  filterReturns,
+  validateCreatePayload,
+} from '../pages/newUkraineSaleReturnHelpers'
 
 vi.mock('../../../shared/api/apiClient', () => ({
   apiRequest: vi.fn(),
@@ -267,5 +273,109 @@ describe('sales returns API', () => {
       method: 'PUT',
       query: { netId: 'return-1' },
     })
+  })
+
+  it('sends inclusive day-end boundaries for getSaleReturns and matches RegionCode, USREOU, and product article in filterReturns', async () => {
+    apiRequestMock.mockResolvedValueOnce({ Items: [] })
+
+    await getSaleReturns({
+      from: '2026-11-28',
+      limit: 50,
+      offset: 0,
+      to: '2026-12-01',
+      value: 'CE02501',
+    })
+
+    expect(apiRequestMock).toHaveBeenCalledWith('/sales/returns/all/filtered', {
+      query: {
+        from: '2026-11-28T00:00:00.000',
+        limit: 50,
+        offset: 0,
+        to: '2026-12-01T23:59:59.999',
+        value: 'CE02501',
+      },
+    })
+
+    const rows = [{
+      Client: { FullName: 'ТОВ Клієнт', RegionCode: { Value: 'CE02501' }, USREOU: '38291044' },
+      NetUid: 'ret-1',
+      SaleReturnItems: [{ OrderItem: { Product: { VendorCode: 'CR0017-SF' } } }],
+    }]
+    expect(filterReturns(rows, 'CE02501')).toHaveLength(1)
+    expect(filterReturns(rows, '38291044')).toHaveLength(1)
+    expect(filterReturns(rows, 'CR0017-SF')).toHaveLength(1)
+  })
+
+  it('rejects return creation across different agreements or currencies of the same client', () => {
+    const t = (text: string) => text
+    const baseDraft = (agreementNetUid: string, currencyCode: string) => ({
+      orderItem: {
+        Id: 1,
+        Order: {
+          Sale: {
+            ClientAgreement: {
+              Agreement: { Currency: { Code: currencyCode }, Organization: { Id: 1 } },
+              Client: { NetUid: 'client-1' },
+              NetUid: agreementNetUid,
+            },
+          },
+        },
+      },
+      qty: 1,
+      status: 6 as const,
+      storage: { Id: 5 },
+    })
+
+    expect(validateCreatePayload([baseDraft('agr-1', 'UAH'), baseDraft('agr-2', 'UAH')], t))
+      .toBe('Повернення можна створити лише в межах одного договору')
+    expect(validateCreatePayload([baseDraft('agr-1', 'UAH'), baseDraft('agr-1', 'EUR')], t))
+      .toBe('Повернення не може містити позиції з різними валютами')
+  })
+
+  it('allows return cancellation when scalar Order.UserId, Sale.UserId, or CreatedById matches the current user without Sale.User navigation', () => {
+    const options = {
+      canCancelAnyReturn: false,
+      canManageReturns: true,
+      currentUserId: 42,
+      currentUserNetUid: 'user-42',
+    }
+
+    // Only scalar Order.UserId matches (Sale.User omitted as in /sales/returns/all/filtered)
+    expect(canCancelSaleReturn({
+      CreatedBy: { Id: 99, NetUid: 'other-user' },
+      CreatedById: 99,
+      SaleReturnItems: [
+        { OrderItem: { Order: { Sale: { Id: 10, UserId: 99 }, UserId: 42 } } },
+      ],
+    }, options)).toBe(true)
+
+    // Only scalar Order.Sale.UserId matches
+    expect(canCancelSaleReturn({
+      CreatedById: 99,
+      SaleReturnItems: [
+        { OrderItem: { Order: { Sale: { Id: 10, UserId: 42 }, UserId: 99 } } },
+      ],
+    }, options)).toBe(true)
+
+    // Only scalar CreatedById matches
+    expect(canCancelSaleReturn({
+      CreatedById: 42,
+      SaleReturnItems: [],
+    }, options)).toBe(true)
+
+    // Navigation fallback still works when scalar UserId is absent
+    expect(canCancelSaleReturn({
+      SaleReturnItems: [
+        { OrderItem: { Order: { Sale: { User: { NetUid: 'USER-42' } } } } },
+      ],
+    }, options)).toBe(true)
+
+    // Another manager's sale and return without CancelAnyReturn is blocked
+    expect(canCancelSaleReturn({
+      CreatedById: 99,
+      SaleReturnItems: [
+        { OrderItem: { Order: { Sale: { UserId: 99 }, UserId: 99 } } },
+      ],
+    }, options)).toBe(false)
   })
 })

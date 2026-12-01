@@ -8,6 +8,7 @@ import {
   createIncomeCashflow,
   createIncomeCashflowPaymentMovementForAccounting,
   createOnlineShopIncomeCashflow,
+  getCurrentEuroExchangeRate,
   getIncomeCashflowClientAgreements,
   getIncomeCashflowOrganizations,
   getIncomeCashflowPaymentMovements,
@@ -601,5 +602,16 @@ describe('income allocation detail normalization', () => {
     expect(result?.Number).toBe('00000001507')
     expect(result?.IncomePaymentOrderSales).toHaveLength(5)
     expect(result?.AllocationSummary).toBeNull()
+  })
+
+  it('reads current EUR exchange rate from enveloped responses', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      Collection: [
+        { Amount: 41.2, Code: 'USD' },
+        { Amount: 45.45, Code: 'EUR' },
+      ],
+    })
+
+    await expect(getCurrentEuroExchangeRate()).resolves.toBe(45.45)
   })
 })

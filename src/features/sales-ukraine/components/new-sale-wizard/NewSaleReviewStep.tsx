@@ -102,9 +102,10 @@ export function NewSaleReviewStep({
     addressOptions, addressKey, selectAddress, clearAddress, createAddress,
   } = useWizardDeliveryDetails({ clientNetId, sale, value, onChange, submitFlow })
 
+  const canSaveDraft = Boolean(sale && !isMergedMode && splitItems.length === 0)
   const deliveryContextKey = JSON.stringify([clientNetId, sale?.NetUid ?? sale?.Id ?? null, submitFlow])
   const { confirmOpened, submitRef, handleConfirmClose, handleCancelClose } = useWizardReviewKeyboard({
-    contextKey: deliveryContextKey, finalSubmitOutcomePending, busy: saving || submitting,
+    contextKey: deliveryContextKey, canSaveDraft, finalSubmitOutcomePending, busy: saving || submitting,
     submitSale, submitFromKeyboard, saveSale, onClose, onRequestClose, onRegisterSubmit,
   })
 
@@ -358,8 +359,16 @@ export function NewSaleReviewStep({
               </Box>
 
               <Group className="new-sale-review-actions" gap="sm" justify="flex-end">
-                {sale && !isMergedMode ? (
-                  <Button className="new-sale-review-actions__secondary" color="gray" disabled={finalSubmitOutcomePending} loading={saving} variant="light" onClick={() => void handleSave()}>
+                {canSaveDraft ? (
+                  <Button
+                    className="new-sale-review-actions__secondary"
+                    color="gray"
+                    disabled={finalSubmitOutcomePending || submitPermissionDenied || Boolean(blockedFileMutation)}
+                    loading={saving}
+                    title={submitPermissionDenied ? effectiveSubmitDeniedReason : undefined}
+                    variant="light"
+                    onClick={() => void handleSave()}
+                  >
                     {t('Зберегти')}
                   </Button>
                 ) : null}

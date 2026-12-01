@@ -73,7 +73,7 @@ export function CurrentVparivanieAnalysisValuePicker({ selection, selections, de
   const fetchPage = useCallback((offset: number, signal: AbortSignal): Promise<{ values: AnalysisLookupValue[]; hasMore: boolean }> => sourceKind
     ? getAnalysisHierarchyPage(sourceKind, null, offset, 30, query, signal)
       .then(page => ({ values: page.items.map(item => ({ id: item.id, name: item.path, data: item.data, ...(item.matches ? { matches: item.matches } : {}) })), hasMore: page.hasMore }))
-    : itemSearch ? itemSearch(query, offset, signal).then(values => ({ values, hasMore: false }))
+    : itemSearch ? itemSearch(query, offset, signal).then(values => ({ values, hasMore: values.length >= 30 }))
     : (supplierKey ? searchAnalysisValues(lookupField, query, lookupFrom, lookupTo, buyerParam, signal, offset, supplierKey.split(','))
       : offset ? searchAnalysisValues(lookupField, query, lookupFrom, lookupTo, buyerParam, signal, offset)
       : searchAnalysisValues(lookupField, query, lookupFrom, lookupTo, buyerParam, signal))

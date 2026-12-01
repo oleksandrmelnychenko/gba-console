@@ -102,6 +102,30 @@ describe('shipment sale mutation contracts', () => {
     expect(result).toEqual(persistedShipmentList)
   })
 
+  it('omits date window query params on full shipment edits and rejects blank FromDate', async () => {
+    const operationId = '66666666-6666-4666-8666-666666666667'
+    const shipmentList = { ...buildShipmentList(), FromDate: '2026-07-01T10:00:00Z' }
+    apiRequestMock.mockResolvedValueOnce({
+      ...shipmentList,
+      Updated: '2026-07-08T12:00:00.1234567Z',
+    })
+
+    await updateShipmentList(shipmentList, { operationId })
+
+    expect(apiRequestMock).toHaveBeenCalledWith('/sales/shipments/warehouse-ukraine/edit', {
+      body: shipmentList,
+      headers: { 'Idempotency-Key': operationId },
+      method: 'POST',
+      query: undefined,
+    })
+
+    apiRequestMock.mockClear()
+    await expect(
+      updateShipmentList({ ...shipmentList, FromDate: '   ' }, { operationId }),
+    ).rejects.toThrow('Вкажіть коректну дату відвантаження')
+    expect(apiRequestMock).not.toHaveBeenCalled()
+  })
+
   it('uses an independent carry-out endpoint with the unchanged update contract', async () => {
     const operationId = '99999999-9999-4999-8999-999999999999'
     const shipmentList = { ...buildShipmentList(), IsSent: true }

@@ -208,3 +208,15 @@ it('keeps the popup open while actual keyboard focus moves from the field into i
   expect(onClose).not.toHaveBeenCalled()
   expect(screen.queryByRole('grid')).toBeNull()
 })
+
+it.each([
+  ['date', '2026-10-01T00:00:00Z', '01.10.2026'],
+  ['date', '2026-10-01T09:30:00.000+02:00', '01.10.2026'],
+  ['datetime-local', '2026-10-01T09:30:00Z', '01.10.2026 09:30'],
+  ['datetime-local', '2026-10-01T09:30:00.1234567+03:00', '01.10.2026 09:30'],
+] as const)('keeps native form validity true for %s ISO timestamp %s with timezone suffix', (type, initial, expectedDisplay) => {
+  const { input } = setup({ initial, type })
+  expect(input.value).toBe(expectedDisplay)
+  expect(input.validationMessage).toBe('')
+  expect(input.checkValidity()).toBe(true)
+})

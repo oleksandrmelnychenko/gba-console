@@ -76,8 +76,12 @@ export function getMetricIcon(metric: DashboardWorkspaceMetric): LucideIcon {
   return METRIC_ICONS[metric.key] ?? Activity
 }
 
+export function isMoneyUnit(unit: string): boolean {
+  return unit === 'EUR' || unit === 'UAH' || unit === 'USD' || unit === 'PLN'
+}
+
 export function isMoneyMetric(metric: DashboardWorkspaceMetric): boolean {
-  return metric.unit === 'EUR' || metric.unit === 'UAH'
+  return isMoneyUnit(metric.unit)
 }
 
 export function formatMetricValue(metric: DashboardWorkspaceMetric): { unit: string; value: string } {

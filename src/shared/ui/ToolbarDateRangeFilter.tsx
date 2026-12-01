@@ -34,7 +34,7 @@ function validDate(date: string, min?: string, max?: string) {
 
 function validateRange(range: { from: string; to: string }, required: boolean, min?: string, max?: string) {
   if (required && (!range.from || !range.to)) return 'Вкажіть дату початку та дату завершення'
-  if (required && (!validDate(range.from, min, max) || !validDate(range.to, min, max))) {
+  if ((range.from && !validDate(range.from, min, max)) || (range.to && !validDate(range.to, min, max))) {
     return 'Вкажіть коректні дати в межах дозволеного періоду'
   }
   if (range.from && range.to && range.from > range.to) return 'Дата «Від» має бути не пізніше дати «До»'
@@ -63,9 +63,13 @@ export function ToolbarDateRangeFilter({ from, to, min, max, disabled, required 
   const dialogLabelId = useId()
   const [opened, setOpened] = useState(false)
   const [draft, setDraft] = useState({ from, to })
+  const [isAwaitingRangeEnd, setIsAwaitingRangeEnd] = useState(false)
   const [presetDay, setPresetDay] = useState(() => formatKyivBusinessDate())
   const presets = useMemo(() => customPresets ?? buildPresets(t, presetDay), [customPresets, t, presetDay])
-  const error = validateRange(draft, required, min, max)
+  const effectiveDraft = isAwaitingRangeEnd && draft.from && !draft.to
+    ? { from: draft.from, to: draft.from }
+    : draft
+  const error = validateRange(effectiveDraft, required, min, max)
   const rangeError = error ? t(error) : null
   const invalidRange = Boolean(rangeError)
   const summary = from || to ? `${displayDate(from)} — ${displayDate(to)}` : t('Увесь період')
@@ -77,6 +81,7 @@ export function ToolbarDateRangeFilter({ from, to, min, max, disabled, required 
   function changeOpened(next: boolean) {
     if (next) {
       setDraft({ from, to })
+      setIsAwaitingRangeEnd(false)
       setPresetDay(formatKyivBusinessDate())
     }
     setOpened(next)
@@ -113,7 +118,8 @@ export function ToolbarDateRangeFilter({ from, to, min, max, disabled, required 
               event.preventDefault()
               event.stopPropagation()
               if (invalidRange || disabled) return
-              onChange(draft)
+              onChange(effectiveDraft)
+              setIsAwaitingRangeEnd(false)
               setOpened(false)
             }}
           >
@@ -128,7 +134,10 @@ export function ToolbarDateRangeFilter({ from, to, min, max, disabled, required 
               size="sm"
               type="range"
               value={[draft.from || null, draft.to || null]}
-              onChange={([nextFrom, nextTo]) => setDraft({ from: nextFrom ?? '', to: nextTo ?? '' })}
+              onChange={([nextFrom, nextTo]) => {
+                setIsAwaitingRangeEnd(Boolean(nextFrom && !nextTo))
+                setDraft({ from: nextFrom ?? '', to: nextTo ?? '' })
+              }}
             />
             <div className="app-date-range-range">
               <TextInput
@@ -142,7 +151,10 @@ export function ToolbarDateRangeFilter({ from, to, min, max, disabled, required 
                 min={min}
                 max={fromMax}
                 value={draft.from}
-                onChange={(event) => setDraft({ ...draft, from: event.currentTarget.value })}
+                onChange={(event) => {
+                  setIsAwaitingRangeEnd(false)
+                  setDraft({ ...draft, from: event.currentTarget.value })
+                }}
                 data-autofocus
               />
               <TextInput
@@ -150,13 +162,16 @@ export function ToolbarDateRangeFilter({ from, to, min, max, disabled, required 
                 label={toLabel ?? t('До')}
                 type="date"
                 data-mantine-stop-propagation
-                required={required}
+                required={required && !isAwaitingRangeEnd}
                 withAsterisk={false}
                 disabled={disabled}
                 min={toMin}
                 max={max}
                 value={draft.to}
-                onChange={(event) => setDraft({ ...draft, to: event.currentTarget.value })}
+                onChange={(event) => {
+                  setIsAwaitingRangeEnd(false)
+                  setDraft({ ...draft, to: event.currentTarget.value })
+                }}
               />
             </div>
             {invalidRange ? <span className="app-date-range-error" role="alert">{rangeError}</span> : null}

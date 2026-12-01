@@ -1,8 +1,9 @@
 import { currentVparivanieAnalysisCapability, currentVparivanieAnalysisScopeError, currentVparivanieAnalysisLayoutError, requestCurrentVparivanieAnalysis, withCurrentVparivanieAnalysisScope } from './currentVparivanieAnalysis'
-import type { ReportDataset, ReportFilterCondition, ReportRequestBody } from '../types'
+import type { ReportDataset, ReportFilterCondition, ReportFilterNode, ReportRequestBody, ReportSelection } from '../types'
 import { exactId } from './exactId'
 import { movementSelection, movementSelectionError } from './currentVparivanieMovements'
 import { originalMatrixScope } from './originalVparivanieScope'
+import { filterTreeEntries, readFilterExpressionCapabilities, readReportFilterExpression, reportFilterExpressionError, requestFilterExpression } from './reportFilterExpression'
 
 const CURRENT_VPARIVANIE_SOURCE = 39
 const CURRENT_VPARIVANIE_UNASSIGNED_MANAGER = '00000000000000000000000000000000'
@@ -167,6 +168,74 @@ export function currentVparivanieScopeError(data: ReportRequestBody, dataset?: R
   return null
 }
 
+function currentVparivanieFilterExpressionError(data: ReportRequestBody, dataset?: ReportDataset): string | null {
+  if (Object.hasOwn(data, 'filterExpression') && Object.hasOwn(data, 'FilterExpression'))
+    return 'Логіку умов задано двічі. Збережені поля не змінено; залиште одне поле логіки.'
+  const raw = requestFilterExpression(data)
+  if (raw == null) return null
+  const tree = readReportFilterExpression(raw)
+  if (!tree) return 'Невідома версія або некоректне дерево логіки умов. Оригінал не змінено; перевірте його або явно поверніться до всіх умов через І.'
+  if (dataset && readFilterExpressionCapabilities(dataset)) {
+    const structureError = reportFilterExpressionError(data, dataset)
+    if (structureError) return structureError
+  } else {
+    const leaves = filterTreeEntries(tree).filter(entry => entry.node.Kind === 3)
+    const referenced = new Set<number>()
+    for (const { node } of leaves) {
+      if (node.Kind === 3) {
+        if (!data.selections[node.SelectionIndex]) return `Логіка умов посилається на відсутню умову №${node.SelectionIndex + 1}. Дерево не змінено.`
+        referenced.add(node.SelectionIndex)
+      }
+    }
+    const missing = data.selections.findIndex((selection, index) => selection?.IsChecked !== false && !referenced.has(index))
+    if (missing >= 0) return `Увімкнену умову №${missing + 1} не включено до логіки. Явно додайте її до потрібної групи.`
+  }
+  const activeTree = (node: ReportFilterNode): ReportFilterNode | null => {
+    if (node.Kind === 3) {
+      const selection = data.selections[node.SelectionIndex]
+      return selection && selection.IsChecked !== false ? node : null
+    }
+    const children = node.Children.flatMap(child => {
+      const next = activeTree(child)
+      return next ? [next] : []
+    })
+    return children.length ? { ...node, Children: children } : null
+  }
+  const root = activeTree(tree.Root)
+  if (!root) return invalid
+  const isAnchor = (selection: ReportSelection) =>
+    [1, 4, 75].includes(selection.SelectedField.Type) && [0, 2, 3, 6].includes(selection.FilterCondition.Type)
+  const foldAnchor = (node: ReportFilterNode): boolean =>
+    node.Kind === 3 ? isAnchor(data.selections[node.SelectionIndex]!)
+      : node.Kind === 1 ? node.Children.some(foldAnchor) : node.Children.length > 0 && node.Children.every(foldAnchor)
+  if (!foldAnchor(root)) return 'Кожна гілка «АБО» має містити відбір товару або товарної групи.'
+  const columns = ['Stock', 'Sales', 'Counterparty'] as const
+  const captions = { Stock: 'Остатки, Прихід, Розхід', Sales: 'Продажи', Counterparty: 'Контрагенты' } as const
+  const applies = (field: number, col: (typeof columns)[number]) =>
+    [1, 2, 3, 4, 75].includes(field) ? true : field === 21 ? col === 'Stock' : col === 'Counterparty'
+  for (const col of columns) {
+    let violation: string | null = null
+    const foldColumn = (node: ReportFilterNode): { constant: boolean; leaf: ReportSelection | null } => {
+      if (node.Kind === 3) {
+        const selection = data.selections[node.SelectionIndex]!
+        return { constant: !applies(selection.SelectedField.Type, col), leaf: selection }
+      }
+      const values = node.Children.map(foldColumn)
+      const any = values.some(item => item.constant), all = values.every(item => item.constant)
+      if (node.Kind === 2 && any && !all && !violation) {
+        const leaf = values.find(item => item.constant)?.leaf
+        const fieldName = leaf?.SelectedField?.Name || String(leaf?.SelectedField?.Type ?? '')
+        violation = `Умову «${fieldName}» не можна поєднати через «АБО» з умовами для колонки «${captions[col]}».`
+      }
+      const constant = node.Kind === 2 ? any : all
+      return { constant, leaf: values.find(item => item.constant === constant)?.leaf ?? values[0]?.leaf ?? null }
+    }
+    foldColumn(root)
+    if (violation) return violation
+  }
+  return null
+}
+
 /** Keeps native identities exact; no catalogue or Source request is made here. */
 export function currentVparivanieConfigurationError(data: ReportRequestBody, dataset?: ReportDataset, purpose: 'current' | 'workspace' = 'current'): string | null {
   data = withCurrentVparivanieMovementScope(data)
@@ -192,9 +261,13 @@ export function currentVparivanieConfigurationError(data: ReportRequestBody, dat
     || !Array.isArray(sorted.Measurements) || sorted.Measurements.map(item => item.Type).join(',') !== '83'
     || sorted.Measurements.some(item => item.IsChecked === false || (item.IsChecked != null && typeof item.IsChecked !== 'boolean')))
     return invalid
-  if (!Array.isArray(data.selections) || data.selections.length < 1 || data.selections.length > 5) return invalid
+  const hasExpression = (Object.hasOwn(data, 'filterExpression') && data.filterExpression != null)
+    || (Object.hasOwn(data, 'FilterExpression') && data.FilterExpression != null)
+  if (!Array.isArray(data.selections) || data.selections.some(selection => !selection)) return invalid
+  const activeSelections = hasExpression ? data.selections.filter(selection => selection.IsChecked !== false) : data.selections
+  if ((hasExpression && data.selections.length > 16) || activeSelections.length < 1 || activeSelections.length > 5) return invalid
   const fields = new Set<number>()
-  for (const selection of data.selections) {
+  for (const selection of activeSelections) {
     const field = selection?.SelectedField?.Type
     if (field === 60 && dataset && !currentVparivanieManagerSupported(dataset))
       return 'Відбір за менеджером покупця поки недоступний: точний зв’язок із синхронізованими даними не підтверджено.'
@@ -216,5 +289,6 @@ export function currentVparivanieConfigurationError(data: ReportRequestBody, dat
     fields.add(field)
   }
   if (fields.has(4) && fields.has(75)) return 'Оберіть товарну групу або виробника — не обидва відбори разом.'
-  return fields.has(1) || fields.has(4) || fields.has(75) ? null : invalid
+  if (!fields.has(1) && !fields.has(4) && !fields.has(75)) return invalid
+  return currentVparivanieFilterExpressionError(data, dataset)
 }

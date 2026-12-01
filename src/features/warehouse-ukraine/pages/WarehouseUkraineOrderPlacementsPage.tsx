@@ -3,7 +3,7 @@ import { TableChip } from '../../../shared/ui/TableChip'
 import { ActionIcon, Alert, Badge, Button, Card, Group, NumberInput, Select, Stack, Text, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { BetweenVerticalEnd, CircleAlert, Plus, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { PermissionGate } from '../../auth/components/PermissionGate'
@@ -337,9 +337,9 @@ function useOrderPlacementsModel() {
   )
 
   const handleCellChange = useCallback(
-    (gridRow: PlacementGridRow, columnId: string, value: number) => {
+    (gridRow: PlacementGridRow, columnId: string, value: number): boolean => {
       if (isBusy || order?.IsPlaced) {
-        return
+        return false
       }
 
       const { item } = gridRow
@@ -353,7 +353,7 @@ function useOrderPlacementsModel() {
 
       if (!Number.isFinite(qtyToSet) || qtyToSet < 0 || otherColumnsTotal + qtyToSet > itemQty) {
         notifications.show({ color: 'red', message: t('Невірна кількість') })
-        return
+        return false
       }
 
       const currentRow = gridRow.rowsByColumn.get(columnId)
@@ -365,10 +365,11 @@ function useOrderPlacementsModel() {
           color: 'red',
           message: t('Неможливо записати меншу кількість ніж розміщено. Для зменшення, необхідно видалити розміщення'),
         })
-        return
+        return false
       }
 
       applyColumnRowQty(columnId, item, qtyToSet, normalizePlacementsForQty(placements, qtyToSet))
+      return true
     },
     [applyColumnRowQty, isBusy, order?.IsPlaced, t],
   )
@@ -904,21 +905,10 @@ function WarehouseUkraineOrderPlacementsPageContent() {
             return (
               <Stack gap={2}>
                 <Group gap="xs" wrap="nowrap">
-                  <NumberInput
-                    allowDecimal={false}
-                    className="warehouse-order-placement-dynamic-qty"
+                  <DynamicPlacementQtyInput
                     disabled={!canEditDynamicColumn || model.isBusy}
-                    hideControls
-                    min={0}
-                    size="xs"
                     value={row.Qty || 0}
-                    w={80}
-                    onBlur={(event) => {
-                      const nextValue = Number(event.currentTarget.value)
-                      if (nextValue !== (row.Qty || 0)) {
-                        model.handleCellChange(gridRow, key, nextValue)
-                      }
-                    }}
+                    onCommit={(nextValue) => model.handleCellChange(gridRow, key, nextValue)}
                   />
                   <TableRowAction
                     action="placement"
@@ -1339,4 +1329,58 @@ function readString(record: Record<string, unknown>, keys: string[]): string | u
   }
 
   return undefined
+}
+
+function DynamicPlacementQtyInput({
+  disabled,
+  value,
+  onCommit,
+}: {
+  disabled: boolean
+  value: number
+  onCommit: (nextValue: number) => boolean
+}) {
+  const [prevValue, setPrevValue] = useState(value)
+  const [draftValue, setDraftValue] = useState<number | string>(value)
+
+  if (prevValue !== value) {
+    setPrevValue(value)
+    setDraftValue(value)
+  }
+
+  return (
+    <NumberInput
+      allowDecimal={false}
+      className="warehouse-order-placement-dynamic-qty"
+      disabled={disabled}
+      hideControls
+      min={0}
+      size="xs"
+      value={draftValue}
+      w={80}
+      onChange={setDraftValue}
+      onBlur={() => {
+        const parsed =
+          typeof draftValue === 'number'
+            ? draftValue
+            : draftValue.trim() === ''
+              ? Number.NaN
+              : Number(draftValue)
+
+        if (!Number.isFinite(parsed)) {
+          onCommit(Number.NaN)
+          setDraftValue(value)
+          return
+        }
+
+        if (parsed !== value) {
+          if (onCommit(parsed)) {
+            setDraftValue(Math.trunc(parsed))
+          } else {
+            setDraftValue(value)
+          }
+        }
+      }}
+    />
+  )
 }

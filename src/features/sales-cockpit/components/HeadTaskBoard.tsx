@@ -195,6 +195,16 @@ export function HeadTaskBoard({
           return
         }
 
+        const maxPage = Math.max(1, Math.ceil(result.Total / PAGE_SIZE))
+        if (page > maxPage) {
+          setData(result)
+          setForbidden(false)
+          setError(null)
+          setLastUpdated(Date.now())
+          setPage(maxPage)
+          return
+        }
+
         setData(result)
         setForbidden(false)
         setError(null)
@@ -204,6 +214,7 @@ export function HeadTaskBoard({
           return
         }
 
+        setData(EMPTY_RESPONSE)
         if (loadError instanceof ApiError && loadError.status === 403) {
           setForbidden(true)
           setError(null)
@@ -238,7 +249,7 @@ export function HeadTaskBoard({
       window.clearInterval(intervalId)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [statusesQuery, managerId, urgency, taskType, skip, reloadKey, setData, setError, t])
+  }, [statusesQuery, managerId, urgency, taskType, page, skip, reloadKey, setData, setError, setPage, t])
 
   useEffect(() => {
     const id = setInterval(() => setTick((value) => value + 1), RELATIVE_TIME_TICK_MS)

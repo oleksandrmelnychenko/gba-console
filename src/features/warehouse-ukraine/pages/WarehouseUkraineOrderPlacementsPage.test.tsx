@@ -221,4 +221,18 @@ describe('WarehouseUkraineOrderPlacementsPage', () => {
     expect(apiMocks.updateOrder).not.toHaveBeenCalled()
     expect(apiMocks.createIncome).not.toHaveBeenCalled()
   })
+
+  it('resets a rejected placement quantity input back to the persisted row quantity on blur', async () => {
+    renderPage()
+
+    expect(await screen.findByText('SKU-1')).toBeTruthy()
+    const qtyInput = screen.getByDisplayValue('4') as HTMLInputElement
+
+    fireEvent.change(qtyInput, { target: { value: '99' } })
+    expect(qtyInput.value).toBe('99')
+    fireEvent.blur(qtyInput)
+
+    await waitFor(() => expect(qtyInput.value).toBe('4'))
+    expect(apiMocks.savePlacementRow).not.toHaveBeenCalled()
+  })
 })

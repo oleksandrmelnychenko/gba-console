@@ -26,7 +26,7 @@ import { useEffect, useReducer, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import './supply-order-detail.css'
 import './supply-order-logistics.css'
-import { formatLocalDate, formatLocalDateTime } from '../../../shared/date/dateTime'
+import { formatLocalDate, formatLocalDateTime, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { SUPPLY_ORDER_INCOME_STATUS_LABEL } from '../../../shared/supplyOrderIncomeStatus'
@@ -592,7 +592,7 @@ function SupplyUkraineDirectOrderDetailPageContent() {
         Comment: creditNoteComment,
         ContentType: creditNoteFile.type,
         FileName: creditNoteFile.name,
-        FromDate: creditNoteDate ? new Date(creditNoteDate).toDateString() : new Date().toDateString(),
+        FromDate: formatLocalInputDateTime(creditNoteDate || undefined),
         Number: creditNoteNumber,
       }
       const formData = new FormData()
@@ -898,7 +898,20 @@ function SupplyUkraineDirectOrderDetailPageContent() {
             onSaveDiscount={saveInvoiceDiscount}
           />
 
-          <DirectOrderPaymentTasksCard disabled={isLocked} order={order} onError={setError} />
+          <DirectOrderPaymentTasksCard
+            disabled={isLocked}
+            order={order}
+            onError={setError}
+            onProFormUpdated={(updatedProForm) => {
+              setOrder((current) => (current
+                ? {
+                  ...current,
+                  SupplyProForm: updatedProForm,
+                  SupplyProFormId: updatedProForm.Id ?? current.SupplyProFormId,
+                }
+                : current))
+            }}
+          />
 
           {/* Order metrics — kept below the three primary blocks */}
           <Card className="supply-detail-card" withBorder radius="md" padding={12}>

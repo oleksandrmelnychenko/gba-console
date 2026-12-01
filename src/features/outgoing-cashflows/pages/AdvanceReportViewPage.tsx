@@ -90,7 +90,7 @@ function useAdvanceReportViewModel() {
   const returnPath = locationState?.returnPath || OUTGOING_CASHFLOW_ROUTE
   const [viewState, setViewState] = useValueState<AdvanceReportViewState>(INITIAL_ADVANCE_REPORT_VIEW_STATE)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
-  const [isRecalculating, setRecalculating, tryStartRecalculating] = useBusyState()
+  const [isRecalculating, setRecalculating] = useValueState(false)
   const [isConsumableModalOpen, setConsumableModalOpen] = useValueState(false)
   const [isFuelModalOpen, setFuelModalOpen] = useValueState(false)
   const [createIncomeAutomatically, setCreateIncomeAutomatically] = useValueState(false)
@@ -100,6 +100,9 @@ function useAdvanceReportViewModel() {
   const { consumableDocumentFilesByOrderKey, error, hasLocalChanges, isLoading, order } = viewState
 
   useEffect(() => {
+    recalculateRef.current += 1
+    setRecalculating(false)
+
     if (!id) {
       setViewState({
         ...INITIAL_ADVANCE_REPORT_VIEW_STATE,
@@ -147,7 +150,7 @@ function useAdvanceReportViewModel() {
     return () => {
       cancelled = true
     }
-  }, [id, setViewState, t])
+  }, [id, setRecalculating, setViewState, t])
 
   const isDone = Boolean(order?.IsUnderReportDone)
   const consumableRows = useMemo(() => buildConsumableRows(order, isDone), [isDone, order])
@@ -219,16 +222,17 @@ function useAdvanceReportViewModel() {
       const requestId = recalculateRef.current + 1
       recalculateRef.current = requestId
       setViewState((current) => ({ ...current, error: null }))
-      if (!tryStartRecalculating()) {
-        return
-      }
+      setRecalculating(true)
 
       try {
         const calculated = await calculateAdvanceReportOrder(nextOrder)
 
         if (recalculateRef.current === requestId) {
           if (calculated) {
-            setViewState((current) => ({ ...current, order: calculated }))
+            setViewState((current) => ({
+              ...current,
+              order: preserveConsumableEntryKeys(calculated, nextOrder),
+            }))
           } else {
             setViewState((current) => ({ ...current, error: t('Не вдалося перерахувати суму') }))
           }
@@ -246,7 +250,7 @@ function useAdvanceReportViewModel() {
         }
       }
     },
-    [setRecalculating, setViewState, t, tryStartRecalculating],
+    [setRecalculating, setViewState, t],
   )
 
   const removeConsumableRow = useCallback(
@@ -291,6 +295,12 @@ function useAdvanceReportViewModel() {
       }
 
       const entryNetUid = createLocalId()
+      const normalizedOrderNetUid = keepValidOrFallbackNetUid(consumablesOrder.NetUid, entryNetUid)
+      const normalizedItems = (consumablesOrder.ConsumablesOrderItems || []).map((item) => ({
+        ...item,
+        Id: item.Id || 0,
+        NetUid: keepValidOrFallbackNetUid(item.NetUid, createLocalId()),
+      }))
       const nextOrder: AdvanceReportOrder = {
         ...order,
         OutcomePaymentOrderConsumablesOrders: [
@@ -298,8 +308,9 @@ function useAdvanceReportViewModel() {
           {
             ConsumablesOrder: {
               ...consumablesOrder,
+              ConsumablesOrderItems: normalizedItems,
               Id: consumablesOrder.Id || 0,
-              NetUid: consumablesOrder.NetUid || entryNetUid,
+              NetUid: normalizedOrderNetUid,
             },
             Id: 0,
             NetUid: entryNetUid,
@@ -334,7 +345,7 @@ function useAdvanceReportViewModel() {
           {
             ...fueling,
             Id: fueling.Id || 0,
-            NetUid: fueling.NetUid || createLocalId(),
+            NetUid: keepValidOrFallbackNetUid(fueling.NetUid, createLocalId()),
           },
         ],
       }
@@ -360,7 +371,7 @@ function useAdvanceReportViewModel() {
         return
       }
 
-      const consumableDocumentFiles = getConsumableDocumentFiles(consumableDocumentFilesByOrderKey)
+      const consumableDocumentFiles = getConsumableDocumentFiles(consumableDocumentFilesByOrderKey, order)
       if (!tryStartSaving()) {
         return
       }
@@ -414,7 +425,7 @@ function useAdvanceReportViewModel() {
       return
     }
 
-    const consumableDocumentFiles = getConsumableDocumentFiles(consumableDocumentFilesByOrderKey)
+    const consumableDocumentFiles = getConsumableDocumentFiles(consumableDocumentFilesByOrderKey, order)
     if (!tryStartSaving()) {
       return
     }
@@ -781,7 +792,7 @@ function IncomeMessage({ model }: { model: ReturnType<typeof useAdvanceReportVie
   }
 
   const difference = overSpent ? model.reportTotal - amount : amount - model.reportTotal
-  const orderTypeLabel = overSpent ? incomeOrderTypeLabel(order, t) : model.headerTitle
+  const orderTypeLabel = overSpent ? model.headerTitle : incomeOrderTypeLabel(order, t)
 
   return (
     <Group align="center" gap="sm" wrap="wrap">
@@ -870,6 +881,10 @@ function buildConsumableRows(order: AdvanceReportOrder | null, isDone: boolean):
   const rows: AdvanceReportConsumableRow[] = []
 
   order.OutcomePaymentOrderConsumablesOrders.forEach((entry, entryIndex) => {
+    if (entry.Deleted || entry.ConsumablesOrder?.Deleted) {
+      return
+    }
+
     const consumablesOrder = entry.ConsumablesOrder
     const items = consumablesOrder?.ConsumablesOrderItems || []
 
@@ -884,7 +899,7 @@ function buildConsumableRows(order: AdvanceReportOrder | null, isDone: boolean):
         canRemove: canRemoveAdvanceReportConsumableRow(isDone, entry, consumablesOrder, item),
         category: item.ConsumableProductCategory?.Name || '',
         documentUrls: getConsumablesOrderDocumentUrls(consumablesOrder?.ConsumablesOrderDocuments),
-        id: String(item.NetUid || item.Id || `${entryIndex}-${itemIndex}`),
+        id: String(keepValidOrFallbackNetUid(item.NetUid) || item.Id || `${entryIndex}-${itemIndex}`),
         name: item.ConsumableProduct?.Name || '',
         organization: consumablesOrder?.ConsumableProductOrganization?.Name || '',
         organizationFromNumber: consumablesOrder?.OrganizationNumber || '',
@@ -939,7 +954,7 @@ function buildFuelRows(order: AdvanceReportOrder | null, isDone: boolean): Advan
         canRemove: canRemoveAdvanceReportFuelRow(isDone, fueling),
         companyCar: fueling.CompanyCar?.LicensePlate || '',
         fuelAmount: fueling.FuelAmount,
-        id: String(fueling.NetUid || fueling.Id || `fuel-${index}`),
+        id: String(keepValidOrFallbackNetUid(fueling.NetUid) || fueling.Id || `fuel-${index}`),
         paymentCostMovement: fueling.PaymentCostMovementOperation?.PaymentCostMovement?.OperationName || '',
         pricePerLiter: fueling.PricePerLiter,
         serviceOrganization: fueling.ConsumableProductOrganization?.Name || '',
@@ -970,6 +985,9 @@ function calculateTotals(order: AdvanceReportOrder | null): { total: number; tot
   }
 
   for (const entry of order.OutcomePaymentOrderConsumablesOrders || []) {
+    if (entry.Deleted || entry.ConsumablesOrder?.Deleted) {
+      continue
+    }
     for (const item of entry.ConsumablesOrder?.ConsumablesOrderItems || []) {
       if (!item.Deleted) {
         total += item.TotalPriceWithVAT || 0
@@ -996,7 +1014,7 @@ function removeConsumableItem(order: AdvanceReportOrder, rowId: string): Advance
     const items = (consumablesOrder.ConsumablesOrderItems || []).reduce<
       NonNullable<typeof consumablesOrder.ConsumablesOrderItems>
     >((nextItems, item, itemIndex) => {
-      const itemId = String(item.NetUid || item.Id || `${entryIndex}-${itemIndex}`)
+      const itemId = String(keepValidOrFallbackNetUid(item.NetUid) || item.Id || `${entryIndex}-${itemIndex}`)
 
       if (itemId !== rowId) {
         nextItems.push(item)
@@ -1028,7 +1046,7 @@ function removeConsumableItem(order: AdvanceReportOrder, rowId: string): Advance
 function removeFuelItem(order: AdvanceReportOrder, rowId: string): AdvanceReportOrder {
   const fuelings = (order.CompanyCarFuelings || []).reduce<NonNullable<AdvanceReportOrder['CompanyCarFuelings']>>(
     (nextFuelings, fueling, index) => {
-      const fuelingId = String(fueling.NetUid || fueling.Id || `fuel-${index}`)
+      const fuelingId = String(keepValidOrFallbackNetUid(fueling.NetUid) || fueling.Id || `fuel-${index}`)
 
       if (fuelingId !== rowId) {
         nextFuelings.push(fueling)
@@ -1051,8 +1069,98 @@ function hasFilesByOrderKey(filesByOrderKey: Record<string, File[]>): boolean {
   return Object.values(filesByOrderKey).some((files) => files.length > 0)
 }
 
-function getConsumableDocumentFiles(filesByOrderKey: Record<string, File[]>): File[] {
-  return Object.values(filesByOrderKey).flat()
+function getConsumableDocumentFiles(
+  filesByOrderKey: Record<string, File[]>,
+  order?: AdvanceReportOrder | null,
+): File[] {
+  if (!order?.OutcomePaymentOrderConsumablesOrders?.length) {
+    return Object.values(filesByOrderKey).flat()
+  }
+
+  const seenKeys = new Set<string>()
+  const orderedFiles: File[] = []
+
+  for (const entry of order.OutcomePaymentOrderConsumablesOrders) {
+    for (const key of getConsumableEntryKeys(entry)) {
+      if (seenKeys.has(key)) {
+        continue
+      }
+      seenKeys.add(key)
+      const entryFiles = filesByOrderKey[key]
+      if (entryFiles?.length) {
+        orderedFiles.push(...entryFiles)
+      }
+    }
+  }
+
+  return orderedFiles
+}
+
+function preserveConsumableEntryKeys(
+  calculatedOrder: AdvanceReportOrder,
+  sourceOrder: AdvanceReportOrder,
+): AdvanceReportOrder {
+  const preservedAmount =
+    typeof sourceOrder.Amount === 'number' ? sourceOrder.Amount : calculatedOrder.Amount
+  const sourceEntries = sourceOrder.OutcomePaymentOrderConsumablesOrders || []
+  const calculatedEntries = calculatedOrder.OutcomePaymentOrderConsumablesOrders || []
+
+  if (calculatedEntries.length !== sourceEntries.length) {
+    return {
+      ...calculatedOrder,
+      ...(preservedAmount !== undefined ? { Amount: preservedAmount } : {}),
+    }
+  }
+
+  return {
+    ...calculatedOrder,
+    ...(preservedAmount !== undefined ? { Amount: preservedAmount } : {}),
+    OutcomePaymentOrderConsumablesOrders: calculatedEntries.map((entry, entryIndex) => {
+      const sourceEntry = sourceEntries[entryIndex]
+      if (!sourceEntry) {
+        return entry
+      }
+
+      const sourceConsumableOrder = sourceEntry.ConsumablesOrder
+      const calculatedConsumableOrder = entry.ConsumablesOrder
+      const sourceItems = sourceConsumableOrder?.ConsumablesOrderItems || []
+      const calculatedItems = calculatedConsumableOrder?.ConsumablesOrderItems || []
+      const mergedItems =
+        calculatedItems.length === sourceItems.length
+          ? calculatedItems.map((item, itemIndex) => ({
+              ...item,
+              NetUid: keepValidOrFallbackNetUid(item.NetUid, sourceItems[itemIndex]?.NetUid),
+            }))
+          : calculatedItems
+
+      return {
+        ...entry,
+        NetUid: keepValidOrFallbackNetUid(entry.NetUid, sourceEntry.NetUid),
+        ConsumablesOrder: calculatedConsumableOrder
+          ? {
+              ...calculatedConsumableOrder,
+              ConsumablesOrderDocuments:
+                calculatedConsumableOrder.ConsumablesOrderDocuments?.length
+                  ? calculatedConsumableOrder.ConsumablesOrderDocuments
+                  : sourceConsumableOrder?.ConsumablesOrderDocuments,
+              ConsumablesOrderItems: mergedItems,
+              NetUid: keepValidOrFallbackNetUid(
+                calculatedConsumableOrder.NetUid,
+                sourceConsumableOrder?.NetUid,
+              ),
+            }
+          : calculatedConsumableOrder,
+      }
+    }),
+  }
+}
+
+function keepValidOrFallbackNetUid(netUid?: string, fallbackNetUid?: string): string | undefined {
+  if (netUid && netUid !== '00000000-0000-0000-0000-000000000000') {
+    return netUid
+  }
+
+  return fallbackNetUid
 }
 
 function pruneConsumableDocumentFiles(
@@ -1075,13 +1183,19 @@ function pruneConsumableDocumentFiles(
 function getConsumableEntryKeys(
   entry: NonNullable<AdvanceReportOrder['OutcomePaymentOrderConsumablesOrders']>[number],
 ): string[] {
-  return [entry.NetUid, entry.ConsumablesOrder?.NetUid].filter((netUid): netUid is string => Boolean(netUid))
+  return [
+    keepValidOrFallbackNetUid(entry.NetUid),
+    keepValidOrFallbackNetUid(entry.ConsumablesOrder?.NetUid),
+  ].filter((netUid): netUid is string => Boolean(netUid))
 }
 
 function hasAnyRows(order: AdvanceReportOrder): boolean {
   return (
     (order.OutcomePaymentOrderConsumablesOrders || []).some(
-      (entry) => (entry.ConsumablesOrder?.ConsumablesOrderItems || []).some((item) => !item.Deleted),
+      (entry) =>
+        !entry.Deleted
+        && !entry.ConsumablesOrder?.Deleted
+        && (entry.ConsumablesOrder?.ConsumablesOrderItems || []).some((item) => !item.Deleted),
     ) || (order.CompanyCarFuelings || []).some((fueling) => !fueling.Deleted)
   )
 }

@@ -293,4 +293,41 @@ describe('SaleDiscountModal', () => {
     await waitFor(() => expect(screen.queryByText(/first row pending/)).toBe(null))
     expect((screen.getByLabelText('Коментар') as HTMLTextAreaElement).disabled).toBe(false)
   })
+
+  it('preserves mixed item discounts on [0%, 15%] when saving a sale-wide comment without typing a percentage', async () => {
+    const mixedZeroAndPositive = sale(0)
+    mixedZeroAndPositive.Order!.OrderItems![0]!.OneTimeDiscount = 0
+    mixedZeroAndPositive.Order!.OrderItems![1]!.OneTimeDiscount = 15
+
+    renderModal(mixedZeroAndPositive)
+
+    const amount = screen.getByLabelText('Відсоток знижки') as HTMLInputElement
+    expect(amount.value).toBe('')
+
+    fireEvent.change(screen.getByLabelText('Коментар'), { target: { value: 'keep mixed discounts' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+
+    await waitFor(() => expect(updateSaleDiscountMock).toHaveBeenCalledTimes(1))
+    const payload = updateSaleDiscountMock.mock.calls[0]?.[0] as SalesUkraineSale
+    expect(payload.Order?.OrderItems?.map((item) => item.OneTimeDiscount)).toEqual([0, 15])
+  })
+
+  it('rejects a blank percentage on a uniform zero-discount sale instead of coercing empty input to 0%', async () => {
+    const uniformZero = sale(0)
+    uniformZero.Order!.OrderItems![0]!.OneTimeDiscount = 0
+    uniformZero.Order!.OrderItems![1]!.OneTimeDiscount = 0
+
+    renderModal(uniformZero)
+
+    const amount = screen.getByLabelText('Відсоток знижки') as HTMLInputElement
+    fireEvent.change(amount, { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Коментар'), { target: { value: 'blank discount attempt' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+
+    await waitFor(() => expect(notificationsShowMock).toHaveBeenCalledWith({
+      color: 'red',
+      message: 'Некоректний відсоток',
+    }))
+    expect(updateSaleDiscountMock).not.toHaveBeenCalled()
+  })
 })

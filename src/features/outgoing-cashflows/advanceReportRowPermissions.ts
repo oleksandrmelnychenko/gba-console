@@ -1,10 +1,16 @@
+const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
+
 type EntityIdentity = {
   Id?: number
   NetUid?: string | null
 }
 
+export function isEmptyOrLocalNetUid(netUid?: string | null): boolean {
+  return !netUid || netUid === EMPTY_GUID || netUid.startsWith('local-')
+}
+
 export function isLocalAdvanceReportEntity(entity: EntityIdentity | null | undefined): boolean {
-  return !entity?.Id && (!entity?.NetUid || entity.NetUid.startsWith('local-'))
+  return !entity?.Id && isEmptyOrLocalNetUid(entity?.NetUid)
 }
 
 export function canRemoveAdvanceReportConsumableRow(

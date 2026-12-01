@@ -264,10 +264,12 @@ export async function getResaleAvailabilitySpecificationCodes(): Promise<string[
 
 export async function getResaleAvailabilities(
   payload: ResaleAvailabilityFilterPayload,
+  signal?: AbortSignal,
 ): Promise<ResaleAvailabilityWithTotals> {
   const result = await apiRequest<unknown>('/resales/permissions/create/availabilities', {
     body: payload,
     method: 'POST',
+    signal,
   })
 
   return normalizeAvailabilityWithTotals(result)

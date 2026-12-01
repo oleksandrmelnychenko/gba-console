@@ -185,6 +185,48 @@ describe('report keys and movement entries', () => {
     expect(movementHistorySummary({ ...movement, FilterExpression: undefined }, { warehouse: { '1': 'Склад 1' }, product: { '7': 'A-100', '8': 'B-200' } }))
       .toEqual({ period: '01.11.2026 – 17.11.2026', filters: 'Склад: Склад 1, ще 1 значення; Товар: A-100, B-200; Вид документа руху: sale, old' })
   })
+
+  it('restores manufacturer filters from movement history without colliding with product groups', () => {
+    const base = { from: '', to: '', listed: true, filterRows: [], conditions: [], levels: [], measures: [], grandTotals: true, negativeRed: true } as StockMovementDraft
+    const manufacturerMovement: StockMovementRequest = {
+      ...movement,
+      Filters: [{ Field: 'manufacturer', Ids: [5501, 9999], Row: 1 }],
+      FilterExpression: undefined,
+    }
+    const { draft, dropped } = movementDraftFromHistory(manufacturerMovement, capability, base, {
+      warehouses: [],
+      organizations: [],
+      units: null,
+      tops: null,
+      products: [],
+      groups: [{ Id: 5501, Name: 'WRONG PRODUCT GROUP', Detail: null }],
+      manufacturers: [{ Id: 5501, Name: 'BOSCH', Detail: null }],
+      storedNames: { manufacturer: { '5501': 'BOSCH', '9999': 'OLD BRAND' } },
+    })
+    expect(dropped).toEqual(['Виробник: OLD BRAND'])
+    expect(draft.filterRows).toEqual([
+      { id: 1, field: 'manufacturer', enabled: true, items: [{ id: 5501, label: 'BOSCH' }] },
+    ])
+
+    const fallback = movementDraftFromHistory(
+      { ...manufacturerMovement, Filters: [{ Field: 'manufacturer', Ids: [5501], Row: 1 }] },
+      capability,
+      base,
+      {
+        warehouses: [],
+        organizations: [],
+        units: null,
+        tops: null,
+        products: [],
+        groups: [],
+        storedNames: { manufacturer: { '5501': 'BOSCH' } },
+      },
+    )
+    expect(fallback.dropped).toEqual([])
+    expect(fallback.draft.filterRows).toEqual([
+      { id: 1, field: 'manufacturer', enabled: true, items: [{ id: 5501, label: 'BOSCH' }] },
+    ])
+  })
 })
 
 describe('І/АБО in the entry summary', () => {

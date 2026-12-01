@@ -20,7 +20,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Building2, CircleAlert, File, FileSpreadsheet, FileText, Landmark, Plus, RefreshCw, Save, Trash2, Upload, UserRound, X } from 'lucide-react'
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef } from 'react'
+import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
@@ -133,7 +133,17 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
     : can(PermissionKeys.SupplierOrganizations.Supplier.Edit)
   const canDeleteSupplier = can(PermissionKeys.SupplierOrganizations.Supplier.Delete)
   const [organization, setOrganization] = useValueState<SupplyOrganization>(() => createEmptySupplyOrganization())
-  const [organizationRevision, setOrganizationRevision] = useValueState(0)
+  const [generalValues, setGeneralValues] = useValueState<SupplyOrganizationGeneralFormValues>(() =>
+    toGeneralFormValues(organization),
+  )
+  const [generalErrors, setGeneralErrors] = useValueState<SupplierOrganizationFormErrors<SupplyOrganizationGeneralFormValues>>({})
+  const [bankValues, setBankValues] = useValueState<SupplyOrganizationBankFormValues>(() =>
+    toBankFormValues(organization),
+  )
+  const [contactValues, setContactValues] = useValueState<SupplyOrganizationContactFormValues>(() =>
+    toContactFormValues(organization),
+  )
+  const [contactErrors, setContactErrors] = useValueState<SupplierOrganizationFormErrors<SupplyOrganizationContactFormValues>>({})
   const [currencies, setCurrencies] = useValueState<Currency[]>([])
   const [ownerOrganizations, setOwnerOrganizations] = useValueState<Organization[]>([])
   const [activeTab, setActiveTab] = useValueState<string | null>('general')
@@ -147,6 +157,37 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
   const [deleteOpened, setDeleteOpened] = useValueState(false)
   const [drawerOpened, setDrawerOpened] = useValueState(false)
   const requestRef = useRef(0)
+
+  const syncFormDrafts = useCallback((nextOrg: SupplyOrganization) => {
+    setGeneralValues(toGeneralFormValues(nextOrg))
+    setGeneralErrors({})
+    setBankValues(toBankFormValues(nextOrg))
+    setContactValues(toContactFormValues(nextOrg))
+    setContactErrors({})
+  }, [setBankValues, setContactErrors, setContactValues, setGeneralErrors, setGeneralValues])
+
+  function setGeneralField<K extends keyof SupplyOrganizationGeneralFormValues>(
+    key: K,
+    value: SupplyOrganizationGeneralFormValues[K],
+  ) {
+    setGeneralValues((current) => ({ ...current, [key]: value }))
+    setGeneralErrors((current) => ({ ...current, [key]: undefined }))
+  }
+
+  function setBankField<K extends keyof SupplyOrganizationBankFormValues>(
+    key: K,
+    value: SupplyOrganizationBankFormValues[K],
+  ) {
+    setBankValues((current) => ({ ...current, [key]: value }))
+  }
+
+  function setContactField<K extends keyof SupplyOrganizationContactFormValues>(
+    key: K,
+    value: SupplyOrganizationContactFormValues[K],
+  ) {
+    setContactValues((current) => ({ ...current, [key]: value }))
+    setContactErrors((current) => ({ ...current, [key]: undefined }))
+  }
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => setDrawerOpened(true))
@@ -169,10 +210,11 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
         ])
 
         if (requestRef.current === requestId) {
+          const resolvedOrganization = nextOrganization || createEmptySupplyOrganization()
           setCurrencies(nextCurrencies)
           setOwnerOrganizations(nextOwnerOrganizations)
-          setOrganization(nextOrganization || createEmptySupplyOrganization())
-          setOrganizationRevision((current) => current + 1)
+          setOrganization(resolvedOrganization)
+          syncFormDrafts(resolvedOrganization)
         }
       } catch (loadError) {
         if (requestRef.current === requestId) {
@@ -186,9 +228,9 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
     }
 
     void load()
-  }, [canManageAgreements, id, setCurrencies, setError, setLoading, setOrganization, setOrganizationRevision, setOwnerOrganizations, t])
+  }, [canManageAgreements, id, setCurrencies, setError, setLoading, setOrganization, setOwnerOrganizations, syncFormDrafts, t])
 
-  async function reloadOrganization() {
+  async function reloadOrganization(options?: { preserveFormDrafts?: boolean }) {
     if (!id) {
       return
     }
@@ -203,7 +245,9 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
 
       if (requestRef.current === requestId && nextOrganization) {
         setOrganization(nextOrganization)
-        setOrganizationRevision((current) => current + 1)
+        if (!options?.preserveFormDrafts) {
+          syncFormDrafts(nextOrganization)
+        }
       }
     } catch (loadError) {
       if (requestRef.current === requestId) {
@@ -216,39 +260,34 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
     }
   }
 
-  async function saveGeneral(values: SupplyOrganizationGeneralFormValues) {
-    return runActionOnce('saveGeneral', async () => {
-      const validationError = firstSupplierOrganizationValidationError(
-        validateSupplierOrganizationGeneralForm(values),
-      )
+  async function saveAllTabs() {
+    return runActionOnce('saveAllTabs', async () => {
+      const nextGeneralErrors = validateSupplierOrganizationGeneralForm(generalValues)
+      const nextContactErrors = validateSupplierOrganizationContactForm(contactValues)
+      setGeneralErrors(nextGeneralErrors)
+      setContactErrors(nextContactErrors)
 
-      if (validationError) {
-        setError(t(validationError))
+      const generalValidationError = firstSupplierOrganizationValidationError(nextGeneralErrors)
+      if (generalValidationError) {
+        if (activeTab !== 'general') {
+          setActiveTab('general')
+        }
         return
       }
 
-      await saveOrganizationPayload(normalizeSupplierOrganizationGeneralForm(values))
-    })
-  }
-
-  async function saveBank(values: SupplyOrganizationBankFormValues) {
-    return runActionOnce('saveBank', async () => {
-      await saveOrganizationPayload(values)
-    })
-  }
-
-  async function saveContact(values: SupplyOrganizationContactFormValues) {
-    return runActionOnce('saveContact', async () => {
-      const validationError = firstSupplierOrganizationValidationError(
-        validateSupplierOrganizationContactForm(values),
-      )
-
-      if (validationError) {
-        setError(t(validationError))
+      const contactValidationError = firstSupplierOrganizationValidationError(nextContactErrors)
+      if (contactValidationError) {
+        if (activeTab !== 'contact') {
+          setActiveTab('contact')
+        }
         return
       }
 
-      await saveOrganizationPayload(normalizeSupplierOrganizationContactForm(values))
+      await saveOrganizationPayload({
+        ...normalizeSupplierOrganizationGeneralForm(generalValues),
+        ...bankValues,
+        ...normalizeSupplierOrganizationContactForm(contactValues),
+      })
     })
   }
 
@@ -281,7 +320,7 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
 
       const nextOrganization = savedOrganization || payload
       setOrganization(nextOrganization)
-      setOrganizationRevision((current) => current + 1)
+      syncFormDrafts(nextOrganization)
       hasMutatedRef.current = true
       notifications.show({ color: 'green', message: t('Постачальника послуг збережено') })
 
@@ -330,7 +369,6 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
   }
 
   const tabsDisabled = !hasSupplierOrganizationEntityIdentity(organization)
-  const organizationFormKey = `${organization.NetUid || organization.Id || 'new'}-${organizationRevision}`
   const activeFormId =
     activeTab === 'general'
       ? 'supplier-organization-general-form'
@@ -423,7 +461,12 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
         )}
 
         <div role="tabpanel" hidden={activeTab !== 'general'}>
-          <GeneralInfoForm key={`general-${organizationFormKey}`} organization={organization} onSubmit={saveGeneral} />
+          <GeneralInfoForm
+            errors={generalErrors}
+            values={generalValues}
+            onFieldChange={setGeneralField}
+            onSubmit={saveAllTabs}
+          />
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 'agreements'}>
@@ -437,18 +480,27 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
               organization={organization}
               ownerOrganizations={ownerOrganizations}
               onError={setError}
-              onReload={reloadOrganization}
+              onReload={() => reloadOrganization({ preserveFormDrafts: true })}
               setSaving={setSaving}
             />
           ) : null}
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 'bank'}>
-          <BankDetailsForm key={`bank-${organizationFormKey}`} organization={organization} onSubmit={saveBank} />
+          <BankDetailsForm
+            values={bankValues}
+            onFieldChange={setBankField}
+            onSubmit={saveAllTabs}
+          />
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 'contact'}>
-          <ContactPersonForm key={`contact-${organizationFormKey}`} organization={organization} onSubmit={saveContact} />
+          <ContactPersonForm
+            errors={contactErrors}
+            values={contactValues}
+            onFieldChange={setContactField}
+            onSubmit={saveAllTabs}
+          />
         </div>
 
       <DeleteModal
@@ -492,35 +544,28 @@ function SupplierSheetSection({
 }
 
 function GeneralInfoForm({
-  organization,
+  errors,
+  values,
+  onFieldChange,
   onSubmit,
 }: {
-  organization: SupplyOrganization
-  onSubmit: (values: SupplyOrganizationGeneralFormValues) => void
+  errors: SupplierOrganizationFormErrors<SupplyOrganizationGeneralFormValues>
+  values: SupplyOrganizationGeneralFormValues
+  onFieldChange: <K extends keyof SupplyOrganizationGeneralFormValues>(
+    key: K,
+    value: SupplyOrganizationGeneralFormValues[K],
+  ) => void
+  onSubmit: () => Promise<void>
 }) {
   const { t } = useI18n()
-  const [values, setValues] = useValueState(() => toGeneralFormValues(organization))
-  const [errors, setErrors] = useValueState<SupplierOrganizationFormErrors<SupplyOrganizationGeneralFormValues>>({})
-
-  function setField<K extends keyof SupplyOrganizationGeneralFormValues>(key: K, value: SupplyOrganizationGeneralFormValues[K]) {
-    setValues((current) => ({ ...current, [key]: value }))
-    setErrors((current) => ({ ...current, [key]: undefined }))
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateSupplierOrganizationGeneralForm(values)
-    setErrors(nextErrors)
-
-    if (firstSupplierOrganizationValidationError(nextErrors)) {
-      return
-    }
-
-    onSubmit(values)
+    void onSubmit()
   }
 
   return (
-    <form id="supplier-organization-general-form" onSubmit={submit}>
+    <form id="supplier-organization-general-form" noValidate onSubmit={submit}>
       <SupplierSheetSection title={t('Основні дані')}>
         <Stack className="app-compact-form" gap={8}>
           <div className="supplier-organization-form-grid supplier-organization-form-grid--general">
@@ -529,36 +574,36 @@ function GeneralInfoForm({
               label={t('Назва')}
               required
               value={values.Name}
-              onChange={(event) => setField('Name', event.currentTarget.value)}
+              onChange={(event) => onFieldChange('Name', event.currentTarget.value)}
             />
-            <TextInput label={t('Адреса')} value={values.Address} onChange={(event) => setField('Address', event.currentTarget.value)} />
+            <TextInput label={t('Адреса')} value={values.Address} onChange={(event) => onFieldChange('Address', event.currentTarget.value)} />
             <TextInput
               error={errors.EmailAddress ? t(errors.EmailAddress) : undefined}
               label={t('Email')}
               type="email"
               value={values.EmailAddress}
-              onChange={(event) => setField('EmailAddress', event.currentTarget.value)}
+              onChange={(event) => onFieldChange('EmailAddress', event.currentTarget.value)}
             />
-            <TextInput label={t('Телефон')} value={values.PhoneNumber} onChange={(event) => setField('PhoneNumber', event.currentTarget.value)} />
-            <TextInput label={t('ПДВ номер')} value={values.SROI} onChange={(event) => setField('SROI', event.currentTarget.value)} />
-            <TextInput label={t('ІПН')} value={values.TIN} onChange={(event) => setField('TIN', event.currentTarget.value)} />
-            <TextInput label={t('ЄДРПОУ')} value={values.USREOU} onChange={(event) => setField('USREOU', event.currentTarget.value)} />
+            <TextInput label={t('Телефон')} value={values.PhoneNumber} onChange={(event) => onFieldChange('PhoneNumber', event.currentTarget.value)} />
+            <TextInput label={t('ПДВ номер')} value={values.SROI} onChange={(event) => onFieldChange('SROI', event.currentTarget.value)} />
+            <TextInput label={t('ІПН')} value={values.TIN} onChange={(event) => onFieldChange('TIN', event.currentTarget.value)} />
+            <TextInput label={t('ЄДРПОУ')} value={values.USREOU} onChange={(event) => onFieldChange('USREOU', event.currentTarget.value)} />
           </div>
           <Group gap={12}>
             <Checkbox
               checked={values.IsAgreementReceived}
               label={t('Договір отримано')}
-              onChange={(event) => setField('IsAgreementReceived', event.currentTarget.checked)}
+              onChange={(event) => onFieldChange('IsAgreementReceived', event.currentTarget.checked)}
             />
             <Checkbox
               checked={values.IsBillReceived}
               label={t('Рахунок отримано')}
-              onChange={(event) => setField('IsBillReceived', event.currentTarget.checked)}
+              onChange={(event) => onFieldChange('IsBillReceived', event.currentTarget.checked)}
             />
             <Checkbox
               checked={values.IsNotResident}
               label={t('Нерезидент')}
-              onChange={(event) => setField('IsNotResident', event.currentTarget.checked)}
+              onChange={(event) => onFieldChange('IsNotResident', event.currentTarget.checked)}
             />
           </Group>
         </Stack>
@@ -568,39 +613,39 @@ function GeneralInfoForm({
 }
 
 function BankDetailsForm({
-  organization,
+  values,
+  onFieldChange,
   onSubmit,
 }: {
-  organization: SupplyOrganization
-  onSubmit: (values: SupplyOrganizationBankFormValues) => void
+  values: SupplyOrganizationBankFormValues
+  onFieldChange: <K extends keyof SupplyOrganizationBankFormValues>(
+    key: K,
+    value: SupplyOrganizationBankFormValues[K],
+  ) => void
+  onSubmit: () => Promise<void>
 }) {
   const { t } = useI18n()
-  const [values, setValues] = useValueState(() => toBankFormValues(organization))
-
-  function setField<K extends keyof SupplyOrganizationBankFormValues>(key: K, value: SupplyOrganizationBankFormValues[K]) {
-    setValues((current) => ({ ...current, [key]: value }))
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSubmit(values)
+    void onSubmit()
   }
 
   return (
-    <form id="supplier-organization-bank-form" onSubmit={submit}>
+    <form id="supplier-organization-bank-form" noValidate onSubmit={submit}>
       <SupplierSheetSection title={t('Банківські реквізити')}>
         <Stack className="app-compact-form" gap={8}>
           <div className="supplier-organization-form-grid supplier-organization-form-grid--bank">
-            <TextInput label={t('Банківські реквізити')} value={values.Requisites} onChange={(event) => setField('Requisites', event.currentTarget.value)} />
-            <TextInput label={t('Номер рахунку')} value={values.AccountNumber} onChange={(event) => setField('AccountNumber', event.currentTarget.value)} />
-            <TextInput label={t('Банк')} value={values.Bank} onChange={(event) => setField('Bank', event.currentTarget.value)} />
-            <TextInput label="BankAccount" value={values.BankAccount} onChange={(event) => setField('BankAccount', event.currentTarget.value)} />
-            <TextInput label="Swift" value={values.Swift} onChange={(event) => setField('Swift', event.currentTarget.value)} />
-            <TextInput label={t('Swift/BIC')} value={values.SwiftBic} onChange={(event) => setField('SwiftBic', event.currentTarget.value)} />
-            <TextInput label={t('Банк бенефіціара')} value={values.BeneficiaryBank} onChange={(event) => setField('BeneficiaryBank', event.currentTarget.value)} />
-            <TextInput label={t('Банк-посередник')} value={values.IntermediaryBank} onChange={(event) => setField('IntermediaryBank', event.currentTarget.value)} />
-            <TextInput label={t('Бенефіціар')} value={values.Beneficiary} onChange={(event) => setField('Beneficiary', event.currentTarget.value)} />
-            <TextInput label="BankAccountEUR" value={values.BankAccountEUR} onChange={(event) => setField('BankAccountEUR', event.currentTarget.value)} />
+            <TextInput label={t('Банківські реквізити')} value={values.Requisites} onChange={(event) => onFieldChange('Requisites', event.currentTarget.value)} />
+            <TextInput label={t('Номер рахунку')} value={values.AccountNumber} onChange={(event) => onFieldChange('AccountNumber', event.currentTarget.value)} />
+            <TextInput label={t('Банк')} value={values.Bank} onChange={(event) => onFieldChange('Bank', event.currentTarget.value)} />
+            <TextInput label="BankAccount" value={values.BankAccount} onChange={(event) => onFieldChange('BankAccount', event.currentTarget.value)} />
+            <TextInput label="Swift" value={values.Swift} onChange={(event) => onFieldChange('Swift', event.currentTarget.value)} />
+            <TextInput label={t('Swift/BIC')} value={values.SwiftBic} onChange={(event) => onFieldChange('SwiftBic', event.currentTarget.value)} />
+            <TextInput label={t('Банк бенефіціара')} value={values.BeneficiaryBank} onChange={(event) => onFieldChange('BeneficiaryBank', event.currentTarget.value)} />
+            <TextInput label={t('Банк-посередник')} value={values.IntermediaryBank} onChange={(event) => onFieldChange('IntermediaryBank', event.currentTarget.value)} />
+            <TextInput label={t('Бенефіціар')} value={values.Beneficiary} onChange={(event) => onFieldChange('Beneficiary', event.currentTarget.value)} />
+            <TextInput label="BankAccountEUR" value={values.BankAccountEUR} onChange={(event) => onFieldChange('BankAccountEUR', event.currentTarget.value)} />
           </div>
         </Stack>
       </SupplierSheetSection>
@@ -609,50 +654,43 @@ function BankDetailsForm({
 }
 
 function ContactPersonForm({
-  organization,
+  errors,
+  values,
+  onFieldChange,
   onSubmit,
 }: {
-  organization: SupplyOrganization
-  onSubmit: (values: SupplyOrganizationContactFormValues) => void
+  errors: SupplierOrganizationFormErrors<SupplyOrganizationContactFormValues>
+  values: SupplyOrganizationContactFormValues
+  onFieldChange: <K extends keyof SupplyOrganizationContactFormValues>(
+    key: K,
+    value: SupplyOrganizationContactFormValues[K],
+  ) => void
+  onSubmit: () => Promise<void>
 }) {
   const { t } = useI18n()
-  const [values, setValues] = useValueState(() => toContactFormValues(organization))
-  const [errors, setErrors] = useValueState<SupplierOrganizationFormErrors<SupplyOrganizationContactFormValues>>({})
-
-  function setField<K extends keyof SupplyOrganizationContactFormValues>(key: K, value: SupplyOrganizationContactFormValues[K]) {
-    setValues((current) => ({ ...current, [key]: value }))
-    setErrors((current) => ({ ...current, [key]: undefined }))
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateSupplierOrganizationContactForm(values)
-    setErrors(nextErrors)
-
-    if (firstSupplierOrganizationValidationError(nextErrors)) {
-      return
-    }
-
-    onSubmit(values)
+    void onSubmit()
   }
 
   return (
-    <form id="supplier-organization-contact-form" onSubmit={submit}>
+    <form id="supplier-organization-contact-form" noValidate onSubmit={submit}>
       <SupplierSheetSection title={t('Контактна особа')}>
         <Stack className="app-compact-form" gap={8}>
           <div className="supplier-organization-form-grid supplier-organization-form-grid--contact">
-            <TextInput label={t('ПІБ')} value={values.ContactPersonName} onChange={(event) => setField('ContactPersonName', event.currentTarget.value)} />
-            <TextInput label={t('Телефон')} value={values.ContactPersonPhone} onChange={(event) => setField('ContactPersonPhone', event.currentTarget.value)} />
+            <TextInput label={t('ПІБ')} value={values.ContactPersonName} onChange={(event) => onFieldChange('ContactPersonName', event.currentTarget.value)} />
+            <TextInput label={t('Телефон')} value={values.ContactPersonPhone} onChange={(event) => onFieldChange('ContactPersonPhone', event.currentTarget.value)} />
             <TextInput
               error={errors.ContactPersonEmail ? t(errors.ContactPersonEmail) : undefined}
               label={t('Email')}
               type="email"
               value={values.ContactPersonEmail}
-              onChange={(event) => setField('ContactPersonEmail', event.currentTarget.value)}
+              onChange={(event) => onFieldChange('ContactPersonEmail', event.currentTarget.value)}
             />
-            <TextInput label="Viber" value={values.ContactPersonViber} onChange={(event) => setField('ContactPersonViber', event.currentTarget.value)} />
-            <TextInput label="Skype" value={values.ContactPersonSkype} onChange={(event) => setField('ContactPersonSkype', event.currentTarget.value)} />
-            <TextInput label={t('Коментар')} value={values.ContactPersonComment} onChange={(event) => setField('ContactPersonComment', event.currentTarget.value)} />
+            <TextInput label="Viber" value={values.ContactPersonViber} onChange={(event) => onFieldChange('ContactPersonViber', event.currentTarget.value)} />
+            <TextInput label="Skype" value={values.ContactPersonSkype} onChange={(event) => onFieldChange('ContactPersonSkype', event.currentTarget.value)} />
+            <TextInput label={t('Коментар')} value={values.ContactPersonComment} onChange={(event) => onFieldChange('ContactPersonComment', event.currentTarget.value)} />
           </div>
         </Stack>
       </SupplierSheetSection>
@@ -1295,10 +1333,16 @@ function normalizeDateInput(value?: string): string {
     return ''
   }
 
-  const date = new Date(value)
+  const trimmed = value.trim()
+  const datePrefix = trimmed.match(/^(\d{4}-\d{2}-\d{2})/)
+  if (datePrefix) {
+    return datePrefix[1]
+  }
+
+  const date = new Date(trimmed)
 
   if (Number.isNaN(date.getTime())) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
+    return ''
   }
 
   return formatLocalDate(date)

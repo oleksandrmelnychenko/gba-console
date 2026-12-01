@@ -26,7 +26,8 @@ import {
 import { exportAgreementDocument, exportAgreementWarrantyConditions } from '../../api/clientAgreementsApi'
 import { uploadClientContract } from '../../api/clientCabinetApi'
 import { ClientAgreementsPanel } from './ClientAgreementsPanel'
-import type { SourceEditMode } from '../../clientSourceOwnership'
+import { useClientSourceOwnership, type SourceEditMode } from '../../clientSourceOwnership'
+import { mergeProductGroupDiscountChanges } from '../../productGroupDiscountPayload'
 import { appendNewClientAgreementDraft } from './clientAgreementDraft'
 import { DiscountsTree, type DiscountsTreeDraft } from './DiscountsTree'
 import { ManagerPicker } from './ManagerPicker'
@@ -60,10 +61,12 @@ export type PricingPanelProps = {
   /** Render only one half of the panel (its own edit step); omit for the
    *  legacy side-by-side layout. */
   section?: PricingPanelSection
+  isUploadingContractDocuments?: boolean
   onChange: (client: Client) => void
   onAddContractDocuments?: (files: File[]) => void
   onPendingDiscountDraftChange?: (draft: DiscountsTreeDraft | null) => void
   onRemoveContractDocument?: (document: ClientContractDocument) => void
+  onSaveContractDocuments?: () => void
   onSetMainManager?: (manager: Manager) => Promise<void>
 }
 
@@ -104,13 +107,16 @@ export function PricingPanel({
   sourceManaged = false,
   sourceEditMode = 'locked',
   section,
+  isUploadingContractDocuments,
   onChange,
   onAddContractDocuments,
   onPendingDiscountDraftChange,
   onRemoveContractDocument,
+  onSaveContractDocuments,
   onSetMainManager,
 }: PricingPanelProps) {
   const { t } = useI18n()
+  const { isSourceManagedAgreement } = useClientSourceOwnership()
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [currencies, setCurrencies] = useState<Currency[]>([])
   const [pricings, setPricings] = useState<Pricing[]>([])
@@ -186,7 +192,14 @@ export function PricingPanel({
   function applyDiscountsToAgreement(agreementNetId: string, updatedProductGroupDiscounts: ProductGroupDiscount[]) {
     const nextAgreements = clientAgreements.map((clientAgreement) =>
       clientAgreement.Agreement?.NetUid === agreementNetId
-        ? { ...clientAgreement, ProductGroupDiscounts: updatedProductGroupDiscounts, __ProductGroupDiscountsChanged: true }
+        ? {
+            ...clientAgreement,
+            ProductGroupDiscounts: mergeProductGroupDiscountChanges(
+              clientAgreement.ProductGroupDiscounts,
+              updatedProductGroupDiscounts,
+            ),
+            __ProductGroupDiscountsChanged: true,
+          }
         : clientAgreement,
     )
 
@@ -268,7 +281,11 @@ export function PricingPanel({
           return clientAgreement
         }
 
-        if (current.WithVATAccounting === savedAgreement.WithVATAccounting && current.IsActive) {
+        if (
+          current.WithVATAccounting === savedAgreement.WithVATAccounting
+          && current.IsActive
+          && (!isSourceManagedAgreement(current) || sourceEditMode === 'manual')
+        ) {
           return { ...clientAgreement, Agreement: { ...current, IsActive: false } }
         }
 
@@ -369,7 +386,7 @@ export function PricingPanel({
   }, [onPendingDiscountDraftChange])
 
   function handleAddDocuments(files: File[]) {
-    if (mode === 'new' && onAddContractDocuments) {
+    if (onAddContractDocuments) {
       onAddContractDocuments(files)
       return
     }
@@ -385,7 +402,7 @@ export function PricingPanel({
   }
 
   function handleRemoveDocument(document: ClientContractDocument) {
-    if (mode === 'new' && onRemoveContractDocument) {
+    if (onRemoveContractDocument) {
       onRemoveContractDocument(document)
       return
     }
@@ -400,7 +417,13 @@ export function PricingPanel({
       return
     }
 
-    pendingDocumentsRef.current = pendingDocumentsRef.current.filter((file) => file.name !== document.FileName)
+    const pendingDocs = contractDocuments.filter((item) => !(item.Id && item.Id > 0))
+    const pendingIndex = pendingDocs.indexOf(document)
+    if (pendingIndex >= 0) {
+      pendingDocumentsRef.current = pendingDocumentsRef.current.filter((_, index) => index !== pendingIndex)
+    } else {
+      pendingDocumentsRef.current = pendingDocumentsRef.current.filter((file) => file.name !== document.FileName)
+    }
     onChange({
       ...client,
       ClientContractDocuments: contractDocuments.filter((item) => item !== document),
@@ -408,7 +431,16 @@ export function PricingPanel({
   }
 
   async function handleSaveDocuments() {
-    if (mode === 'new' || !(contractDocuments || []).length) {
+    if (mode === 'new') {
+      return
+    }
+
+    if (onSaveContractDocuments) {
+      onSaveContractDocuments()
+      return
+    }
+
+    if (!(contractDocuments || []).length && pendingDocumentsRef.current.length === 0) {
       return
     }
 
@@ -472,6 +504,7 @@ export function PricingPanel({
         <ClientAgreementsPanel
           agreements={clientAgreements}
           currencies={currencies}
+          disabled={disabled}
           exportDocument={exportDocument}
           isExporting={isExporting}
           isProvider={isProvider}
@@ -481,6 +514,7 @@ export function PricingPanel({
           promotionalPricings={pricings}
           selectedAgreementNetId={selectedAgreementNetId}
           sourceEditMode={sourceEditMode}
+          sourceManaged={sourceManaged}
           onDeleteAgreement={handleDeleteAgreement}
           onExportAgreementDocument={handleExportAgreementDocument}
           onExportAgreementWarrantyConditions={handleExportAgreementWarranty}
@@ -505,7 +539,7 @@ export function PricingPanel({
       {isProvider && (
         <ContractDocumentsSection
           documents={contractDocuments}
-          isUploading={isUploadingDocuments}
+          isUploading={isUploadingContractDocuments ?? isUploadingDocuments}
           showSave={mode === 'edit'}
           disabled={disabled}
           error={documentsError}
@@ -560,6 +594,7 @@ function ContractDocumentsSection({
 }) {
   const { t } = useI18n()
   const visibleDocuments = documents.filter((document) => !document.Deleted)
+  const hasDeletedSavedDocuments = documents.some((document) => Boolean(document.Deleted && document.Id && document.Id > 0))
 
   return (
     <Card className="app-section-card" withBorder padding="md" radius="md">
@@ -597,9 +632,9 @@ function ContractDocumentsSection({
           </Text>
         ) : (
           <Stack gap="xs">
-            {visibleDocuments.map((document) => (
+            {visibleDocuments.map((document, index) => (
               <Group
-                key={document.NetUid || document.Id || document.FileName}
+                key={document.NetUid || document.Id || `${document.FileName}-${index}`}
                 justify="space-between"
                 wrap="nowrap"
               >
@@ -632,7 +667,7 @@ function ContractDocumentsSection({
           </Stack>
         )}
 
-        {showSave && visibleDocuments.length > 0 && (
+        {showSave && (visibleDocuments.length > 0 || hasDeletedSavedDocuments) && (
           <Group justify="flex-end">
             <Button color={CREATE_ACTION_COLOR} disabled={disabled} loading={isUploading} onClick={onSave}>
               {t('Зберегти')}

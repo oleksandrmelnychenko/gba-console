@@ -1,5 +1,4 @@
 import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
-import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
 import './advance-report-entry.css'
 import { TableChip } from '../../../shared/ui/TableChip'
@@ -122,7 +121,7 @@ export function AdvanceReportConsumableOrderModal({
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(false)
   const [isLoadingStorages, setLoadingStorages] = useValueState(false)
-  const [isCalculating, setCalculating, tryStartCalculating] = useBusyState()
+  const [isCalculating, setCalculating] = useValueState(false)
   const [confirmCloseOpen, setConfirmCloseOpen] = useValueState(false)
   const calcSeq = useRef(0)
   const initialFormRef = useRef<FormState | null>(null)
@@ -130,10 +129,6 @@ export function AdvanceReportConsumableOrderModal({
   const storageLoadSeq = useRef(0)
   const productSearchSeq = useRef(0)
   const costMovementSearchSeq = useRef(0)
-
-  if (initialFormRef.current === null) {
-    initialFormRef.current = createEmptyForm()
-  }
 
   const selectedSupplier = useMemo(
     () => suppliers.find((supplier) => getEntityValue(supplier) === form.selectedSupplierValue) || null,
@@ -364,16 +359,50 @@ export function AdvanceReportConsumableOrderModal({
   const recalculateOrder = useCallback(
     async (nextOrder: AdvanceReportConsumablesOrder) => {
       const normalizedOrder = normalizeOrderTotals(nextOrder)
-      const seq = (calcSeq.current += 1)
-      if (!tryStartCalculating()) {
+      const hasVisibleItems = (normalizedOrder.ConsumablesOrderItems || []).some((item) => !item.Deleted)
+
+      if (!hasVisibleItems) {
+        calcSeq.current += 1
+        setCalculating(false)
+        setOrder(normalizedOrder)
         return
       }
+
+      const seq = (calcSeq.current += 1)
+      setCalculating(true)
 
       try {
         const calculated = await calculateAdvanceReportConsumableOrder(normalizedOrder)
 
         if (calcSeq.current === seq) {
-          setOrder(calculated ? normalizeOrderTotals(calculated) : normalizedOrder)
+          if (calculated) {
+            const sourceItems = normalizedOrder.ConsumablesOrderItems || []
+            const calculatedItems = calculated.ConsumablesOrderItems || []
+            const restoredItems =
+              calculatedItems.length === sourceItems.length
+                ? calculatedItems.map((item, itemIndex) => ({
+                    ...item,
+                    NetUid:
+                      item.NetUid && item.NetUid !== '00000000-0000-0000-0000-000000000000'
+                        ? item.NetUid
+                        : sourceItems[itemIndex]?.NetUid,
+                  }))
+                : calculatedItems
+
+            setOrder(
+              normalizeOrderTotals({
+                ...calculated,
+                ConsumablesOrderDocuments: normalizedOrder.ConsumablesOrderDocuments,
+                ConsumablesOrderItems: restoredItems,
+                NetUid:
+                  calculated.NetUid && calculated.NetUid !== '00000000-0000-0000-0000-000000000000'
+                    ? calculated.NetUid
+                    : normalizedOrder.NetUid,
+              }),
+            )
+          } else {
+            setOrder(normalizedOrder)
+          }
         }
       } catch {
         if (calcSeq.current === seq) {
@@ -385,25 +414,46 @@ export function AdvanceReportConsumableOrderModal({
         }
       }
     },
-    [setCalculating, setOrder, tryStartCalculating],
+    [setCalculating, setOrder],
   )
 
   function updateForm(patch: Partial<FormState>) {
     setForm((current) => ({ ...current, ...patch }))
   }
 
+  function handleSupplierSearchChange(value: string) {
+    setForm((current) => {
+      const currentSelected = suppliers.find((item) => getEntityValue(item) === current.selectedSupplierValue)
+      const keepSelected =
+        Boolean(currentSelected) &&
+        normalizeLookupText(getEntityLabel(currentSelected)) === normalizeLookupText(value)
+
+      return {
+        ...current,
+        selectedAgreementValue: keepSelected ? current.selectedAgreementValue : '',
+        selectedSupplierValue: keepSelected ? current.selectedSupplierValue : '',
+        supplierSearch: value,
+      }
+    })
+  }
+
   function handleSupplierSubmit(value: string) {
-    const supplier = suppliers.find((item) => getEntityValue(item) === value)
+    const supplier =
+      suppliers.find((item) => getEntityValue(item) === value) ||
+      suppliers.find((item) => normalizeLookupText(getEntityLabel(item)) === normalizeLookupText(value))
 
     if (!supplier) {
       return
     }
 
-    updateForm({
-      selectedAgreementValue: '',
-      selectedSupplierValue: getEntityValue(supplier),
+    const nextSupplierValue = getEntityValue(supplier)
+
+    setForm((current) => ({
+      ...current,
+      selectedAgreementValue: current.selectedSupplierValue === nextSupplierValue ? current.selectedAgreementValue : '',
+      selectedSupplierValue: nextSupplierValue,
       supplierSearch: getEntityLabel(supplier),
-    })
+    }))
   }
 
   function openNewItemEditor() {
@@ -449,30 +499,32 @@ export function AdvanceReportConsumableOrderModal({
   }
 
   async function saveEditorItem() {
-    if (isBusy) {
-      return
-    }
+    return runActionOnce('saveEditorItem', async () => {
+      if (isBusy) {
+        return
+      }
 
-    const validationError = validateItem(itemEditor.item, t)
+      const validationError = validateItem(itemEditor.item, t)
 
-    if (validationError) {
-      setItemEditor((current) => ({ ...current, error: validationError }))
-      return
-    }
+      if (validationError) {
+        setItemEditor((current) => ({ ...current, error: validationError }))
+        return
+      }
 
-    const item = normalizeCalculatedItem(itemEditor.item)
-    const nextItems = [...activeItems]
+      const item = normalizeCalculatedItem(itemEditor.item)
+      const nextItems = [...activeItems]
 
-    if (itemEditor.mode === 'edit' && itemEditor.index !== null) {
-      nextItems[itemEditor.index] = item
-    } else {
-      nextItems.push({ ...item, Id: 0, NetUid: item.NetUid || createLocalId() })
-    }
+      if (itemEditor.mode === 'edit' && itemEditor.index !== null) {
+        nextItems[itemEditor.index] = item
+      } else {
+        nextItems.push({ ...item, Id: 0, NetUid: item.NetUid || createLocalId() })
+      }
 
-    closeItemEditor()
-    await recalculateOrder({
-      ...order,
-      ConsumablesOrderItems: nextItems,
+      closeItemEditor()
+      await recalculateOrder({
+        ...order,
+        ConsumablesOrderItems: nextItems,
+      })
     })
   }
 
@@ -493,12 +545,19 @@ export function AdvanceReportConsumableOrderModal({
     setItemEditor((current) => ({
       ...current,
       error: null,
-      item: normalizeCalculatedItem({ ...current.item, ...patch }),
+      item: normalizeCalculatedItem({
+        ...current.item,
+        ...patch,
+        TotalPrice: patch.TotalPrice,
+        VAT: patch.VAT,
+      }),
     }))
   }
 
   function handleProductSubmit(value: string) {
-    const product = productOptions.find((item) => getEntityValue(item) === value)
+    const product =
+      productOptions.find((item) => getEntityValue(item) === value) ||
+      productOptions.find((item) => matchesProductOptionValue(item, value))
 
     if (!product) {
       return
@@ -518,7 +577,9 @@ export function AdvanceReportConsumableOrderModal({
   }
 
   function handleCostMovementSubmit(value: string) {
-    const movement = costMovements.find((item) => getEntityValue(item) === value)
+    const movement =
+      costMovements.find((item) => getEntityValue(item) === value) ||
+      costMovements.find((item) => normalizeLookupText(item.OperationName) === normalizeLookupText(value))
 
     if (!movement) {
       return
@@ -635,7 +696,7 @@ export function AdvanceReportConsumableOrderModal({
               label={t('Постачальник послуг')}
               placeholder={t('Почніть вводити назву')}
               value={form.supplierSearch}
-              onChange={(value) => updateForm({ selectedAgreementValue: '', selectedSupplierValue: '', supplierSearch: value })}
+              onChange={handleSupplierSearchChange}
               onOptionSubmit={handleSupplierSubmit}
             />
             <Select
@@ -840,11 +901,20 @@ export function AdvanceReportConsumableOrderModal({
                   label={t('Назва товару / послуги')}
                   value={itemEditor.productSearch}
                   onChange={(value) => {
-                    setItemEditor((current) => ({
-                      ...current,
-                      item: clearEditorProduct(current.item),
-                      productSearch: value,
-                    }))
+                    setItemEditor((current) => {
+                      const currentProduct = current.item.ConsumableProduct
+                      const keepProduct = Boolean(currentProduct && matchesProductOptionValue(currentProduct, value))
+                      const combinedLabel = currentProduct ? formatProductOptionLabel(currentProduct) : ''
+
+                      return {
+                        ...current,
+                        item: keepProduct ? current.item : clearEditorProduct(current.item),
+                        productSearch:
+                          keepProduct && normalizeLookupText(value) === normalizeLookupText(combinedLabel)
+                            ? currentProduct?.Name || value
+                            : value,
+                      }
+                    })
                   }}
                   onOptionSubmit={handleProductSubmit}
                 />
@@ -854,11 +924,20 @@ export function AdvanceReportConsumableOrderModal({
                   label={t('Артикул')}
                   value={itemEditor.articleSearch}
                   onChange={(value) => {
-                    setItemEditor((current) => ({
-                      ...current,
-                      articleSearch: value,
-                      item: clearEditorProduct(current.item),
-                    }))
+                    setItemEditor((current) => {
+                      const currentProduct = current.item.ConsumableProduct
+                      const keepProduct = Boolean(currentProduct && matchesProductOptionValue(currentProduct, value))
+                      const combinedLabel = currentProduct ? formatProductOptionLabel(currentProduct) : ''
+
+                      return {
+                        ...current,
+                        articleSearch:
+                          keepProduct && normalizeLookupText(value) === normalizeLookupText(combinedLabel)
+                            ? currentProduct?.VendorCode || value
+                            : value,
+                        item: keepProduct ? current.item : clearEditorProduct(current.item),
+                      }
+                    })
                   }}
                   onOptionSubmit={handleProductSubmit}
                 />
@@ -873,14 +952,24 @@ export function AdvanceReportConsumableOrderModal({
                   label={t('Стаття витрат')}
                   value={itemEditor.costMovementSearch}
                   onChange={(value) => {
-                    setItemEditor((current) => ({
-                      ...current,
-                      costMovementSearch: value,
-                      item: {
-                        ...current.item,
-                        PaymentCostMovementOperation: null,
-                      },
-                    }))
+                    setItemEditor((current) => {
+                      const currentMovement = current.item.PaymentCostMovementOperation?.PaymentCostMovement
+                      const keepMovement =
+                        Boolean(currentMovement) &&
+                        (normalizeLookupText(currentMovement?.OperationName) === normalizeLookupText(value) ||
+                          getEntityValue(currentMovement) === value)
+
+                      return {
+                        ...current,
+                        costMovementSearch: value,
+                        item: keepMovement
+                          ? current.item
+                          : {
+                              ...current.item,
+                              PaymentCostMovementOperation: null,
+                            },
+                      }
+                    })
                   }}
                   onOptionSubmit={handleCostMovementSubmit}
                 />
@@ -1308,6 +1397,29 @@ function clearEditorProduct(item: AdvanceReportConsumablesOrderItem): AdvanceRep
     ConsumableProduct: null,
     ConsumableProductCategory: null,
   }
+}
+
+function formatProductOptionLabel(product: ConsumableProduct): string {
+  return [product.VendorCode, product.Name].filter(Boolean).join(' - ')
+}
+
+function matchesProductOptionValue(product: ConsumableProduct, value: string): boolean {
+  const normalizedValue = normalizeLookupText(value)
+
+  if (!normalizedValue) {
+    return false
+  }
+
+  return [
+    getEntityValue(product),
+    product.Name || '',
+    product.VendorCode || '',
+    formatProductOptionLabel(product),
+  ].some((candidate) => normalizeLookupText(candidate) === normalizedValue)
+}
+
+function normalizeLookupText(value?: string | null): string {
+  return (value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk')
 }
 
 function getEntityValue(entity?: EntityOptionSource | null): string {

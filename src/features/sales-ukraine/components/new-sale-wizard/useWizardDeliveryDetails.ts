@@ -67,6 +67,10 @@ export function useWizardDeliveryDetails({ clientNetId, sale, value, onChange, s
 
     const patch: Partial<NewSaleReviewValue> = {}
 
+    if (!current.comment && sale.Comment) {
+      patch.comment = sale.Comment
+    }
+
     if (!current.hasOwnTtn && (sale.CustomersOwnTtnId ?? 0) > 0) {
       patch.hasOwnTtn = true
     }

@@ -107,4 +107,31 @@ describe('consumable order payload', () => {
       NetUid: '716a634b-94e8-4f0e-a79e-91ddf403037d',
     })
   })
+
+  it('clears VatPercent on items with manual 1-kopiyka VAT overrides so backend preserves explicit VAT', () => {
+    const payload = sanitizeConsumableOrderPayload({
+      ConsumablesOrderItems: [
+        {
+          PricePerItem: 100,
+          Qty: 2,
+          TotalPrice: 166.66,
+          TotalPriceWithVAT: 200,
+          VAT: 33.34,
+          VatPercent: 20,
+        },
+        {
+          PricePerItem: 100,
+          Qty: 2,
+          TotalPrice: 166.67,
+          TotalPriceWithVAT: 200,
+          VAT: 33.33,
+          VatPercent: 20,
+        },
+      ],
+    })
+
+    expect(payload.ConsumablesOrderItems?.[0]?.VAT).toBe(33.34)
+    expect(payload.ConsumablesOrderItems?.[0]?.VatPercent).toBe(0)
+    expect(payload.ConsumablesOrderItems?.[1]?.VatPercent).toBe(20)
+  })
 })

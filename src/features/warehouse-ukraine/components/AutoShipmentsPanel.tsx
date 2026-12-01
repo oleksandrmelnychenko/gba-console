@@ -134,6 +134,7 @@ function useShipmentsTabModel({
     lastAutoShipmentTypeNetId,
   )
   const [transporters, setTransporters] = useValueState<ShipmentTransporter[]>([])
+  const [loadedTypeNetId, setLoadedTypeNetId] = useValueState<string | null>(null)
   const [selectedTransporterNetId, setSelectedTransporterNetId] = useValueState<string | null>(
     lastAutoShipmentTransporterNetId,
   )
@@ -181,11 +182,18 @@ function useShipmentsTabModel({
         }
 
         setTransporterTypes(types)
+        setSelectedTypeNetId((current) => {
+          if (current && types.some((type) => type.NetUid === current)) {
+            return current
+          }
 
-        const firstType = types[0]
+          return types[0]?.NetUid || null
+        })
 
-        if (firstType?.NetUid) {
-          setSelectedTypeNetId(firstType.NetUid)
+        if (types.length === 0) {
+          setTransporters([])
+          setLoadedTypeNetId(null)
+          setSelectedTransporterNetId(null)
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -199,7 +207,15 @@ function useShipmentsTabModel({
     return () => {
       cancelled = true
     }
-  }, [setError, setSelectedTypeNetId, setTransporterTypes, t])
+  }, [
+    setError,
+    setLoadedTypeNetId,
+    setSelectedTransporterNetId,
+    setSelectedTypeNetId,
+    setTransporters,
+    setTransporterTypes,
+    t,
+  ])
 
   useEffect(() => {
     if (!selectedTypeNetId) {
@@ -217,10 +233,18 @@ function useShipmentsTabModel({
         }
 
         setTransporters(result)
-        setSelectedTransporterNetId(result[0]?.NetUid || null)
+        setLoadedTypeNetId(typeNetId)
+        setSelectedTransporterNetId((current) => {
+          if (current && result.some((item) => item.NetUid === current)) {
+            return current
+          }
+
+          return result[0]?.NetUid || null
+        })
       } catch (loadError) {
         if (!cancelled) {
           setTransporters([])
+          setLoadedTypeNetId(typeNetId)
           setSelectedTransporterNetId(null)
           setError(loadError instanceof Error ? loadError.message : t('Не вдалося виконати запит'))
         }
@@ -232,10 +256,21 @@ function useShipmentsTabModel({
     return () => {
       cancelled = true
     }
-  }, [selectedTypeNetId, setError, setSelectedTransporterNetId, setTransporters, t])
+  }, [selectedTypeNetId, setError, setLoadedTypeNetId, setSelectedTransporterNetId, setTransporters, t])
+
+  const isTransporterReady = useMemo(
+    () =>
+      Boolean(
+        selectedTypeNetId &&
+          loadedTypeNetId === selectedTypeNetId &&
+          selectedTransporterNetId &&
+          transporters.some((item) => item.NetUid === selectedTransporterNetId),
+      ),
+    [loadedTypeNetId, selectedTransporterNetId, selectedTypeNetId, transporters],
+  )
 
   useEffect(() => {
-    if (!selectedTransporterNetId || filterError) {
+    if (!isTransporterReady || !selectedTransporterNetId || filterError) {
       setShipmentList({ ShipmentListItems: [] })
 
       return
@@ -293,6 +328,7 @@ function useShipmentsTabModel({
       cancelled = true
     }
   }, [
+    isTransporterReady,
     selectedTransporterNetId,
     filterDraft.from,
     filterDraft.to,
@@ -305,6 +341,17 @@ function useShipmentsTabModel({
     setShipmentList,
     t,
   ])
+
+  function changeSelectedTypeNetId(nextTypeNetId: string | null) {
+    if (nextTypeNetId === selectedTypeNetId) {
+      return
+    }
+
+    setSelectedTypeNetId(nextTypeNetId)
+    setTransporters([])
+    setLoadedTypeNetId(null)
+    setSelectedTransporterNetId(null)
+  }
 
   function refreshList() {
     reload()
@@ -648,7 +695,7 @@ function useShipmentsTabModel({
     setFilterDraft,
     setQtyEdits,
     setSelectedTransporterNetId,
-    setSelectedTypeNetId,
+    setSelectedTypeNetId: changeSelectedTypeNetId,
     shipmentList,
     transporters,
     transporterTypes,

@@ -1,8 +1,8 @@
 import { getImportedDocumentLockReason } from '../../shared/accounting/importedDocumentLock'
-import type { PaymentRegisterTransfer } from './types'
+import type { PaymentRegisterCurrencyExchange, PaymentRegisterTransfer } from './types'
 
 export function getTransferCancelUnavailableReason(
-  transfer: PaymentRegisterTransfer,
+  transfer: PaymentRegisterTransfer | PaymentRegisterCurrencyExchange,
   t: (key: string) => string,
   now: Date = new Date(),
 ): string | null {

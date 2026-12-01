@@ -1,5 +1,5 @@
 import { readPhysicalQuantityExceptions, type PhysicalQuantityException } from '../../../shared/ui/product-movement-history/physicalQuantityExceptions'
-import type { ReportDataset, ReportGroupingItem, ReportRequestBody, ReportSelection, ReportSelectedValue } from '../types'
+import type { ReportDataset, ReportFilterExpression, ReportFilterNode, ReportGroupingItem, ReportRequestBody, ReportSelection, ReportSelectedValue } from '../types'
 import { analysisHierarchyIdentity, requestCurrentVparivanieAnalysis } from './currentVparivanieAnalysis'
 import { exactId as exactEntityId } from './exactId'
 import { readPhysicalCoverage, type PhysicalCoverage } from '../../../shared/ui/product-movement-history/physicalCoverage'
@@ -7,6 +7,7 @@ import { isCurrentVparivanieDataset, currentVparivanieFullScope, CURRENT_VPARIVA
   isCurrentVparivanieStockAnchor, type CurrentVparivanieStockAnchor } from './currentVparivanie'
 import { CURRENT_VPARIVANIE_V2_COLUMNS, type CurrentVparivanieV2Cell,
   type CurrentVparivanieV2Row } from './currentVparivanieV2'
+import { filterTreeEntries, readReportFilterExpression, requestFilterExpression } from './reportFilterExpression'
 
 type CurrentRegionalSummary = {
   HasPeriod: true; IsCurrentSnapshot: false; PeriodFrom: string; PeriodTo: string
@@ -61,15 +62,117 @@ function regionalSelection(selection: ReportSelection): ReportSelection | null {
     const group = values('group', 4)
     return group ? { ...selection, SelectedField: { Type: 4, Name: 'ProductGroup' }, FilterCondition: { Type: 6, Name: 'У групі' }, Values: group } : null
   }
-  if (field === 75 && condition === 0 && selection.Values.length === 1) {
+  if ((field === 5 || field === 75) && condition === 0 && selection.Values.length === 1) {
     const items = values('item')
     return items ? { ...selection, Values: items } : null
   }
-  if ((field === 1 || field === 5 || field === 21) && [0, 2].includes(condition)) {
+  if ((field === 1 || field === 21) && [0, 2].includes(condition)) {
     const items = values('item')
     return items ? { ...selection, Values: items } : null
   }
   return null
+}
+
+type RegionalMergeTerm = { kind: 1 | 2; children: RegionalMergeTerm[] } | { kind: 3; leaf: ReportSelection }
+const REGIONAL_CONDITION_NAMES: Record<number, string> = {
+  2: 'У списку',
+  3: 'В групі зі списку',
+  4: 'Не у списку',
+  5: 'Не в групі зі списку',
+}
+const regionalMergeTarget = (kind: 1 | 2, condition: number) =>
+  kind === 2
+    ? ([0, 2].includes(condition) ? 2 : [3, 6].includes(condition) ? 3 : null)
+    : ([1, 4].includes(condition) ? 4 : [5, 7].includes(condition) ? 5 : null)
+
+function mergeRegionalTerm(term: RegionalMergeTerm): RegionalMergeTerm {
+  if (term.kind === 3) return term
+  const children = term.children.map(mergeRegionalTerm)
+  const merged: RegionalMergeTerm[] = [], taken = new Set<number>()
+  children.forEach((child, index) => {
+    if (taken.has(index)) return
+    const target = child.kind === 3 ? regionalMergeTarget(term.kind, child.leaf.FilterCondition.Type) : null
+    if (child.kind !== 3 || target === null) { merged.push(child); return }
+    const partners = children.flatMap((other, at) => at > index && !taken.has(at) && other.kind === 3
+      && other.leaf.SelectedField.Type === child.leaf.SelectedField.Type
+      && regionalMergeTarget(term.kind, other.leaf.FilterCondition.Type) === target ? [at] : [])
+    if (!partners.length) { merged.push(child); return }
+    partners.forEach(at => taken.add(at))
+    const rows = [child.leaf, ...partners.map(at => (children[at] as { leaf: ReportSelection }).leaf)]
+    const seen = new Set<string>()
+    const Values = rows.flatMap(row => row.Values).filter(value => {
+      const key = JSON.stringify(value.Data)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    merged.push({
+      kind: 3,
+      leaf: {
+        ...child.leaf,
+        IsChecked: true,
+        FilterCondition: { Type: target, Name: REGIONAL_CONDITION_NAMES[target] ?? String(target) },
+        Values,
+      },
+    })
+  })
+  return merged.length === 1 ? merged[0] : { kind: term.kind, children: merged }
+}
+
+function normalizeRegionalFilterInputs(request: ReportRequestBody): {
+  selections: ReportSelection[]
+  expression: ReportFilterExpression | undefined
+  preserveRawExpression: boolean
+} {
+  const source = request.selections ?? []
+  const bothKeys = Object.hasOwn(request, 'filterExpression') && Object.hasOwn(request, 'FilterExpression')
+  const raw = requestFilterExpression(request)
+  if (bothKeys) return { selections: source, expression: undefined, preserveRawExpression: true }
+  if (raw == null) return { selections: source, expression: undefined, preserveRawExpression: false }
+  const tree = readReportFilterExpression(raw)
+  if (!tree) return { selections: source, expression: undefined, preserveRawExpression: true }
+  const leaves = filterTreeEntries(tree).filter(entry => entry.node.Kind === 3)
+  const referenced = new Set<number>()
+  for (const { node } of leaves) {
+    if (node.Kind === 3) {
+      if (!source[node.SelectionIndex]) return { selections: source, expression: undefined, preserveRawExpression: true }
+      referenced.add(node.SelectionIndex)
+    }
+  }
+  if (source.some((selection, index) => selection?.IsChecked !== false && !referenced.has(index))) {
+    return { selections: source, expression: undefined, preserveRawExpression: true }
+  }
+  const toTerm = (node: ReportFilterNode): RegionalMergeTerm | null => {
+    if (node.Kind === 3) {
+      const selection = source[node.SelectionIndex]
+      return selection && selection.IsChecked !== false ? { kind: 3, leaf: selection } : null
+    }
+    const children = node.Children.flatMap(child => {
+      const term = toTerm(child)
+      return term ? [term] : []
+    })
+    return children.length ? { kind: node.Kind, children } : null
+  }
+  const parsed = toTerm(tree.Root)
+  if (!parsed) return { selections: [], expression: undefined, preserveRawExpression: false }
+  const merged = mergeRegionalTerm(parsed)
+  if (merged.kind === 3) return { selections: [merged.leaf], expression: undefined, preserveRawExpression: false }
+  if (merged.kind === 1 && merged.children.every(child => child.kind === 3)) {
+    return {
+      selections: merged.children.map(child => (child as { kind: 3; leaf: ReportSelection }).leaf),
+      expression: undefined,
+      preserveRawExpression: false,
+    }
+  }
+  const selections: ReportSelection[] = []
+  const toNode = (term: RegionalMergeTerm): ReportFilterNode => {
+    if (term.kind === 3) {
+      selections.push(term.leaf)
+      return { Kind: 3, SelectionIndex: selections.length - 1 }
+    }
+    return { Kind: term.kind, Children: term.children.map(toNode) }
+  }
+  return { selections, expression: { Version: 1, Root: toNode(merged) }, preserveRawExpression: false }
 }
 
 function axis(groups: readonly ReportGroupingItem[] | undefined, type: number, key: string, label: string): ReportGroupingItem {
@@ -78,8 +181,13 @@ function axis(groups: readonly ReportGroupingItem[] | undefined, type: number, k
 
 export function currentVparivanieRegionalRequest(request: ReportRequestBody): { request: ReportRequestBody; error: string | null } {
   try { if (!requestCurrentVparivanieAnalysis(request)) return { request, error: null } } catch { return { request, error: null } }
+  const normalized = normalizeRegionalFilterInputs(request)
   const selections: ReportSelection[] = []
-  for (const selection of request.selections ?? []) {
+  for (const selection of normalized.selections) {
+    if (normalized.preserveRawExpression && selection.IsChecked === false) {
+      selections.push(selection)
+      continue
+    }
     const reduced = regionalSelection(selection)
     if (!reduced) return { request, error: CURRENT_REGIONAL_FILTERS_ERROR }
     selections.push(reduced)
@@ -88,6 +196,11 @@ export function currentVparivanieRegionalRequest(request: ReportRequestBody): { 
   const data: ReportRequestBody = { ...request, selections, sorted: { ...sorted,
     Row: [axis(sorted.Row, 5, 'Product', 'Товар')],
     Col: [axis(sorted.Col, 74, 'CurrentVparivanieGroup', 'Показник'), axis(sorted.Col, 75, 'CurrentVparivanieCounterparty', 'Покупець (деталізація)')] } }
+  if (!normalized.preserveRawExpression) {
+    delete (data as Record<string, unknown>).filterExpression
+    delete (data as Record<string, unknown>).FilterExpression
+    if (normalized.expression) data.filterExpression = normalized.expression
+  }
   delete (data as Record<string, unknown>).currentVparivanieAnalysis
   delete (data as Record<string, unknown>).CurrentVparivanieAnalysis
   return { request: data, error: null }

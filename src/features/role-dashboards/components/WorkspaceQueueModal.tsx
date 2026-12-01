@@ -14,6 +14,7 @@ import { getDashboardQueue } from '../api/dashboardQueuesApi'
 import type { DashboardWorkspaceKey } from '../types'
 import type { WorkspaceQueue, WorkspaceQueueRequest } from '../queueTypes'
 import { readWorkspaceQueueRequest } from '../utils/metricScope'
+import { isMoneyUnit } from '../utils/metricView'
 
 const number = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 6 })
 const currencyComparison = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
@@ -21,7 +22,8 @@ const currencyComparison = new Intl.NumberFormat('en', { minimumFractionDigits: 
 export function WorkspaceQueueModal({ workspace }: { workspace: DashboardWorkspaceKey }) {
   const [params, setParams] = useSearchParams()
   const key = params.get('queue')
-  if (!key) return null
+  const view = params.get('view')
+  if (!key || (view !== null && view !== workspace)) return null
   const request = readWorkspaceQueueRequest(params, workspace)
   const close = () => {
     const next = new URLSearchParams(params)
@@ -84,7 +86,7 @@ function hasAggregateChanged(actual: number | null, unit: string, expected: stri
   if (expected === null || !Number.isFinite(Number(expected))) return false
   // Financial KPI totals use decimal.Round(..., 2, AwayFromZero); queues retain source precision.
   // Intl's default halfExpand rounding also rounds negative midpoint values away from zero.
-  if (unit === 'EUR' && actual !== null) {
+  if (isMoneyUnit(unit) && actual !== null) {
     return Number(currencyComparison.format(actual)) !== Number(currencyComparison.format(Number(expected)))
   }
   return actual !== Number(expected)

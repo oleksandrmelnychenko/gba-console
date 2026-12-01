@@ -25,6 +25,60 @@ export function compactChangedProductGroupDiscounts(
   }, [])
 }
 
+export function flattenProductGroupDiscounts(discounts: ProductGroupDiscount[] = []): ProductGroupDiscount[] {
+  return flattenDiscounts(discounts)
+}
+
+export function mergeProductGroupDiscountChanges(
+  existingDiscounts: ProductGroupDiscount[] = [],
+  changedDiscounts: ProductGroupDiscount[] = [],
+): ProductGroupDiscount[] {
+  if (changedDiscounts.length === 0) {
+    return existingDiscounts
+  }
+
+  const existingFlat = flattenDiscounts(existingDiscounts).map((discount) => ({
+    ...discount,
+    ...(Array.isArray(discount.SubProductGroupDiscounts) && discount.SubProductGroupDiscounts.length > 0
+      ? { SubProductGroupDiscounts: [] }
+      : {}),
+  }))
+  const changedFlat = flattenDiscounts(changedDiscounts)
+  const matchedChangedIndices = new Set<number>()
+
+  const updatedExisting = existingFlat.map((node) => {
+    const index = changedFlat.findIndex((candidate) => isSameProductGroupDiscount(node, candidate))
+
+    if (index === -1) {
+      return node
+    }
+
+    matchedChangedIndices.add(index)
+    return {
+      ...node,
+      ...changedFlat[index],
+    }
+  })
+
+  const appended = changedFlat.filter((_, index) => !matchedChangedIndices.has(index))
+
+  return appended.length > 0 ? [...updatedExisting, ...appended] : updatedExisting
+}
+
+function isSameProductGroupDiscount(left: ProductGroupDiscount, right: ProductGroupDiscount): boolean {
+  const leftGroup = readProductGroup(left.ProductGroup)
+  const rightGroup = readProductGroup(right.ProductGroup)
+
+  if (leftGroup.NetUid && rightGroup.NetUid) {
+    return leftGroup.NetUid === rightGroup.NetUid
+  }
+
+  const leftGroupId = getDiscountProductGroupId(left)
+  const rightGroupId = getDiscountProductGroupId(right)
+
+  return typeof leftGroupId === 'number' && typeof rightGroupId === 'number' && leftGroupId === rightGroupId
+}
+
 export function toSaveDiscount(discount: ProductGroupDiscount): ProductGroupDiscount {
   const productGroupId = getDiscountProductGroupId(discount)
 

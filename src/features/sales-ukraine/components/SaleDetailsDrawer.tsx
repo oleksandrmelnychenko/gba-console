@@ -158,7 +158,10 @@ function SaleDetailsContent({
   const isChangedAddress = city !== originalCity || department !== originalDepartment
   const isChangedRecipient = recipientName !== originalName || mobilePhone !== originalPhone
 
-  const selectedTransporter = transporters.find((item) => getTransporterValue(item) === transporterId) || sale.Transporter
+  const selectedTransporter = transporterId
+    ? transporters.find((item) => getTransporterValue(item) === transporterId)
+      ?? (getTransporterValue(sale.Transporter) === transporterId ? sale.Transporter : undefined)
+    : undefined
 
   // Live sale/shipment state used as the baseline for transporter edit history.
   const currentCarrier = {
@@ -171,7 +174,9 @@ function SaleDetailsContent({
     IsCashOnDelivery: isCashOnDelivery,
     MobilePhone: mobilePhone,
     Number: hasOwnTtn ? ownTtnNumber : '',
-    ShipmentDate: shipmentDate ? new Date(shipmentDate).toISOString() : sale.ShipmentDate,
+    ShipmentDate: showShipmentDate
+      ? (shipmentDate ? toLocalDateTimePayload(shipmentDate) : undefined)
+      : sale.ShipmentDate,
     Transporter: selectedTransporter,
     TTN: ttn,
     TtnPDFPath: sale.CustomersOwnTtn?.TtnPDFPath,
@@ -257,8 +262,8 @@ function SaleDetailsContent({
       payload.DeliveryRecipientAddressId = 0
     }
 
-    if (showShipmentDate && shipmentDate) {
-      payload.ShipmentDate = new Date(shipmentDate).toISOString()
+    if (showShipmentDate) {
+      payload.ShipmentDate = shipmentDate ? toLocalDateTimePayload(shipmentDate) : undefined
     }
 
     if (hasOwnTtn) {
@@ -994,14 +999,54 @@ function getUserName(entry: SalesUkraineUpdateDataCarrier): string {
   return user ? [user.FirstName, user.LastName].filter(Boolean).join(' ').trim() : ''
 }
 
-function toDateInput(value?: Date | string): string {
+function parseLocalCalendarDate(value?: Date | string): Date | null {
   if (!value) {
-    return ''
+    return null
   }
 
-  const date = new Date(value)
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value
+  }
 
-  if (Number.isNaN(date.getTime())) {
+  const trimmed = value.trim()
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+
+  if (dateOnlyMatch) {
+    const localDate = new Date(
+      Number(dateOnlyMatch[1]),
+      Number(dateOnlyMatch[2]) - 1,
+      Number(dateOnlyMatch[3]),
+      0,
+      0,
+      0,
+      0,
+    )
+
+    return Number.isNaN(localDate.getTime()) ? null : localDate
+  }
+
+  const date = new Date(trimmed)
+
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function toLocalDateTimePayload(value: string): string | undefined {
+  const date = parseLocalCalendarDate(value)
+
+  if (!date) {
+    return undefined
+  }
+
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${date.getFullYear()}-${month}-${day}T00:00:00`
+}
+
+function toDateInput(value?: Date | string): string {
+  const date = parseLocalCalendarDate(value)
+
+  if (!date) {
     return ''
   }
 
@@ -1012,13 +1057,9 @@ function toDateInput(value?: Date | string): string {
 }
 
 function formatDate(value?: Date | string): string {
-  if (!value) {
-    return ''
-  }
+  const date = parseLocalCalendarDate(value)
 
-  const date = new Date(value)
-
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('uk-UA')
+  return date ? date.toLocaleDateString('uk-UA') : ''
 }
 
 function formatDateTime(value?: Date | string): string {

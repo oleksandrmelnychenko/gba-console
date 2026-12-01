@@ -598,9 +598,9 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
     }
 
     try {
-      const invoicePayload: SpecificationSupplyInvoice = {
-        ...(invoice as unknown as SpecificationSupplyInvoice),
-        DateCustomDeclaration: dateCustomDeclaration ? formatLocalInputDateTime(dateCustomDeclaration) : formatLocalInputDateTime(),
+      const invoicePayload: SupplyInvoice = {
+        ...invoice,
+        DateCustomDeclaration: dateCustomDeclaration ? formatLocalInputDateTime(dateCustomDeclaration) : null,
         NumberCustomDeclaration: numberCustomDeclaration,
         SupplyInvoiceDeliveryDocuments: (invoice.SupplyInvoiceDeliveryDocuments || []).map((document, index) => {
           const draft = existingDocuments.find((item) => item.id === getDeliveryDocumentDraftId(document, index))
@@ -609,11 +609,13 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
         }),
         SupplyOrganization: documentOrganizationForSave,
         SupplyOrganizationAgreement: documentAgreementForSave,
+        SupplyOrganizationAgreementId: documentAgreementForSave?.Id ?? null,
+        SupplyOrganizationId: documentOrganizationForSave?.Id ?? null,
       }
       const files = newDocuments.map((document) => document.file).filter((file): file is File => Boolean(file))
 
       const updatedOrder = await addDeliveryDocumentsToDirectSupplyInvoiceForSpecifications(
-        invoicePayload as unknown as SupplyInvoice,
+        invoicePayload,
         files,
       )
       const updatedInvoice = await getSupplyInvoiceItemsForSpecifications(invoice.NetUid)
@@ -1206,9 +1208,19 @@ function getDeliveryDocumentDraftId(document: SupplyInvoiceDeliveryDocument, ind
 }
 
 function getInvoiceCustomDeclarationDate(invoice: SupplyInvoice): string {
-  return invoice.DateCustomDeclaration
-    ? formatLocalDate(new Date(invoice.DateCustomDeclaration))
-    : formatLocalDate(new Date())
+  if (!invoice.DateCustomDeclaration) {
+    return ''
+  }
+
+  if (typeof invoice.DateCustomDeclaration === 'string') {
+    const datePrefix = invoice.DateCustomDeclaration.trim().match(/^(\d{4}-\d{2}-\d{2})/)
+    if (datePrefix) {
+      return datePrefix[1]
+    }
+  }
+
+  const parsed = new Date(invoice.DateCustomDeclaration)
+  return Number.isNaN(parsed.getTime()) ? '' : formatLocalDate(parsed)
 }
 
 function isValidDateInputValue(value: string): boolean {

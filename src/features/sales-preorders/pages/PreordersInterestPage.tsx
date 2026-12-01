@@ -1,7 +1,7 @@
 import { TableChip } from '../../../shared/ui/TableChip'
-import { Anchor, Button, Center, Stack, Text } from '@mantine/core'
-import { RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Alert, Anchor, Button, Center, Stack, Text } from '@mantine/core'
+import { CircleAlert, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
@@ -79,35 +79,44 @@ function PreordersInterestPageContent() {
   const { can } = usePermissions()
   const canOpenProductDetails = can(PermissionKeys.ProductsAssortment.Page.View)
   const [preOrders, setPreOrders] = useValueState<PreOrder[]>([])
-  const [offset, setOffset] = useValueState(0)
+  const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [isLoadingMore, setLoadingMore] = useValueState(false)
   const [hasMore, setHasMore] = useValueState(false)
   const [reloadToken, setReloadToken] = useValueState(0)
   const [productCardNetId, setProductCardNetId] = useState<string | null>(null)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
+  const requestGenerationRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    const generation = ++requestGenerationRef.current
 
     const load = async () => {
-      if (offset === 0) {
-        setLoading(true)
-      } else {
-        setLoadingMore(true)
-      }
+      setLoading(true)
+      setLoadingMore(false)
+      setError(null)
 
       try {
-        const result = await getPreorders({ limit: PREORDERS_PAGE_SIZE, offset })
+        const result = await getPreorders({ limit: PREORDERS_PAGE_SIZE, offset: 0 })
 
-        if (!cancelled) {
-          setPreOrders((previous) => (offset === 0 ? result : [...previous, ...result]))
+        if (!cancelled && requestGenerationRef.current === generation) {
+          setPreOrders(result)
           setHasMore(result.length === PREORDERS_PAGE_SIZE)
         }
+      } catch (loadError) {
+        if (!cancelled && requestGenerationRef.current === generation) {
+          setPreOrders([])
+          setHasMore(false)
+          setError(
+            loadError instanceof Error && loadError.message.trim()
+              ? loadError.message
+              : t('Не вдалося завантажити передзамовлення'),
+          )
+        }
       } finally {
-        if (!cancelled) {
+        if (!cancelled && requestGenerationRef.current === generation) {
           setLoading(false)
-          setLoadingMore(false)
         }
       }
     }
@@ -117,17 +126,44 @@ function PreordersInterestPageContent() {
     return () => {
       cancelled = true
     }
-  }, [offset, reloadToken, setHasMore, setLoading, setLoadingMore, setPreOrders])
+  }, [reloadToken, setError, setHasMore, setLoading, setLoadingMore, setPreOrders, t])
 
   const refresh = useCallback(() => {
-    setOffset(0)
     setReloadToken((token) => token + 1)
-  }, [setOffset, setReloadToken])
+  }, [setReloadToken])
 
   useRealtimeEvent(realtimeEvents.preOrderAdded, refresh)
 
-  const loadMore = () => {
-    setOffset((current) => current + PREORDERS_PAGE_SIZE)
+  const loadMore = async () => {
+    if (isLoading || isLoadingMore) {
+      return
+    }
+
+    const generation = requestGenerationRef.current
+    const nextOffset = preOrders.length
+    setLoadingMore(true)
+    setError(null)
+
+    try {
+      const result = await getPreorders({ limit: PREORDERS_PAGE_SIZE, offset: nextOffset })
+
+      if (requestGenerationRef.current === generation) {
+        setPreOrders((previous) => [...previous, ...result])
+        setHasMore(result.length === PREORDERS_PAGE_SIZE)
+      }
+    } catch (loadError) {
+      if (requestGenerationRef.current === generation) {
+        setError(
+          loadError instanceof Error && loadError.message.trim()
+            ? loadError.message
+            : t('Не вдалося завантажити передзамовлення'),
+        )
+      }
+    } finally {
+      if (requestGenerationRef.current === generation) {
+        setLoadingMore(false)
+      }
+    }
   }
 
   const columns = useMemo<DataTableColumn<PreOrder>[]>(
@@ -268,6 +304,12 @@ function PreordersInterestPageContent() {
           </div>
           <div ref={setTableToolbarSlot} className="app-filter-table-toolbar-slot preorders-interest-table-toolbar-slot" />
         </div>
+
+        {error && (
+          <Alert className="console-table-alert" color="red" icon={<CircleAlert size={16} />} title={t('Помилка')}>
+            {error}
+          </Alert>
+        )}
 
         <div className="preorders-interest-page__table">
           <DataTable

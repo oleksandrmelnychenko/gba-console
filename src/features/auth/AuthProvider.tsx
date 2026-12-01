@@ -38,8 +38,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [runtimePermissionKeys, setRuntimePermissionKeys] = useState<RuntimePermissionKeys>(null)
   const [isPermissionsLoading, setPermissionsLoading] = useState(false)
   const permissionRequestRef = useRef(0)
+  const isEnrichingRef = useRef(false)
+  const locationRef = useRef(location)
 
   const syncSession = useCallback(() => {
+    if (isEnrichingRef.current) {
+      return
+    }
     setSession(readSession())
   }, [])
 
@@ -113,33 +118,50 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const unauthorizedLogoutRef = useRef(logoutAfterUnauthorized)
 
   useEffect(() => {
+    locationRef.current = location
     syncSessionRef.current = syncSession
     logoutRef.current = logout
     unauthorizedLogoutRef.current = logoutAfterUnauthorized
-  }, [logout, logoutAfterUnauthorized, syncSession])
+  }, [location, logout, logoutAfterUnauthorized, syncSession])
 
   const enrichSession = useCallback(async (baseSession: AuthSession): Promise<AuthSession> => {
-    saveSession(baseSession)
-    setSession(baseSession)
+    isEnrichingRef.current = true
 
-    const [user] = await Promise.all([
-      getCurrentUserProfile(baseSession),
-      refreshPermissions({ blocking: true, clearOnError: true }),
-    ])
-    const latestExpiry = readSession()?.accessTokenExpiresAt ?? baseSession.accessTokenExpiresAt
-    const nextSession = user
-      ? {
-          ...baseSession,
-          accessTokenExpiresAt: latestExpiry,
-          user,
-          userNetUid: baseSession.userNetUid || user.NetUid,
-        }
-      : { ...baseSession, accessTokenExpiresAt: latestExpiry }
+    try {
+      saveSession(baseSession)
 
-    saveSession(nextSession)
-    setSession(nextSession)
+      const [user] = await Promise.all([
+        getCurrentUserProfile(baseSession),
+        refreshPermissions({ blocking: true, clearOnError: true }),
+      ])
+      const latestStored = readSession()
+      const latestExpiry = latestStored?.accessTokenExpiresAt ?? baseSession.accessTokenExpiresAt
+      // A token refresh may have rotated CSRF while the profile was loading; keep
+      // the newest token for the same owner instead of reverting to the login one.
+      const latestCsrfToken =
+        latestStored?.csrfToken
+        && (!baseSession.userNetUid || latestStored.userNetUid === baseSession.userNetUid)
+          ? latestStored.csrfToken
+          : baseSession.csrfToken
+      const nextSession = user
+        ? {
+            ...baseSession,
+            accessTokenExpiresAt: latestExpiry,
+            csrfToken: latestCsrfToken,
+            user,
+            userNetUid: baseSession.userNetUid || user.NetUid,
+          }
+        : { ...baseSession, accessTokenExpiresAt: latestExpiry, csrfToken: latestCsrfToken }
 
-    return nextSession
+      isEnrichingRef.current = false
+      saveSession(nextSession)
+      setSession(nextSession)
+
+      return nextSession
+    } catch (error) {
+      isEnrichingRef.current = false
+      throw error
+    }
   }, [refreshPermissions])
 
   useEffect(() => startSessionRefreshScheduler(), [])
@@ -195,6 +217,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (serverSession) {
           await enrichSession(serverSession)
         } else {
+          rememberAuthReturnPath(locationRef.current)
           clearSession()
           permissionRequestRef.current += 1
           setSession(null)
@@ -203,6 +226,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         }
       } catch {
         if (!cancelled) {
+          rememberAuthReturnPath(locationRef.current)
           clearSession()
           permissionRequestRef.current += 1
           setSession(null)
@@ -247,6 +271,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
           const nextSession = await enrichSession(await signIn(username, password))
           setSession(nextSession)
           navigate(consumeAuthReturnPath(), { replace: true })
+        } catch (error) {
+          clearSession()
+          permissionRequestRef.current += 1
+          setSession(null)
+          setRuntimePermissionKeys(null)
+          setPermissionsLoading(false)
+          throw error
         } finally {
           setLoading(false)
         }

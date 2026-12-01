@@ -14,7 +14,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Save, X } from 'lucide-react'
-import { useEffect, useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DocumentDetailChip, DocumentDetailLayout, DocumentDetailSummary, DocumentDetailMetric, DocumentDetailSection, DocumentDetailRow } from '../../../shared/ui/document-detail/DocumentDetail'
 import './company-car-road-list-form.css'
@@ -51,6 +51,7 @@ type RoadListFormState = {
 }
 
 type RoadListModalState = {
+  baseRoadList: CompanyCarRoadList | null
   calculated: CompanyCarRoadList | null
   drivers: CompanyCarRoadListDriver[]
   error: string | null
@@ -65,7 +66,7 @@ type RoadListModalState = {
 
 type RoadListModalAction =
   | { type: 'add-driver'; driver: CompanyCarRoadListDriver }
-  | { type: 'calculated'; calculated: CompanyCarRoadList | null }
+  | { type: 'calculated'; calculated: CompanyCarRoadList | null; kmSignature: string }
   | { type: 'failed'; error: string }
   | { type: 'finished-saving' }
   | { type: 'loaded-outcome-orders'; outcomeOrders: OutcomePaymentOrder[] }
@@ -111,6 +112,7 @@ export function CompanyCarRoadListFormModal({
     outcomeOrders,
     outcomeOrdersLoaded,
     selectedOutcomeNetUid,
+    selectedOutcomeOrder,
     userOptions,
     userSearchValue,
     addDriver,
@@ -172,7 +174,7 @@ export function CompanyCarRoadListFormModal({
           label={t('Виберіть вихідну статтю бюджету')}
           placeholder={t('Видаткова стаття бюджету')}
           value={selectedOutcomeNetUid || null}
-          withAsterisk={isEditMode}
+          withAsterisk
           onChange={selectOutcome}
         />
 
@@ -207,7 +209,7 @@ export function CompanyCarRoadListFormModal({
 
         <RoadListFormFooter
           calculated={calculated}
-          isSaveDisabled={!canSave || Boolean(outcomeError) || !calculated}
+          isSaveDisabled={!canSave || !selectedOutcomeOrder || Boolean(outcomeError) || !calculated}
           isSaving={isSaving}
           onClose={onClose}
           onSave={handleSave}
@@ -247,7 +249,8 @@ function useRoadListFormModel({
     users,
   } = state
   const [debouncedUserSearchValue] = useDebouncedValue(userSearchValue, USER_SEARCH_DEBOUNCE_MS)
-  const [debouncedForm] = useDebouncedValue(form, CALCULATE_DEBOUNCE_MS)
+  const kmSignature = getKilometersSignature(form)
+  const [debouncedKmSignature] = useDebouncedValue(kmSignature, CALCULATE_DEBOUNCE_MS)
 
   const editedRoadList = roadList
   const isEditMode = Boolean(editedRoadList?.Id || editedRoadList?.NetUid)
@@ -265,7 +268,9 @@ function useRoadListFormModel({
     () => resolveSelectedOutcomeOrder(outcomeOrders, selectedOutcomeNetUid, editedRoadList?.OutcomePaymentOrder),
     [editedRoadList, outcomeOrders, selectedOutcomeNetUid],
   )
-  const outcomeError = isEditMode && !selectedOutcomeOrder ? t('Виберіть вихідну статтю бюджету') : null
+  const outcomeError = (isEditMode || outcomeOrdersLoaded) && !selectedOutcomeOrder
+    ? t('Виберіть вихідну статтю бюджету')
+    : null
 
   useEffect(() => {
     if (!opened) {
@@ -329,21 +334,33 @@ function useRoadListFormModel({
     }
   }, [canSave, debouncedUserSearchValue, opened, t])
 
+  const calculateContextRef = useRef({
+    drivers,
+    form,
+    outcomeOrder: selectedOutcomeOrder,
+  })
+  useEffect(() => {
+    calculateContextRef.current = {
+      drivers,
+      form,
+      outcomeOrder: selectedOutcomeOrder,
+    }
+  }, [drivers, form, selectedOutcomeOrder])
+
   useEffect(() => {
     if (!opened || !canSave || !companyCarNetUid) {
       return
     }
 
-    const mileage = parseDecimal(debouncedForm.mileage)
-    const inCity = parseDecimal(debouncedForm.inCityKilometers)
-    const outsideCity = parseDecimal(debouncedForm.outsideCityKilometers)
-    const mixed = parseDecimal(debouncedForm.mixedModeKilometers)
+    const { inCity, mileage, mixed, outsideCity } = parseKilometersSignature(debouncedKmSignature)
 
     if (!mileage && !inCity && !outsideCity && !mixed) {
       return
     }
 
     let cancelled = false
+    const requestKmSignature = debouncedKmSignature
+    const context = calculateContextRef.current
 
     const calculateRoadList = isEditMode
       ? calculateCompanyCarRoadListForEdit
@@ -353,15 +370,25 @@ function useRoadListFormModel({
       buildRoadListPayload({
         baseRoadList: editedRoadList,
         companyCar: effectiveCompanyCar,
-        drivers,
-        form: debouncedForm,
-        outcomeOrder: selectedOutcomeOrder,
+        drivers: context.drivers,
+        form: {
+          ...context.form,
+          inCityKilometers: String(inCity),
+          mileage: String(mileage),
+          mixedModeKilometers: String(mixed),
+          outsideCityKilometers: String(outsideCity),
+        },
+        outcomeOrder: context.outcomeOrder,
         responsible: effectiveResponsible,
       }),
     )
       .then((result) => {
         if (!cancelled) {
-          dispatchState({ calculated: result, type: 'calculated' })
+          dispatchState({
+            calculated: result,
+            kmSignature: requestKmSignature,
+            type: 'calculated',
+          })
         }
       })
       .catch((calculateError: unknown) => {
@@ -376,7 +403,7 @@ function useRoadListFormModel({
     return () => {
       cancelled = true
     }
-  }, [canSave, companyCar, companyCarNetUid, debouncedForm, drivers, editedRoadList, effectiveCompanyCar, effectiveResponsible, isEditMode, opened, selectedOutcomeOrder, t])
+  }, [canSave, companyCarNetUid, debouncedKmSignature, editedRoadList, effectiveCompanyCar, effectiveResponsible, isEditMode, opened, t])
 
   const outcomeOptions = useMemo(
     () => toSelectOptions(outcomeOrders, (order) => order.Number),
@@ -435,8 +462,8 @@ function useRoadListFormModel({
         return
       }
 
-      if (outcomeError) {
-        dispatchState({ error: outcomeError, type: 'failed' })
+      if (!selectedOutcomeOrder) {
+        dispatchState({ error: t('Виберіть вихідну статтю бюджету'), type: 'failed' })
         return
       }
 
@@ -485,6 +512,7 @@ function useRoadListFormModel({
     outcomeOrders,
     outcomeOrdersLoaded,
     selectedOutcomeNetUid,
+    selectedOutcomeOrder,
     userOptions,
     userSearchValue,
     addDriver,
@@ -645,6 +673,7 @@ function createRoadListModalState(): RoadListModalState {
 
 function createRoadListModalStateFrom(roadList: CompanyCarRoadList | null): RoadListModalState {
   return {
+    baseRoadList: roadList,
     calculated: roadList,
     drivers: Array.isArray(roadList?.CompanyCarRoadListDrivers) ? roadList.CompanyCarRoadListDrivers : [],
     error: null,
@@ -667,6 +696,9 @@ function roadListModalReducer(state: RoadListModalState, action: RoadListModalAc
         userSearchValue: '',
       }
     case 'calculated':
+      if (getKilometersSignature(state.form) !== action.kmSignature) {
+        return state
+      }
       return {
         ...state,
         calculated: action.calculated,
@@ -694,15 +726,33 @@ function roadListModalReducer(state: RoadListModalState, action: RoadListModalAc
         ...state,
         users: action.users,
       }
-    case 'patch-form':
+    case 'patch-form': {
+      const nextForm = {
+        ...state.form,
+        ...action.patch,
+      }
+      const kmChanged = getKilometersSignature(nextForm) !== getKilometersSignature(state.form)
+      const isZeroKm = isZeroKilometersForm(nextForm)
+      const nextCalculated = !kmChanged
+        ? state.calculated
+        : isZeroKm && (state.baseRoadList?.Id || state.baseRoadList?.NetUid)
+          ? {
+            ...state.baseRoadList,
+            FuelAmount: 0,
+            InCityKilometers: 0,
+            Mileage: 0,
+            MixedModeKilometers: 0,
+            OutsideCityKilometers: 0,
+            TotalKilometers: 0,
+          }
+          : null
+
       return {
         ...state,
-        calculated: null,
-        form: {
-          ...state.form,
-          ...action.patch,
-        },
+        calculated: nextCalculated,
+        form: nextForm,
       }
+    }
     case 'remove-driver':
       if (!action.driver.Id && !action.driver.NetUid) {
         return {
@@ -770,9 +820,38 @@ function buildRoadListPayload({
     Mileage: parseDecimal(form.mileage),
     MixedModeKilometers: parseDecimal(form.mixedModeKilometers),
     OutcomePaymentOrder: outcomeOrder,
+    OutcomePaymentOrderId: outcomeOrder?.Id,
     OutsideCityKilometers: parseDecimal(form.outsideCityKilometers),
     Responsible: responsible,
   }
+}
+
+function getKilometersSignature(form: RoadListFormState): string {
+  return [
+    parseDecimal(form.mileage),
+    parseDecimal(form.inCityKilometers),
+    parseDecimal(form.outsideCityKilometers),
+    parseDecimal(form.mixedModeKilometers),
+  ].join('|')
+}
+
+function parseKilometersSignature(signature: string): {
+  inCity: number
+  mileage: number
+  mixed: number
+  outsideCity: number
+} {
+  const [mileage = 0, inCity = 0, outsideCity = 0, mixed = 0] = signature.split('|').map(Number)
+  return { inCity, mileage, mixed, outsideCity }
+}
+
+function isZeroKilometersForm(form: RoadListFormState): boolean {
+  return (
+    parseDecimal(form.mileage) === 0
+    && parseDecimal(form.inCityKilometers) === 0
+    && parseDecimal(form.outsideCityKilometers) === 0
+    && parseDecimal(form.mixedModeKilometers) === 0
+  )
 }
 
 function toUserProfile(user: { Id?: number; NetUid?: string; FirstName?: string; LastName?: string; FullName?: string } | null): UserProfile | null {

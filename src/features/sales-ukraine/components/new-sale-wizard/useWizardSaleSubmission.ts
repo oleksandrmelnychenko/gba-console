@@ -393,6 +393,7 @@ export function useWizardSaleSubmission({
     const selfCheckoutPayload = isSelfCheckout(value.transporter)
     const recipientId = selfCheckoutPayload ? null : getPositiveId(value.recipient?.Id)
     const addressId = selfCheckoutPayload ? null : getPositiveId(value.address?.Id)
+    const resolvedTransporter = value.transporter ?? current.Transporter
     const payload: SalesUkraineSale & { IsEdited?: boolean } = {
       ...current,
       RegistrarStorageId: value.registrarStorageId ?? current.RegistrarStorageId,
@@ -412,7 +413,8 @@ export function useWizardSaleSubmission({
       DeliveryRecipientAddressId: addressId,
       DeliveryRecipientId: recipientId,
       IsCashOnDelivery: selfCheckoutPayload ? false : value.isCashOnDelivery,
-      Transporter: value.transporter ?? current.Transporter,
+      Transporter: resolvedTransporter,
+      TransporterId: getPositiveId(resolvedTransporter?.Id) ?? undefined,
     }
 
     payload.CustomersOwnTtn = value.hasOwnTtn
@@ -1000,9 +1002,7 @@ export function useWizardSaleSubmission({
             : await runFinalFileMutation(
                 'sale-update-file',
                 pendingFinalFileMode,
-                pendingFinalFileMode === 'submit'
-                  ? submitSaleFromData
-                  : updateSaleFromData,
+                submitSaleFromData,
                 undefined,
                 value.ttnFile,
               )
@@ -1133,7 +1133,27 @@ export function useWizardSaleSubmission({
   }
 
   async function saveSale(): Promise<boolean> {
-    if (!sale || busyRef.current || isMergedMode) {
+    if (!sale || busyRef.current || isMergedMode || splitItems.length > 0) {
+      return false
+    }
+
+    if (submitPermissionDenied) {
+      notifications.show({ color: 'red', message: effectiveSubmitDeniedReason })
+
+      return false
+    }
+
+    if (
+      createSaleSubmissionRef.current ||
+      mergedSaleSubmissionRef.current ||
+      fileMutationSubmissionRef.current ||
+      blockedFileMutationRef.current
+    ) {
+      notifications.show({
+        color: 'orange',
+        message: t('Спочатку перевірте результат попередньої операції'),
+      })
+
       return false
     }
 
@@ -1150,7 +1170,7 @@ export function useWizardSaleSubmission({
       const result = await runFinalFileMutation(
         'sale-update-file',
         'save',
-        updateSaleFromData,
+        submitSaleFromData,
         payload,
         value.ttnFile,
       )

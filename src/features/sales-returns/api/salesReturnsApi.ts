@@ -33,10 +33,10 @@ export const MIN_SALES_FOR_RETURN_PRODUCT_SEARCH_LENGTH = 4
 export async function getSaleReturns(params: SalesReturnsSearchParams): Promise<SalesReturn[]> {
   const result = await apiRequest<unknown>('/sales/returns/all/filtered', {
     query: {
-      from: params.from,
+      from: toDateTimeQuery(params.from, 'start'),
       limit: params.limit,
       offset: params.offset,
-      to: params.to,
+      to: toDateTimeQuery(params.to, 'end'),
       value: params.value?.trim() || '',
     },
   })

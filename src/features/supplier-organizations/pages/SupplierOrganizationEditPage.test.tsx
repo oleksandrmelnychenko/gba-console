@@ -185,4 +185,52 @@ describe('SupplierOrganizationEditPage QA', () => {
     })
     expect(createSupplierOrganizationAgreement).not.toHaveBeenCalled()
   })
+
+  it('submits merged cross-tab edits in a single save and preserves unsaved tab drafts across agreement reloads', async () => {
+    const agreement: SupplyOrganizationAgreement = {
+      Currency: { Code: 'EUR', Id: 2 },
+      ExistFrom: '2026-07-24',
+      ExistTo: '2027-07-24',
+      Name: 'Основний договір',
+      NetUid: 'agreement-1',
+      Organization: { Id: 3, Name: 'GBA' },
+      SupplyOrganizationDocuments: [],
+      SupplyOrganizationId: 1,
+    }
+    vi.mocked(getSupplierOrganizationOverviewDetails).mockResolvedValue({
+      ...EXISTING_SUPPLIER,
+      Address: 'Стара адреса',
+      BankAccount: 'UA000000',
+      SupplyOrganizationAgreements: [agreement],
+    })
+    vi.mocked(editSupplierOrganization).mockImplementation(async (payload) => payload)
+
+    renderPage('/accounting/supplier-organizations/edit/supplier-1')
+
+    const addressInput = await screen.findByRole('textbox', { name: 'Адреса' })
+    await waitFor(() => expect((addressInput as HTMLInputElement).value).toBe('Стара адреса'))
+    fireEvent.change(addressInput, { target: { value: 'Нова адреса 42' } })
+
+    // Trigger an agreement save + reload while General tab has an unsaved edit: draft must survive.
+    fireEvent.click(screen.getByRole('tab', { name: 'Договори' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Основний договір' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Зберегти' }))
+    await waitFor(() => expect(editSupplierOrganizationAgreement).toHaveBeenCalledTimes(1))
+
+    // Switch to Bank tab, edit BankAccount, and click the drawer footer «Зберегти».
+    fireEvent.click(screen.getByRole('tab', { name: 'Банківські реквізити' }))
+    const bankAccountInput = screen.getByRole('textbox', { name: 'BankAccount' })
+    fireEvent.change(bankAccountInput, { target: { value: 'UA999999999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+
+    await waitFor(() => {
+      expect(editSupplierOrganization).toHaveBeenCalledWith(expect.objectContaining({
+        Address: 'Нова адреса 42',
+        BankAccount: 'UA999999999',
+        Id: 1,
+        Name: 'Постачальник',
+        NetUid: 'supplier-1',
+      }))
+    })
+  })
 })

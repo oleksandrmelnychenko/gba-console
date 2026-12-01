@@ -26,7 +26,14 @@ export type ReportHistoryReportCount = { report: string; dataSource: number; pro
 export type ReportHistoryPage = { isHead: boolean; total: number; days: ReportHistoryDay[]; reports: ReportHistoryReportCount[]; items: ReportHistoryItem[] }
 export type ReportHistorySettings =
   | { kind: 'report' | 'regional'; data: ReportRequestBody }
-  | { kind: 'movement'; movement: StockMovementRequest; products: StockMovementLookupItem[]; groups: StockMovementLookupItem[]; storedNames: MovementStoredNames }
+  | {
+      kind: 'movement'
+      movement: StockMovementRequest
+      products: StockMovementLookupItem[]
+      groups: StockMovementLookupItem[]
+      manufacturers?: StockMovementLookupItem[]
+      storedNames: MovementStoredNames
+    }
 export type ReportHistoryUser = { userNetId: string; userName: string; own: boolean }
 export type ReportHistoryQuery = { from: string; to: string; reports?: string[]; user?: string | null; offset?: number; limit?: number }
 const KINDS: readonly ReportHistoryKind[] = ['report', 'movement', 'regional']
@@ -121,7 +128,15 @@ export async function getReportHistorySettings(id: string, signal?: AbortSignal)
     const movement = readMovement(value.Data)
     if (!movement) throw new Error('Сервер повернув некоректний запис історії.')
     const names = record(value.Names) ? value.Names : {}
-    return { kind, movement, products: readLookup(names.Products), groups: readLookup(names.Groups), storedNames: readStoredNames(value.StoredNames) }
+    const manufacturers = Array.isArray(names.Manufacturers) ? readLookup(names.Manufacturers) : undefined
+    return {
+      kind,
+      movement,
+      products: readLookup(names.Products),
+      groups: readLookup(names.Groups),
+      ...(manufacturers ? { manufacturers } : {}),
+      storedNames: readStoredNames(value.StoredNames),
+    }
   }
   return { kind, data: normalizeSavedTemplate(value as never).Data }
 }

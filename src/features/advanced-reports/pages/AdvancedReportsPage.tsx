@@ -125,6 +125,7 @@ function AdvancedReportsPageContent() {
   const [toDate, setToDate] = useValueState(() => formatLocalDate(new Date()))
   const [searchValue, setSearchValue] = useValueState('')
   const [currencyNetId, setCurrencyNetId] = useValueState('')
+  const [loadedCurrencyNetId, setLoadedCurrencyNetId] = useValueState('')
   const [paymentRegisterNetId, setPaymentRegisterNetId] = useValueState('')
   const [paymentMovementNetId, setPaymentMovementNetId] = useValueState('')
   const [page, setPage] = useValueState(1)
@@ -149,8 +150,11 @@ function AdvancedReportsPageContent() {
   const structureCalculationRequestRef = useRef(0)
 
   const selectedCurrency = useMemo(
-    () => (currencyNetId ? currencies.find((currency) => currency.NetUid === currencyNetId) : undefined),
-    [currencies, currencyNetId],
+    () =>
+      !isLoading && loadedCurrencyNetId && loadedCurrencyNetId === currencyNetId
+        ? currencies.find((currency) => currency.NetUid === loadedCurrencyNetId)
+        : undefined,
+    [currencies, currencyNetId, isLoading, loadedCurrencyNetId],
   )
   const selectedCurrencyCode = selectedCurrency?.Code || selectedCurrency?.Name
   const offset = (page - 1) * pageSize
@@ -231,9 +235,10 @@ function AdvancedReportsPageContent() {
       NegativeDifferenceAmount: 0,
       PositiveDifferenceAmount: 0,
     })
+    setLoadedCurrencyNetId('')
     setError(null)
     setLoading(false)
-  }, [setError, setLoading, setReports])
+  }, [setError, setLoadedCurrencyNetId, setLoading, setReports])
 
   const startReportsLoading = useCallback(() => {
     setLoading(true)
@@ -241,11 +246,12 @@ function AdvancedReportsPageContent() {
   }, [setError, setLoading])
 
   const setReportsLoaded = useCallback(
-    (nextReports: AdvancedReportsResponse) => {
+    (nextReports: AdvancedReportsResponse, appliedCurrencyNetId: string) => {
       setReports(nextReports)
+      setLoadedCurrencyNetId(appliedCurrencyNetId)
       setLoading(false)
     },
-    [setLoading, setReports],
+    [setLoadedCurrencyNetId, setLoading, setReports],
   )
 
   const setReportsFailed = useCallback(
@@ -255,10 +261,11 @@ function AdvancedReportsPageContent() {
         NegativeDifferenceAmount: 0,
         PositiveDifferenceAmount: 0,
       })
+      setLoadedCurrencyNetId('')
       setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити авансові звіти'))
       setLoading(false)
     },
-    [setError, setLoading, setReports, t],
+    [setError, setLoadedCurrencyNetId, setLoading, setReports, t],
   )
 
   useEffect(() => {
@@ -272,11 +279,12 @@ function AdvancedReportsPageContent() {
     }
 
     async function loadReports() {
+      const requestedCurrencyNetId = activeFilters.currencyNetId || ''
       startReportsLoading()
       try {
         const nextReports = await getAdvancedReports(activeFilters)
         if (!cancelled) {
-          setReportsLoaded(nextReports)
+          setReportsLoaded(nextReports, requestedCurrencyNetId)
         }
       } catch (loadError) {
         if (!cancelled) {

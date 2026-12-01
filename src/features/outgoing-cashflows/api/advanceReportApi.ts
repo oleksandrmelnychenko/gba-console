@@ -13,6 +13,7 @@ import type {
   SupplyOrganization,
 } from '../advanceReportTypes'
 
+const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
 const LOCAL_NET_UID_PREFIX = 'local-'
 const SUPPLY_ORGANIZATION_LOOKUP_LIMIT = 20
 
@@ -25,10 +26,19 @@ export async function getAdvanceReportOrder(netId: string): Promise<AdvanceRepor
 }
 
 export async function calculateAdvanceReportOrder(order: AdvanceReportOrder): Promise<AdvanceReportOrder | null> {
-  return calculateAdvanceReportOrderAtEndpoint(
+  const calculated = await calculateAdvanceReportOrderAtEndpoint(
     order,
     '/payments/orders/outcome/advanced-reports/edit/calculate',
   )
+
+  if (!calculated) {
+    return null
+  }
+
+  return {
+    ...calculated,
+    ...(typeof order.Amount === 'number' ? { Amount: order.Amount } : {}),
+  }
 }
 
 export async function calculateIncomeCashflowAdvanceReportOrder(
@@ -50,7 +60,7 @@ async function calculateAdvanceReportOrderAtEndpoint(
     method: 'POST',
   })
 
-  return restoreDeletedFuelings(normalizeAdvanceReportOrder(result), order)
+  return restoreCalculationLocalState(normalizeAdvanceReportOrder(result), order)
 }
 
 export async function calculateAdvanceReportDocumentStructure(
@@ -161,8 +171,31 @@ export async function calculateAdvanceReportConsumableOrder(
     method: 'POST',
   })
   const calculated = readArrayPayload(result, ['Collection', 'Items', 'ConsumablesOrders', 'Data'])[0]
+  const normalized = normalizeAdvanceReportConsumablesOrder(calculated)
 
-  return normalizeAdvanceReportConsumablesOrder(calculated)
+  if (!normalized) {
+    return null
+  }
+
+  const sourceItems = order.ConsumablesOrderItems || []
+  const calculatedItems = normalized.ConsumablesOrderItems || []
+  const restoredItems =
+    calculatedItems.length === sourceItems.length
+      ? calculatedItems.map((item, itemIndex) => ({
+          ...item,
+          NetUid: resolveCalculatedNetUid(item.NetUid, sourceItems[itemIndex]?.NetUid),
+        }))
+      : calculatedItems
+
+  return {
+    ...normalized,
+    ConsumablesOrderDocuments:
+      normalized.ConsumablesOrderDocuments?.length
+        ? normalized.ConsumablesOrderDocuments
+        : order.ConsumablesOrderDocuments,
+    ConsumablesOrderItems: restoredItems,
+    NetUid: resolveCalculatedNetUid(normalized.NetUid, order.NetUid),
+  }
 }
 
 export async function calculateAdvanceReportCompanyCarFueling(
@@ -275,13 +308,32 @@ function sanitizeAdvanceReportOrder(order: AdvanceReportOrder): AdvanceReportOrd
 }
 
 function sanitizeAdvanceReportOrderForCalculation(order: AdvanceReportOrder): AdvanceReportOrder {
+  const activeEntries = Array.isArray(order.OutcomePaymentOrderConsumablesOrders)
+    ? order.OutcomePaymentOrderConsumablesOrders
+        .filter((entry) => !entry.Deleted && !entry.ConsumablesOrder?.Deleted)
+        .map((entry) => ({
+          ...entry,
+          ConsumablesOrder: entry.ConsumablesOrder
+            ? {
+                ...entry.ConsumablesOrder,
+                ConsumablesOrderItems: (entry.ConsumablesOrder.ConsumablesOrderItems || []).filter(
+                  (item) => !item.Deleted,
+                ),
+                TotalAmount: 0,
+                TotalAmountWithoutVAT: 0,
+              }
+            : entry.ConsumablesOrder,
+        }))
+    : undefined
+
   return sanitizeAdvanceReportOrder({
     ...order,
     CompanyCarFuelings: (order.CompanyCarFuelings || []).filter((fueling) => !fueling.Deleted),
+    ...(activeEntries !== undefined ? { OutcomePaymentOrderConsumablesOrders: activeEntries } : {}),
   })
 }
 
-function restoreDeletedFuelings(
+function restoreCalculationLocalState(
   calculatedOrder: AdvanceReportOrder | null,
   sourceOrder: AdvanceReportOrder,
 ): AdvanceReportOrder | null {
@@ -289,19 +341,92 @@ function restoreDeletedFuelings(
     return null
   }
 
-  const deletedFuelings = (sourceOrder.CompanyCarFuelings || []).filter((fueling) => fueling.Deleted)
+  const allSourceEntries = sourceOrder.OutcomePaymentOrderConsumablesOrders || []
+  const activeSourceEntries = allSourceEntries.filter(
+    (entry) => !entry.Deleted && !entry.ConsumablesOrder?.Deleted,
+  )
+  const deletedSourceEntries = allSourceEntries.filter(
+    (entry) => Boolean(entry.Deleted || entry.ConsumablesOrder?.Deleted),
+  )
+  const calculatedEntries = calculatedOrder.OutcomePaymentOrderConsumablesOrders || []
+  const restoredActiveEntries =
+    calculatedEntries.length === activeSourceEntries.length
+      ? calculatedEntries.map((entry, entryIndex) => {
+          const sourceEntry = activeSourceEntries[entryIndex]
+          if (!sourceEntry) {
+            return entry
+          }
 
-  if (deletedFuelings.length === 0) {
-    return calculatedOrder
-  }
+          const sourceConsumableOrder = sourceEntry.ConsumablesOrder
+          const calculatedConsumableOrder = entry.ConsumablesOrder
+          const allSourceItems = sourceConsumableOrder?.ConsumablesOrderItems || []
+          const activeSourceItems = allSourceItems.filter((item) => !item.Deleted)
+          const deletedSourceItems = allSourceItems.filter((item) => item.Deleted)
+          const calculatedItems = calculatedConsumableOrder?.ConsumablesOrderItems || []
+          const restoredActiveItems =
+            calculatedItems.length === activeSourceItems.length
+              ? calculatedItems.map((item, itemIndex) => ({
+                  ...item,
+                  NetUid: resolveCalculatedNetUid(item.NetUid, activeSourceItems[itemIndex]?.NetUid),
+                }))
+              : calculatedItems
+          const restoredItems =
+            deletedSourceItems.length > 0
+              ? [...restoredActiveItems, ...deletedSourceItems]
+              : restoredActiveItems
+
+          return {
+            ...entry,
+            NetUid: resolveCalculatedNetUid(entry.NetUid, sourceEntry.NetUid),
+            ConsumablesOrder: calculatedConsumableOrder
+              ? {
+                  ...calculatedConsumableOrder,
+                  ConsumablesOrderDocuments:
+                    calculatedConsumableOrder.ConsumablesOrderDocuments?.length
+                      ? calculatedConsumableOrder.ConsumablesOrderDocuments
+                      : sourceConsumableOrder?.ConsumablesOrderDocuments,
+                  ConsumablesOrderItems: restoredItems,
+                  NetUid: resolveCalculatedNetUid(
+                    calculatedConsumableOrder.NetUid,
+                    sourceConsumableOrder?.NetUid,
+                  ),
+                }
+              : calculatedConsumableOrder,
+          }
+        })
+      : calculatedEntries
+  const restoredEntries =
+    deletedSourceEntries.length > 0
+      ? [...restoredActiveEntries, ...deletedSourceEntries]
+      : restoredActiveEntries
+
+  const activeSourceFuelings = (sourceOrder.CompanyCarFuelings || []).filter((fueling) => !fueling.Deleted)
+  const deletedFuelings = (sourceOrder.CompanyCarFuelings || []).filter((fueling) => fueling.Deleted)
+  const calculatedFuelings = calculatedOrder.CompanyCarFuelings || []
+  const restoredActiveFuelings =
+    calculatedFuelings.length === activeSourceFuelings.length
+      ? calculatedFuelings.map((fueling, index) => ({
+          ...fueling,
+          NetUid: resolveCalculatedNetUid(fueling.NetUid, activeSourceFuelings[index]?.NetUid),
+        }))
+      : calculatedFuelings
 
   return {
     ...calculatedOrder,
-    CompanyCarFuelings: [
-      ...(calculatedOrder.CompanyCarFuelings || []),
-      ...deletedFuelings,
-    ],
+    CompanyCarFuelings:
+      deletedFuelings.length > 0
+        ? [...restoredActiveFuelings, ...deletedFuelings]
+        : restoredActiveFuelings,
+    OutcomePaymentOrderConsumablesOrders: restoredEntries,
   }
+}
+
+function resolveCalculatedNetUid(calculatedNetUid?: string, sourceNetUid?: string): string | undefined {
+  if (calculatedNetUid && calculatedNetUid !== EMPTY_GUID) {
+    return calculatedNetUid
+  }
+
+  return sourceNetUid
 }
 
 function stripLocalNetUidFields<T>(value: T): T {

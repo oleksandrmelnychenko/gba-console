@@ -399,9 +399,10 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   } | null>(null)
   const [activeWorkbook, setActiveWorkbook] = useState<string | null>(null)
   const [useRegister, setUseRegister] = useState(false)
-  const [workbookResolving, setWorkbookResolving] = useState(false)
   const [handoff] = useState(() => peekReportHandoff())
+  const [workbookResolving, setWorkbookResolving] = useState(() => Boolean(handoff.history))
   const historyRun = useRef(handoff.history)
+  const historyAbort = useRef<AbortController | null>(null)
   const historyAction = useRef<ReportHistoryAction | null>(null)
   const [regionalHistory, setRegionalHistory] = useState<{ token: number; excel: boolean } | null>(null)
   const [movementHistory, setMovementHistory] = useState<MovementHistoryRun | null>(null)
@@ -435,7 +436,13 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const jobProgressStore = useJobProgressStore()
   const setJobProgress = jobProgressStore.set
   const jobAbort = useRef<AbortController | null>(null)
-  useEffect(() => () => jobAbort.current?.abort(REPORT_JOB_DETACHED), [])
+  useEffect(
+    () => () => {
+      jobAbort.current?.abort(REPORT_JOB_DETACHED)
+      historyAbort.current?.abort()
+    },
+    [],
+  )
   const workbookLaunchToken = useRef(0)
   const groupingOptions = useMemo(
     () =>
@@ -584,7 +591,9 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     : periodSupported
       ? getPeriodError(from, to, maxDate, t)
       : null
-  const hasLookupPeriod = !getPeriodError(debouncedFrom, debouncedTo, maxDate, t)
+  const hasLookupPeriod = supportsFullReportDateRange(dataSource)
+    ? isFullRangeReportDate(debouncedFrom) && isFullRangeReportDate(debouncedTo) && debouncedFrom <= debouncedTo
+    : !getPeriodError(debouncedFrom, debouncedTo, maxDate, t)
   const templateBody = useMemo(
     () => (retainedData ? retainStoredTemplateFields(retainedData, { ...reportBody, selections }) : { ...reportBody, selections }),
     [retainedData, reportBody, selections],
@@ -1045,10 +1054,15 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     action: ReportHistoryAction,
     regional: boolean,
     workbookFile: string | null = null,
+    token = ++workbookLaunchToken.current,
+    signal?: AbortSignal,
   ) {
     const nextDataset = datasetStorage.datasets.find((item) => item.DataSource === (source.dataSource ?? 0))
     if (!nextDataset || !BUG_1274_ACTIVE_DATA_SOURCES.has(nextDataset.DataSource)) {
-      setCatalogueNotice({ text: t('Цей звіт більше не можна відкрити.'), failed: true })
+      if (!signal?.aborted && token === workbookLaunchToken.current) {
+        setWorkbookResolving(false)
+        setCatalogueNotice({ text: t('Цей звіт більше не можна відкрити.'), failed: true })
+      }
       return
     }
     const unified = upgradeCurrentVparivanieAnalysis(withUnifiedSource(source, nextDataset), nextDataset)
@@ -1065,7 +1079,7 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       structural.data,
       (field, text) =>
         analysisLookup
-          ? searchAnalysisValues(field, text, structural.data.from, structural.data.to).then((items) =>
+          ? searchAnalysisValues(field, text, structural.data.from, structural.data.to, undefined, signal).then((items) =>
               items.map((item) => item.data),
             )
           : loadSelectionLookupOptions(
@@ -1084,6 +1098,7 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
         fieldLabels.find((option) => option.field.Type === selection.SelectedField.Type)?.label ??
         selection.SelectedField.Name,
     )
+    if (signal?.aborted || token !== workbookLaunchToken.current) return
     const sanitized = { data: checked.data, dropped: [...structural.dropped, ...checked.dropped] }
     const reviewed = productClassificationReviewError(sanitized.data, nextDataset)
       ? withoutProductClassification(sanitized.data)
@@ -1093,9 +1108,11 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       datasetConfigurationError(editableProductColumnsTemplate(data, nextDataset), nextDataset, 'workspace') ??
       (lacksCurrentReadMode(data, nextDataset) ? TEMPLATE_WITHOUT_READ_MODE_ERROR : null)
     if (incompatible) {
+      setWorkbookResolving(false)
       setCatalogueNotice({ text: t(incompatible), failed: true })
       return
     }
+    setPublishedTab(null)
     applyConfiguration({ Name: '', Data: data }, nextDataset)
     const profile = readReportProfile(requestReportProfile(data))
     setActiveWorkbook(
@@ -1127,19 +1144,35 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
       request: settings.movement,
       products: settings.products,
       groups: settings.groups,
+      manufacturers: settings.manufacturers,
       storedNames: settings.storedNames,
     }))
     openPublishedReport('movement')
   }
 
   const loadHistoryRun = useEffectEvent((run: ReportHistoryRun) => {
-    getReportHistorySettings(run.id)
-      .then((settings) =>
-        settings.kind === 'movement'
+    historyAbort.current?.abort()
+    const controller = new AbortController()
+    historyAbort.current = controller
+    const token = ++workbookLaunchToken.current
+    setWorkbookResolving(true)
+    getReportHistorySettings(run.id, controller.signal)
+      .then((settings) => {
+        if (controller.signal.aborted || token !== workbookLaunchToken.current) return
+        return settings.kind === 'movement'
           ? openHistoryMovement(settings, run.action)
-          : applyHistory(settings.data, run.action, settings.kind === 'regional', historyReportWorkbook(run.report)),
-      )
+          : applyHistory(
+              settings.data,
+              run.action,
+              settings.kind === 'regional',
+              historyReportWorkbook(run.report),
+              token,
+              controller.signal,
+            )
+      })
       .catch((failure) => {
+        if (controller.signal.aborted || token !== workbookLaunchToken.current) return
+        setWorkbookResolving(false)
         setCatalogueNotice({
           text: failure instanceof Error ? failure.message : t('Цей звіт більше не можна відкрити.'),
           failed: true,
@@ -1924,6 +1957,9 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     if (item.fileName !== activeWorkbook) openWorkbook(item)
   }
   const openPublishedReport = (tab: PublishedReportTab) => {
+    workbookLaunchToken.current += 1
+    historyAbort.current?.abort()
+    setWorkbookResolving(false)
     setPublishedTab(tab)
     setVisitedPublished((current) => (current.includes(tab) ? current : [...current, tab]))
   }

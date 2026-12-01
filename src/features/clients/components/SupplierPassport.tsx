@@ -82,6 +82,10 @@ export function SupplierPassport({ netUid, client, loadClientRequest = getClient
     (clientAgreement: ClientAgreement) => clientAgreement.Agreement?.IsActive,
   )?.Agreement
   const ibanCurrency = bankDetails?.ClientBankDetailIbanNo?.Currency?.Name
+  const agreementCurrency = activeAgreement?.Currency?.Name || activeAgreement?.Currency?.Code
+  const deferredPaymentValue = activeAgreement?.DeferredPayment?.trim()
+    ? `${activeAgreement.DeferredPayment.trim()} ${t('днів').toLowerCase()}`
+    : undefined
 
   return (
     <Stack gap="md">
@@ -92,7 +96,7 @@ export function SupplierPassport({ netUid, client, loadClientRequest = getClient
         <Stack gap="xs">
           <PassportRow label={t('Повна назва')} value={supplier.FullName} />
           <PassportRow label={t('Бренд')} value={supplier.Brand} />
-          <PassportRow label={t('Постачальник')} value={supplier.Manufacturer} />
+          <PassportRow label={t('Постачальник')} value={supplier.Manufacturer || supplier.SupplierName} />
           <PassportRow label={t('Країна')} value={supplier.Country?.Name} />
         </Stack>
       </Card>
@@ -114,10 +118,13 @@ export function SupplierPassport({ netUid, client, loadClientRequest = getClient
           {t('Умови доставки')}
         </Text>
         <Stack gap="xs">
-          {supplier.IncotermsElse ? (
+          {supplier.IsIncotermsElse && supplier.IncotermsElse ? (
             <PassportRow label={`${t('Incoterms')} ${t('Інше')}`} value={supplier.IncotermsElse} />
           ) : (
-            <PassportRow label={t('Incoterms')} value={supplier.TermsOfDelivery?.Name} />
+            <PassportRow
+              label={t('Incoterms')}
+              value={supplier.Incoterm?.IncotermName || supplier.TermsOfDelivery?.Name}
+            />
           )}
         </Stack>
       </Card>
@@ -127,7 +134,7 @@ export function SupplierPassport({ netUid, client, loadClientRequest = getClient
           {t('Дані клієнта')}
         </Text>
         <Stack gap="xs">
-          <PassportRow label={t("Ім'я")} value={supplier.SupplierName} />
+          <PassportRow label={t("Ім'я")} value={supplier.SupplierContactName} />
           <PassportRow label={t('Факс')} value={supplier.FaxNumber} />
           <PassportRow label={t('Email')} value={supplier.EmailAddress} />
           <PassportRow label={t('Мобільний телефон')} value={supplier.MobileNumber} />
@@ -167,16 +174,16 @@ export function SupplierPassport({ netUid, client, loadClientRequest = getClient
         <Stack gap="xs">
           <PassportRow
             label={t('Умови оплати')}
-            value={activeAgreement?.IsPrePaymentFull ? t('Повна оплата') : t('Часткова')}
+            value={activeAgreement ? (activeAgreement.IsPrePaymentFull ? t('Повна оплата') : t('Часткова')) : undefined}
           />
           {activeAgreement && !activeAgreement.IsPrePaymentFull && (
             <PassportRow label={t('Передоплата')} value={`${activeAgreement.PrePaymentPercentages ?? 0}%`} />
           )}
           <PassportRow
             label={t('Відстрочка платежу')}
-            value={`${activeAgreement?.DeferredPayment ?? ''} ${t('днів').toLowerCase()}`.trim()}
+            value={deferredPaymentValue}
           />
-          {bankDetails?.ClientBankDetailIbanNo && <PassportRow label={t('Валюта')} value={ibanCurrency} />}
+          <PassportRow label={t('Валюта')} value={agreementCurrency} />
         </Stack>
       </Card>
     </Stack>

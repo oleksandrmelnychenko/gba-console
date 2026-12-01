@@ -59,3 +59,30 @@ it('retries a failed compact card without reopening it and shares duplicate clic
   expect(await screen.findByText('RECOVERED')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+it('proxies internal ProductImages URLs and deduplicates the main image thumbnail', async () => {
+  const load = vi.fn().mockResolvedValueOnce({
+    NetUid: 'product-2',
+    VendorCode: 'IMG-SKU',
+    ImageUrl: 'https://85.17.167.167:20001/Images/products/main.jpg',
+    ProductImages: [
+      { ImageUrl: 'https://85.17.167.167:20001/Images/products/main.jpg', IsMainImage: true },
+      { ImageUrl: 'https://85.17.167.167:20001/Images/products/extra.jpg', IsMainImage: false },
+    ],
+  })
+
+  render(
+    <MantineProvider>
+      <I18nProvider>
+        <ProductCardModal productNetId="product-2" onClose={() => {}} loadProduct={load} />
+      </I18nProvider>
+    </MantineProvider>,
+  )
+
+  expect(await screen.findByText('IMG-SKU')).toBeTruthy()
+  const images = Array.from(document.querySelectorAll('img')).map((img) => img.getAttribute('src'))
+  expect(images.every((src) => src?.startsWith('/Images/products/'))).toBe(true)
+  expect(images.filter((src) => src === '/Images/products/extra.jpg')).toHaveLength(1)
+  // 1 main preview + 2 thumbnails (main + extra, deduplicated instead of 3 thumbnails)
+  expect(images).toHaveLength(3)
+})

@@ -23,7 +23,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import {
@@ -32,6 +32,7 @@ import {
   getCurrentEuroExchangeRate,
   getIncomeCashflowOrganizations,
   getIncomeCashflowPaymentMovements,
+  getIncomeCashflowSpecificExchangeRate,
   searchOtherIncomeCashflowCounterparties,
   searchIncomeCashflowPaymentMovements,
   searchIncomeCashflowPaymentRegisters,
@@ -41,6 +42,7 @@ import type {
   IncomePaymentOrder,
   NamedEntity,
   Organization,
+  PaymentCurrencyRegister,
   PaymentMovement,
   PaymentRegister,
 } from '../types'
@@ -133,6 +135,7 @@ function IncomeCashflowConversionFormPageContent() {
   const [counterparties, setCounterparties] = useValueState<NamedEntity[]>([])
   const [form, setForm] = useValueState<FormState>(() => createInitialForm())
   const [euroExchangeRate, setEuroExchangeRate] = useValueState(0)
+  const [specificExchangeRate, setSpecificExchangeRate] = useValueState(0)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
@@ -155,9 +158,17 @@ function IncomeCashflowConversionFormPageContent() {
     () => paymentRegisters.find((register) => getEntityValue(register) === form.paymentRegisterValue) || null,
     [form.paymentRegisterValue, paymentRegisters],
   )
-  const selectedCurrency = useMemo(
-    () => getRegisterCurrencies(selectedRegister).find((currency) => getEntityValue(currency) === form.selectedCurrencyValue) || null,
+  const selectedCurrencyRegister = useMemo(
+    () =>
+      (selectedRegister?.PaymentCurrencyRegisters || []).find(
+        (currencyRegister) => getEntityValue(currencyRegister.Currency) === form.selectedCurrencyValue,
+      ) || null,
     [form.selectedCurrencyValue, selectedRegister],
+  )
+  const selectedCurrency = selectedCurrencyRegister?.Currency || null
+  const euroCurrency = useMemo(
+    () => findEuroCurrency(paymentRegisters),
+    [paymentRegisters],
   )
   const selectedMovement = useMemo(
     () => paymentMovements.find((movement) => getEntityValue(movement) === form.selectedMovementValue) || null,
@@ -282,7 +293,12 @@ function IncomeCashflowConversionFormPageContent() {
       )
         .then((nextCounterparties) => {
           if (!cancelled) {
-            setCounterparties(nextCounterparties)
+            setCounterparties((current) => {
+              const retained = current.find(
+                (item) => getEntityValue(item) === form.counterpartyValue,
+              )
+              return retained ? includeEntity(nextCounterparties, retained) : nextCounterparties
+            })
           }
         })
         .catch(() => undefined)
@@ -293,7 +309,39 @@ function IncomeCashflowConversionFormPageContent() {
       controller.abort()
       window.clearTimeout(timeoutId)
     }
-  }, [form.counterpartySearch, form.searchType, isBankIncome, setCounterparties])
+  }, [form.counterpartySearch, form.counterpartyValue, form.searchType, isBankIncome, setCounterparties])
+
+  useEffect(() => {
+    const fromCurrencyNetId = selectedCurrency?.NetUid
+    const toCurrencyNetId = euroCurrency?.NetUid
+    const selectedCode = selectedCurrency?.Code?.trim().toUpperCase() || ''
+
+    if (!fromCurrencyNetId || !toCurrencyNetId || selectedCode === 'EUR' || fromCurrencyNetId === toCurrencyNetId) {
+      return
+    }
+
+    let cancelled = false
+
+    void getIncomeCashflowSpecificExchangeRate({
+      fromCurrencyNetId,
+      fromDate: toIsoDateTime(form.date, form.time),
+      toCurrencyNetId,
+    })
+      .then((nextRate) => {
+        if (!cancelled) {
+          setSpecificExchangeRate(nextRate > 0 ? nextRate : 0)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSpecificExchangeRate(0)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [euroCurrency?.NetUid, form.date, form.time, selectedCurrency?.Code, selectedCurrency?.NetUid, setSpecificExchangeRate])
 
   function updateForm(patch: Partial<FormState>) {
     setForm((current) => ({ ...current, ...patch }))
@@ -308,6 +356,7 @@ function IncomeCashflowConversionFormPageContent() {
     const nextRegister = selectDefaultRegister(paymentRegisters, organization, registerType)
     const nextCurrency = getRegisterCurrencies(nextRegister)[0] || null
 
+    setSpecificExchangeRate(0)
     updateForm({
       organizationValue: value || '',
       paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
@@ -319,6 +368,7 @@ function IncomeCashflowConversionFormPageContent() {
     const register = paymentRegisters.find((item) => getEntityValue(item) === value) || null
     const currency = getRegisterCurrencies(register)[0] || null
 
+    setSpecificExchangeRate(0)
     updateForm({
       paymentRegisterValue: value || '',
       selectedCurrencyValue: currency ? getEntityValue(currency) : '',
@@ -350,15 +400,22 @@ function IncomeCashflowConversionFormPageContent() {
       return
     }
 
-    movementOptionSubmitGuard.markSubmitted(value)
+    const label = getEntityName(movement)
+    movementOptionSubmitGuard.markSubmitted(label)
+    setPaymentMovements((current) => includeEntity(current, movement))
     updateForm({
-      movementSearch: getEntityName(movement),
+      movementSearch: label,
       selectedMovementValue: getEntityValue(movement),
     })
   }
 
   function handleMovementSearchChanged(value: string) {
     if (movementOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ movementSearch: value })
+      return
+    }
+
+    if (activeMovement && getEntityName(activeMovement) === value) {
       updateForm({ movementSearch: value })
       return
     }
@@ -427,15 +484,22 @@ function IncomeCashflowConversionFormPageContent() {
       return
     }
 
-    counterpartyOptionSubmitGuard.markSubmitted(value)
+    const label = getEntityName(counterparty)
+    counterpartyOptionSubmitGuard.markSubmitted(label)
+    setCounterparties((current) => includeEntity(current, counterparty))
     updateForm({
-      counterpartySearch: getEntityName(counterparty),
+      counterpartySearch: label,
       counterpartyValue: getEntityValue(counterparty),
     })
   }
 
   function handleCounterpartySearchChanged(value: string) {
     if (counterpartyOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ counterpartySearch: value })
+      return
+    }
+
+    if (activeCounterparty && getEntityName(activeCounterparty) === value) {
       updateForm({ counterpartySearch: value })
       return
     }
@@ -455,9 +519,13 @@ function IncomeCashflowConversionFormPageContent() {
     }
 
     const validationError = validateForm({
+      activeCounterparty,
       activeMovement,
       amount: form.amount,
+      counterpartySearch: form.counterpartySearch,
+      isBankIncome,
       selectedCurrency,
+      selectedCurrencyRegister,
       selectedOrganization,
       selectedRegister,
       t,
@@ -480,11 +548,20 @@ function IncomeCashflowConversionFormPageContent() {
       return
     }
 
+    const exchangeRate = resolveConversionExchangeRate({
+      date: form.date,
+      euroCurrency,
+      euroExchangeRate,
+      selectedCurrency: selectedCurrency as Currency,
+      specificExchangeRate,
+    })
+
     const payload = buildIncomePaymentOrder({
       counterparty: isBankIncome ? activeCounterparty : null,
-      euroExchangeRate,
+      exchangeRate,
       form,
       selectedCurrency: selectedCurrency as Currency,
+      selectedCurrencyRegister: selectedCurrencyRegister as PaymentCurrencyRegister,
       selectedMovement: activeMovement as PaymentMovement,
       selectedOrganization: selectedOrganization as Organization,
       selectedRegister: selectedRegister as PaymentRegister,
@@ -584,7 +661,10 @@ function IncomeCashflowConversionFormPageContent() {
                 required
                 type="date"
                 value={form.date}
-                onChange={(event) => updateForm({ date: event.currentTarget.value })}
+                onChange={(event) => {
+                  setSpecificExchangeRate(0)
+                  updateForm({ date: event.currentTarget.value })
+                }}
               />
               <TextInput
                 className="cashflow-field-time"
@@ -631,7 +711,10 @@ function IncomeCashflowConversionFormPageContent() {
                 required
                 searchable
                 value={form.selectedCurrencyValue || null}
-                onChange={(value) => updateForm({ selectedCurrencyValue: value || '' })}
+                onChange={(value) => {
+                  setSpecificExchangeRate(0)
+                  updateForm({ selectedCurrencyValue: value || '' })
+                }}
               />
             </SimpleGrid>
             <SimpleGrid className="cashflow-fields-row" cols={{ base: 1, md: 3 }} style={{ alignItems: 'end' }}>
@@ -785,17 +868,19 @@ function createInitialForm(): FormState {
 
 function buildIncomePaymentOrder({
   counterparty,
-  euroExchangeRate,
+  exchangeRate,
   form,
   selectedCurrency,
+  selectedCurrencyRegister,
   selectedMovement,
   selectedOrganization,
   selectedRegister,
 }: {
   counterparty: NamedEntity | null
-  euroExchangeRate: number
+  exchangeRate: number
   form: FormState
   selectedCurrency: Currency
+  selectedCurrencyRegister: PaymentCurrencyRegister
   selectedMovement: PaymentMovement
   selectedOrganization: Organization
   selectedRegister: PaymentRegister
@@ -805,7 +890,7 @@ function buildIncomePaymentOrder({
     ArrivalNumber: form.entranceNumber.trim(),
     Comment: form.comment.trim(),
     Currency: selectedCurrency,
-    ExchangeRate: euroExchangeRate || undefined,
+    ExchangeRate: exchangeRate > 0 ? exchangeRate : undefined,
     FromDate: toIsoDateTime(form.date, form.time),
     IncomePaymentOrderType: resolveIncomePaymentOrderType(
       selectedRegister.Type,
@@ -814,6 +899,7 @@ function buildIncomePaymentOrder({
     IsManagementAccounting: form.isManagementAccounting,
     OperationType: IncomePaymentOperationType.OtherIncome,
     Organization: selectedOrganization,
+    PaymentCurrencyRegister: selectedCurrencyRegister,
     PaymentMovementOperation: {
       PaymentMovement: selectedMovement,
     },
@@ -835,16 +921,24 @@ function buildIncomePaymentOrder({
 }
 
 function validateForm({
+  activeCounterparty,
   activeMovement,
   amount,
+  counterpartySearch,
+  isBankIncome,
   selectedCurrency,
+  selectedCurrencyRegister,
   selectedOrganization,
   selectedRegister,
   t,
 }: {
+  activeCounterparty: NamedEntity | null
   activeMovement: PaymentMovement | null
   amount: number
+  counterpartySearch: string
+  isBankIncome: boolean
   selectedCurrency: Currency | null
+  selectedCurrencyRegister: PaymentCurrencyRegister | null
   selectedOrganization: Organization | null
   selectedRegister: PaymentRegister | null
   t: (value: string) => string
@@ -857,8 +951,12 @@ function validateForm({
     return t('Оберіть касу або рахунок')
   }
 
-  if (!selectedCurrency) {
+  if (!selectedCurrency || !selectedCurrencyRegister) {
     return t('Оберіть валюту')
+  }
+
+  if (isBankIncome && counterpartySearch.trim() && !activeCounterparty) {
+    return t('Оберіть платника зі списку')
   }
 
   if (!activeMovement) {
@@ -870,6 +968,54 @@ function validateForm({
   }
 
   return null
+}
+
+function findEuroCurrency(registers: PaymentRegister[]): Currency | null {
+  for (const register of registers) {
+    for (const currencyRegister of register.PaymentCurrencyRegisters || []) {
+      const currency = currencyRegister.Currency
+      if (currency?.Code?.trim().toUpperCase() === 'EUR') {
+        return currency
+      }
+    }
+  }
+
+  return null
+}
+
+function resolveConversionExchangeRate({
+  date,
+  euroCurrency,
+  euroExchangeRate,
+  selectedCurrency,
+  specificExchangeRate,
+}: {
+  date: string
+  euroCurrency: Currency | null
+  euroExchangeRate: number
+  selectedCurrency: Currency
+  specificExchangeRate: number
+}): number {
+  const code = selectedCurrency.Code?.trim().toUpperCase() || ''
+
+  if (code === 'EUR') {
+    return 1
+  }
+
+  if (specificExchangeRate > 0) {
+    return specificExchangeRate
+  }
+
+  if (
+    !euroCurrency?.NetUid
+    && code === 'UAH'
+    && date === formatLocalDate(new Date())
+    && euroExchangeRate > 0
+  ) {
+    return euroExchangeRate
+  }
+
+  return 0
 }
 
 function selectDefaultRegister(
@@ -995,9 +1141,7 @@ function getEntityName(entity?: NamedEntity | null): string {
 }
 
 function toIsoDateTime(dateValue: string, timeValue: string): string {
-  const date = new Date(`${dateValue || formatLocalDate(new Date())}T${timeValue || '00:00'}`)
-
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString()
+  return formatLocalInputDateTime(dateValue, timeValue || '00:00')
 }
 
 function toTimeValue(date: Date): string {

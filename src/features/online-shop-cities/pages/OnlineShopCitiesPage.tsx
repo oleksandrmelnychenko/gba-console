@@ -613,7 +613,7 @@ function CityEditorModal({
           />
           <AppModalFooter className="app-modal-footer--split">
             <Box>
-              {city?.Id && onArchive && (
+              {city?.Id && !city.Deleted && onArchive && (
                 <Button
                   color="red"
                   disabled={isSaving}

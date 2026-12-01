@@ -798,7 +798,13 @@ export function validatePricingForm(
   }
 
   const extraCharge = Number(values.ExtraCharge || 0)
-  const priceType = findEntityById(priceTypes, values.PriceTypeId)
+  const priceTypeSelection = resolveReferenceSelection(
+    priceTypes,
+    values.PriceTypeId,
+    pricing?.PriceType,
+    pricing?.PriceTypeId,
+  )
+  const priceType = priceTypeSelection.entity
 
   if (shouldShowCalculatedPriceOptions(priceType, pricing) && !values.BasePricingId) {
     return translate('Оберіть базову ціну')
@@ -824,9 +830,26 @@ export function buildPricingPayload(
     priceTypes: ClientResourcePricingType[]
   },
 ): ClientResourcePricing {
-  const basePricing = findEntityById(resources.basePricings, values.BasePricingId)
-  const currency = findEntityById(resources.currencies, values.CurrencyId) || resources.currencies[0]
-  const priceType = findEntityById(resources.priceTypes, values.PriceTypeId) || resources.priceTypes[0]
+  const basePricingSelection = resolveReferenceSelection(
+    resources.basePricings,
+    values.BasePricingId,
+    pricing?.BasePricing,
+    pricing?.BasePricingId,
+  )
+  const currencySelection = resolveReferenceSelection(
+    resources.currencies,
+    values.CurrencyId,
+    pricing?.Currency,
+    pricing?.CurrencyId,
+  )
+  const priceTypeSelection = resolveReferenceSelection(
+    resources.priceTypes,
+    values.PriceTypeId,
+    pricing?.PriceType,
+    pricing?.PriceTypeId,
+  )
+  const currency = currencySelection.entity || (!values.CurrencyId ? resources.currencies[0] : undefined)
+  const priceType = priceTypeSelection.entity || (!values.PriceTypeId ? resources.priceTypes[0] : undefined)
   const isCalculated = shouldShowCalculatedPriceOptions(priceType, pricing)
   const name = values.Name.trim()
 
@@ -852,11 +875,11 @@ export function buildPricingPayload(
       ...pricing,
       Comment: values.Comment.trim(),
       Currency: currency,
-      CurrencyId: currency?.Id,
+      CurrencyId: currency?.Id ?? currencySelection.id,
       ExtraCharge: fenix.ExtraCharge,
       Name: name,
       PriceType: priceType,
-      PriceTypeId: priceType?.Id,
+      PriceTypeId: priceType?.Id ?? priceTypeSelection.id,
       PricingTranslations: buildNameTranslations(pricing.PricingTranslations, name),
       SourceDefinitions: sourceDefinitions,
     }
@@ -864,16 +887,16 @@ export function buildPricingPayload(
 
   return {
     ...(pricing || {}),
-    BasePricing: isCalculated ? basePricing : undefined,
-    BasePricingId: isCalculated ? basePricing?.Id : undefined,
+    BasePricing: isCalculated ? basePricingSelection.entity : undefined,
+    BasePricingId: isCalculated ? (basePricingSelection.entity?.Id ?? basePricingSelection.id) : undefined,
     Comment: values.Comment.trim(),
     Currency: currency,
-    CurrencyId: currency?.Id,
+    CurrencyId: currency?.Id ?? currencySelection.id,
     ExtraCharge: isCalculated ? Number(values.ExtraCharge || 0) : 0,
     ForVat: values.ForVat,
     Name: name,
     PriceType: priceType,
-    PriceTypeId: priceType?.Id,
+    PriceTypeId: priceType?.Id ?? priceTypeSelection.id,
     PricingTranslations: buildNameTranslations(pricing?.PricingTranslations, name),
   }
 }
@@ -939,7 +962,12 @@ export function buildStoragePayload(
   values: StorageFormValues,
   organizations: ClientResourceOrganization[],
 ): ClientResourceStorage {
-  const organization = findEntityById(organizations, values.OrganizationId)
+  const organizationSelection = resolveReferenceSelection(
+    organizations,
+    values.OrganizationId,
+    storage?.Organization,
+    storage?.OrganizationId,
+  )
 
   return {
     ...(storage || {}),
@@ -950,8 +978,8 @@ export function buildStoragePayload(
     IsResale: values.IsResale,
     Locale: storage?.Locale || UKRAINE_CULTURE,
     Name: values.Name.trim(),
-    Organization: organization,
-    OrganizationId: organization?.Id,
+    Organization: organizationSelection.entity,
+    OrganizationId: organizationSelection.entity?.Id ?? organizationSelection.id,
     RetailPriority: values.RetailPriority ? Number(values.RetailPriority) : undefined,
   }
 }
@@ -1113,19 +1141,42 @@ export function buildOrganizationPayload(
     vatRates: ClientResourceVatRate[]
   },
 ): ClientResourceOrganization {
-  const currency = findEntityById(resources.currencies, values.CurrencyId)
-  const storage = findEntityById(resources.storages, values.StorageId)
-  const taxInspection = findEntityById(resources.taxInspections, values.TaxInspectionId)
-  const vatRate = findEntityById(resources.vatRates, values.VatRateId)
+  const currencySelection = resolveReferenceSelection(
+    resources.currencies,
+    values.CurrencyId,
+    organization?.Currency,
+    organization?.CurrencyId,
+  )
+  const storageSelection = resolveReferenceSelection(
+    resources.storages,
+    values.StorageId,
+    organization?.Storage,
+    organization?.StorageId,
+  )
+  const taxInspectionSelection = resolveReferenceSelection(
+    resources.taxInspections,
+    values.TaxInspectionId,
+    organization?.TaxInspection,
+    organization?.TaxInspectionId,
+  )
+  const vatRateSelection = resolveReferenceSelection(
+    resources.vatRates,
+    values.VatRateId,
+    organization?.VatRate,
+    organization?.VatRateId,
+  )
   const mainPaymentRegister = findEntityById(organization?.PaymentRegisters || [], values.MainPaymentRegisterId)
+    || (values.MainPaymentRegisterId && Number(values.MainPaymentRegisterId) === organization?.MainPaymentRegister?.Id
+      ? organization?.MainPaymentRegister
+      : undefined)
 
   return {
     ...(organization || {}),
     Address: values.Address.trim(),
     Code: values.Code.trim(),
     Culture: organization?.Culture || UKRAINE_CULTURE,
-    Currency: currency,
-    CurrencyId: currency?.Id,
+    Currency: currencySelection.entity,
+    CurrencyId: currencySelection.entity?.Id ?? currencySelection.id,
     FullName: values.FullName.trim(),
     IsIndividual: values.IsIndividual,
     IsVatAgreements: values.IsVatAgreements,
@@ -1140,15 +1191,15 @@ export function buildOrganizationPayload(
     RegistrationDate: dateInputToIsoString(values.RegistrationDate),
     RegistrationNumber: values.RegistrationNumber.trim(),
     SROI: values.SROI.trim(),
-    Storage: storage,
-    StorageId: storage?.Id,
+    Storage: storageSelection.entity,
+    StorageId: storageSelection.entity?.Id ?? storageSelection.id,
     TIN: values.TIN.trim(),
-    TaxInspection: taxInspection,
-    TaxInspectionId: taxInspection?.Id,
+    TaxInspection: taxInspectionSelection.entity,
+    TaxInspectionId: taxInspectionSelection.entity?.Id ?? taxInspectionSelection.id,
     TypeTaxation: Number(values.TypeTaxation || 0),
     USREOU: values.USREOU.trim(),
-    VatRate: vatRate,
-    VatRateId: vatRate?.Id,
+    VatRate: vatRateSelection.entity,
+    VatRateId: vatRateSelection.entity?.Id ?? vatRateSelection.id,
   }
 }
 
@@ -1222,6 +1273,41 @@ export function findEntityById<T extends ClientResourceEntity>(items: T[], idVal
   return items.find((item) => item.Id === id)
 }
 
+export function withCurrentEntityOption<T extends ClientResourceEntity>(
+  items: T[],
+  current?: T,
+): T[] {
+  if (!current || typeof current.Id !== 'number') {
+    return items
+  }
+
+  return items.some((item) => item.Id === current.Id) ? items : [current, ...items]
+}
+
+function resolveReferenceSelection<T extends ClientResourceEntity>(
+  items: T[],
+  selectedIdValue: string,
+  originalEntity: T | undefined,
+  originalScalarId: number | undefined,
+): { entity: T | undefined; id: number | undefined } {
+  if (!selectedIdValue) {
+    return { entity: undefined, id: undefined }
+  }
+
+  const matched = findEntityById(items, selectedIdValue)
+  if (matched) {
+    return { entity: matched, id: matched.Id }
+  }
+
+  const selectedId = Number(selectedIdValue)
+  const fallbackId = originalScalarId ?? originalEntity?.Id
+  if (Number.isFinite(selectedId) && selectedId === fallbackId) {
+    return { entity: originalEntity, id: fallbackId }
+  }
+
+  return { entity: undefined, id: Number.isFinite(selectedId) ? selectedId : undefined }
+}
+
 export function isCalculatedPricingType(priceType?: ClientResourcePricingType): boolean {
   const normalizedName = (priceType?.Name || '').trim().toLocaleLowerCase('uk')
 
@@ -1240,11 +1326,21 @@ export function shouldShowCalculatedPriceOptions(
     return true
   }
 
-  if (!priceType?.Id || pricing?.PriceTypeId !== priceType.Id) {
+  if (!priceType) {
+    return Boolean(
+      isCalculatedPricingType(pricing?.PriceType)
+      || pricing?.BasePricingId
+      || pricing?.BasePricing
+      || pricing?.ExtraCharge,
+    )
+  }
+
+  const currentPriceTypeId = pricing?.PriceTypeId ?? pricing?.PriceType?.Id
+  if (!priceType.Id || currentPriceTypeId !== priceType.Id) {
     return false
   }
 
-  return Boolean(pricing.BasePricingId || pricing.BasePricing || pricing.ExtraCharge)
+  return Boolean(pricing?.BasePricingId || pricing?.BasePricing || pricing?.ExtraCharge)
 }
 
 export function toOptionalEntityId(id: number | undefined): string {

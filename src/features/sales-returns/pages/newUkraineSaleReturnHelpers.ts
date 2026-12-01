@@ -65,15 +65,31 @@ export function filterReturns(rows: SalesReturn[], value: string): SalesReturn[]
   }
 
   return rows.filter((saleReturn) => {
+    const itemTokens = (saleReturn.SaleReturnItems ?? []).flatMap((item) => [
+      getReturnUserName(item.CreatedBy),
+      item.Storage?.Name,
+      item.OrderItem?.Product?.VendorCode,
+      item.OrderItem?.Product?.MainOriginalNumber,
+      item.OrderItem?.Product?.Name,
+      item.OrderItem?.Product?.NameUA,
+      item.OrderItem?.Order?.Sale?.Client?.RegionCode?.Value,
+      item.OrderItem?.Order?.Sale?.Client?.USREOU,
+      item.OrderItem?.Order?.Sale?.ClientAgreement?.Client?.RegionCode?.Value,
+      item.OrderItem?.Order?.Sale?.ClientAgreement?.Client?.USREOU,
+    ])
     const haystack = [
       saleReturn.Number,
       saleReturn.Client?.FullName,
       saleReturn.Client?.Name,
+      saleReturn.Client?.RegionCode?.Value,
+      saleReturn.Client?.USREOU,
       saleReturn.ClientAgreement?.Agreement?.Name,
+      saleReturn.ClientAgreement?.Agreement?.FullName,
       saleReturn.ClientAgreement?.Agreement?.Organization?.Name,
       getReturnUserName(saleReturn.CreatedBy),
       getSaleNumbers(saleReturn),
       saleReturn.Storage?.Name,
+      ...itemTokens,
     ]
       .filter(Boolean)
       .join(' ')
@@ -85,6 +101,80 @@ export function filterReturns(rows: SalesReturn[], value: string): SalesReturn[]
 
 export function getReturnUserName(user?: SalesReturn['CreatedBy']): string {
   return user?.FullName?.trim() || [user?.LastName, user?.Name].filter(Boolean).join(' ').trim()
+}
+
+export function canCancelSaleReturn(
+  saleReturn: SalesReturn,
+  options: {
+    canCancelAnyReturn: boolean
+    canManageReturns: boolean
+    currentUserId: number | null
+    currentUserNetUid: string
+  },
+): boolean {
+  if (!options.canManageReturns || saleReturn.IsCanceled) {
+    return false
+  }
+
+  if (options.canCancelAnyReturn) {
+    return true
+  }
+
+  if (
+    (options.currentUserId !== null && saleReturn.CreatedById === options.currentUserId) ||
+    isSameSalesReturnUser(saleReturn.CreatedBy, options.currentUserNetUid, options.currentUserId)
+  ) {
+    return true
+  }
+
+  const items = saleReturn.SaleReturnItems ?? []
+
+  return (
+    items.length > 0 &&
+    items.every((item) =>
+      isOrderItemOwnedByUser(item.OrderItem, options.currentUserNetUid, options.currentUserId),
+    )
+  )
+}
+
+function isOrderItemOwnedByUser(
+  orderItem: SalesReturnOrderItem | null | undefined,
+  currentUserNetUid: string,
+  currentUserId: number | null,
+): boolean {
+  if (!orderItem) {
+    return false
+  }
+
+  if (
+    currentUserId !== null &&
+    (orderItem.Order?.UserId === currentUserId ||
+      orderItem.Order?.Sale?.UserId === currentUserId)
+  ) {
+    return true
+  }
+
+  return (
+    isSameSalesReturnUser(orderItem.Order?.User, currentUserNetUid, currentUserId) ||
+    isSameSalesReturnUser(orderItem.Order?.Sale?.User, currentUserNetUid, currentUserId)
+  )
+}
+
+function isSameSalesReturnUser(
+  candidate: { Id?: number; NetUid?: string } | null | undefined,
+  currentUserNetUid: string,
+  currentUserId: number | null,
+): boolean {
+  if (!candidate) {
+    return false
+  }
+
+  const candidateNetUid = candidate.NetUid?.trim().toLowerCase() ?? ''
+  if (currentUserNetUid && candidateNetUid && candidateNetUid === currentUserNetUid) {
+    return true
+  }
+
+  return currentUserId !== null && typeof candidate.Id === 'number' && candidate.Id === currentUserId
 }
 
 export function invoicedQuantity(item: SalesReturnOrderItem): number | undefined {
@@ -261,6 +351,31 @@ export function validateCreatePayload(drafts: ReturnOrderItemDraft[], t: (value:
     if (reason) return t(reason.hint)
   }
 
+  const agreementKeys = new Set(
+    drafts.flatMap((draft) => {
+      const agreement = draft.orderItem.Order?.Sale?.ClientAgreement
+      const key = agreement?.NetUid || (agreement?.Id ? String(agreement.Id) : '')
+      return key ? [key] : []
+    }),
+  )
+
+  if (agreementKeys.size > 1) {
+    return t('Повернення можна створити лише в межах одного договору')
+  }
+
+  const currencyCodes = new Set(
+    drafts.flatMap((draft) => {
+      const code = draft.orderItem.Order?.Sale?.ClientAgreement?.Agreement?.Currency?.Code
+        ?.trim()
+        .toUpperCase()
+      return code ? [code] : []
+    }),
+  )
+
+  if (currencyCodes.size > 1) {
+    return t('Повернення не може містити позиції з різними валютами')
+  }
+
   const invalidDraft = drafts.find((draft) => !draft.storage?.Id || typeof draft.status !== 'number' || draft.qty <= 0)
 
   if (invalidDraft) {
@@ -304,7 +419,9 @@ export function mergeSelectedClient(
 }
 
 export function getClientOptionLabel(client: SalesReturnClient): string {
-  return [client.FullName || client.Name, client.RegionCode?.Value].filter(Boolean).join(' · ')
+  return [client.FullName || client.Name, client.RegionCode?.Value, client.USREOU]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export function shiftDateInput(days: number): string {

@@ -15,6 +15,7 @@ import {
   createAgreement,
   formatAgreementDate,
   getCurrencyLabel,
+  getOrganizationClientAgreementRowId,
   getTodayInputDate,
 } from '../utils'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -176,7 +177,7 @@ export function OrganizationClientAgreementsPanel({
         data={agreementRows}
         defaultLayout={AGREEMENTS_TABLE_DEFAULT_LAYOUT}
         emptyText={t('Договорів не додано')}
-        getRowId={(row) => String(row.agreement.NetUid || row.agreement.Id || row.index)}
+        getRowId={(row) => getOrganizationClientAgreementRowId(row.agreement, row.index)}
         layoutVersion="organization-client-agreements-table-1"
         minWidth={560}
         showToolbar={false}

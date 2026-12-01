@@ -88,4 +88,48 @@ describe('advanced reports debt totals', () => {
     expect((await screen.findByText(/Кредиторська заборгованість/)).textContent).toMatch(/EUR/)
     expect(screen.getByText(/Дебіторська заборгованість/).textContent).toMatch(/EUR/)
   })
+
+  it('does not stamp newly selected currency code onto stale debt totals while reload is in flight', async () => {
+    const eurReportsDeferred: {
+      resolve?: (value: {
+        Collection: never[]
+        NegativeDifferenceAmount: number
+        PositiveDifferenceAmount: number
+      }) => void
+    } = {}
+
+    vi.mocked(getAdvancedReports)
+      .mockResolvedValueOnce({
+        Collection: [],
+        NegativeDifferenceAmount: 450,
+        PositiveDifferenceAmount: 900,
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            eurReportsDeferred.resolve = resolve
+          }),
+      )
+
+    renderPage()
+
+    expect(await screen.findByText('Оберіть валюту, щоб побачити кредиторську та дебіторську заборгованість')).toBeTruthy()
+
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Валюта' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Євро' }))
+
+    await waitFor(() =>
+      expect(getAdvancedReports).toHaveBeenLastCalledWith(expect.objectContaining({ currencyNetId: 'eur' })),
+    )
+    expect(screen.queryByText(/900.*EUR/)).toBeNull()
+    expect(screen.queryByText(/Кредиторська заборгованість/)).toBeNull()
+
+    eurReportsDeferred.resolve?.({
+      Collection: [],
+      NegativeDifferenceAmount: 10,
+      PositiveDifferenceAmount: 20,
+    })
+
+    expect((await screen.findByText(/Кредиторська заборгованість/)).textContent).toContain('20,00 EUR')
+  })
 })

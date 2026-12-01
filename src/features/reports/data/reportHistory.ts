@@ -302,6 +302,7 @@ export type MovementHistoryLists = {
   tops: readonly string[] | null
   products: readonly StockMovementLookupItem[]
   groups: readonly StockMovementLookupItem[]
+  manufacturers?: readonly StockMovementLookupItem[] | null
   storedNames?: Partial<Record<string, Record<string, string>>>
 }
 
@@ -335,9 +336,19 @@ export function movementDraftFromHistory(request: StockMovementRequest, capabili
       const ids = known(field === 'warehouse' ? lists.warehouses : field === 'organization' ? lists.organizations : lists.units, wire.Ids ?? [], field)
       row = ids.length ? { id, field, enabled: true, ids } : null
     } else if (field === 'product' || field === 'group' || field === 'manufacturer') {
-      const source = field === 'product' ? lists.products : lists.groups
+      const source = field === 'product' ? lists.products : field === 'group' ? lists.groups : (lists.manufacturers ?? null)
       const ids = known(source, wire.Ids ?? [], field)
-      row = ids.length ? { id, field, enabled: true, items: ids.map(value => ({ id: value, label: source.find(item => item.Id === value)!.Name })) } : null
+      row = ids.length
+        ? {
+            id,
+            field,
+            enabled: true,
+            items: ids.map(value => ({
+              id: value,
+              label: source?.find(item => item.Id === value)?.Name ?? lists.storedNames?.[field]?.[String(value)] ?? String(value),
+            })),
+          }
+        : null
     } else if (field === 'top' || field === 'documentKind') {
       const allowed = field === 'top' ? lists.tops : kinds
       const values = (wire.Values ?? []).filter(value => !allowed || allowed.includes(value))

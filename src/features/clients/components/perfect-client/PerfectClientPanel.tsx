@@ -158,6 +158,7 @@ export function PerfectClientPanel({
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
   const roleId = getRoleId(client)
+  const clientIdentityKey = client.NetUid || (typeof client.Id === 'number' && client.Id > 0 ? `id:${client.Id}` : '')
   const [search, setSearch] = useValueState('')
   const [perfectClients, setPerfectClients] = useValueState<PerfectClient[]>([])
   const [isLoading, setLoading] = useValueState(false)
@@ -200,12 +201,16 @@ export function PerfectClientPanel({
 
     if (roleId) {
       void loadDefinitions(roleId)
+    } else {
+      setLoading(false)
+      setError(null)
+      setPerfectClients(existingPerfectClientsRef.current || [])
     }
 
     return () => {
       cancelled = true
     }
-  }, [roleId, setPerfectClients, setLoading, setError, t])
+  }, [clientIdentityKey, roleId, setPerfectClients, setLoading, setError, t])
 
   const visibleClients = perfectClients.filter((item) => (item.Lable || '').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   const checkboxClients = visibleClients.filter((item) => item.Type === PerfectClientType.Checkbox)

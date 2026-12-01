@@ -18,7 +18,6 @@ import {
   getSalesUkraineCreateCurrentCart,
   getSalesUkraineCreateDetails,
   getSalesUkraineEditDetails,
-  getSalesUkraineSaleDetails,
 } from '../../api/salesUkraineApi'
 import { getSalesPendingMutationUserKey } from '../../pendingSalesMutationRegistry'
 import type { Client } from '../../../clients/types'
@@ -971,7 +970,7 @@ function NewSaleWizardContent({
 
     try {
       const fresh = sale.NetUid
-        ? await (permissionScopedSalesUkraineApi ? getSalesUkraineSaleDetails : getSaleById)(
+        ? await (permissionScopedSalesUkraineApi ? getSalesUkraineEditDetails : getSaleById)(
             sale.NetUid,
             token.signal,
           )
@@ -1193,7 +1192,7 @@ function NewSaleWizardContent({
   }
 
   async function handleNext() {
-    if (isShellBusyNow()) {
+    if (isNavigationBlockedNow()) {
       return
     }
 
@@ -1322,13 +1321,13 @@ function NewSaleWizardContent({
       if (event.code === 'Digit1') {
         event.preventDefault()
 
-        if (!isShellBusyNow()) {
+        if (!isNavigationBlockedNow()) {
           void goToClients()
         }
       } else if (event.code === 'Digit2') {
         event.preventDefault()
 
-        if (!isShellBusyNow() && canAdvanceToProducts(state)) {
+        if (!isNavigationBlockedNow() && canAdvanceToProducts(state)) {
           if (active > 1) {
             invalidateCartReloads()
             setActive(1)
@@ -1339,7 +1338,7 @@ function NewSaleWizardContent({
       } else if (event.code === 'Digit3') {
         event.preventDefault()
 
-        if (!isShellBusyNow() && canAdvanceToProducts(state)) {
+        if (!isNavigationBlockedNow() && canAdvanceToProducts(state)) {
           if (canAdvanceToReview(state)) {
             goToReview()
           } else {

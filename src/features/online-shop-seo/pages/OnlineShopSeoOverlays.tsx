@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Alert,
   Avatar,
   Badge,
@@ -323,6 +324,18 @@ export function OnlineShopSeoOverlays({
                   style={{ flex: '1 1 auto' }}
                   onChange={handleContactImageChange}
                 />
+                {contactFormValues.ImgUrl ? (
+                  <ActionIcon
+                    aria-label={t('Видалити фото')}
+                    color="red"
+                    disabled={isSaving || isImageUploading}
+                    size={36}
+                    variant="subtle"
+                    onClick={() => void handleContactImageChange(null)}
+                  >
+                    <Trash2 size={16} />
+                  </ActionIcon>
+                ) : null}
               </Group>
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
                 <TextInput

@@ -60,15 +60,19 @@ export function ClientReturnsReportPanel({ opened, onClose }: ClientReturnsRepor
 
   const clientOptions = useMemo(() => {
     const labels = new Map<string, string>()
+    const formatOptionLabel = (client: SalesReturnClient) =>
+      [getEntityName(client) || t('Без назви'), client.RegionCode?.Value, client.USREOU]
+        .filter(Boolean)
+        .join(' · ')
 
     for (const client of clients) {
       if (client.NetUid) {
-        labels.set(client.NetUid, getEntityName(client) || t('Без назви'))
+        labels.set(client.NetUid, formatOptionLabel(client))
       }
     }
 
     if (selectedClient?.NetUid) {
-      labels.set(selectedClient.NetUid, getEntityName(selectedClient) || t('Без назви'))
+      labels.set(selectedClient.NetUid, formatOptionLabel(selectedClient))
     }
 
     return Array.from(labels, ([value, label]) => ({ label, value }))
@@ -142,8 +146,10 @@ export function ClientReturnsReportPanel({ opened, onClose }: ClientReturnsRepor
               clearable
               searchable
               data={clientOptions}
+              filter={({ options }) => options}
               label={t('Клієнт')}
               placeholder={t('Пошук клієнта')}
+              searchValue={clientSearch}
               value={selectedClient?.NetUid ?? null}
               onChange={(value) => {
                 if (!value) {

@@ -56,7 +56,9 @@ export function HeadCoachingPanel({ managerId, managers, onChanged, onManagerCha
       setData(null)
       setError(null)
       try {
-        const result = await getHeadCoaching({ managerId: managerId ?? undefined, bucket, status, dateFrom: range.from || undefined, dateTo: range.to || undefined, offset: (page - 1) * 20, limit: 20 }, controller.signal)
+        const effectiveStatus =
+          bucket === 'overdue_promises' || bucket === 'without_next_contact' ? 'all' : status
+        const result = await getHeadCoaching({ managerId: managerId ?? undefined, bucket, status: effectiveStatus, dateFrom: range.from || undefined, dateTo: range.to || undefined, offset: (page - 1) * 20, limit: 20 }, controller.signal)
         if (!controller.signal.aborted) setData(result)
       } catch (cause) {
         if (!controller.signal.aborted) setError(requestError(cause, 403, 'Немає доступу до черг керівника', 'Не вдалося завантажити чергу'))
@@ -87,7 +89,7 @@ export function HeadCoachingPanel({ managerId, managers, onChanged, onManagerCha
       {data && <TableChip value={`У вибірці: ${data.total}`} />}
     </Group>
     <div className="cockpit-workday-buckets" role="group" aria-label="Категорії робочих черг">
-      {(Object.keys(labels) as CoachingBucket[]).map(value => <button type="button" className="cockpit-workday-bucket" key={value} aria-pressed={bucket === value} aria-label={`${labels[value]}${data ? ` · ${data.counts[value]}` : ''}`} onClick={() => { setBucket(value); resetPage() }}>
+      {(Object.keys(labels) as CoachingBucket[]).map(value => <button type="button" className="cockpit-workday-bucket" key={value} aria-pressed={bucket === value} aria-label={`${labels[value]}${data ? ` · ${data.counts[value]}` : ''}`} onClick={() => { setBucket(value); if (value === 'overdue_promises' || value === 'without_next_contact') setStatus('all'); resetPage() }}>
         {labels[value]}{data && <TableChip value={data.counts[value]} />}
       </button>)}
     </div>

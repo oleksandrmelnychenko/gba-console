@@ -152,4 +152,22 @@ describe('ToolbarDateRangeFilter', () => {
     }
   })
 
+  it('rejects non-empty dates outside caller bounds even when required is false', () => {
+    const { onChange } = setup(false)
+    fireEvent.change(screen.getByLabelText('Від'), { target: { value: '2025-12-31' } })
+    expect(screen.getByRole('alert').textContent).toContain('дозволеного періоду')
+    expect((screen.getByRole('button', { name: 'Застосувати' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.submit(screen.getByRole('button', { name: 'Застосувати' }).closest('form')!)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])('applies a single clicked calendar day as a same-day interval when required=%s', (required) => {
+    const { onChange } = setup(required)
+    const dayButton = Array.from(document.querySelectorAll<HTMLButtonElement>('.mantine-DatePicker-day:not([disabled])'))
+      .find((btn) => btn.textContent?.trim() === '15')!
+    fireEvent.click(dayButton)
+    fireEvent.click(screen.getByRole('button', { name: 'Застосувати' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ from: '2026-10-15', to: '2026-10-15' })
+  })
+
 })

@@ -92,3 +92,21 @@ it('labels a missing receivable business date as unknown without substituting a 
   expect(screen.getByText('Дата боргу')).toBeTruthy()
   expect(screen.getByText('Не визначено')).toBeTruthy()
 })
+
+it.each(['UAH', 'USD', 'PLN'] as const)('compares %s source precision against rounded 2-decimal KPI values without false drift alerts', async (unit) => {
+  vi.mocked(getDashboardQueue).mockResolvedValue({ ...data, aggregateValue: 311324.4742, unit })
+  draw(location.replace('queueValue=1', 'queueValue=311324.47'))
+  await screen.findByText('Лист-17')
+  expect(screen.queryByText(/Дані змінилися після розрахунку/)).toBeNull()
+})
+
+it('ignores foreign view queue parameters when DashboardPage fell back to another workspace', () => {
+  render(
+    <MantineProvider env="test">
+      <MemoryRouter initialEntries={['/dashboard?view=finance&queue=open-debts&queueFrom=2026-10-01&queueTo=2026-11-01&queueAsOf=2026-10-22T12%3A00%3A00Z']}>
+        <WorkspaceQueueModal workspace="driver" />
+      </MemoryRouter>
+    </MantineProvider>,
+  )
+  expect(getDashboardQueue).not.toHaveBeenCalled()
+})

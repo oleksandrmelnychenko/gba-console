@@ -428,8 +428,12 @@ function InvoiceMetadataModalBody({
   function removeDocument(document: SupplyInvoiceDeliveryDocument, index: number) {
     setForm((current) => {
       const documents = [...current.documents]
+      const isSavedDocument = Boolean(document.Id || document.DocumentUrl || document.Url)
+      const pendingIndex = isSavedDocument
+        ? -1
+        : current.documents.slice(0, index).filter((item) => !item.Id && !item.DocumentUrl && !item.Url).length
 
-      if (document.Id || document.NetUid) {
+      if (isSavedDocument) {
         documents[index] = { ...document, Deleted: true }
       } else {
         documents.splice(index, 1)
@@ -438,9 +442,9 @@ function InvoiceMetadataModalBody({
       return {
         ...current,
         documents,
-        files: document.Id || document.NetUid
+        files: isSavedDocument
           ? current.files
-          : removePendingFile(current.files, document),
+          : removePendingFileAt(current.files, pendingIndex),
       }
     })
   }
@@ -581,8 +585,12 @@ export function PackListMetadataModalBody({
   function removeDocument(document: SupplyInvoiceDeliveryDocument, index: number) {
     setForm((current) => {
       const documents = [...current.documents]
+      const isSavedDocument = Boolean(document.Id || document.DocumentUrl || document.Url)
+      const pendingIndex = isSavedDocument
+        ? -1
+        : current.documents.slice(0, index).filter((item) => !item.Id && !item.DocumentUrl && !item.Url).length
 
-      if (document.Id) {
+      if (isSavedDocument) {
         documents[index] = { ...document, Deleted: true }
       } else {
         documents.splice(index, 1)
@@ -591,9 +599,9 @@ export function PackListMetadataModalBody({
       return {
         ...current,
         documents,
-        files: document.Id
+        files: isSavedDocument
           ? current.files
-          : current.files.filter((file) => file.name !== document.FileName),
+          : removePendingFileAt(current.files, pendingIndex),
       }
     })
   }
@@ -784,14 +792,12 @@ function getDocumentUrl(document: SupplyInvoiceDeliveryDocument): string {
   return document.DocumentUrl || document.Url || ''
 }
 
-function removePendingFile(files: File[], document: SupplyInvoiceDeliveryDocument): File[] {
-  const fileName = document.FileName
-
-  if (!fileName) {
+function removePendingFileAt(files: File[], pendingIndex: number): File[] {
+  if (pendingIndex < 0 || pendingIndex >= files.length) {
     return files
   }
 
-  return files.filter((file) => file.name !== fileName)
+  return files.filter((_, index) => index !== pendingIndex)
 }
 
 function toNonNegativeAmount(value: number | string): NumberFieldValue {

@@ -151,7 +151,7 @@ function getQtyError(
 
   const parsed = Number(qty)
 
-  if (!qty || Number.isNaN(parsed) || parsed < 1) {
+  if (!qty || Number.isNaN(parsed) || !Number.isFinite(parsed) || parsed <= 0) {
     return t('Вкажіть кількість')
   }
 

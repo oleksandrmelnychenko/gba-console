@@ -121,13 +121,31 @@ export function PreviewCartItemsModal({
 
 function toValidCartItems(previewItems: PreviewCartItem[]) {
   return previewItems.reduce<SupplyOrderUkraineCartItem[]>((validItems, item) => {
-    if (item.ZeroAvailable || item.NoCartItem || !item.SupplyOrderUkraineCartItem) {
+    if (
+      item.ZeroAvailable
+      || item.NoCartItem
+      || !item.SupplyOrderUkraineCartItem
+      || (item.HasError && !item.LessAvailable)
+    ) {
+      return validItems
+    }
+
+    const requestedQty = typeof item.Qty === 'number' && Number.isFinite(item.Qty) ? item.Qty : 0
+    const rawAvailableQty = item.AvailableQty ?? item.SupplyOrderUkraineCartItem.AvailableQty
+    const availableQty = typeof rawAvailableQty === 'number' && Number.isFinite(rawAvailableQty)
+      ? rawAvailableQty
+      : null
+    const effectiveQty = (item.LessAvailable || (availableQty !== null && requestedQty > availableQty)) && availableQty !== null
+      ? Math.min(requestedQty, availableQty)
+      : requestedQty
+
+    if (effectiveQty <= 0) {
       return validItems
     }
 
     validItems.push({
       ...item.SupplyOrderUkraineCartItem,
-      ChangedQty: item.Qty,
+      ChangedQty: effectiveQty,
       IsFromFile: true,
       IsSelected: false,
     })
@@ -147,6 +165,10 @@ function getPreviewErrorMessage(item: PreviewCartItem, t: (key: string) => strin
 
   if (item.NoCartItem) {
     return <TableChip tone="danger" value={t('Немає в корзині')} />
+  }
+
+  if (item.HasError) {
+    return <TableChip tone="danger" value={t('Файл містить помилки')} />
   }
 
   return null

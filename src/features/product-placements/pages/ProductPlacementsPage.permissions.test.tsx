@@ -1,5 +1,5 @@
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -7,8 +7,10 @@ import {
   exportProductPlacements,
   getProductPlacements,
   getProductPlacementStorages,
+  submitReturnedProductPlacements,
   uploadProductPlacementFile,
 } from '../api/productPlacementsApi'
+import { toEndOfDayIso } from './productPlacementsHelpers'
 import { ProductPlacementsPage } from './ProductPlacementsPage'
 
 const allowedPermissions = new Set<string>()
@@ -106,5 +108,36 @@ describe('ProductPlacementsPage canonical permission guards', () => {
     expect(await screen.findByText('Імпорт розміщень')).toBeTruthy()
     expect(uploadProductPlacementFile).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Експорт' })).toBeNull()
+  })
+
+  it('builds local end-of-day query timestamps and retains imported storageId for returned rows without StorageId', async () => {
+    expect(toEndOfDayIso('2026-11-30')).toBe('2026-11-30T23:59:59.999')
+
+    allowedPermissions.add(PermissionKeys.ProductPlacements.Page.View)
+    allowedPermissions.add(PermissionKeys.ProductPlacements.File.Import)
+    vi.mocked(uploadProductPlacementFile).mockResolvedValueOnce({
+      ReturnedProducts: [{ Id: 101, Placement: 'S1-R1-C1', Qty: 2, VendorCode: 'SKU-1' }],
+    })
+    vi.mocked(submitReturnedProductPlacements).mockResolvedValueOnce({ ReturnedProducts: [] })
+
+    renderPage()
+    const importButton = await screen.findByRole('button', { name: 'Імпорт' })
+    await waitFor(() => expect((importButton as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(importButton)
+
+    await screen.findByText('Імпорт розміщень')
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['xlsx'], 'placements.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Завантажити' }))
+
+    const returnedDialog = await screen.findByRole('dialog', { name: 'Не пройшли імпорт' })
+    fireEvent.click(within(returnedDialog).getByRole('button', { name: 'Оновити' }))
+
+    await waitFor(() => expect(submitReturnedProductPlacements).toHaveBeenCalledWith({
+      items: [expect.objectContaining({ vendorCode: 'SKU-1' })],
+      storageId: 7,
+    }))
   })
 })

@@ -29,7 +29,7 @@ const PLACEHOLDER: Record<NativeDateType, string> = {
 }
 
 const TYPED_DATE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T](\d{1,2}):(\d{2}))?$/
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?/
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?/
 
 /**
  * Calendar date field (Mantine DateInput) that is a drop-in replacement for
@@ -218,14 +218,21 @@ function toNativeValue(value: string | null, withTime: boolean): string {
 function parseTypedDate(input: string, withTime: boolean): string | null {
   const text = input.trim()
   const typed = TYPED_DATE.exec(text)
-  let parts: [number, number, number, number, number] | null = null
+  let parts: [number, number, number, number, number, number] | null = null
 
   if (typed) {
-    parts = [Number(typed[3]), Number(typed[2]), Number(typed[1]), Number(typed[4] ?? 0), Number(typed[5] ?? 0)]
+    parts = [Number(typed[3]), Number(typed[2]), Number(typed[1]), Number(typed[4] ?? 0), Number(typed[5] ?? 0), 0]
   } else {
     const iso = ISO_DATE.exec(text)
     if (iso && iso[0].length === text.length) {
-      parts = [Number(iso[1]), Number(iso[2]), Number(iso[3]), Number(iso[4] ?? 0), Number(iso[5] ?? 0)]
+      parts = [
+        Number(iso[1]),
+        Number(iso[2]),
+        Number(iso[3]),
+        Number(iso[4] ?? 0),
+        Number(iso[5] ?? 0),
+        Number(iso[6] ?? 0),
+      ]
     }
   }
 
@@ -233,10 +240,17 @@ function parseTypedDate(input: string, withTime: boolean): string | null {
     return null
   }
 
-  const [year, month, day, hours, minutes] = parts
-  const date = new Date(year, month - 1, day, hours, minutes)
+  const [year, month, day, hours, minutes, seconds] = parts
+  const date = new Date(year, month - 1, day, hours, minutes, seconds)
 
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day || hours > 23 || minutes > 59) {
+  if (
+    date.getFullYear() !== year
+    || date.getMonth() !== month - 1
+    || date.getDate() !== day
+    || hours > 23
+    || minutes > 59
+    || seconds > 59
+  ) {
     return null
   }
 

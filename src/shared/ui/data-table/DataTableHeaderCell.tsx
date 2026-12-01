@@ -15,6 +15,7 @@ import type { DataTableColumnMeta, DataTableLabels } from './types'
 type PinnedSide = false | 'left' | 'right'
 
 type DataTableHeaderCellProps<TData> = {
+  canHideColumns: boolean
   columnWidth: number
   header: Header<TData, unknown>
   isColumnDragActive: boolean
@@ -29,6 +30,7 @@ type DataTableHeaderCellProps<TData> = {
 }
 
 type DataTableHeaderMenuProps<TData> = {
+  canHide: boolean
   column: Column<TData, unknown>
   isColumnDragActive: boolean
   labels: Required<DataTableLabels>
@@ -39,6 +41,7 @@ type DataTableHeaderMenuProps<TData> = {
    the Menu only on click eliminates 20-35 idle portal trees per table while
    keeping native target anchoring and keyboard focus management when opened. */
 function DataTableHeaderMenuInner<TData>({
+  canHide,
   column,
   isColumnDragActive,
   labels,
@@ -131,7 +134,7 @@ function DataTableHeaderMenuInner<TData>({
             </Menu.Item>
           </>
         ) : null}
-        {column.getCanHide() ? (
+        {canHide ? (
           <Menu.Item
             color="red"
             leftSection={<EyeOff size={15} strokeWidth={1.8} />}
@@ -178,6 +181,7 @@ function createPinnedStyle(
 }
 
 function DataTableHeaderCellInner<TData>({
+  canHideColumns,
   columnWidth,
   header,
   isColumnDragActive,
@@ -195,9 +199,10 @@ function DataTableHeaderCellInner<TData>({
   const justify = align === 'right' ? 'flex-end' : align === 'center' ? 'center' : 'flex-start'
   const canReorder = showLayoutControls && meta?.enableReorder !== false
   const canSort = header.column.getCanSort()
+  const canHide = canHideColumns && header.column.getCanHide()
   const showHeaderMenu =
     showLayoutControls &&
-    (header.column.getCanPin() || header.column.getCanHide())
+    (header.column.getCanPin() || canHide)
 
   const {
     attributes,
@@ -285,6 +290,7 @@ function DataTableHeaderCellInner<TData>({
 
         {showHeaderMenu ? (
           <DataTableHeaderMenu
+            canHide={canHide}
             column={header.column}
             isColumnDragActive={isColumnDragActive}
             labels={labels}

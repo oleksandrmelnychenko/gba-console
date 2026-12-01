@@ -32,7 +32,11 @@ import {
   updateClient,
   updateClientEcommerceSettings,
 } from '../api/clientFormApi'
-import { getClientCommercialStructureForRegistry, getClientIdentityAttention } from '../api/clientsApi'
+import {
+  getClientCommercialStructureForRegistry,
+  getClientIdentityAttention,
+  mutateClientIdentityForStructure,
+} from '../api/clientsApi'
 import { uploadClientContract } from '../api/clientCabinetApi'
 import {
   createCountry,
@@ -270,6 +274,7 @@ export function ClientEditPage() {
   const [pendingDocuments, setPendingDocuments] = useValueState<File[]>([])
   const [manualSourceOverrideClientNetId, setManualSourceOverrideClientNetId] = useValueState<string | null>(null)
   const originalRegionRef = useRef<{ regionNetUid?: string; regionCode?: Client['RegionCode'] }>({})
+  const regionCodeRequestRef = useRef(0)
   const pendingDiscountDraftRef = useRef<{
     clientNetUid: string
     draft: DiscountsTreeDraft
@@ -336,6 +341,8 @@ export function ClientEditPage() {
         return
       }
 
+      regionCodeRequestRef.current += 1
+      setLoadingRegionCode(false)
       setLoading(true)
       setError(null)
       setCommercialStructure(null)
@@ -384,6 +391,7 @@ export function ClientEditPage() {
     setFolderClient,
     setFolderClientError,
     setLoading,
+    setLoadingRegionCode,
     setSelectedFolderClientNetUid,
     setStructureError,
     setStructureLoading,
@@ -800,7 +808,11 @@ export function ClientEditPage() {
   }
 
   async function handleRegionChange(region: Region | null) {
+    const requestId = regionCodeRequestRef.current + 1
+    regionCodeRequestRef.current = requestId
+
     if (!region) {
+      setLoadingRegionCode(false)
       setClient((currentClient) =>
         currentClient
           ? {
@@ -813,6 +825,7 @@ export function ClientEditPage() {
       return
     }
 
+    const targetClientNetUid = client?.NetUid
     setClient((currentClient) =>
       currentClient
         ? {
@@ -834,6 +847,7 @@ export function ClientEditPage() {
       && client?.RegionCodeId
       && original.regionCode
     ) {
+      setLoadingRegionCode(false)
       setClient((currentClient) =>
         currentClient
           ? {
@@ -852,9 +866,15 @@ export function ClientEditPage() {
     try {
       const regionCode = await getAvailableRegionCode(region)
 
+      if (regionCodeRequestRef.current !== requestId) {
+        return
+      }
+
       if (regionCode) {
         setClient((currentClient) =>
           currentClient
+            && currentClient.NetUid === targetClientNetUid
+            && currentClient.Region?.NetUid === region.NetUid
             ? {
                 ...currentClient,
                 RegionCode: regionCode,
@@ -863,15 +883,19 @@ export function ClientEditPage() {
         )
       }
     } catch (regionCodeError) {
-      setError(regionCodeError instanceof Error ? regionCodeError.message : t('Не вдалося отримати код регіону'))
+      if (regionCodeRequestRef.current === requestId) {
+        setError(regionCodeError instanceof Error ? regionCodeError.message : t('Не вдалося отримати код регіону'))
+      }
     } finally {
-      setLoadingRegionCode(false)
+      if (regionCodeRequestRef.current === requestId) {
+        setLoadingRegionCode(false)
+      }
     }
   }
 
   function handleAddDocuments(files: File[]) {
     setPendingDocuments((current) => [...current, ...files])
-    setClient((currentClient) =>
+    const appendDocs = (currentClient: Client | null) =>
       currentClient
         ? {
             ...currentClient,
@@ -883,13 +907,26 @@ export function ClientEditPage() {
               })),
             ],
           }
-        : currentClient,
-    )
+        : currentClient
+
+    if (usesFolderClient && contentClient?.NetUid && contentClient.NetUid !== client?.NetUid) {
+      setFolderClient(appendDocs)
+      return
+    }
+
+    setClient(appendDocs)
   }
 
   function handleRemoveDocument(document: ClientContractDocument) {
+    const targetClient = usesFolderClient && contentClient?.NetUid && contentClient.NetUid !== client?.NetUid
+      ? folderClient
+      : client
+    const updateTarget = usesFolderClient && contentClient?.NetUid && contentClient.NetUid !== client?.NetUid
+      ? setFolderClient
+      : setClient
+
     if (document.Id && document.Id > 0) {
-      setClient((currentClient) =>
+      updateTarget((currentClient) =>
         currentClient
           ? {
               ...currentClient,
@@ -902,8 +939,14 @@ export function ClientEditPage() {
       return
     }
 
-    setPendingDocuments((current) => current.filter((file) => file.name !== document.FileName))
-    setClient((currentClient) =>
+    const pendingDocs = (targetClient?.ClientContractDocuments || []).filter((item) => !(item.Id && item.Id > 0))
+    const pendingIndex = pendingDocs.indexOf(document)
+    setPendingDocuments((current) =>
+      pendingIndex >= 0
+        ? current.filter((_, index) => index !== pendingIndex)
+        : current.filter((file) => file.name !== document.FileName),
+    )
+    updateTarget((currentClient) =>
       currentClient
         ? {
             ...currentClient,
@@ -914,7 +957,14 @@ export function ClientEditPage() {
   }
 
   async function handleSaveDocuments() {
-    if (!client || !(client.ClientContractDocuments || []).length) {
+    const targetClient = usesFolderClient && contentClient?.NetUid && contentClient.NetUid !== client?.NetUid
+      ? folderClient
+      : client
+
+    if (
+      !targetClient
+      || (!(targetClient.ClientContractDocuments || []).length && pendingDocuments.length === 0)
+    ) {
       return
     }
 
@@ -924,10 +974,30 @@ export function ClientEditPage() {
     setError(null)
 
     try {
-      const updatedClient = await uploadClientContract(client, pendingDocuments)
+      const updatedClient = await uploadClientContract(targetClient, pendingDocuments)
 
       if (updatedClient) {
-        setClient(updatedClient)
+        if (updatedClient.NetUid === client?.NetUid) {
+          setClient((current) =>
+            current
+              ? {
+                  ...current,
+                  ClientContractDocuments: updatedClient.ClientContractDocuments,
+                  ...(updatedClient.Updated !== undefined ? { Updated: updatedClient.Updated } : {}),
+                }
+              : updatedClient,
+          )
+        } else if (selectedFolderClientNetUidRef.current === updatedClient.NetUid) {
+          setFolderClient((current) =>
+            current
+              ? {
+                  ...current,
+                  ClientContractDocuments: updatedClient.ClientContractDocuments,
+                  ...(updatedClient.Updated !== undefined ? { Updated: updatedClient.Updated } : {}),
+                }
+              : updatedClient,
+          )
+        }
       }
 
       setPendingDocuments([])
@@ -1012,15 +1082,16 @@ export function ClientEditPage() {
       return
     }
 
-    const isEcommerceSettingsUpdate = selectedStepValue === 'e-commerce'
+    const isEcommerceSettingsOnlyUpdate =
+      selectedStepValue === 'e-commerce' && sourceManaged && !sourceOverrideEnabled
     const pendingDiscountState = pendingDiscountDraftRef.current
-    const pendingDiscountDraft = !isEcommerceSettingsUpdate && pendingDiscountState
+    const pendingDiscountDraft = !isEcommerceSettingsOnlyUpdate && pendingDiscountState
       && pendingDiscountState.clientNetUid === contentClient.NetUid
       ? pendingDiscountState.draft
       : null
     const clientToSave = applyPendingDiscountDraft(contentClient, pendingDiscountDraft)
     const clientRole = getClientRole(contentClient)
-    const errors = isEcommerceSettingsUpdate
+    const errors = isEcommerceSettingsOnlyUpdate
       ? {}
       : validateClientForm(clientToSave, clientRole, t('Забагато символів'))
     setFormErrors(errors)
@@ -1036,24 +1107,58 @@ export function ClientEditPage() {
     setError(null)
 
     try {
-      const updatedClient = isEcommerceSettingsUpdate
+      const updatedClient = isEcommerceSettingsOnlyUpdate
         ? await updateClientEcommerceSettings(clientToSave)
         : await updateClient(clientToSave, {
             allowSourceOverride: sourceOverrideEnabled,
           })
-      if (!isEcommerceSettingsUpdate
+      if (!isEcommerceSettingsOnlyUpdate
         && pendingDiscountDraftRef.current?.clientNetUid === contentClient.NetUid) {
         pendingDiscountDraftRef.current = null
       }
-      const savedClient = updatedClient || clientToSave
-      if (savedClient.NetUid === client?.NetUid) {
+      let savedClient = updatedClient || clientToSave
+      const hasPendingDocumentChanges = Boolean(
+        !isEcommerceSettingsOnlyUpdate
+        && canEditContract
+        && (
+          pendingDocuments.length > 0
+          || (clientToSave.ClientContractDocuments || []).some(
+            (doc) => Boolean(doc.Deleted && doc.Id && doc.Id > 0) || !(doc.Id && doc.Id > 0),
+          )
+        ),
+      )
+      if (hasPendingDocumentChanges) {
+        const docsUpdatedClient = await uploadClientContract(
+          {
+            ...savedClient,
+            ClientContractDocuments: clientToSave.ClientContractDocuments,
+          },
+          pendingDocuments,
+        )
+        if (docsUpdatedClient) {
+          savedClient = docsUpdatedClient
+        }
+        setPendingDocuments([])
+      }
+      if (isEcommerceSettingsOnlyUpdate) {
+        const mergeEcommerceFields = (current: Client | null) =>
+          current && current.NetUid === savedClient.NetUid
+            ? {
+                ...current,
+                ClearCartAfterDays: savedClient.ClearCartAfterDays,
+                ...(savedClient.Updated !== undefined ? { Updated: savedClient.Updated } : {}),
+              }
+            : current
+        setClient(mergeEcommerceFields)
+        setFolderClient(mergeEcommerceFields)
+      } else if (savedClient.NetUid === client?.NetUid) {
         setClient(savedClient)
       } else if (selectedFolderClientNetUidRef.current === savedClient.NetUid) {
         setFolderClient(savedClient)
       }
       notifications.show({
         color: 'green',
-        message: !isEcommerceSettingsUpdate && sourceOverrideEnabled
+        message: !isEcommerceSettingsOnlyUpdate && sourceOverrideEnabled
           ? t('Ручні зміни збережено. Наступна синхронізація 1С може їх перезаписати.')
           : t('Картку збережено'),
       })
@@ -1169,6 +1274,7 @@ export function ClientEditPage() {
         canCreateRegion={hasPermission(CREATE_CLIENT_REGION_PERMISSION)}
         canEditClient={canEditClient}
         canEditContract={canEditContract}
+        canManageIdentity={hasPermission(PermissionKeys.Clients.IdentityReview.Manage)}
         canOpenClientDetails={canOpenClientDetails}
         client={contentClient}
         commercialStructure={commercialStructure}
@@ -1342,6 +1448,7 @@ function ClientEditTitle({
   displayCode,
   displayName,
   onToggleActive,
+  onTypeClick,
 }: {
   canEditActive: boolean
   canEditType: boolean
@@ -1388,9 +1495,22 @@ function ClientEditTitle({
       </Group>
       <Group gap="xs" mt={4}>
         {(client.ClientInRole?.ClientTypeRole?.Name || canEditType) && (
-          <Badge className="app-role-pill" variant="light">
-            {client.ClientInRole?.ClientTypeRole?.Name || t('Тип клієнта')}
-          </Badge>
+          canEditType && onTypeClick ? (
+            <Badge
+              className="app-role-pill"
+              component="button"
+              style={{ cursor: 'pointer' }}
+              type="button"
+              variant="light"
+              onClick={onTypeClick}
+            >
+              {client.ClientInRole?.ClientTypeRole?.Name || t('Тип клієнта')}
+            </Badge>
+          ) : (
+            <Badge className="app-role-pill" variant="light">
+              {client.ClientInRole?.ClientTypeRole?.Name || t('Тип клієнта')}
+            </Badge>
+          )
         )}
         {client.IsTemporaryClient && (
           <Badge className="app-role-pill" variant="light">
@@ -1412,6 +1532,7 @@ function ClientEditBody({
   canCreateRegion,
   canEditClient,
   canEditContract,
+  canManageIdentity,
   canOpenClientDetails,
   client,
   commercialStructure,
@@ -1460,6 +1581,7 @@ function ClientEditBody({
   canCreateRegion: boolean
   canEditClient: boolean
   canEditContract: boolean
+  canManageIdentity: boolean
   canOpenClientDetails: boolean
   client: Client | null
   commercialStructure: ClientCommercialStructure | null
@@ -1569,6 +1691,8 @@ function ClientEditBody({
                     radius="md"
                   >
                     <ClientCommercialStructureView
+                      canManageIdentity={canManageIdentity}
+                      mutateIdentity={mutateClientIdentityForStructure}
                       structure={commercialStructure}
                       t={t}
                       onChanged={onCommercialStructureChanged}
@@ -1862,13 +1986,17 @@ function EditStepContent({
         client={client}
         disabled={!canEditClient}
         isProvider={role.isProvider}
+        isUploadingContractDocuments={isUploadingDocuments}
         mode="edit"
         sourceManaged={sourceManaged}
         sourceEditMode={allowSourceOverride ? 'manual' : 'locked'}
         // Legacy 'pricing' links still render both halves side by side.
         section={step === 'pricing' ? undefined : step}
+        onAddContractDocuments={canEditContract ? onAddDocuments : undefined}
         onChange={onClientChange}
         onPendingDiscountDraftChange={onPendingDiscountDraftChange}
+        onRemoveContractDocument={canEditContract ? onRemoveDocument : undefined}
+        onSaveContractDocuments={canEditContract ? onSaveDocuments : undefined}
         onSetMainManager={(manager) => onSetMainManager(client, manager)}
       />
     )
@@ -1909,6 +2037,7 @@ function EditStepContent({
   if (step === 'perfect-client') {
     return (
       <PerfectClientPanel
+        key={client.NetUid || 'perfect-client'}
         canCreateDefinition={canCreatePerfectClientDefinition}
         client={client}
         disabled={!canEditClient}

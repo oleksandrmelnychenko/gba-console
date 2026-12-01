@@ -3,7 +3,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Folder, FolderInput, Folders, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -62,9 +62,11 @@ function errorText(error: unknown, fallback: string): string {
 
 function CounterpartyGroupsPageContent() {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const { can } = usePermissions()
   const canEdit = can(PermissionKeys.Clients.Client.Edit)
+  const canOpenDetails = can(PermissionKeys.Clients.Details.Open)
   const [groups, setGroups] = useValueState<CounterpartyGroupNode[]>([])
   const [isLoading, setLoading] = useValueState(true)
   const [loadError, setLoadError] = useValueState<string | null>(null)
@@ -120,6 +122,10 @@ function CounterpartyGroupsPageContent() {
     setMembersError(null)
     void getCounterpartyGroupMembers(selectedNetUid, memberSearch, memberOffset, MEMBER_PAGE_SIZE, controller.signal)
       .then((page) => {
+        if (page.Items.length === 0 && memberOffset > 0) {
+          setMemberOffset((offset) => Math.max(0, offset - MEMBER_PAGE_SIZE))
+          return
+        }
         setMembers(page.Items)
         setHasMoreMembers(page.HasMore)
       })
@@ -134,7 +140,7 @@ function CounterpartyGroupsPageContent() {
         if (!controller.signal.aborted) setMembersLoading(false)
       })
     return () => controller.abort()
-  }, [memberOffset, memberSearch, reloadKey, selectedNetUid, setHasMoreMembers, setMembers, setMembersError, setMembersLoading, t])
+  }, [memberOffset, memberSearch, reloadKey, selectedNetUid, setHasMoreMembers, setMemberOffset, setMembers, setMembersError, setMembersLoading, t])
 
   const selected = useMemo(() => groups.find((group) => group.NetUid === selectedNetUid) ?? null, [groups, selectedNetUid])
   const forest = useMemo(() => buildCounterpartyGroupForest(groups), [groups])
@@ -354,7 +360,11 @@ function CounterpartyGroupsPageContent() {
               showLayoutControls={false}
               showToolbar={false}
               tableId="counterparty-group-members"
-              onRowClick={(member) => navigate(`/clients/edit/${member.ClientNetUid}`)}
+              onRowClick={canOpenDetails
+                ? (member) => navigate(`/clients/edit/${member.ClientNetUid}`, {
+                    state: { returnPath: `${location.pathname}${location.search}` },
+                  })
+                : undefined}
             />
             {memberOffset > 0 || hasMoreMembers ? (
               <Group gap="xs" justify="center">

@@ -53,6 +53,7 @@ let withVatAccounting: boolean | undefined
 
 beforeEach(() => {
   vi.clearAllMocks()
+  HTMLElement.prototype.scrollIntoView = vi.fn()
   state.canCreate = true
   products = screenshotProducts
   availability = { AvailableQtyUk: 1, AvailableQtyUkVAT: 0, AvailableQtyUkReSale: 0 }
@@ -221,4 +222,58 @@ describe('BUG-1485 offer product addition', () => {
       expect(await screen.findByRole('table')).toBeTruthy()
     },
   )
+
+  it('clears staged product lines when switching agreements and notifies onCreated when closing the post-create link screen', async () => {
+    const secondAgreementNetId = '22222222-2222-4222-8222-222222222222'
+    apiMock.mockImplementation(async (path) => {
+      if (path === '/clients/sales-ukraine/offers/create/search') {
+        return [{ NetUid: 'client-1', FullName: 'Муляр Іван Сергійович' }]
+      }
+      if (path === '/agreements/client/all') {
+        return [
+          { Id: 503943, NetUid: agreementNetId, Agreement: { Name: 'ПДВ договір', WithVATAccounting: true } },
+          { Id: 503944, NetUid: secondAgreementNetId, Agreement: { Name: 'Без ПДВ договір', WithVATAccounting: false } },
+        ]
+      }
+      if (path === '/products/search/vendorcode') return [screenshotProduct]
+      if (path === '/products/all/availabilities/product') return { AvailableQtyUk: 0, AvailableQtyUkVAT: 2, AvailableQtyUkReSale: 0 }
+      if (path === '/sales/offers/new') return { NetUid: '8c351eb4-9b28-4efe-80c9-a78a831bec8f', Number: 'OF-999' }
+      return []
+    })
+
+    const onClose = vi.fn()
+    const onCreated = vi.fn()
+    render(<MantineProvider><I18nProvider><NewOfferModal opened onClose={onClose} onCreated={onCreated} /></I18nProvider></MantineProvider>)
+    const user = userEvent.setup()
+
+    await user.type(screen.getByRole('combobox', { name: 'Клієнт' }), 'Муляр')
+    fireEvent.click(await screen.findByRole('option', { name: 'Муляр Іван Сергійович', hidden: true }))
+    const agreementInput = screen.getByRole('combobox', { name: 'Договір' })
+    await waitFor(() => expect(agreementInput.hasAttribute('disabled')).toBe(false))
+    fireEvent.click(agreementInput)
+    fireEvent.click(await screen.findByRole('option', { name: 'ПДВ договір', hidden: true }))
+
+    await user.type(screen.getByRole('combobox', { name: 'Товар' }), '02235030FSS')
+    fireEvent.click(await screen.findByRole('option', { name: /02235030FSS/, hidden: true }))
+    expect(await screen.findByRole('table')).toBeTruthy()
+
+    // Switching agreement clears VAT-validated lines so they cannot be submitted under a non-VAT agreement
+    fireEvent.click(agreementInput)
+    fireEvent.click(await screen.findByRole('option', { name: 'Без ПДВ договір', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('table')).toBeNull())
+
+    // Switch back to VAT agreement, re-add, create, then dismiss via Escape (modal onClose)
+    fireEvent.click(agreementInput)
+    fireEvent.click(await screen.findByRole('option', { name: 'ПДВ договір', hidden: true }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Товар' }))
+    fireEvent.click(await screen.findByRole('option', { name: /02235030FSS/, hidden: true }))
+    await screen.findByRole('table')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Створити' }))
+    await screen.findByRole('button', { name: 'Готово' })
+    expect(onCreated).not.toHaveBeenCalled()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce())
+  })
 })

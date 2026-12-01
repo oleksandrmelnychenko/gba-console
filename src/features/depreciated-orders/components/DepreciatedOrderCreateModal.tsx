@@ -80,7 +80,8 @@ export function DepreciatedOrderCreateModal({
     setPreviousOpened(opened)
 
     if (opened) {
-      setForm((current) => resolveStorageDefault(createInitialForm(), storages, current.fromDate))
+      const freshForm = createInitialForm()
+      setForm(resolveStorageDefault(freshForm, storages, freshForm.fromDate))
       setValidationError(null)
     }
   }
@@ -255,6 +256,10 @@ export function DepreciatedOrderCreateModal({
 function validateCreateForm(form: CreateFormState, storage?: DepreciatedOrderStorage): string | null {
   if (!storage) {
     return translate('Оберіть склад')
+  }
+
+  if (!form.fromDate.trim() || Number.isNaN(new Date(form.fromDate).getTime())) {
+    return translate('Вкажіть коректну дату')
   }
 
   if (

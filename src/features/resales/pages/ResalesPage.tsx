@@ -214,12 +214,43 @@ function NewResalePageContent({
   )
   const [debouncedAvailabilitySearch] = useDebouncedValue(form.search, 300)
   const dateRangeError = useMemo(() => getDateRangeError(form.from, form.to), [form.from, form.to])
+  const {
+    amount: formAmount,
+    extraChargePercent: formExtraChargePercent,
+    from: formFrom,
+    infelicity: formInfelicity,
+    productGroupIds: formProductGroupIds,
+    specificationCodes: formSpecificationCodes,
+    storageIds: formStorageIds,
+    to: formTo,
+  } = form
   const payload = useMemo(
     () =>
       dateRangeError
         ? null
-        : buildAvailabilityPayload({ ...form, search: debouncedAvailabilitySearch }),
-    [dateRangeError, debouncedAvailabilitySearch, form],
+        : buildAvailabilityPayload({
+            amount: formAmount,
+            extraChargePercent: formExtraChargePercent,
+            from: formFrom,
+            infelicity: formInfelicity,
+            productGroupIds: formProductGroupIds,
+            search: debouncedAvailabilitySearch,
+            specificationCodes: formSpecificationCodes,
+            storageIds: formStorageIds,
+            to: formTo,
+          }),
+    [
+      dateRangeError,
+      debouncedAvailabilitySearch,
+      formAmount,
+      formExtraChargePercent,
+      formFrom,
+      formInfelicity,
+      formProductGroupIds,
+      formSpecificationCodes,
+      formStorageIds,
+      formTo,
+    ],
   )
   const selectedKeySet = useMemo(() => new Set(selectedKeys), [selectedKeys])
   const selectedRows = useMemo(
@@ -245,15 +276,35 @@ function NewResalePageContent({
     return map
   }, [availabilities])
 
+  const availabilitiesRequestRef = useRef(0)
+  const availabilitiesAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(
+    () => () => {
+      availabilitiesRequestRef.current += 1
+      availabilitiesAbortRef.current?.abort()
+    },
+    [],
+  )
+
   const loadAvailabilities = useCallback(
     async (nextPayload: ResaleAvailabilityFilterPayload) => {
+      const requestId = ++availabilitiesRequestRef.current
+      availabilitiesAbortRef.current?.abort()
+      const controller = new AbortController()
+      availabilitiesAbortRef.current = controller
+
       setLoadingAvailabilities(true)
       setError(null)
       setWarning(null)
       setSelectedKeys([])
 
       try {
-        const response = await getResaleAvailabilities(nextPayload)
+        const response = await getResaleAvailabilities(nextPayload, controller.signal)
+
+        if (availabilitiesRequestRef.current !== requestId) {
+          return
+        }
 
         setAvailabilities(response.GroupReSaleAvailabilities)
         setTotals({
@@ -262,6 +313,13 @@ function NewResalePageContent({
           totalWithExtraValue: response.TotalWithExtraValue || 0,
         })
       } catch (loadError) {
+        if (
+          availabilitiesRequestRef.current !== requestId ||
+          (loadError instanceof Error && loadError.name === 'AbortError')
+        ) {
+          return
+        }
+
         setAvailabilities([])
         setTotals(getEmptyAvailabilityTotals())
         setError(
@@ -270,7 +328,10 @@ function NewResalePageContent({
             : t('Не вдалося завантажити доступні товари'),
         )
       } finally {
-        setLoadingAvailabilities(false)
+        if (availabilitiesRequestRef.current === requestId) {
+          availabilitiesAbortRef.current = null
+          setLoadingAvailabilities(false)
+        }
       }
     },
     [

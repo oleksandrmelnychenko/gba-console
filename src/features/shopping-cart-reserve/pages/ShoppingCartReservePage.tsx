@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { Alert, Stack } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
+import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { usePermissions } from '../../auth/usePermissions'
 import { getShoppingCartReserves } from '../api/shoppingCartReserveApi'
 import { CartReserveTable } from '../components/CartReserveCard'
 import type { ShoppingCartReserveItem } from '../types'
@@ -12,7 +14,12 @@ import './shopping-cart-reserve-page.css'
 
 export function ShoppingCartReservePage() {
   const { t } = useI18n()
+  const { can } = usePermissions()
   const navigate = useNavigate()
+  const canOpenClientDetails = can(PermissionKeys.Clients.Details.Open)
+  const canViewClientsPage = can(PermissionKeys.Clients.Page.View)
+  const canOpenClient = canOpenClientDetails || canViewClientsPage
+  const canOpenProductDetails = can(PermissionKeys.ProductsAssortment.Page.View)
   const [carts, setCarts] = useValueState<ShoppingCartReserveItem[]>([])
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
@@ -52,12 +59,14 @@ export function ShoppingCartReservePage() {
   function handleOpenClient(cart: ShoppingCartReserveItem) {
     const netUid = getCartClientNetUid(cart)
 
-    if (netUid) {
+    if (netUid && canOpenClientDetails) {
       navigate(`/clients/edit/${netUid}`)
       return
     }
 
-    navigate('/clients')
+    if (canViewClientsPage) {
+      navigate('/clients')
+    }
   }
 
   return (
@@ -72,6 +81,8 @@ export function ShoppingCartReservePage() {
 
           {!error && (
             <CartReserveTable
+              canOpenClient={canOpenClient}
+              canOpenProductDetails={canOpenProductDetails}
               carts={carts}
               isLoading={isLoading}
               onOpenClient={handleOpenClient}

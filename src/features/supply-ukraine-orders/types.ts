@@ -251,8 +251,8 @@ export type SupplyInvoice = EntityFields & {
   PaymentDeliveryProtocols?: SupplyOrderPaymentDeliveryProtocol[]
   SupplyOrganization?: SupplyServiceOrganization | null
   SupplyOrganizationAgreement?: SupplyServiceOrganizationAgreement | null
-  SupplyOrganizationAgreementId?: number
-  SupplyOrganizationId?: number
+  SupplyOrganizationAgreementId?: number | null
+  SupplyOrganizationId?: number | null
   SupplyInvoiceDeliveryDocuments?: SupplyInvoiceDeliveryDocument[]
   SupplyInvoiceOrderItems?: SupplyInvoiceOrderItem[]
   ImportedStorageName?: string
@@ -379,8 +379,8 @@ export type ProductDeliveryExpense = EntityFields & {
   SupplyOrderUkraineId?: number
   SupplyOrganization?: SupplyServiceOrganization | null
   SupplyOrganizationAgreement?: SupplyServiceOrganizationAgreement | null
-  SupplyOrganizationAgreementId?: number
-  SupplyOrganizationId?: number
+  SupplyOrganizationAgreementId?: number | null
+  SupplyOrganizationId?: number | null
   VatPercent?: number
 }
 

@@ -381,4 +381,46 @@ describe('SaleDetailsDrawer file mutation reconciliation', () => {
     expect(mocks.run).not.toHaveBeenCalled()
     expect(mocks.updateSaleFromData).not.toHaveBeenCalled()
   })
+
+  it('allows clearing ShipmentDate and formats local calendar dates without UTC shifting', async () => {
+    mocks.reconciliationRequired = false
+    const hydratedSale = {
+      BaseLifeCycleStatus: { SaleLifeCycleType: 1 },
+      HasDetails: true,
+      NetUid: 'sale-1',
+      Order: { OrderItems: [], OrderPackages: [{ Id: 91 }] },
+      ShipmentDate: '2026-08-15T00:00:00',
+      Transporter: { Id: 5, Name: 'Нова пошта', NetUid: 'carrier-5' },
+      TransporterId: 5,
+    } as SalesUkraineSale
+    mocks.getSaleById.mockResolvedValue(hydratedSale)
+
+    render(
+      <MantineProvider theme={theme}>
+        <SaleDetailsDrawer sale={hydratedSale} onClose={vi.fn()} onSaved={vi.fn()} />
+      </MantineProvider>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Редагувати' }))
+    const dateInput = screen.getByLabelText('Дата відгрузки') as HTMLInputElement
+    expect(dateInput.value).toBe('15.08.2026')
+
+    fireEvent.change(dateInput, { target: { value: '20.08.2026' } })
+    fireEvent.blur(dateInput)
+    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+
+    await waitFor(() => expect(mocks.run).toHaveBeenCalledTimes(1))
+    expect(mocks.run.mock.calls[0]?.[1]).toMatchObject({
+      ShipmentDate: '2026-08-20T00:00:00',
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Редагувати' }))
+    const nextDateInput = screen.getByLabelText('Дата відгрузки') as HTMLInputElement
+    fireEvent.change(nextDateInput, { target: { value: '' } })
+    fireEvent.blur(nextDateInput)
+    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+
+    await waitFor(() => expect(mocks.run).toHaveBeenCalledTimes(2))
+    expect((mocks.run.mock.calls[1]?.[1] as SalesUkraineSale).ShipmentDate).toBeUndefined()
+  })
 })

@@ -197,4 +197,20 @@ describe('wizard delivery details', () => {
     await act(async () => { pending.resolve({ Id: 5, Value: 'Lviv' }); await request })
     expect(props.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ address: { Id: 5, Value: 'Lviv' } }))
   })
+
+  it('preserves sale.Comment when the sale has no delivery recipient and the client has no saved recipients', async () => {
+    mocks.recipients.mockResolvedValueOnce([])
+    const onChange = vi.fn()
+    renderHook(useWizardDeliveryDetails, {
+      initialProps: {
+        clientNetId: 'client-1',
+        onChange,
+        sale: { ClientAgreement: { Client: { Id: 10 } }, Comment: 'Терміново до 18:00', NetUid: 'sale-no-recipient' },
+        submitFlow: 'edit' as const,
+        value: { ...NEW_SALE_REVIEW_INITIAL },
+      },
+    })
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ comment: 'Терміново до 18:00' })))
+  })
 })

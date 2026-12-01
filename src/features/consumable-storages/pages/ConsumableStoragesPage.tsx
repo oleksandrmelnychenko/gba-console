@@ -71,6 +71,19 @@ import type {
   PaymentCostMovementOperation,
   UserProfile,
 } from '../types'
+import {
+  createDeprecatedConsumableOrderItemDraft,
+  createPaymentCostMovementOperation,
+  getDeprecatedItemAvailableQty,
+  getDeprecatedItemCurrency,
+  getDeprecatedItemPaymentCostMovement,
+  getDeprecatedItemPrice,
+  getDeprecatedItemTotal,
+  getStorageRemnantWorthPrice,
+  hasDeprecatedConsumableOrderItem,
+  normalizeDeprecatedConsumableOrderPayload,
+  validateDeprecatedConsumableOrderDraft,
+} from '../deprecatedConsumableOrderHelpers'
 import './consumable-storages-page.css'
 
 const TABLE_DEFAULT_LAYOUT = {
@@ -638,16 +651,6 @@ function formatStorageRemnantQuantity(product: ConsumableProduct): string {
   return unit ? `${quantity} ${unit}` : quantity
 }
 
-function getStorageRemnantWorthPrice(product: ConsumableProduct): number | undefined {
-  const priceTotals = product.PriceTotals
-
-  if (!priceTotals || priceTotals.length === 0) {
-    return product.WorthPrice ?? product.PricePerItem
-  }
-
-  return priceTotals.reduce((sum, total) => sum + (total.TotalPrice ?? total.Amount ?? 0), 0)
-}
-
 function getStorageRemnantCurrency(product: ConsumableProduct): string | undefined {
   const priceTotals = product.PriceTotals
 
@@ -1202,11 +1205,25 @@ function DeprecatedConsumableOrderEditorModal({
   }
 
   function updateItemMovement(index: number, movementNetUid: string | null) {
-    const movement = movements.find((item) => getEntityValue(item) === movementNetUid) || null
+    setDraft((current) => ({
+      ...current,
+      DepreciatedConsumableOrderItems: (current.DepreciatedConsumableOrderItems || []).map((item, itemIndex) => {
+        if (itemIndex !== index) {
+          return item
+        }
 
-    updateItem(index, {
-      PaymentCostMovementOperation: createPaymentCostMovementOperation(movement),
-    })
+        const currentMovement = getDeprecatedItemPaymentCostMovement(item)
+        const movement = findEntityByValue(movements, currentMovement, movementNetUid)
+
+        return {
+          ...item,
+          PaymentCostMovementOperation: createPaymentCostMovementOperation(
+            movement,
+            item.PaymentCostMovementOperation,
+          ),
+        }
+      }),
+    }))
   }
 
   function removeItem(index: number) {
@@ -1218,6 +1235,19 @@ function DeprecatedConsumableOrderEditorModal({
     }))
   }
 
+  const initialItemQuantitiesByKey = useMemo(() => {
+    const map = new Map<string, number>()
+
+    for (const item of order?.DepreciatedConsumableOrderItems || []) {
+      const key = item.NetUid || (item.Id ? String(item.Id) : '')
+      if (key && typeof item.Qty === 'number') {
+        map.set(key, item.Qty)
+      }
+    }
+
+    return map
+  }, [order])
+
   async function handleSave() {
     if (isSaving) {
       return
@@ -1228,7 +1258,11 @@ function DeprecatedConsumableOrderEditorModal({
       return
     }
 
-    const validationError = validateDeprecatedConsumableOrderDraft(draft, t)
+    const validationError = validateDeprecatedConsumableOrderDraft(
+      draft,
+      t,
+      initialItemQuantitiesByKey,
+    )
 
     if (validationError) {
       setError(validationError)
@@ -1704,50 +1738,6 @@ function normalizeDeprecatedOrderForEditing(
   }
 }
 
-function normalizeDeprecatedConsumableOrderPayload(
-  draft: DeprecatedConsumableOrder,
-  storage: ConsumablesStorage,
-): DeprecatedConsumableOrder {
-  return {
-    ...draft,
-    Comment: draft.Comment?.trim(),
-    ConsumablesStorage: storage,
-    DepreciatedConsumableOrderItems: (draft.DepreciatedConsumableOrderItems || []).map((item) => {
-      const movement = getDeprecatedItemPaymentCostMovement(item)
-      const qty = item.Qty || 0
-
-      return {
-        ...item,
-        Currency: getDeprecatedItemCurrency(item),
-        PaymentCostMovementOperation: createPaymentCostMovementOperation(movement),
-        Qty: qty,
-        TotalPrice: getDeprecatedItemTotal({ ...item, Qty: qty }),
-      }
-    }),
-  }
-}
-
-function createDeprecatedConsumableOrderItemDraft(product: ConsumableProduct): DeprecatedConsumableOrderItem {
-  const availableQty = getProductAvailableQty(product)
-  const qty = availableQty && availableQty > 0 ? 1 : 0
-  const consumablesOrderItem: ConsumablesOrderItem = {
-    ConsumableProduct: product,
-    Currency: product.Currency,
-    PaymentCostMovementOperation: null,
-    PricePerItem: product.PricePerItem || product.WorthPrice || 0,
-    Qty: availableQty || undefined,
-    TotalPrice: product.WorthPrice,
-  }
-
-  return {
-    ConsumablesOrderItem: consumablesOrderItem,
-    Currency: product.Currency,
-    PaymentCostMovementOperation: createPaymentCostMovementOperation(null),
-    Qty: qty,
-    TotalPrice: roundMoney((product.PricePerItem || product.WorthPrice || 0) * qty),
-  }
-}
-
 function createDeprecatedConsumableOrderItemFromConsumablesOrderItem(
   orderItem: ConsumablesOrderItem,
   order: ConsumablesOrder,
@@ -1770,55 +1760,6 @@ function createDeprecatedConsumableOrderItemFromConsumablesOrderItem(
   }
 }
 
-function hasDeprecatedConsumableOrderItem(
-  order: Pick<DeprecatedConsumableOrder, 'DepreciatedConsumableOrderItems'>,
-  orderItem: ConsumablesOrderItem,
-): boolean {
-  const orderItemKey = getEntityValue(orderItem)
-  const productKey = getEntityValue(orderItem.ConsumableProduct)
-
-  return (order.DepreciatedConsumableOrderItems || []).some((item) => {
-    const selectedOrderItem = item.ConsumablesOrderItem
-
-    if (orderItemKey && getEntityValue(selectedOrderItem) === orderItemKey) {
-      return true
-    }
-
-    return Boolean(productKey && getEntityValue(selectedOrderItem?.ConsumableProduct) === productKey)
-  })
-}
-
-function validateDeprecatedConsumableOrderDraft(
-  draft: DeprecatedConsumableOrder,
-  t: (value: string) => string,
-): string | null {
-  const items = draft.DepreciatedConsumableOrderItems || []
-
-  if (items.length === 0) {
-    return t('Додайте хоча б одну позицію для списання')
-  }
-
-  if (!draft.DepreciatedTo) {
-    return t('Оберіть отримувача списання')
-  }
-
-  for (const item of items) {
-    if (!item.ConsumablesOrderItem?.ConsumableProduct) {
-      return t('У списанні є позиція без товару')
-    }
-
-    if (!item.Qty || item.Qty <= 0) {
-      return t('Вкажіть кількість для кожної позиції')
-    }
-
-    if (!getDeprecatedItemPaymentCostMovement(item)) {
-      return t('Оберіть статтю витрат для кожної позиції')
-    }
-  }
-
-  return null
-}
-
 function collectDeprecatedOrderUsers(order: DeprecatedConsumableOrder): UserProfile[] {
   return [order.CommissionHead, order.DepreciatedTo, order.CreatedBy].filter(
     (user): user is UserProfile => Boolean(user),
@@ -1829,25 +1770,6 @@ function collectDeprecatedOrderMovements(order: DeprecatedConsumableOrder): Paym
   return (order.DepreciatedConsumableOrderItems || [])
     .map(getDeprecatedItemPaymentCostMovement)
     .filter((movement): movement is PaymentCostMovement => Boolean(movement))
-}
-
-function getDeprecatedItemPaymentCostMovement(
-  item: DeprecatedConsumableOrderItem,
-): PaymentCostMovement | null {
-  return (
-    item.PaymentCostMovementOperation?.PaymentCostMovement ||
-    item.PaymentCostMovementOperation?.DepreciatedConsumableOrderItem?.PaymentCostMovementOperation?.PaymentCostMovement ||
-    item.ConsumablesOrderItem?.PaymentCostMovementOperation?.PaymentCostMovement ||
-    null
-  )
-}
-
-function createPaymentCostMovementOperation(
-  movement: PaymentCostMovement | null,
-): PaymentCostMovementOperation {
-  return {
-    PaymentCostMovement: movement,
-  }
 }
 
 function normalizePaymentCostMovementOperation(
@@ -1878,37 +1800,6 @@ function getDeprecatedOrderItemKey(item: DeprecatedConsumableOrderItem, index: n
 
 function getDeprecatedOrderEditorKey(order: DeprecatedConsumableOrder): string {
   return String(order.NetUid || order.Id || 'new')
-}
-
-function getDeprecatedItemPrice(item: DeprecatedConsumableOrderItem): number | undefined {
-  return item.ConsumablesOrderItem?.PricePerItem || item.ConsumablesOrderItem?.ConsumableProduct?.PricePerItem
-}
-
-function getDeprecatedItemCurrency(item: DeprecatedConsumableOrderItem): NamedEntity | null | undefined {
-  return (
-    item.Currency ||
-    item.ConsumablesOrderItem?.Currency ||
-    item.ConsumablesOrderItem?.SupplyOrganizationAgreement?.Currency ||
-    item.ConsumablesOrderItem?.ConsumableProduct?.Currency
-  )
-}
-
-function getDeprecatedItemTotal(item: DeprecatedConsumableOrderItem): number | undefined {
-  const price = getDeprecatedItemPrice(item)
-
-  if (price && item.Qty) {
-    return roundMoney(price * item.Qty)
-  }
-
-  return item.TotalPrice
-}
-
-function getProductAvailableQty(product: ConsumableProduct | null | undefined): number | undefined {
-  return product?.SpecificationQty ?? product?.TotalQty
-}
-
-function getDeprecatedItemAvailableQty(item: DeprecatedConsumableOrderItem): number | undefined {
-  return item.ConsumablesOrderItem?.Qty ?? getProductAvailableQty(item.ConsumablesOrderItem?.ConsumableProduct)
 }
 
 function getConsumablesOrderItemCurrency(

@@ -119,6 +119,7 @@ function useProductPlacementsPageModel({
   const [returnModalOpened, setReturnModalOpened] = useValueState(false)
   const [returnError, setReturnError] = useValueState<string | null>(null)
   const [returnedRows, setReturnedRows] = useValueState<ProductPlacementRow[]>([])
+  const [lastImportStorageId, setLastImportStorageId] = useValueState<number | null>(null)
   const [isSubmittingReturned, setSubmittingReturned, tryStartSubmittingReturned] = useBusyState()
   const [productCardNetId, setProductCardNetId] = useValueState<string | null>(null)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
@@ -325,6 +326,7 @@ function useProductPlacementsPageModel({
 
       const result = await uploadProductPlacementFile(formData)
 
+      setLastImportStorageId(storageId)
       setImportModalOpened(false)
       setPage(1)
       reload()
@@ -354,7 +356,10 @@ function useProductPlacementsPageModel({
       return
     }
 
-    const storageId = Number(returnedRows[0]?.StorageId)
+    const rowStorageId = Number(returnedRows[0]?.StorageId || returnedRows[0]?.Storage?.Id)
+    const storageId = Number.isFinite(rowStorageId) && rowStorageId > 0
+      ? rowStorageId
+      : (lastImportStorageId ?? 0)
 
     if (!Number.isFinite(storageId) || storageId <= 0) {
       setReturnError(t('Не вдалося визначити склад для повторного імпорту'))

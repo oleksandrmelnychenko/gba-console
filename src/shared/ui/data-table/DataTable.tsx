@@ -1,4 +1,4 @@
-import { getPinnedStyle } from './dataTablePinning'
+import { createPinnedColumnOffsets, getPinnedStyle, type PinnedColumnOffsets } from './dataTablePinning'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Checkbox, Table } from '@mantine/core'
 import {
@@ -285,14 +285,35 @@ export function DataTable<TData>({
     }))
   }
 
+  const portalToolbar = toolbarPortalTarget !== undefined
+  const hasLayoutRecoveryToolbar =
+    showToolbar &&
+    showLayoutControls &&
+    (!portalToolbar || Boolean(toolbarPortalTarget))
+
   const handleColumnVisibilityChange: OnChangeFn<VisibilityState> = (updater) => {
-    updateLayout((currentLayout) => ({
-      ...currentLayout,
-      columnVisibility: resolveStateUpdater(
+    updateLayout((currentLayout) => {
+      const nextVisibility = resolveStateUpdater(
         updater,
         currentLayout.columnVisibility,
-      ),
-    }))
+      )
+
+      if (!hasLayoutRecoveryToolbar) {
+        const blockedHide = Object.entries(nextVisibility).some(
+          ([columnId, isVisible]) =>
+            isVisible === false && currentLayout.columnVisibility[columnId] !== false,
+        )
+
+        if (blockedHide) {
+          return currentLayout
+        }
+      }
+
+      return {
+        ...currentLayout,
+        columnVisibility: nextVisibility,
+      }
+    })
   }
 
   const handleColumnPinningChange: OnChangeFn<ColumnPinningState> = (updater) => {
@@ -444,6 +465,10 @@ export function DataTable<TData>({
     renderedColumnTableWidth,
     visibleLeafColumns,
   ])
+  const pinnedOffsets = useMemo(
+    () => createPinnedColumnOffsets(visibleLeafColumns, columnWidths),
+    [columnWidths, visibleLeafColumns],
+  )
 
   const tableRef = useRef(table)
   tableRef.current = table
@@ -643,7 +668,6 @@ export function DataTable<TData>({
         onResetLayout={handleResetLayout}
       />
     ) : null
-  const portalToolbar = toolbarPortalTarget !== undefined
 
   return (
     <div className={`data-table data-table-density-${effectiveDensity}`} data-sticky-horizontal-scrollbar={stickyHorizontalScrollbar || undefined}>
@@ -702,6 +726,7 @@ export function DataTable<TData>({
               {headerGroups.map((headerGroup) => (
                 <DataTableHeaderRow
                   key={headerGroup.id}
+                  canHideColumns={hasLayoutRecoveryToolbar}
                   columnWidths={columnWidths}
                   expandColumnWidth={expandColumnWidth}
                   fillerColumnWidth={fillerColumnWidth}
@@ -719,6 +744,7 @@ export function DataTable<TData>({
                       selection.onToggleAll(headerSelectionState.selectableOriginals, checked)
                     }
                   }}
+                  pinnedOffsets={pinnedOffsets}
                   selectColumnWidth={selectColumnWidth}
                   showLayoutControls={showLayoutControls}
                 />
@@ -734,6 +760,7 @@ export function DataTable<TData>({
               isLoading={isLoading && (!shouldFillAvailableWidth || scrollViewportWidth > 0)}
               overscan={overscan}
               pinnedLeftOffset={leadingSystemColumnsWidth}
+              pinnedOffsets={pinnedOffsets}
               scrollElement={scrollNode}
               selectLeftOffset={expandColumnWidth}
               selectedRowIds={selection?.selectedRowIds}
@@ -759,7 +786,7 @@ export function DataTable<TData>({
                       key={header.column.id}
                       className={(header.column.columnDef.meta as DataTableColumnMeta | undefined)?.numeric ? 'data-table-numeric-cell' : undefined}
                       style={{
-                        ...getPinnedStyle(header.column, 1, leadingSystemColumnsWidth),
+                        ...getPinnedStyle(header.column, 1, leadingSystemColumnsWidth, pinnedOffsets),
                         textAlign: (header.column.columnDef.meta as DataTableColumnMeta | undefined)?.align ?? 'left',
                         fontWeight: 700,
                       }}
@@ -790,6 +817,7 @@ export function DataTable<TData>({
 }
 
 function DataTableHeaderRow<TData>({
+  canHideColumns,
   columnWidths,
   expandColumnWidth,
   fillerColumnWidth,
@@ -803,9 +831,11 @@ function DataTableHeaderRow<TData>({
   labels,
   leadingSystemColumnsWidth,
   onToggleAll,
+  pinnedOffsets,
   selectColumnWidth,
   showLayoutControls,
 }: {
+  canHideColumns: boolean
   columnWidths: ReadonlyMap<string, number>
   expandColumnWidth: number
   fillerColumnWidth: number
@@ -825,6 +855,7 @@ function DataTableHeaderRow<TData>({
   labels: Required<DataTableLabels>
   leadingSystemColumnsWidth: number
   onToggleAll: (checked: boolean) => void
+  pinnedOffsets: PinnedColumnOffsets
   selectColumnWidth: number
   showLayoutControls: boolean
 }) {
@@ -840,6 +871,7 @@ function DataTableHeaderRow<TData>({
     return (
       <DataTableHeaderCell
         key={header.id}
+        canHideColumns={canHideColumns}
         columnWidth={columnWidths.get(header.column.id) ?? header.getSize()}
         header={header}
         isColumnDragActive={isColumnDragActive}
@@ -849,11 +881,13 @@ function DataTableHeaderRow<TData>({
         pinned={pinned}
         pinnedLeftPx={
           pinned === 'left'
-            ? Math.round(header.column.getStart('left')) + leadingSystemColumnsWidth
+            ? (pinnedOffsets.left.get(header.column.id) ?? Math.round(header.column.getStart('left'))) + leadingSystemColumnsWidth
             : undefined
         }
         pinnedRightPx={
-          pinned === 'right' ? Math.round(header.column.getAfter('right')) : undefined
+          pinned === 'right'
+            ? (pinnedOffsets.right.get(header.column.id) ?? Math.round(header.column.getAfter('right')))
+            : undefined
         }
         showLayoutControls={showLayoutControls}
         sorted={header.column.getIsSorted()}

@@ -23,11 +23,13 @@ export function OfferReasonDrawer({
   onClose,
   onSaved,
   opened,
+  targetItem = null,
 }: {
   offer: ClientShoppingCart | null
   onClose: () => void
   onSaved: () => void
   opened: boolean
+  targetItem?: OfferOrderItem | null
 }) {
   const { t } = useI18n()
   const { can } = usePermissions()
@@ -66,9 +68,10 @@ export function OfferReasonDrawer({
     >
       {isOpen && offer && (
         <OfferReasonForm
-          key={offer.NetUid}
+          key={`${offer.NetUid ?? offer.Id ?? 'offer'}:${getOfferItemKey(targetItem) || 'all'}`}
           isSaving={isSaving}
           offer={offer}
+          targetItem={targetItem}
           onSaved={onSaved}
           onSavingChange={setSaving}
         />
@@ -82,17 +85,21 @@ function OfferReasonForm({
   offer,
   onSaved,
   onSavingChange,
+  targetItem,
 }: {
   isSaving: boolean
   offer: ClientShoppingCart
   onSaved: () => void
   onSavingChange: (value: boolean) => void
+  targetItem: OfferOrderItem | null
 }) {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
   const { can } = usePermissions()
-  const notProcessedItems = (offer.OrderItems ?? []).filter((item) => getItemNotProcessed(item) > 0)
-  const isSingleItem = (offer.OrderItems ?? []).length === 1
+  const isItemOnly = targetItem !== null
+  const notProcessedItems = isItemOnly
+    ? [targetItem]
+    : (offer.OrderItems ?? []).filter((item) => getItemNotProcessed(item) > 0)
   const [offerComment, setOfferComment] = useState(offer.Comment ?? '')
   const [reasons, setReasons] = useState<Record<string, string>>(() => buildInitialReasons(notProcessedItems))
   const [productCardNetId, setProductCardNetId] = useState<string | null>(null)
@@ -108,11 +115,15 @@ function OfferReasonForm({
 
       const payload: ClientShoppingCart = {
         ...offer,
-        Comment: isSingleItem ? offer.Comment : offerComment,
-        OrderItems: (offer.OrderItems ?? []).map((item) => ({
-          ...item,
-          Comment: item.NetUid && item.NetUid in reasons ? reasons[item.NetUid] : item.Comment,
-        })),
+        Comment: isItemOnly ? offer.Comment : offerComment,
+        OrderItems: (offer.OrderItems ?? []).map((item) => {
+          const itemKey = getOfferItemKey(item)
+
+          return {
+            ...item,
+            Comment: itemKey && itemKey in reasons ? reasons[itemKey] : item.Comment,
+          }
+        }),
       }
 
       try {
@@ -145,7 +156,7 @@ function OfferReasonForm({
           }
         }}
       >
-        {!isSingleItem && (
+        {!isItemOnly && (
           <Textarea
             autosize
             label={t('Коментар')}
@@ -165,59 +176,73 @@ function OfferReasonForm({
           </Text>
         )}
 
-        {notProcessedItems.map((item) => (
-          <Card key={item.NetUid} className="app-section-card" withBorder padding={12}>
-            <Stack gap={8}>
-              <Group gap="xs" justify="space-between">
-                {item.Product?.NetUid ? (
-                  <Anchor
-                    className="offer-reason-product-link"
-                    component="button"
-                    type="button"
-                    underline="always"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      setProductCardNetId(item.Product?.NetUid as string)
-                    }}
-                  >
-                    {[item.Product?.VendorCode, item.Product?.Name].filter(Boolean).join(' ')}
-                  </Anchor>
-                ) : (
-                  <Text className="offer-reason-product-name">
-                    {[item.Product?.VendorCode, item.Product?.Name].filter(Boolean).join(' ')}
-                  </Text>
-                )}
-                <Group gap="xs">
-                  <TableChip value={`${t('Замовлено')}: ${item.OrderedQty ?? 0}`} />
-                  <TableChip tone="warning" value={`${t('Неопрацьовано')}: ${getItemNotProcessed(item)}`} />
-                </Group>
-              </Group>
-              <Textarea
-                autosize
-                label={t('Причина')}
-                minRows={1}
-                value={item.NetUid ? reasons[item.NetUid] ?? '' : ''}
-                onChange={(event) => {
-                  const value = event.currentTarget.value
+        {notProcessedItems.map((item) => {
+          const itemKey = getOfferItemKey(item)
 
-                  setReasons((current) => ({ ...current, [item.NetUid ?? '']: value }))
-                }}
-              />
-            </Stack>
-          </Card>
-        ))}
+          return (
+            <Card key={itemKey || item.Product?.NetUid} className="app-section-card" withBorder padding={12}>
+              <Stack gap={8}>
+                <Group gap="xs" justify="space-between">
+                  {item.Product?.NetUid ? (
+                    <Anchor
+                      className="offer-reason-product-link"
+                      component="button"
+                      type="button"
+                      underline="always"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setProductCardNetId(item.Product?.NetUid as string)
+                      }}
+                    >
+                      {[item.Product?.VendorCode, item.Product?.Name].filter(Boolean).join(' ')}
+                    </Anchor>
+                  ) : (
+                    <Text className="offer-reason-product-name">
+                      {[item.Product?.VendorCode, item.Product?.Name].filter(Boolean).join(' ')}
+                    </Text>
+                  )}
+                  <Group gap="xs">
+                    <TableChip value={`${t('Замовлено')}: ${item.OrderedQty ?? 0}`} />
+                    <TableChip tone="warning" value={`${t('Неопрацьовано')}: ${getItemNotProcessed(item)}`} />
+                  </Group>
+                </Group>
+                <Textarea
+                  autosize
+                  label={t('Причина')}
+                  minRows={1}
+                  value={itemKey ? reasons[itemKey] ?? '' : ''}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value
+
+                    setReasons((current) => ({ ...current, [itemKey]: value }))
+                  }}
+                />
+              </Stack>
+            </Card>
+          )
+        })}
       </Stack>
       <ProductCardModal productNetId={productCardNetId} onClose={() => setProductCardNetId(null)} />
     </>
   )
 }
 
+function getOfferItemKey(item?: OfferOrderItem | null): string {
+  if (!item) {
+    return ''
+  }
+
+  return item.NetUid || (typeof item.Id === 'number' && item.Id > 0 ? String(item.Id) : '')
+}
+
 function buildInitialReasons(items: OfferOrderItem[]): Record<string, string> {
   const result: Record<string, string> = {}
 
   items.forEach((item) => {
-    if (item.NetUid) {
-      result[item.NetUid] = item.Comment ?? ''
+    const itemKey = getOfferItemKey(item)
+
+    if (itemKey) {
+      result[itemKey] = item.Comment ?? ''
     }
   })
 

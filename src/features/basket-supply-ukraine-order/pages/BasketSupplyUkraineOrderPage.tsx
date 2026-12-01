@@ -514,7 +514,32 @@ function BasketCartWorkflow() {
   }
 
   function addPreviewItemsToDestination(items: SupplyOrderUkraineCartItem[]) {
+    if (!items.length) {
+      return
+    }
+
+    const addedKeySet = new Set(items.map((item) => getCartItemKey(item)))
     setDestinationItems((currentItems) => mergeDestinationItems(currentItems, items))
+    setCartItems((currentItems) =>
+      currentItems.map((item) =>
+        addedKeySet.has(getCartItemKey(item))
+          ? {
+              ...item,
+              IsDirty: true,
+              ReservedQty: 0,
+            }
+          : item,
+      ),
+    )
+    setSelectedSourceIds((currentSelection) => {
+      if (currentSelection.size === 0) {
+        return currentSelection
+      }
+
+      const nextSelection = new Set(currentSelection)
+      addedKeySet.forEach((key) => nextSelection.delete(key))
+      return nextSelection
+    })
     setSelectedDestinationIds(new Set())
   }
 
@@ -556,7 +581,11 @@ function BasketCartWorkflow() {
       currentItems.map((item) => {
         const destinationItem = selectedItems.find((selectedItem) => getCartItemKey(selectedItem) === getCartItemKey(item))
 
-        if (!destinationItem || destinationItem.IsFromFile) {
+        if (!destinationItem) {
+          return item
+        }
+
+        if (destinationItem.IsFromFile && !item.IsDirty) {
           return item
         }
 
@@ -1863,11 +1892,12 @@ async function createTaxFreeDocument(
   notSentTaxFreePackLists: TaxFreePackList[],
   documentItems: SupplyOrderUkraineCartItem[],
 ): Promise<CreatedDocumentState> {
-  const selectedPackList = documentState.isSelectExistingDocument
+  const selectExisting = documentState.isSelectExistingDocument && notSentTaxFreePackLists.length > 0
+  const selectedPackList = selectExisting
     ? findDocumentByNetUid(notSentTaxFreePackLists, documentState.existingTaxFreeNetUid)
     : null
 
-  if (documentState.isSelectExistingDocument && !selectedPackList) {
+  if (selectExisting && !selectedPackList) {
     throw new Error('TaxFree pack list is not selected')
   }
 
@@ -1888,23 +1918,26 @@ async function createSadDocument(
   notSentSads: Sad[],
   documentItems: SupplyOrderUkraineCartItem[],
 ): Promise<CreatedDocumentState> {
-  const selectedSad = documentState.isSelectExistingDocument ? findDocumentByNetUid(notSentSads, documentState.existingSadNetUid) : null
+  const selectExisting = documentState.isSelectExistingDocument && notSentSads.length > 0
+  const selectedSad = selectExisting ? findDocumentByNetUid(notSentSads, documentState.existingSadNetUid) : null
 
-  if (documentState.isSelectExistingDocument && !selectedSad) {
+  if (selectExisting && !selectedSad) {
     throw new Error('SAD is not selected')
   }
 
+  const requestedSadType = (selectedSad?.SadType ?? documentState.sadType) as SadTypeValue
   const result = await assembleCartSadDocument({
     existingDocumentNetUid: selectedSad?.NetUid,
     items: toDocumentAssemblyItems(documentItems),
-    sadType: documentState.sadType,
+    sadType: requestedSadType,
   })
+  const effectiveSadType = (result?.SadType ?? requestedSadType) as SadTypeValue
 
   return {
     kind: 'SAD',
     netUid: result?.NetUid,
     number: result?.Number,
-    sadType: documentState.sadType,
+    sadType: effectiveSadType,
   }
 }
 
@@ -1913,11 +1946,12 @@ async function createSaleTaxFreeDocument(
   notSentTaxFreePackLists: TaxFreePackList[],
   sales: BasketSale[],
 ): Promise<CreatedDocumentState> {
-  const selectedPackList = documentState.isSelectExistingDocument
+  const selectExisting = documentState.isSelectExistingDocument && notSentTaxFreePackLists.length > 0
+  const selectedPackList = selectExisting
     ? findDocumentByNetUid(notSentTaxFreePackLists, documentState.existingTaxFreeNetUid)
     : null
 
-  if (documentState.isSelectExistingDocument && !selectedPackList) {
+  if (selectExisting && !selectedPackList) {
     throw new Error('TaxFree pack list is not selected')
   }
 
@@ -1944,30 +1978,33 @@ async function createSaleSadDocument(
   notSentSads: Sad[],
   sales: BasketSale[],
 ): Promise<CreatedDocumentState> {
-  const selectedSad = documentState.isSelectExistingDocument ? findDocumentByNetUid(notSentSads, documentState.existingSadNetUid) : null
+  const selectExisting = documentState.isSelectExistingDocument && notSentSads.length > 0
+  const selectedSad = selectExisting ? findDocumentByNetUid(notSentSads, documentState.existingSadNetUid) : null
 
-  if (documentState.isSelectExistingDocument && !selectedSad) {
+  if (selectExisting && !selectedSad) {
     throw new Error('SAD is not selected')
   }
 
+  const requestedSadType = (selectedSad?.SadType ?? documentState.sadType) as SadTypeValue
   const sad: Sad = selectedSad
     ? {
         ...selectedSad,
-        SadType: documentState.sadType,
+        SadType: requestedSadType,
         Sales: [...(selectedSad.Sales || []), ...sales],
       }
     : {
-        SadType: documentState.sadType,
+        SadType: requestedSadType,
         Sales: sales,
       }
 
   const result = await addOrUpdateSaleSad(sad)
+  const effectiveSadType = (result?.SadType ?? requestedSadType) as SadTypeValue
 
   return {
     kind: 'SAD',
     netUid: result?.NetUid,
     number: result?.Number,
-    sadType: documentState.sadType,
+    sadType: effectiveSadType,
   }
 }
 

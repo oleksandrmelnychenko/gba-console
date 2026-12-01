@@ -608,6 +608,7 @@ function MergedServiceDocumentSections({
           documents={service.InvoiceDocuments || []}
           files={files}
           label={t('Документи інвойса')}
+          multiple
           uploadLabel={t('Інші файли')}
           onChangeFiles={setFiles}
           onToggleDeleted={(document, index) => toggleDeletedDocument(document, index, setDeletedInvoiceDocuments)}
@@ -1145,6 +1146,7 @@ function DocumentFileSection({
   documents,
   files,
   label,
+  multiple = false,
   uploadLabel = label,
   onChangeFiles,
   onToggleDeleted,
@@ -1154,6 +1156,7 @@ function DocumentFileSection({
   documents: SupplyDocument[]
   files: File[]
   label: string
+  multiple?: boolean
   onChangeFiles: (files: File[]) => void
   onToggleDeleted: (document: SupplyDocument, index: number) => void
   uploadLabel?: string
@@ -1169,7 +1172,18 @@ function DocumentFileSection({
         label={label}
         onToggleDeleted={onToggleDeleted}
       />
-      <FileInput clearable disabled={disabled} label={uploadLabel} placeholder={t('Оберіть файл')} multiple value={files} onChange={onChangeFiles} />
+      {multiple ? (
+        <FileInput clearable disabled={disabled} label={uploadLabel} placeholder={t('Оберіть файл')} multiple value={files} onChange={onChangeFiles} />
+      ) : (
+        <FileInput
+          clearable
+          disabled={disabled}
+          label={uploadLabel}
+          placeholder={t('Оберіть файл')}
+          value={files[0] ?? null}
+          onChange={(file) => onChangeFiles(file ? [file] : [])}
+        />
+      )}
     </Stack>
   )
 }

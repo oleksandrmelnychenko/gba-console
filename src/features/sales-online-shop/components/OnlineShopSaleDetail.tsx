@@ -68,12 +68,12 @@ export function SaleDetail({ sale }: { sale: SalesOnlineShopSale }) {
   const date = getSaleDate(sale)
   const primaryAmount = getNumber(sale.TotalAmountLocal) ?? getNumber(sale.TotalAmount)
   const secondaryAmount = getSecondaryAmount(sale)
-  const vatAmount = getNumber(sale.Order?.TotalVat)
+  const vatAmount = sale.IsVatSale ? getNumber(sale.Order?.TotalVat) : null
   const currencyCode = getSaleCurrencyCode(sale)
   const secondaryCurrencyCode = getSecondaryAmountCode(sale)
   const deliverySale = sale as SalesOnlineShopSaleWithDelivery
   const retailClientLine = getRetailClientLine(sale)
-  const showUahPrices = currencyCode !== 'UAH'
+  const showUahPrices = !sale.IsVatSale && currencyCode !== 'UAH'
   const uahRate = getSaleUahRate(sale)
   const clientRows: Array<[string, unknown]> = [
     [t('Клієнт'), getSaleClientName(sale)],

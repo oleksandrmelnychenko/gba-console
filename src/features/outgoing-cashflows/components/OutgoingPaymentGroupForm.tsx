@@ -32,6 +32,7 @@ import {
   getAccountingOperationLabel,
 } from '../../accounting/accountingOperationCatalog'
 import { getUnpaidConsumableOrdersByOrganization } from '../../consumable-orders/api/consumableOrdersApi'
+import { hasCrossCurrency } from '../../consumable-orders/paymentPayload'
 import type { ConsumablesOrder } from '../../consumable-orders/types'
 import {
   getIncomeCashflowClientAgreements,
@@ -227,9 +228,13 @@ export function OutgoingPaymentGroupForm({
     () => selectedMovement || paymentMovements.find((movement) => getEntityName(movement) === form.movementSearch.trim()) || null,
     [form.movementSearch, paymentMovements, selectedMovement],
   )
+  const scopedUnpaidConsumableOrders = useMemo(
+    () => filterUnpaidOrdersByAgreement(unpaidConsumableOrders, selectedSupplyAgreement),
+    [selectedSupplyAgreement, unpaidConsumableOrders],
+  )
   const selectedUnpaidOrders = useMemo(
-    () => getSelectedConsumableOrders(unpaidConsumableOrders, selectedUnpaidOrderValues),
-    [selectedUnpaidOrderValues, unpaidConsumableOrders],
+    () => getSelectedConsumableOrders(scopedUnpaidConsumableOrders, selectedUnpaidOrderValues),
+    [scopedUnpaidConsumableOrders, selectedUnpaidOrderValues],
   )
   const selectedUnpaidOrdersAmount = useMemo(
     () => getConsumableOrdersRemainingAmount(selectedUnpaidOrders),
@@ -417,8 +422,9 @@ export function OutgoingPaymentGroupForm({
   useEffect(() => {
     const fromCurrencyNetId = selectedCurrency?.NetUid
     const toCurrencyNetId = agreementCurrency?.NetUid
+    const isCrossCurrency = hasCrossCurrency(selectedCurrency, agreementCurrency)
 
-    if (!fromCurrencyNetId || !toCurrencyNetId) {
+    if (!isCrossCurrency || !fromCurrencyNetId || !toCurrencyNetId) {
       return
     }
 
@@ -430,16 +436,20 @@ export function OutgoingPaymentGroupForm({
       toCurrencyNetId,
     })
       .then((nextRate) => {
-        if (!cancelled && nextRate > 0) {
-          setForm((current) => ({ ...current, exchangeRate: nextRate }))
+        if (!cancelled) {
+          setForm((current) => ({ ...current, exchangeRate: nextRate > 0 ? nextRate : 0 }))
         }
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!cancelled) {
+          setForm((current) => ({ ...current, exchangeRate: 0 }))
+        }
+      })
 
     return () => {
       cancelled = true
     }
-  }, [agreementCurrency?.NetUid, form.date, form.time, selectedCurrency?.NetUid, setForm])
+  }, [agreementCurrency, form.date, form.time, selectedCurrency, setForm])
 
   function updateForm(patch: Partial<FormState>) {
     setForm((current) => ({ ...current, ...patch }))
@@ -451,6 +461,7 @@ export function OutgoingPaymentGroupForm({
     const nextCurrency = nextRegister?.PaymentCurrencyRegisters?.[0]?.Currency || null
 
     updateForm({
+      exchangeRate: 0,
       paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
       registerType: nextRegisterType,
       selectedCurrencyValue: nextCurrency ? getEntityValue(nextCurrency) : '',
@@ -472,6 +483,7 @@ export function OutgoingPaymentGroupForm({
     setResolvingCounterparty(false)
     updateForm({
       counterpartySearch: '',
+      exchangeRate: 0,
       operationType: nextOperationType,
       organizationValue: '',
       paymentRegisterValue: '',
@@ -484,6 +496,8 @@ export function OutgoingPaymentGroupForm({
     setSelectedSupplyOrganization(null)
     setClientAgreements([])
     setSupplyAgreements([])
+    setUnpaidConsumableOrders([])
+    setSelectedUnpaidOrderValues([])
     setAvailableOrganizations(organizations)
     onTitleChange(
       getOutgoingPaymentGroupTitle(
@@ -502,6 +516,7 @@ export function OutgoingPaymentGroupForm({
     setResolvingCounterparty(false)
     updateForm({
       counterpartySearch: '',
+      exchangeRate: 0,
       searchType: nextSearchType,
       selectedAgreementValue: '',
     })
@@ -510,11 +525,21 @@ export function OutgoingPaymentGroupForm({
     setSelectedSupplyOrganization(null)
     setClientAgreements([])
     setSupplyAgreements([])
+    setUnpaidConsumableOrders([])
+    setSelectedUnpaidOrderValues([])
     setAvailableOrganizations(organizations)
   }
 
   function handleCounterpartySearchChanged(value: string) {
     if (counterpartyOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ counterpartySearch: value })
+      return
+    }
+
+    const currentCounterpartyName = isSupplierSearch
+      ? getEntityName(selectedSupplyOrganization)
+      : getEntityName(selectedClient)
+    if (currentCounterpartyName && currentCounterpartyName === value) {
       updateForm({ counterpartySearch: value })
       return
     }
@@ -530,6 +555,7 @@ export function OutgoingPaymentGroupForm({
     setAvailableOrganizations(organizations)
     updateForm({
       counterpartySearch: value,
+      exchangeRate: 0,
       selectedAgreementValue: '',
     })
   }
@@ -593,7 +619,7 @@ export function OutgoingPaymentGroupForm({
 
       setSelectedClient({
         ...client,
-        ClientAgreements: nextClientAgreements,
+        ClientAgreements: nextAgreements,
       })
       setSelectedSupplyOrganization(null)
       setClientAgreements(nextClientAgreements)
@@ -602,6 +628,7 @@ export function OutgoingPaymentGroupForm({
       setForm((current) => ({
         ...current,
         counterpartySearch: label,
+        exchangeRate: 0,
         organizationValue: nextOrganization ? getEntityValue(nextOrganization) : '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
         selectedAgreementValue: nextAgreement?.Agreement ? getEntityValue(nextAgreement.Agreement) : '',
@@ -653,7 +680,7 @@ export function OutgoingPaymentGroupForm({
 
       setSelectedSupplyOrganization({
         ...supplyOrganization,
-        SupplyOrganizationAgreements: nextSupplyAgreements,
+        SupplyOrganizationAgreements: nextAgreements,
       })
       setSelectedClient(null)
       setClientAgreements([])
@@ -662,6 +689,7 @@ export function OutgoingPaymentGroupForm({
       setForm((current) => ({
         ...current,
         counterpartySearch: label,
+        exchangeRate: 0,
         organizationValue: nextOrganization ? getEntityValue(nextOrganization) : '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
         selectedAgreementValue: nextAgreement ? getEntityValue(nextAgreement) : '',
@@ -683,6 +711,8 @@ export function OutgoingPaymentGroupForm({
     const nextRegister = selectDefaultRegister(paymentRegisters, organization, registerType)
     const nextCurrency = nextRegister?.PaymentCurrencyRegisters?.[0]?.Currency || null
 
+    setSelectedUnpaidOrderValues([])
+
     if (isSupplierSearch) {
       const nextAgreements = organization
         ? filterSupplyAgreementsByOrganization(selectedSupplyOrganization?.SupplyOrganizationAgreements || [], organization)
@@ -691,6 +721,7 @@ export function OutgoingPaymentGroupForm({
 
       setSupplyAgreements(nextAgreements)
       updateForm({
+        exchangeRate: 0,
         organizationValue: value || '',
         paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
         selectedAgreementValue: nextAgreement ? getEntityValue(nextAgreement) : '',
@@ -705,6 +736,7 @@ export function OutgoingPaymentGroupForm({
 
     setClientAgreements(nextClientAgreements)
     updateForm({
+      exchangeRate: 0,
       organizationValue: value || '',
       paymentRegisterValue: nextRegister ? getEntityValue(nextRegister) : '',
       selectedAgreementValue: nextAgreement?.Agreement ? getEntityValue(nextAgreement.Agreement) : '',
@@ -717,8 +749,24 @@ export function OutgoingPaymentGroupForm({
     const currency = register?.PaymentCurrencyRegisters?.[0]?.Currency || null
 
     updateForm({
+      exchangeRate: 0,
       paymentRegisterValue: value || '',
       selectedCurrencyValue: currency ? getEntityValue(currency) : '',
+    })
+  }
+
+  function handleAgreementChanged(value: string | null) {
+    setSelectedUnpaidOrderValues([])
+    updateForm({
+      exchangeRate: 0,
+      selectedAgreementValue: value || '',
+    })
+  }
+
+  function handleCurrencyChanged(value: string | null) {
+    updateForm({
+      exchangeRate: 0,
+      selectedCurrencyValue: value || '',
     })
   }
 
@@ -741,15 +789,21 @@ export function OutgoingPaymentGroupForm({
   }
 
   function handleUnpaidOrdersChanged(values: string[]) {
-    const nextOrders = getSelectedConsumableOrders(unpaidConsumableOrders, values)
-    const nextAmount = getConsumableOrdersRemainingAmount(nextOrders)
+    const nextOrders = getSelectedConsumableOrders(scopedUnpaidConsumableOrders, values)
+    const nextOrderAmount = getConsumableOrdersRemainingAmount(nextOrders)
+    const nextPaymentAmount = convertAgreementAmountToPaymentAmount({
+      agreementCurrency,
+      amount: nextOrderAmount,
+      exchangeRate: form.exchangeRate,
+      paymentCurrency: selectedCurrency,
+    })
 
     setSelectedUnpaidOrderValues(values)
 
-    if (nextAmount > 0) {
+    if (nextPaymentAmount > 0) {
       updateForm({
-        amount: nextAmount,
-        vatAmount: calculateVat(nextAmount, form.vatRate),
+        amount: nextPaymentAmount,
+        vatAmount: calculateVat(nextPaymentAmount, form.vatRate),
       })
     }
   }
@@ -848,8 +902,15 @@ export function OutgoingPaymentGroupForm({
       return
     }
 
+    const isCrossCurrency =
+      operationType === OUTCOME_OPERATION_TYPE.OtherOutcome
+        ? Boolean(form.exchangeRate && form.exchangeRate > 0)
+        : hasCrossCurrency(selectedCurrency, agreementCurrency)
     const payload = buildOutgoingPaymentGroupPayload({
-      form,
+      form: {
+        ...form,
+        exchangeRate: isCrossCurrency ? form.exchangeRate : 0,
+      },
       operationType,
       selectedClient,
       selectedClientAgreement,
@@ -1001,7 +1062,7 @@ export function OutgoingPaymentGroupForm({
                 required
                 searchable
                 value={form.selectedCurrencyValue || null}
-                onChange={(value) => updateForm({ selectedCurrencyValue: value || '' })}
+                onChange={handleCurrencyChanged}
               />
               {!isOtherOutcome && (
                 <Select
@@ -1013,7 +1074,7 @@ export function OutgoingPaymentGroupForm({
                   required
                   searchable
                   value={form.selectedAgreementValue || null}
-                  onChange={(value) => updateForm({ selectedAgreementValue: value || '' })}
+                  onChange={handleAgreementChanged}
                 />
               )}
             </SimpleGrid>
@@ -1072,7 +1133,20 @@ export function OutgoingPaymentGroupForm({
                   required
                   style={{ flex: 1 }}
                   value={form.movementSearch}
-                  onChange={(value) => updateForm({ movementSearch: value, selectedMovementValue: '' })}
+                  onChange={(value) =>
+                    setForm((current) => {
+                      const currentSelected = paymentMovements.find(
+                        (movement) => getEntityValue(movement) === current.selectedMovementValue,
+                      )
+                      const keepSelected = Boolean(currentSelected) && getEntityName(currentSelected) === value
+
+                      return {
+                        ...current,
+                        movementSearch: value,
+                        selectedMovementValue: keepSelected ? current.selectedMovementValue : '',
+                      }
+                    })
+                  }
                   onOptionSubmit={handleMovementSubmit}
                 />
                 {hasPermission(PermissionKeys.FinancialAdministration.CashflowArticles.Article.Create) && (
@@ -1098,7 +1172,7 @@ export function OutgoingPaymentGroupForm({
             <SupplierUnpaidConsumableOrdersPicker
               disabled={isLoading || isSaving}
               isLoading={isLoadingUnpaidOrders}
-              orders={unpaidConsumableOrders}
+              orders={scopedUnpaidConsumableOrders}
               selectedAmount={selectedUnpaidOrdersAmount}
               selectedCount={selectedUnpaidOrders.length}
               selectedValues={selectedUnpaidOrderValues}
@@ -1258,6 +1332,67 @@ function filterSupplyAgreementsByOrganization(
   organization: Organization,
 ): SupplyOrganizationAgreement[] {
   return agreements.filter((agreement) => agreement.Organization?.Id === organization.Id)
+}
+
+function filterUnpaidOrdersByAgreement(
+  orders: ConsumablesOrder[],
+  agreement: SupplyOrganizationAgreement | null,
+): ConsumablesOrder[] {
+  if (!agreement) {
+    return []
+  }
+
+  const selectedAgreementValue = getEntityValue(agreement)
+  const selectedAgreementId = agreement.Id
+
+  return orders.filter((order) => {
+    const orderAgreement = order.SupplyOrganizationAgreement
+    if (!orderAgreement) {
+      return true
+    }
+
+    const orderAgreementValue = getEntityValue(orderAgreement)
+    if (orderAgreementValue && selectedAgreementValue) {
+      return orderAgreementValue === selectedAgreementValue
+    }
+
+    if (orderAgreement.Id && selectedAgreementId) {
+      return orderAgreement.Id === selectedAgreementId
+    }
+
+    return true
+  })
+}
+
+function convertAgreementAmountToPaymentAmount({
+  agreementCurrency,
+  amount,
+  exchangeRate,
+  paymentCurrency,
+}: {
+  agreementCurrency?: { Code?: string; Id?: number; Name?: string; NetUid?: string } | null
+  amount: number
+  exchangeRate: number
+  paymentCurrency?: { Code?: string; Id?: number; Name?: string; NetUid?: string } | null
+}): number {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return 0
+  }
+
+  if (!hasCrossCurrency(paymentCurrency, agreementCurrency) || !Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+    return amount
+  }
+
+  const paymentCode = (paymentCurrency?.Code || '').trim().toLowerCase()
+  const agreementCode = (agreementCurrency?.Code || '').trim().toLowerCase()
+  const paymentDividesByRate =
+    paymentCode === 'uah' ||
+    (paymentCode === 'usd' && agreementCode === 'eur') ||
+    (paymentCode === 'pln' && agreementCode !== 'uah')
+
+  const converted = paymentDividesByRate ? amount * exchangeRate : amount / exchangeRate
+
+  return Math.round(converted * 100) / 100
 }
 
 function selectDefaultRegister(

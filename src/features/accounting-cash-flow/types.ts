@@ -81,7 +81,13 @@ export type AccountingCashFlowSaleReturn = {
     [key: string]: unknown
   }
   ClientAgreement?: {
-    Agreement?: { Name?: string }
+    Agreement?: {
+      Currency?: {
+        Code?: string
+        Name?: string
+      }
+      Name?: string
+    }
     [key: string]: unknown
   }
   Number?: string

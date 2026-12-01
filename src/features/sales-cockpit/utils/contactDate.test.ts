@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kyivContactDateToUtc } from './contactDate'
+import { formatContactDate, kyivContactDateToUtc } from './contactDate'
 
 describe('Kyiv contact agreements', () => {
   it('converts summer and winter wall times explicitly', () => {
@@ -13,5 +13,10 @@ describe('Kyiv contact agreements', () => {
   })
   it.each(['2026-02-30T12:00', '', '2026-10-22', '2026-10-22T24:00', '2026-10-22T12:00Z'])('rejects invalid wall time %s', (value) => {
     expect(() => kyivContactDateToUtc(value)).toThrow('коректну дату')
+  })
+  it('formats empty or invalid timestamps as an em-dash without throwing RangeError', () => {
+    expect(formatContactDate('')).toBe('—')
+    expect(formatContactDate('not-a-valid-date')).toBe('—')
+    expect(formatContactDate(null)).toBe('—')
   })
 })

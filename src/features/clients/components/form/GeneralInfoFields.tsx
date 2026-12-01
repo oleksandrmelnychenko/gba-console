@@ -508,6 +508,7 @@ function ContractDocuments({
 }) {
   const { t } = useI18n()
   const visibleDocuments = documents.filter((document) => !document.Deleted)
+  const hasDeletedSavedDocuments = documents.some((document) => Boolean(document.Deleted && document.Id && document.Id > 0))
 
   return (
     <Stack gap="xs">
@@ -542,7 +543,7 @@ function ContractDocuments({
         </Group>
       ))}
 
-      {canSave && !disabled && visibleDocuments.length > 0 && (
+      {canSave && !disabled && (visibleDocuments.length > 0 || hasDeletedSavedDocuments) && (
         <Group justify="flex-end">
           <Button color={CREATE_ACTION_COLOR} loading={isUploading} onClick={onSave}>
             {t('Зберегти')}

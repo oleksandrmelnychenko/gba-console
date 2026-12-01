@@ -326,7 +326,7 @@ export function getOrderItemUahAmount(
 ): number | null {
   const directAmount = getNumber(item.TotalAmountEurToUah)
 
-  if (directAmount != null) {
+  if (directAmount != null && (directAmount > 0 || primaryAmount === 0)) {
     return directAmount
   }
 
@@ -352,7 +352,37 @@ export function getOrderItemCount(sale: SalesOnlineShopSale): number {
 }
 
 export function needsSaleDetails(sale: SalesOnlineShopSale): boolean {
-  return sale.HasDetails === false
+  return sale.HasDetails === false || !Array.isArray(sale.Order?.OrderItems)
+}
+
+export function mergeExpandedSaleDetails(
+  next: SalesOnlineShopSale[],
+  previous: SalesOnlineShopSale[],
+  expandedKeys: Set<string>,
+): { sales: SalesOnlineShopSale[]; rehydrate: string[] } {
+  const rehydrate: string[] = []
+
+  const sales = next.map((sale) => {
+    const key = String(sale.NetUid || sale.Id || '')
+
+    if (!key || !expandedKeys.has(key) || !needsSaleDetails(sale)) {
+      return sale
+    }
+
+    const prior = previous.find((item) => isSameSale(item, sale))
+
+    if (!prior || needsSaleDetails(prior)) {
+      return sale
+    }
+
+    if (sale.NetUid) {
+      rehydrate.push(sale.NetUid)
+    }
+
+    return { ...sale, HasDetails: true, Order: prior.Order }
+  })
+
+  return { rehydrate, sales }
 }
 
 export function replaceSaleInList(sales: SalesOnlineShopSale[], nextSale: SalesOnlineShopSale): SalesOnlineShopSale[] {

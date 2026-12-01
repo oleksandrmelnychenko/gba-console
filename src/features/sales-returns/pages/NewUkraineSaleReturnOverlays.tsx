@@ -813,6 +813,7 @@ function CreateSaleReturnWorkspace({
                 comboboxProps={{ classNames: { dropdown: 'new-sale-return-create-dropdown' } }}
                 clearable
                 data={clientSelectData}
+                filter={({ options }) => options}
                 label={t('Клієнт')}
                 onChange={setClientId}
                 onSearchChange={setClientSearch}

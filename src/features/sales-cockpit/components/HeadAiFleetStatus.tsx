@@ -34,6 +34,23 @@ export function HeadAiFleetStatus() {
           setStatus(result)
           setLastUpdated(Date.now())
         }
+      } catch (loadError) {
+        if (!controller.signal.aborted) {
+          const message =
+            loadError instanceof Error && loadError.message.trim()
+              ? loadError.message
+              : t('Сервіс недоступний')
+          setStatus((previous) => ({
+            serviceId: previous?.serviceId ?? NBA_SERVICE_ID,
+            health: {
+              message,
+              state: 'down',
+            },
+            warmup: previous?.warmup ?? { state: 'unknown' },
+            ...(previous?.operation ? { operation: previous.operation } : {}),
+          }))
+          setLastUpdated(Date.now())
+        }
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false)
@@ -52,7 +69,7 @@ export function HeadAiFleetStatus() {
         clearInterval(interval)
       }
     }
-  }, [])
+  }, [t])
 
   const health = status?.health
   const warmup = status?.warmup

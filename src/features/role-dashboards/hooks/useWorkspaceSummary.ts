@@ -15,16 +15,18 @@ export function useWorkspaceSummary(
   period: DashboardWorkspacePeriod,
 ): WorkspaceSummaryState {
   const { t } = useI18n()
-  const [summary, setSummary] = useState<DashboardWorkspaceSummary | null>(null)
+  const scope = `${workspaceKey}:${period.from}:${period.toExclusive}`
+  const [state, setState] = useState<{ scope: string; summary: DashboardWorkspaceSummary } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isRefreshing, setRefreshing] = useState(false)
   const [reloadKey, reload] = useReducer((value: number) => value + 1, 0)
+  const summary = state?.scope === scope ? state.summary : null
 
   useEffect(() => {
     const controller = new AbortController()
     let requestInFlight = false
 
-    async function load(reset: boolean) {
+    async function load() {
       if (requestInFlight) {
         return
       }
@@ -33,15 +35,11 @@ export function useWorkspaceSummary(
       setRefreshing(true)
       setError(null)
 
-      if (reset) {
-        setSummary(null)
-      }
-
       try {
         const loaded = await getDashboardWorkspaceSummary(workspaceKey, period, controller.signal)
 
         if (!controller.signal.aborted) {
-          setSummary(loaded)
+          setState({ scope, summary: loaded })
         }
       } catch (loadError) {
         if (!controller.signal.aborted) {
@@ -56,11 +54,11 @@ export function useWorkspaceSummary(
       }
     }
 
-    void load(true)
+    void load()
 
     const refreshTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void load(false)
+        void load()
       }
     }, getRefreshInterval(workspaceKey))
 
@@ -68,7 +66,7 @@ export function useWorkspaceSummary(
       window.clearInterval(refreshTimer)
       controller.abort()
     }
-  }, [period, reloadKey, t, workspaceKey])
+  }, [period, reloadKey, scope, t, workspaceKey])
 
   return { error, isRefreshing, reload, summary }
 }

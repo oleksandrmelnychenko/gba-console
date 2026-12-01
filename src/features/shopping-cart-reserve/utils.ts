@@ -63,8 +63,15 @@ export function getDaysRemaining(value?: string | Date): number | null {
   }
 
   const diffMs = validUntil.getTime() - Date.now()
+  const dayMs = 1000 * 60 * 60 * 24
 
-  return Math.trunc(diffMs / (1000 * 60 * 60 * 24))
+  if (diffMs > 0) {
+    return Math.ceil(diffMs / dayMs)
+  }
+
+  const truncated = Math.trunc(diffMs / dayMs)
+
+  return truncated === 0 ? 0 : truncated
 }
 
 export function formatCartDate(value?: string | Date): string {

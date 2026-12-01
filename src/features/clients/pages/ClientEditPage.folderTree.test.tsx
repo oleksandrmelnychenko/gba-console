@@ -38,6 +38,7 @@ vi.mock('../api/clientsApi', () => ({
   getClientCommercialStructureForRegistry: apiMocks.getClientCommercialStructureForRegistry,
   getClientIdentityAttention: apiMocks.getClientIdentityAttention,
   getClientRegionManualEdit: apiMocks.getClientRegionManualEdit,
+  mutateClientIdentityForStructure: vi.fn(),
 }))
 
 vi.mock('../api/clientCabinetApi', () => ({

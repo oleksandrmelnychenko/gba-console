@@ -14,7 +14,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Download, RotateCcw } from 'lucide-react'
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -155,6 +155,11 @@ export function ClientProductMovementPage() {
     }
   }, [setActiveDraft, setFilterDraft, setOrganizations])
 
+  const selectedClientIdsRef = useRef({ active: activeDraft.clientNetId, draft: filterDraft.clientNetId })
+  useEffect(() => {
+    selectedClientIdsRef.current = { active: activeDraft.clientNetId, draft: filterDraft.clientNetId }
+  }, [activeDraft.clientNetId, filterDraft.clientNetId])
+
   useEffect(() => {
     const query = clientQuery.trim()
 
@@ -166,14 +171,21 @@ export function ClientProductMovementPage() {
 
         if (!cancelled) {
           setClientOptions((current) =>
-            clientOffset === 0 ? next : mergeClientOptions(current, next),
+            clientOffset === 0
+              ? mergeClientOptions(
+                getSelectedClientOptions(current, selectedClientIdsRef.current),
+                next,
+              )
+              : mergeClientOptions(current, next),
           )
           setClientHasMore(next.length >= CLIENT_SEARCH_PAGE_SIZE)
         }
       } catch {
         if (!cancelled) {
           if (clientOffset === 0) {
-            setClientOptions([])
+            setClientOptions((current) =>
+              getSelectedClientOptions(current, selectedClientIdsRef.current),
+            )
           }
 
           setClientHasMore(false)
@@ -792,6 +804,18 @@ function toOrganizationSelectOptions(organizations: ClientProductMovementOrganiz
   }
 
   return options
+}
+
+function getSelectedClientOptions(
+  current: ClientProductMovementClientOption[],
+  selectedIds: { active: string; draft: string },
+): ClientProductMovementClientOption[] {
+  const wanted = new Set([selectedIds.active, selectedIds.draft].filter(Boolean))
+  if (wanted.size === 0) {
+    return []
+  }
+
+  return current.filter((client) => wanted.has(getClientOptionKey(client)))
 }
 
 function mergeClientOptions(

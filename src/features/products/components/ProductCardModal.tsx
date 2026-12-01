@@ -4,6 +4,7 @@ import { useI18n } from '../../../shared/i18n/useI18n'
 import { DocumentDetailRow, DocumentDetailSection } from '../../../shared/ui/document-detail/DocumentDetail'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { TableChip, type TableChipTone } from '../../../shared/ui/TableChip'
+import { toProxiedAssetUrl } from '../../../shared/url/proxiedAssetUrl'
 import { getProductByNetId } from '../api/productsApi'
 import { useProductResource } from '../useProductResource'
 import { getProductMainImage, getProductTitle, isCriticalProductTop } from '../utils'
@@ -73,7 +74,7 @@ function ProductCardContent({
   const mainImage = getProductMainImage(product)
   const persistedImageUrls = product.ProductImages?.filter((image) => image.ImageUrl && !image.Deleted)
     .reduce<string[]>((urls, image) => {
-      const imageUrl = image.ImageUrl?.trim()
+      const imageUrl = toProxiedAssetUrl(image.ImageUrl?.trim())
 
       if (imageUrl && !urls.includes(imageUrl)) {
         urls.push(imageUrl)

@@ -22,7 +22,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import {
@@ -320,15 +320,22 @@ function IncomeCashflowUserFormPageContent() {
       return
     }
 
-    movementOptionSubmitGuard.markSubmitted(value)
+    const label = getEntityName(movement)
+    movementOptionSubmitGuard.markSubmitted(label)
+    setPaymentMovements((current) => includeEntity(current, movement))
     updateForm({
-      movementSearch: getEntityName(movement),
+      movementSearch: label,
       selectedMovementValue: getEntityValue(movement),
     })
   }
 
   function handleMovementSearchChanged(value: string) {
     if (movementOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ movementSearch: value })
+      return
+    }
+
+    if (activeMovement && getEntityName(activeMovement) === value) {
       updateForm({ movementSearch: value })
       return
     }
@@ -387,15 +394,22 @@ function IncomeCashflowUserFormPageContent() {
       return
     }
 
-    userOptionSubmitGuard.markSubmitted(value)
+    const label = getEntityName(user)
+    userOptionSubmitGuard.markSubmitted(label)
+    setUsers((current) => includeEntity(current, user))
     updateForm({
       selectedUserValue: getEntityValue(user),
-      userSearch: getEntityName(user),
+      userSearch: label,
     })
   }
 
   function handleUserSearchChanged(value: string) {
     if (userOptionSubmitGuard.consumeChange(value)) {
+      updateForm({ userSearch: value })
+      return
+    }
+
+    if (activeUser && getEntityName(activeUser) === value) {
       updateForm({ userSearch: value })
       return
     }
@@ -899,9 +913,7 @@ function joinTruthyParts(parts: Array<string | null | undefined>, separator = ' 
 }
 
 function toIsoDateTime(dateValue: string, timeValue: string): string {
-  const date = new Date(`${dateValue || formatLocalDate(new Date())}T${timeValue || '00:00'}`)
-
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString()
+  return formatLocalInputDateTime(dateValue, timeValue || '00:00')
 }
 
 function toTimeValue(date: Date): string {

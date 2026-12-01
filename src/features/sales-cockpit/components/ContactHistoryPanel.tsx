@@ -8,15 +8,34 @@ import { formatContactDate } from '../utils/contactDate'
 
 export function ContactHistoryPanel({ clientId }: { clientId: number }) {
   const { t } = useI18n()
-  const [page, setPage] = useState(1)
+  const [pageSelection, setPageSelection] = useState({ clientId, page: 1 })
+  const page = pageSelection.clientId === clientId ? pageSelection.page : 1
+  if (pageSelection.clientId !== clientId) {
+    setPageSelection({ clientId, page: 1 })
+  }
+  const setPage = (nextPage: number) => setPageSelection({ clientId, page: nextPage })
   const [reload, refresh] = useReducer((x: number) => x + 1, 0)
   const query = `${clientId}:${page}:${reload}`
   const [state, setState] = useState<{ data?: ContactHistory; error?: string; query: string }>({ query: '' })
   useEffect(() => {
     const controller = new AbortController()
     void getContactHistory(clientId, (page - 1) * 20, controller.signal).then(
-      (data) => { if (!controller.signal.aborted) setState({ data, query }) },
-      (error: unknown) => { if (!controller.signal.aborted) setState({ error: userErrorText(error, t('Не вдалося завантажити історію')), query }) },
+      (data) => {
+        if (controller.signal.aborted) {
+          return
+        }
+        const maxPage = Math.max(1, Math.ceil(data.total / 20))
+        if (page > maxPage) {
+          setPageSelection({ clientId, page: maxPage })
+          return
+        }
+        setState({ data, query })
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) {
+          setState({ error: userErrorText(error, t('Не вдалося завантажити історію')), query })
+        }
+      },
     )
     return () => controller.abort()
   }, [clientId, page, query, t])

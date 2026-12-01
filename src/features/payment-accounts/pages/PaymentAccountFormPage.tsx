@@ -1184,20 +1184,31 @@ export function PaymentAccountActivityPanel({
 
   async function handleCancelTransfer() {
     return runActionOnce('handleCancelTransfer', async () => {
-      if (!canCancelTransfer) {
+      if (!canCancelTransfer || !cancelTransfer) {
         return
       }
 
-      const netId = getEntityValue(cancelTransfer)
-
-      if (!netId) {
+      const cancelUnavailableReason = getTransferCancelUnavailableReason(cancelTransfer, t)
+      if (cancelUnavailableReason || !cancelTransfer.NetUid) {
+        notifications.show({
+          color: 'red',
+          message: cancelUnavailableReason || t('Документ недоступний для скасування'),
+        })
         return
       }
 
       setMutating(true)
 
       try {
-        await cancelPaymentAccountTransfer(netId)
+        const result = await cancelPaymentAccountTransfer(cancelTransfer.NetUid)
+        if (!result || result.IsSuccess === false) {
+          notifications.show({
+            color: 'red',
+            message: t('Не вдалося скасувати переказ'),
+          })
+          return
+        }
+
         notifications.show({ color: 'green', message: t('Переказ скасовано') })
         setCancelTransfer(null)
         await onMutationComplete()
@@ -1214,20 +1225,31 @@ export function PaymentAccountActivityPanel({
 
   async function handleCancelExchange() {
     return runActionOnce('handleCancelExchange', async () => {
-      if (!canCancelExchange) {
+      if (!canCancelExchange || !cancelExchange) {
         return
       }
 
-      const netId = getEntityValue(cancelExchange)
-
-      if (!netId) {
+      const cancelUnavailableReason = getTransferCancelUnavailableReason(cancelExchange, t)
+      if (cancelUnavailableReason || !cancelExchange.NetUid) {
+        notifications.show({
+          color: 'red',
+          message: cancelUnavailableReason || t('Документ недоступний для скасування'),
+        })
         return
       }
 
       setMutating(true)
 
       try {
-        await cancelPaymentAccountExchange(netId)
+        const result = await cancelPaymentAccountExchange(cancelExchange.NetUid)
+        if (!result || result.IsSuccess === false) {
+          notifications.show({
+            color: 'red',
+            message: t('Не вдалося скасувати обмін валют'),
+          })
+          return
+        }
+
         notifications.show({ color: 'green', message: t('Обмін валют скасовано') })
         setCancelExchange(null)
         await onMutationComplete()
@@ -2381,19 +2403,29 @@ function getExchangeColumns(
       rowActions: true,
       width: 116,
       minWidth: 116,
-      cell: (exchange) => (
-        <Button
-          color="red"
-          disabled={Boolean(exchange.IsCanceled) || !getEntityValue(exchange)}
-          leftSection={<X size={14} />}
-          size="xs"
-          type="button"
-          variant="light"
-          onClick={() => onCancel(exchange)}
-        >
-          {t('Скасувати')}
-        </Button>
-      ),
+      cell: (exchange) => {
+        const cancelUnavailableReason = getEntityValue(exchange)
+          ? getTransferCancelUnavailableReason(exchange, t)
+          : t('Документ недоступний для скасування')
+
+        return (
+          <Tooltip disabled={!cancelUnavailableReason} label={cancelUnavailableReason || ''}>
+            <Box component="span">
+              <Button
+                color="red"
+                disabled={Boolean(cancelUnavailableReason)}
+                leftSection={<X size={14} />}
+                size="xs"
+                type="button"
+                variant="light"
+                onClick={() => onCancel(exchange)}
+              >
+                {t('Скасувати')}
+              </Button>
+            </Box>
+          </Tooltip>
+        )
+      },
     })
   }
 

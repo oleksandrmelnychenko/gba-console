@@ -524,7 +524,12 @@ function applyConsignmentDocumentDefaults(
   setting: SaleConsignmentNoteSetting,
   defaults: SaleConsignmentNoteSetting,
 ): SaleConsignmentNoteSetting {
-  return { ...defaults, ...setting, LoadingPoint: defaults.LoadingPoint, Number: defaults.Number }
+  return {
+    ...defaults,
+    ...setting,
+    LoadingPoint: setting.LoadingPoint?.trim() ? setting.LoadingPoint : defaults.LoadingPoint,
+    Number: defaults.Number,
+  }
 }
 
 function buildConsignmentSettingOptions(settings: SaleConsignmentNoteSetting[]): Array<{ label: string; value: string }> {

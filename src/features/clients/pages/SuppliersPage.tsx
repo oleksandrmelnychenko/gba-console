@@ -237,7 +237,11 @@ function useSuppliersPageModel(permissions: SupplierPermissions) {
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const offset = (page - 1) * pageSize
   const canMoveForward = suppliers.length === pageSize
-  const totalPages = typeof totalCount === 'number' && totalCount > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : page + (canMoveForward ? 1 : 0)
+  const isFiltered = Boolean(debouncedSearchValue.trim()) || activeFilter !== 'all'
+  const totalPages = !isFiltered && typeof totalCount === 'number' && totalCount > 0
+    ? Math.max(1, Math.ceil(totalCount / pageSize))
+    : undefined
+  const hasNext = canMoveForward && (totalPages === undefined || page < totalPages)
   const active = activeFilter === 'all' ? null : activeFilter === 'active'
   const searchFieldOptions = useMemo(() => buildSupplierSearchFieldOptions(supplierFilterItems), [supplierFilterItems])
   useEffect(() => {
@@ -441,6 +445,7 @@ function useSuppliersPageModel(permissions: SupplierPermissions) {
     selectedSupplier,
     supplierAction,
     suppliers,
+    hasNext,
     totalPages,
     permissions,
     changePageSize,
@@ -627,6 +632,7 @@ function SuppliersPageView({ model }: { model: ReturnType<typeof useSuppliersPag
     selectedSupplier,
     supplierAction,
     suppliers,
+    hasNext,
     totalPages,
     page,
     pageSize,
@@ -655,6 +661,7 @@ function SuppliersPageView({ model }: { model: ReturnType<typeof useSuppliersPag
         <div className="app-filter-bar suppliers-filter-bar">
           <SuppliersFilterToolbar
             activeFilter={activeFilter}
+            hasNext={hasNext}
             isExporting={supplierAction === 'export'}
             isTableBusy={isTableBusy}
             page={page}
@@ -897,6 +904,7 @@ function SupplierDetailDrawer({
 function SuppliersFilterToolbar({
   canExport,
   activeFilter,
+  hasNext,
   isExporting,
   isTableBusy,
   page,
@@ -917,6 +925,7 @@ function SuppliersFilterToolbar({
 }: {
   canExport: boolean
   activeFilter: ActiveFilter
+  hasNext: boolean
   isExporting: boolean
   isTableBusy: boolean
   page: number
@@ -925,7 +934,7 @@ function SuppliersFilterToolbar({
   searchFieldOptions: Array<{ label: string; value: string }>
   searchInputRef: RefObject<HTMLInputElement | null>
   searchValue: string
-  totalPages: number
+  totalPages?: number
   onChangePageSize: (value: string | null) => void
   onExport: () => void
   onRefresh: () => void
@@ -1007,6 +1016,7 @@ function SuppliersFilterToolbar({
           </ActionIcon>
         </Tooltip>}
         <Paginator
+          hasNext={hasNext}
           isLoading={isTableBusy}
           page={page}
           pageSize={pageSize}

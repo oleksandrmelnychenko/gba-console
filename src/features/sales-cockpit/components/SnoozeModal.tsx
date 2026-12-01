@@ -1,11 +1,12 @@
 import { Button, Stack } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 import { useEffect } from 'react'
-import { formatLocalDateTime } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import type { CockpitTask } from '../types'
+import { kyivContactDateToUtc } from '../utils/contactDate'
 import { AppDateInput } from '../../../shared/ui/AppDateInput'
 
 export function SnoozeModal({
@@ -54,10 +55,17 @@ export function SnoozeModal({
             loading={saving}
             onClick={() => {
               if (task && snoozeUntil) {
-                // The datetime-local value is Kyiv wall time with no offset; every hop
-                // downstream (gba-server → gba-nba → Mongo) stores it verbatim as UTC,
-                // so «нагадати о 09:00» used to wake at 12:00. Send a real instant.
-                onSubmit(task, new Date(snoozeUntil).toISOString())
+                try {
+                  onSubmit(task, kyivContactDateToUtc(snoozeUntil))
+                } catch (validationError) {
+                  notifications.show({
+                    color: 'red',
+                    message:
+                      validationError instanceof Error
+                        ? t(validationError.message)
+                        : t('Вкажіть коректну дату та час'),
+                  })
+                }
               }
             }}
           >
@@ -69,10 +77,21 @@ export function SnoozeModal({
   )
 }
 
-function getDefaultSnoozeUntil(): string {
-  const date = new Date()
-  date.setDate(date.getDate() + 1)
-  date.setSeconds(0, 0)
+const kyivDefaultParts = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
+  minute: '2-digit',
+  month: '2-digit',
+  timeZone: 'Europe/Kyiv',
+  year: 'numeric',
+})
 
-  return formatLocalDateTime(date).slice(0, 16)
+function getDefaultSnoozeUntil(): string {
+  const timestamp = Date.now() + 24 * 60 * 60 * 1000
+  const parts = Object.fromEntries(
+    kyivDefaultParts.formatToParts(timestamp).map(({ type, value }) => [type, value]),
+  )
+
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
 }

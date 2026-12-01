@@ -256,22 +256,63 @@ export function AdvanceReportFuelModal({
     setError(null)
   }
 
+  function handleSupplierSearchChange(value: string) {
+    setForm((current) => {
+      const currentSelected = suppliers.find((item) => getEntityValue(item) === current.selectedSupplierValue)
+      const keepSelected =
+        Boolean(currentSelected) &&
+        normalizeLookupText(getEntityLabel(currentSelected)) === normalizeLookupText(value)
+
+      return {
+        ...current,
+        selectedAgreementValue: keepSelected ? current.selectedAgreementValue : '',
+        selectedSupplierValue: keepSelected ? current.selectedSupplierValue : '',
+        supplierSearch: value,
+      }
+    })
+    setError(null)
+  }
+
   function handleSupplierSubmit(value: string) {
-    const supplier = suppliers.find((item) => getEntityValue(item) === value)
+    const supplier =
+      suppliers.find((item) => getEntityValue(item) === value) ||
+      suppliers.find((item) => normalizeLookupText(getEntityLabel(item)) === normalizeLookupText(value))
 
     if (!supplier) {
       return
     }
 
-    updateForm({
-      selectedAgreementValue: '',
-      selectedSupplierValue: getEntityValue(supplier),
+    const nextSupplierValue = getEntityValue(supplier)
+
+    setForm((current) => ({
+      ...current,
+      selectedAgreementValue: current.selectedSupplierValue === nextSupplierValue ? current.selectedAgreementValue : '',
+      selectedSupplierValue: nextSupplierValue,
       supplierSearch: getEntityLabel(supplier),
+    }))
+    setError(null)
+  }
+
+  function handleCompanyCarSearchChange(value: string) {
+    setForm((current) => {
+      const currentSelected = companyCars.find((item) => getEntityValue(item) === current.selectedCompanyCarValue)
+      const keepSelected =
+        Boolean(currentSelected) &&
+        normalizeLookupText(getCompanyCarLabel(currentSelected)) === normalizeLookupText(value)
+
+      return {
+        ...current,
+        companyCarSearch: value,
+        selectedCompanyCarValue: keepSelected ? current.selectedCompanyCarValue : '',
+      }
     })
+    setError(null)
   }
 
   function handleCompanyCarSubmit(value: string) {
-    const companyCar = companyCars.find((item) => getEntityValue(item) === value)
+    const companyCar =
+      companyCars.find((item) => getEntityValue(item) === value) ||
+      companyCars.find((item) => normalizeLookupText(getCompanyCarLabel(item)) === normalizeLookupText(value))
 
     if (!companyCar) {
       return
@@ -377,7 +418,7 @@ export function AdvanceReportFuelModal({
               label={t('Постачальник послуг')}
               placeholder={t('Почніть вводити назву')}
               value={form.supplierSearch}
-              onChange={(value) => updateForm({ selectedAgreementValue: '', selectedSupplierValue: '', supplierSearch: value })}
+              onChange={handleSupplierSearchChange}
               onOptionSubmit={handleSupplierSubmit}
             />
             <Select
@@ -395,7 +436,7 @@ export function AdvanceReportFuelModal({
               label={t('Автомобіль компанії')}
               placeholder={t('Номер або модель')}
               value={form.companyCarSearch}
-              onChange={(value) => updateForm({ companyCarSearch: value, selectedCompanyCarValue: '' })}
+              onChange={handleCompanyCarSearchChange}
               onOptionSubmit={handleCompanyCarSubmit}
             />
             <Select
@@ -742,6 +783,10 @@ function getCompanyCarLabel(companyCar?: CompanyCar | null): string {
   const brand = 'CarBrand' in companyCar && typeof companyCar.CarBrand === 'string' ? companyCar.CarBrand : ''
 
   return [companyCar.LicensePlate, brand].filter(Boolean).join(' / ')
+}
+
+function normalizeLookupText(value?: string | null): string {
+  return (value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk')
 }
 
 function toNumber(value: string | number): number {

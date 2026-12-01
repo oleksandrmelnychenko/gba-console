@@ -29,7 +29,7 @@ import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import {
-  exportCounterpartyAccountingCashFlowDocument,
+  exportAccountingCashFlowDocument,
   getAccountingCashFlow,
   getAccountingCashFlowCounterparty,
 } from '../api/accountingCashFlowApi'
@@ -248,11 +248,27 @@ function useAccountingCashFlowPageModel(mode: AccountingCashFlowMode, routeNetId
     }),
     [],
   )
+  const routeKey = `${mode}:${routeNetId}`
   const [filterDraft, setFilterDraft] = useState<FilterDraft>(initialFilters)
   const [activeFilters, setActiveFilters] = useState<FilterDraft>(initialFilters)
-  const [counterparty, setCounterparty] = useState<AccountingCashFlowCounterparty | null>(null)
+  const [counterpartyState, setCounterpartyState] = useState<{
+    data: AccountingCashFlowCounterparty | null
+    routeKey: string
+  }>({ data: null, routeKey })
   const [cashFlow, setCashFlow] = useState<AccountingCashFlow | null>(null)
-  const [selectedAgreementNetUid, setSelectedAgreementNetUid] = useState<string | null>(null)
+  const [selectedAgreementState, setSelectedAgreementState] = useState<{
+    netUid: string | null
+    routeKey: string
+  }>({ netUid: null, routeKey })
+  const counterparty = counterpartyState.routeKey === routeKey ? counterpartyState.data : null
+  const selectedAgreementNetUid =
+    selectedAgreementState.routeKey === routeKey ? selectedAgreementState.netUid : null
+  const setSelectedAgreementNetUid = useCallback(
+    (netUid: string | null) => {
+      setSelectedAgreementState({ netUid, routeKey })
+    },
+    [routeKey],
+  )
   const [selectedItem, setSelectedItem] = useState<AccountingCashFlowHeadItem | null>(null)
   const [document, setDocument] = useState<AccountingCashFlowDocument | null>(null)
   const [downloadModalOpened, setDownloadModalOpened] = useState(false)
@@ -335,13 +351,16 @@ function useAccountingCashFlowPageModel(mode: AccountingCashFlowMode, routeNetId
         if (!cancelled) {
           const loadedAgreements = loadedCounterparty?.ClientAgreements || []
 
-          setCounterparty(loadedCounterparty)
-          setSelectedAgreementNetUid(loadedAgreements.length === 1 ? loadedAgreements[0]?.NetUid || null : null)
+          setCounterpartyState({ data: loadedCounterparty, routeKey })
+          setSelectedAgreementState({
+            netUid: loadedAgreements.length === 1 ? loadedAgreements[0]?.NetUid || null : null,
+            routeKey,
+          })
         }
       } catch (loadError) {
         if (!cancelled) {
-          setCounterparty(null)
-          setSelectedAgreementNetUid(null)
+          setCounterpartyState({ data: null, routeKey })
+          setSelectedAgreementState({ netUid: null, routeKey })
           setCounterpartyError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити контрагента'))
         }
       } finally {
@@ -356,7 +375,7 @@ function useAccountingCashFlowPageModel(mode: AccountingCashFlowMode, routeNetId
     return () => {
       cancelled = true
     }
-  }, [mode, reloadKey, routeNetId, t])
+  }, [mode, reloadKey, routeKey, routeNetId, t])
 
   useEffect(() => {
     let cancelled = false
@@ -434,7 +453,7 @@ function useAccountingCashFlowPageModel(mode: AccountingCashFlowMode, routeNetId
     setCashFlowError(null)
 
     try {
-      const exportedDocument = await exportCounterpartyAccountingCashFlowDocument({
+      const exportedDocument = await exportAccountingCashFlowDocument({
         from: activeFilters.from,
         mode,
         netId: selectedAgreement.NetUid,
@@ -1378,6 +1397,10 @@ function SaleReturnDetailContent({
     .filter(Boolean)
     .join(' ')
   const agreementName = stringValue(saleReturn.ClientAgreement?.Agreement?.Name)
+  const returnCurrency =
+    stringValue(saleReturn.ClientAgreement?.Agreement?.Currency?.Code)
+    || items.map(getSaleReturnItemCurrency).find(Boolean)
+    || 'UAH'
   const totalQuantity = items.reduce((total, returnItem) => total + (numberValue(returnItem.Qty) || 0), 0)
   const returnNumber = stringValue(saleReturn.Number) || stringValue(item.Number)
   const requisites: DetailField[] = [
@@ -1388,7 +1411,7 @@ function SaleReturnDetailContent({
     { label: t('Договір'), value: agreementName || '—' },
     { label: t('Тип документа'), value: getCashFlowTypeLabel(item.Type) },
     { label: t('Операція'), value: item.IsCreditValue ? t('Кредит') : t('Дебет') },
-    { label: t('Поточний баланс'), mono: true, value: formatMoney(item.CurrentBalance) },
+    { label: t('Поточний баланс'), mono: true, value: `${formatMoney(item.CurrentBalance)} ${returnCurrency}` },
   ]
 
   return (
@@ -1399,8 +1422,8 @@ function SaleReturnDetailContent({
           meta={<Group gap={8}><span>{formatDateTime(item.FromDate)}</span><span>{clientName || t('Клієнта не вказано')}</span>{agreementName ? <TableChip tone="neutral" value={agreementName} /> : null}</Group>}
           metrics={<Group gap={8}>
             <ReturnMetric label={t('Позиції')} value={String(items.length)} meta={`${formatAmount(totalQuantity)} ${t('шт.')}`} />
-            <ReturnMetric label={t('Сума')} value={formatMoney(item.CurrentValue)} meta="UAH" />
-            <ReturnMetric label={t('Баланс')} value={formatMoney(item.CurrentBalance)} meta="UAH" accent />
+            <ReturnMetric isCurrency label={t('Сума')} value={formatMoney(item.CurrentValue)} meta={returnCurrency} />
+            <ReturnMetric isCurrency label={t('Баланс')} value={formatMoney(item.CurrentBalance)} meta={returnCurrency} accent />
           </Group>}
         />
       }>
@@ -1435,11 +1458,13 @@ function SaleReturnDetailContent({
 
 function ReturnMetric({
   accent = false,
+  isCurrency = false,
   label,
   meta,
   value,
 }: {
   accent?: boolean
+  isCurrency?: boolean
   label: string
   meta?: string
   value: string
@@ -1448,7 +1473,7 @@ function ReturnMetric({
     <div className={`accounting-cash-flow-return__metric${accent ? ' is-accent' : ''}`}>
       <span>{label}</span>
       <strong>{value}</strong>
-      {meta ? meta === 'UAH' ? <TableChip tone="source" value={meta} /> : <small>{meta}</small> : null}
+      {meta ? (isCurrency || meta === 'UAH') ? <TableChip tone="source" value={meta} /> : <small>{meta}</small> : null}
     </div>
   )
 }
@@ -1457,7 +1482,6 @@ function SaleReturnOverviewItem({ saleReturnItem }: { saleReturnItem: Accounting
   const { t } = useI18n()
   const sale = saleReturnItem.OrderItem?.Order?.Sale
   const isVatSale = Boolean(sale?.IsVatSale)
-  const currency = getSaleReturnItemCurrency(saleReturnItem)
   const worthPrice = Math.round((numberValue(saleReturnItem.AmountLocal) || 0) * 100) / 100
   const statusLabel = getSaleReturnItemStatusLabel(saleReturnItem.SaleReturnItemStatus, t)
 
@@ -1482,12 +1506,12 @@ function SaleReturnOverviewItem({ saleReturnItem }: { saleReturnItem: Accounting
 
       <div className="accounting-cash-flow-return__cell" data-label={t('Вартість')}>
         <strong>{formatMoney(worthPrice)}</strong>
-        <small>{currency || 'UAH'}</small>
+        <small>UAH</small>
       </div>
 
       <div className="accounting-cash-flow-return__cell" data-label={t('ПДВ')}>
         <strong>{isVatSale ? formatMoney(numberValue(saleReturnItem.VatAmountLocal)) : '—'}</strong>
-        <small>{isVatSale ? currency || 'UAH' : t('Без ПДВ')}</small>
+        <small>{isVatSale ? 'UAH' : t('Без ПДВ')}</small>
       </div>
 
       <div className="accounting-cash-flow-return__storage" data-label={t('Склад / причина')}>

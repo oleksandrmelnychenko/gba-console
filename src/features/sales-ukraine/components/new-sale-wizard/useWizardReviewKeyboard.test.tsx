@@ -112,6 +112,15 @@ describe('review step keyboard', () => {
     expect(ui.getByTestId('confirmation').textContent).toBe('false')
   })
 
+  it('delegates Escape directly to onRequestClose when draft saving is disallowed', () => {
+    const props = { ...options(), canSaveDraft: false }
+    const ui = render(<Harness options={props} />)
+    fireEvent.keyDown(ui.getByTestId('root'), { key: 'Escape' })
+    expect(props.onRequestClose).toHaveBeenCalledOnce()
+    expect(props.saveSale).not.toHaveBeenCalled()
+    expect(ui.getByTestId('confirmation').textContent).toBe('false')
+  })
+
   it('restores focus after cancel and cancels scheduled focus on unmount', () => {
     vi.useFakeTimers()
     const props = options()

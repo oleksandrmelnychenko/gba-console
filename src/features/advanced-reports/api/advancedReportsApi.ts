@@ -2,6 +2,9 @@ import { apiRequest } from '../../../shared/api/apiClient'
 import type {
   AdvancedReportsResponse,
   AdvancedReportsSearchParams,
+  AssignedIncomePaymentOrder,
+  AssignedPaymentOrder,
+  CompanyCarFueling,
   ConsumablesOrderItem,
   Currency,
   OutcomePaymentOrder,
@@ -29,7 +32,7 @@ export async function getAdvancedReports(params: AdvancedReportsSearchParams): P
 
 export async function calculateAdvancedReportOrder(order: OutcomePaymentOrder): Promise<OutcomePaymentOrder | null> {
   const result = await apiRequest<unknown>('/payments/orders/outcome/advanced-reports/structure/calculate', {
-    body: order,
+    body: sanitizeStructureCalculateOrder(order),
     method: 'POST',
   })
 
@@ -89,14 +92,146 @@ function normalizeOutcomePaymentOrder(result: unknown): OutcomePaymentOrder | nu
   }
 
   const order = result as OutcomePaymentOrder
+  if (order.Deleted) {
+    return null
+  }
 
   return {
     ...order,
+    ...(Array.isArray(order.AssignedPaymentOrders)
+      ? {
+          AssignedPaymentOrders: order.AssignedPaymentOrders
+            .map(normalizeAssignedPaymentOrder)
+            .filter((item): item is AssignedPaymentOrder => Boolean(item)),
+        }
+      : {}),
+    ...(Array.isArray(order.CompanyCarFuelings)
+      ? {
+          CompanyCarFuelings: order.CompanyCarFuelings.filter(
+            (fueling): fueling is CompanyCarFueling =>
+              Boolean(fueling && typeof fueling === 'object' && !fueling.Deleted),
+          ),
+        }
+      : {}),
     OutcomePaymentOrderConsumablesOrders: Array.isArray(order.OutcomePaymentOrderConsumablesOrders)
       ? order.OutcomePaymentOrderConsumablesOrders
           .map(normalizeOutcomePaymentOrderConsumablesOrder)
           .filter((item): item is OutcomePaymentOrderConsumablesOrder => Boolean(item))
       : [],
+    ...('RootAssignedPaymentOrder' in order
+      ? {
+          RootAssignedPaymentOrder: normalizeAssignedPaymentOrder(order.RootAssignedPaymentOrder),
+        }
+      : {}),
+  }
+}
+
+function normalizeAssignedPaymentOrder(result: unknown): AssignedPaymentOrder | null {
+  if (!result || typeof result !== 'object') {
+    return null
+  }
+
+  const link = result as AssignedPaymentOrder
+  if (link.Deleted) {
+    return null
+  }
+
+  const assignedOutcome = normalizeOutcomePaymentOrder(link.AssignedOutcomePaymentOrder)
+  const rootOutcome = normalizeOutcomePaymentOrder(link.RootOutcomePaymentOrder)
+  const assignedIncome = normalizeAssignedIncomePaymentOrder(link.AssignedIncomePaymentOrder)
+  const rootIncome = normalizeAssignedIncomePaymentOrder(link.RootIncomePaymentOrder)
+
+  if (!assignedOutcome && !rootOutcome && !assignedIncome && !rootIncome) {
+    return null
+  }
+
+  return {
+    ...link,
+    ...('AssignedIncomePaymentOrder' in link ? { AssignedIncomePaymentOrder: assignedIncome } : {}),
+    ...('AssignedOutcomePaymentOrder' in link ? { AssignedOutcomePaymentOrder: assignedOutcome } : {}),
+    ...('RootIncomePaymentOrder' in link ? { RootIncomePaymentOrder: rootIncome } : {}),
+    ...('RootOutcomePaymentOrder' in link ? { RootOutcomePaymentOrder: rootOutcome } : {}),
+  }
+}
+
+function normalizeAssignedIncomePaymentOrder(result: unknown): AssignedIncomePaymentOrder | null {
+  if (!result || typeof result !== 'object') {
+    return null
+  }
+
+  const income = result as AssignedIncomePaymentOrder
+  return income.Deleted ? null : income
+}
+
+function sanitizeStructureCalculateOrder(order: OutcomePaymentOrder): OutcomePaymentOrder {
+  return {
+    ...order,
+    ...(Array.isArray(order.AssignedPaymentOrders)
+      ? {
+          AssignedPaymentOrders: order.AssignedPaymentOrders
+            .map(sanitizeAssignedPaymentOrderForCalculate)
+            .filter((item): item is AssignedPaymentOrder => Boolean(item)),
+        }
+      : {}),
+    ...(Array.isArray(order.CompanyCarFuelings)
+      ? {
+          CompanyCarFuelings: order.CompanyCarFuelings.filter(
+            (fueling): fueling is CompanyCarFueling =>
+              Boolean(fueling && typeof fueling === 'object' && !fueling.Deleted),
+          ),
+        }
+      : {}),
+    ...(Array.isArray(order.OutcomePaymentOrderConsumablesOrders)
+      ? {
+          OutcomePaymentOrderConsumablesOrders: order.OutcomePaymentOrderConsumablesOrders
+            .map(normalizeOutcomePaymentOrderConsumablesOrder)
+            .filter((item): item is OutcomePaymentOrderConsumablesOrder => Boolean(item))
+            .map((item) => ({
+              ...item,
+              ConsumablesOrder: item.ConsumablesOrder
+                ? {
+                    ...item.ConsumablesOrder,
+                    TotalAmount: 0,
+                    TotalAmountWithoutVAT: 0,
+                  }
+                : null,
+            })),
+        }
+      : {}),
+    ...('RootAssignedPaymentOrder' in order
+      ? {
+          RootAssignedPaymentOrder: sanitizeAssignedPaymentOrderForCalculate(
+            order.RootAssignedPaymentOrder,
+          ),
+        }
+      : {}),
+  }
+}
+
+function sanitizeAssignedPaymentOrderForCalculate(
+  link: AssignedPaymentOrder | null | undefined,
+): AssignedPaymentOrder | null {
+  const normalized = normalizeAssignedPaymentOrder(link)
+  if (!normalized) {
+    return null
+  }
+
+  return {
+    ...normalized,
+    ...(normalized.AssignedOutcomePaymentOrder
+      ? {
+          AssignedOutcomePaymentOrder: sanitizeStructureCalculateOrder(
+            normalized.AssignedOutcomePaymentOrder,
+          ),
+        }
+      : {}),
+    ...(normalized.RootOutcomePaymentOrder
+      ? {
+          RootOutcomePaymentOrder: sanitizeStructureCalculateOrder(
+            normalized.RootOutcomePaymentOrder,
+          ),
+        }
+      : {}),
   }
 }
 
@@ -107,6 +242,9 @@ function normalizeOutcomePaymentOrderConsumablesOrder(result: unknown): OutcomeP
 
   const item = result as OutcomePaymentOrderConsumablesOrder
   const order = item.ConsumablesOrder
+  if (item.Deleted || order?.Deleted) {
+    return null
+  }
 
   return {
     ...item,
@@ -115,7 +253,10 @@ function normalizeOutcomePaymentOrderConsumablesOrder(result: unknown): OutcomeP
           ...order,
           ConsumablesOrderItems: Array.isArray(order.ConsumablesOrderItems)
             ? order.ConsumablesOrderItems
-                .filter((orderItem): orderItem is ConsumablesOrderItem => Boolean(orderItem && typeof orderItem === 'object'))
+                .filter(
+                  (orderItem): orderItem is ConsumablesOrderItem =>
+                    Boolean(orderItem && typeof orderItem === 'object' && !orderItem.Deleted),
+                )
             : [],
         }
       : null,

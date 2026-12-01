@@ -18,7 +18,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { CircleAlert, Download, Pencil, RefreshCw, RotateCcw, Search, Truck } from 'lucide-react'
+import { CircleAlert, Check, Download, Pencil, RefreshCw, RotateCcw, Search, Truck } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
@@ -63,12 +63,14 @@ import {
   type UpdatedResaleItemModel,
   type UpdatedResaleModel,
 } from '../types'
+import { useResaleClientAgreements } from '../hooks/useResaleClientAgreements'
 import {
-  buildClientAgreementOptions,
+  buildClientAgreementOptionsFromList,
   DETAIL_TABLE_DEFAULT_LAYOUT,
   type DetailInfo,
   displayValue,
   findClientAgreement,
+  findClientAgreementInList,
   formatAmount,
   formatDateTime,
   formatMoney,
@@ -87,7 +89,9 @@ import {
   getUpdatedRowVendorCode,
   isResaleCompleted,
   isResaleInvoice,
+  type NewResaleRouteState,
   percentFormatter,
+  type ResalesRouteState,
   toNumber,
 } from './resalesHelpers'
 import {
@@ -115,10 +119,15 @@ export function ResalePage() {
   const { t } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
-  const hasBackground = Boolean(
-    (location.state as { backgroundLocation?: unknown } | null)?.backgroundLocation,
-  )
+  const mutatedRef = useRef(false)
+  const routeState = location.state as NewResaleRouteState | null
+  const hasBackground = Boolean(routeState?.backgroundLocation)
+  const returnPath = routeState?.returnPath || '/resales'
   const close = () => {
+    if (mutatedRef.current) {
+      navigate(returnPath, { replace: true, state: { mutated: true } satisfies ResalesRouteState })
+      return
+    }
     if (hasBackground) navigate(-1)
     else navigate('/resales', { replace: true })
   }
@@ -139,7 +148,11 @@ export function ResalePage() {
         className="resale-detail-sheet"
         onClose={close}
       >
-        <ResaleDetailContent />
+        <ResaleDetailContent
+          onMutated={() => {
+            mutatedRef.current = true
+          }}
+        />
       </AppDrawer>
     </>
   )
@@ -147,7 +160,7 @@ export function ResalePage() {
 
 export default ResalePage
 
-function ResaleDetailContent() {
+function ResaleDetailContent({ onMutated }: { onMutated?: () => void }) {
   const { t } = useI18n()
   const { id } = useParams()
   const { hasPermission } = useAuth()
@@ -164,9 +177,16 @@ function ResaleDetailContent() {
     comment: '',
   })
   const [rows, setRows] = useValueState<UpdatedResaleItemModel[]>([])
+  const [isDirty, setDirty] = useValueState(false)
+  const [isRecalculating, setRecalculating] = useValueState(false)
   const [isLoading, setLoading] = useValueState(true)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
   const [isExporting, setExporting, tryStartExporting] = useBusyState()
+  const {
+    agreements: loadedClientAgreements,
+    isLoading: isLoadingClientAgreements,
+    loadForClient: loadClientAgreements,
+  } = useResaleClientAgreements(model?.ReSale.Organization?.Id)
   const [error, setError] = useValueState<string | null>(null)
   const [warning, setWarning] = useValueState<ResaleBackendWarning | null>(null)
   const [downloadDocument, setDownloadDocument] = useValueState<ResaleExportDocument | null>(null)
@@ -218,6 +238,7 @@ function ResaleDetailContent() {
         return
       }
 
+      setDirty(true)
       setRows((currentRows) => {
         const nextRows = currentRows.map((row, rowIndex) =>
           rowIndex === index
@@ -234,7 +255,7 @@ function ResaleDetailContent() {
         return nextRows
       })
     },
-    [scheduleRecalculate, setRows],
+    [scheduleRecalculate, setDirty, setRows],
   )
 
   const updateRowQty = useCallback(
@@ -270,20 +291,32 @@ function ResaleDetailContent() {
   })
 
   const applyDetailResult = useCallback(
-    (result: ResaleActionResult<UpdatedResaleModel>) => {
+    (
+      result: ResaleActionResult<UpdatedResaleModel>,
+      options?: { preserveDraftInfo?: boolean },
+    ) => {
       if (result.warning) {
         setWarning(result.warning)
         return
       }
 
       if (result.data) {
-        setModel(result.data)
-        setRows(result.data.ReSaleItemModels || [])
-        setDetailInfo({
-          client: result.data.ReSale.ClientAgreement?.Client || null,
-          clientAgreement: result.data.ReSale.ClientAgreement || null,
-          comment: result.data.ReSale.Comment || '',
-        })
+        const nextData = result.data
+        setModel(nextData)
+        setRows(nextData.ReSaleItemModels || [])
+        if (options?.preserveDraftInfo) {
+          setDetailInfo((current) => ({
+            client: nextData.ReSale.ClientAgreement?.Client || current.client,
+            clientAgreement: nextData.ReSale.ClientAgreement ?? current.clientAgreement,
+            comment: current.comment,
+          }))
+        } else {
+          setDetailInfo({
+            client: nextData.ReSale.ClientAgreement?.Client || null,
+            clientAgreement: nextData.ReSale.ClientAgreement || null,
+            comment: nextData.ReSale.Comment || '',
+          })
+        }
       }
     },
     [setDetailInfo, setModel, setRows, setWarning],
@@ -308,6 +341,7 @@ function ResaleDetailContent() {
         const result = await getResaleByNetId(resaleId)
 
         if (!cancelled) {
+          setDirty(false)
           applyDetailResult(result)
         }
       } catch (loadError) {
@@ -328,7 +362,7 @@ function ResaleDetailContent() {
     return () => {
       cancelled = true
     }
-  }, [applyDetailResult, id, setError, setLoading, setWarning, t])
+  }, [applyDetailResult, id, setDirty, setError, setLoading, setWarning, t])
 
   useEffect(() => {
     recalcRef.current = (itemModels: UpdatedResaleItemModel[]) => {
@@ -347,8 +381,27 @@ function ResaleDetailContent() {
   )
 
   const totals = useMemo(() => getDetailTotals(model, rows), [model, rows])
+  const availableClientAgreements = useMemo(() => {
+    const merged = [
+      ...loadedClientAgreements,
+      ...(detailInfo.client?.ClientAgreements || []),
+    ]
+    const seen = new Set<string>()
+    return merged.filter((item) => {
+      const key = item.NetUid || (typeof item.Id === 'number' ? String(item.Id) : '')
+      if (!key || seen.has(key)) {
+        return false
+      }
+      seen.add(key)
+      return true
+    })
+  }, [detailInfo.client?.ClientAgreements, loadedClientAgreements])
   const editAgreementOptions = useMemo(() => {
-    const options = buildClientAgreementOptions(detailInfo.client, model?.ReSale.Organization, false)
+    const options = buildClientAgreementOptionsFromList(
+      availableClientAgreements,
+      model?.ReSale.Organization,
+      true,
+    )
     const selected = detailInfo.clientAgreement
     const selectedValue =
       selected?.NetUid || (typeof selected?.Id === 'number' ? String(selected.Id) : '')
@@ -360,7 +413,7 @@ function ResaleDetailContent() {
       })
     }
     return options
-  }, [detailInfo.client, detailInfo.clientAgreement, model?.ReSale.Organization, t])
+  }, [availableClientAgreements, detailInfo.clientAgreement, model?.ReSale.Organization, t])
   const indexedRows = useMemo(
     () =>
       rows.map(
@@ -453,6 +506,7 @@ function ResaleDetailContent() {
     }
 
     detailRequestRef.current += 1
+    setRecalculating(false)
   }
 
   async function recalculate(itemModels?: UpdatedResaleItemModel[]) {
@@ -476,6 +530,7 @@ function ResaleDetailContent() {
     const isCurrentRequest = () =>
       detailRequestRef.current === requestId && recalcTimerRef.current === null
 
+    setRecalculating(true)
     setError(null)
     setWarning(null)
 
@@ -483,7 +538,7 @@ function ResaleDetailContent() {
       const result = await recalculateResale(id, nextModel)
 
       if (isCurrentRequest()) {
-        applyDetailResult(result)
+        applyDetailResult(result, { preserveDraftInfo: true })
       }
     } catch (saveError) {
       if (isCurrentRequest()) {
@@ -493,11 +548,22 @@ function ResaleDetailContent() {
             : t('Не вдалося перерахувати позиції'),
         )
       }
+    } finally {
+      if (detailRequestRef.current === requestId) {
+        setRecalculating(false)
+      }
     }
   }
 
   async function saveResale() {
     if (!canEdit) {
+      return
+    }
+
+    if (!detailInfo.clientAgreement) {
+      const message = t('Оберіть клієнта та угоду')
+      setError(message)
+      notifications.show({ color: 'red', message })
       return
     }
 
@@ -533,7 +599,9 @@ function ResaleDetailContent() {
       }
 
       applyDetailResult(result)
+      setDirty(false)
       setEditDrawerOpened(false)
+      onMutated?.()
       notifications.show({
         color: 'green',
         message: t('Перепродаж збережено'),
@@ -587,6 +655,9 @@ function ResaleDetailContent() {
         setModel(invoiceModel)
         setRows(invoiceModel.ReSaleItemModels || [])
       }
+      setDirty(false)
+      setEditDrawerOpened(false)
+      onMutated?.()
     } catch (saveError) {
       setError(
         saveError instanceof Error ? saveError.message : t('Не вдалося перевести у інвойс'),
@@ -636,6 +707,9 @@ function ResaleDetailContent() {
         setModel(completedModel)
         setRows(completedModel.ReSaleItemModels || [])
       }
+      setDirty(false)
+      setEditDrawerOpened(false)
+      onMutated?.()
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося завершити інвойс'))
     } finally {
@@ -697,6 +771,8 @@ function ResaleDetailContent() {
     )
   }
 
+  const resaleCurrencyCode = model.ReSale.ClientAgreement?.Agreement?.Currency?.Code || 'UAH'
+
   return (
     <Stack className="resale-detail-page" gap={8}>
       <DocumentDetailLayout
@@ -726,9 +802,18 @@ function ResaleDetailContent() {
             }
             metrics={
               <>
-                <ResaleDetailMoney label={t('Сума')} value={totals.amount} />
-                <ResaleDetailMoney label={t('Оплачено')} value={model.ReSale.TotalPaymentAmount} />
                 <ResaleDetailMoney
+                  currencyCode={resaleCurrencyCode}
+                  label={t('Сума')}
+                  value={totals.amount}
+                />
+                <ResaleDetailMoney
+                  currencyCode={resaleCurrencyCode}
+                  label={t('Оплачено')}
+                  value={model.ReSale.TotalPaymentAmount}
+                />
+                <ResaleDetailMoney
+                  currencyCode={resaleCurrencyCode}
                   danger={Number(model.ReSale.DifferencePaymentAndInvoiceAmount || 0) !== 0}
                   label={t('Різниця')}
                   value={model.ReSale.DifferencePaymentAndInvoiceAmount}
@@ -763,7 +848,11 @@ function ResaleDetailContent() {
               tone="product"
               value={getOrganizationDisplayName(model.ReSale.Organization)}
             />
-            <ResaleDetailLine label={t('ПДВ, UAH')} mono value={formatMoney(totals.vat)} />
+            <ResaleDetailLine
+              label={`${t('ПДВ')}, ${resaleCurrencyCode}`}
+              mono
+              value={formatMoney(totals.vat)}
+            />
             <ResaleDetailLine label={t('Вага')} mono value={formatAmount(totals.weight)} />
           </DocumentDetailSection>
           <DocumentDetailSection
@@ -771,19 +860,36 @@ function ResaleDetailContent() {
             stacked
             actions={
               canEdit && (
-                <Button
-                  leftSection={<Pencil size={15} />}
-                  onClick={() => {
-                    setDetailInfo({
-                      client: model.ReSale.ClientAgreement?.Client || null,
-                      clientAgreement: model.ReSale.ClientAgreement || null,
-                      comment: model.ReSale.Comment || '',
-                    })
-                    setEditDrawerOpened(true)
-                  }}
-                >
-                  {t('Редагувати')}
-                </Button>
+                <Group gap="xs" wrap="nowrap">
+                  {!isCompleted && isDirty && (
+                    <Button
+                      color={CREATE_ACTION_COLOR}
+                      disabled={isSaving || isRecalculating || !detailInfo.clientAgreement}
+                      leftSection={<Check size={15} />}
+                      loading={isSaving}
+                      onClick={() => void saveResale()}
+                    >
+                      {t('Зберегти')}
+                    </Button>
+                  )}
+                  <Button
+                    leftSection={<Pencil size={15} />}
+                    onClick={() => {
+                      const currentClient = model.ReSale.ClientAgreement?.Client || null
+                      setDetailInfo({
+                        client: currentClient,
+                        clientAgreement: model.ReSale.ClientAgreement || null,
+                        comment: model.ReSale.Comment || '',
+                      })
+                      if (currentClient?.NetUid) {
+                        void loadClientAgreements(currentClient.NetUid)
+                      }
+                      setEditDrawerOpened(true)
+                    }}
+                  >
+                    {t('Редагувати')}
+                  </Button>
+                </Group>
               )
             }
           >
@@ -841,7 +947,11 @@ function ResaleDetailContent() {
           <Group className="resale-detail-table-heading" justify="space-between" align="center">
             <Text className="app-section-title">{t('Позиції перепродажу')}</Text>
             <Group gap={8}>
-              <TableChip tone="source" value="UAH" title={t('Валюта цін і сум позицій')} />
+              <TableChip
+                tone="source"
+                value={resaleCurrencyCode}
+                title={t('Валюта цін і сум позицій')}
+              />
               <TableChip value={`${filteredRows.length} / ${rows.length}`} />
             </Group>
           </Group>
@@ -947,7 +1057,11 @@ function ResaleDetailContent() {
                 <Button variant="default" onClick={() => setEditDrawerOpened(false)}>
                   {t('Скасувати')}
                 </Button>
-                <Button disabled={isSaving} loading={isSaving} onClick={saveResale}>
+                <Button
+                  disabled={isSaving || isRecalculating || !detailInfo.clientAgreement}
+                  loading={isSaving}
+                  onClick={saveResale}
+                >
                   {t('Зберегти')}
                 </Button>
               </Group>
@@ -979,22 +1093,28 @@ function ResaleDetailContent() {
                   disabled={changedToInvoice || isSaving}
                   label={t('Клієнт')}
                   selectedClient={detailInfo.client}
-                  onSelectClient={(client) =>
+                  onSelectClient={(client) => {
                     setDetailInfo((current) => ({ ...current, client, clientAgreement: null }))
-                  }
+                    void loadClientAgreements(client?.NetUid)
+                  }}
                 />
                 <Select
                   searchable
-                  disabled={changedToInvoice || isSaving || !detailInfo.client}
+                  disabled={
+                    changedToInvoice || isSaving || !detailInfo.client || isLoadingClientAgreements
+                  }
                   data={editAgreementOptions}
                   label={t('Угода')}
+                  nothingFoundMessage={t('Активних угод перепродажу не знайдено')}
                   value={
                     detailInfo.clientAgreement?.NetUid || detailInfo.clientAgreement?.Id
                       ? String(detailInfo.clientAgreement.NetUid || detailInfo.clientAgreement.Id)
                       : null
                   }
                   onChange={(value) => {
-                    const agreement = findClientAgreement(detailInfo.client, value)
+                    const agreement =
+                      findClientAgreementInList(availableClientAgreements, value) ||
+                      findClientAgreement(detailInfo.client, value)
                     setDetailInfo((current) => ({ ...current, clientAgreement: agreement }))
                   }}
                 />
