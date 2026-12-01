@@ -1339,3 +1339,45 @@ button.role-dashboard-attention-item:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.role-dashboard-treasury-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.3fr) minmax(240px, 0.8fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.role-dashboard-treasury-balances {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.role-dashboard-treasury-tile {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  background: var(--mantine-color-gray-0);
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.role-dashboard-treasury-amount {
+  color: var(--mantine-color-gray-9);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1120px) {
+  .role-dashboard-treasury-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .role-dashboard-treasury-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

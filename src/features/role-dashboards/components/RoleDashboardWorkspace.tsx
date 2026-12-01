@@ -34,6 +34,9 @@ const LazyWorkspaceAnalyticsSection = lazy(() =>
 const LazyExecutiveCommandCenter = lazy(() =>
   import('./ExecutiveCommandCenter').then((module) => ({ default: module.ExecutiveCommandCenter })),
 )
+const LazyTreasuryPulseSection = lazy(() =>
+  import('./TreasuryPulseSection').then((module) => ({ default: module.TreasuryPulseSection })),
+)
 
 type WorkspaceProps = {
   availableWorkspaces?: DashboardWorkspaceKey[]
@@ -139,6 +142,11 @@ function SummaryWorkspace({
           workspaceKey={workspaceKey}
         />
       </Suspense>
+      {workspaceKey === 'finance' && (
+        <Suspense fallback={null}>
+          <LazyTreasuryPulseSection />
+        </Suspense>
+      )}
       {workspaceKey === 'finance' && (
         <Suspense fallback={null}>
           <LazyPayablesSnapshotPanel key={workspaceKey} workspace={workspaceKey} />

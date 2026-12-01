@@ -35,6 +35,9 @@ const LazyOperationsWorkspace = lazy(() =>
 const LazyWorkspaceQueueModal = lazy(() =>
   import('./WorkspaceQueueModal').then((module) => ({ default: module.WorkspaceQueueModal })),
 )
+const LazyTreasuryPulseSection = lazy(() =>
+  import('./TreasuryPulseSection').then((module) => ({ default: module.TreasuryPulseSection })),
+)
 
 const eurFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 })
 const countFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 })
@@ -153,6 +156,10 @@ export function ExecutiveCommandCenter({
         summary={summaryState.summary}
         workspaceKey="executive"
       />
+
+      <Suspense fallback={null}>
+        <LazyTreasuryPulseSection />
+      </Suspense>
 
       {hasAnyCrossModule && (
         <section aria-label={t('Крос-модульний пульс компанії')} className="role-dashboard-ceo-section">

@@ -35,6 +35,7 @@ import {
   getAssortmentReturns,
   getAssortmentStock,
 } from '../api/assortmentApi'
+import { AssortmentChartsDeck } from '../components/AssortmentChartsDeck'
 import { ProductCard } from '../components/ProductCard'
 import type {
   AssortmentHealthParams,
@@ -583,6 +584,26 @@ function AssortmentDashboardPageContent() {
                 onPick={setSelectedProductId}
               />
             </div>
+
+            <AssortmentChartsDeck
+              bandSegments={bandSegments}
+              isLoading={isLoading}
+              margin={margin}
+              overview={body}
+              regions={regions}
+              returns={returns}
+              stock={stock}
+              onPickProduct={setSelectedProductId}
+              onSelectBand={(band) =>
+                setFilters((current) => ({ ...current, band: current.band === band ? undefined : band }))
+              }
+              onSelectRegion={(regionId) =>
+                setFilters((current) => ({
+                  ...current,
+                  regionId: regionId == null ? undefined : current.regionId === regionId ? undefined : regionId,
+                }))
+              }
+            />
           </div>
 
           <AssortmentDetailTable

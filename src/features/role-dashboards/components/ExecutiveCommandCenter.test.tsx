@@ -45,6 +45,10 @@ vi.mock('./WorkspaceQueueModal', () => ({
   WorkspaceQueueModal: () => null,
 }))
 
+vi.mock('./TreasuryPulseSection', () => ({
+  TreasuryPulseSection: () => null,
+}))
+
 vi.mock('../../../shared/ui/charts', () => ({
   AgingBars: ({ emptyLabel }: { emptyLabel: string }) => <div data-testid="mock-aging-bars">{emptyLabel}</div>,
   ChartEmpty: ({ label }: { label: string }) => <div>{label}</div>,

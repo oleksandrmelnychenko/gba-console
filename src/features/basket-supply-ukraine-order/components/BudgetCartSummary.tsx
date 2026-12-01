@@ -1,9 +1,11 @@
 import { deskPlural } from '../../../features/reports/data/reportCountPresentation'
 import { Badge, Card, Group, Progress, Stack, Text } from '@mantine/core'
+import { useMemo } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
-import { UrgencyDonut } from '../../../shared/ui/charts/UrgencyDonut'
+import { HorizontalRankBars, UrgencyDonut, type HorizontalRankSeries } from '../../../shared/ui/charts'
 import type { UrgencySliceInput } from '../../../shared/ui/charts/donutData'
+import { buildBudgetByProducerRows } from '../budgetCartCharts'
 import type { CartPlan } from '../procurementTypes'
 
 export type BudgetCartFinancials = {
@@ -37,6 +39,17 @@ export function BudgetCartSummary({
   utilization,
 }: BudgetCartSummaryProps) {
   const { t } = useI18n()
+  const producerSpendRows = useMemo(
+    () => buildBudgetByProducerRows(plan.items, 8),
+    [plan.items],
+  )
+  const producerSeries = useMemo<HorizontalRankSeries[]>(
+    () => [
+      { dataKey: 'inBudgetEur', label: t('В бюджеті'), color: 'teal.6', stackId: 'spend' },
+      { dataKey: 'deferredEur', label: t('Відкладено'), color: 'orange.6', stackId: 'spend' },
+    ],
+    [t],
+  )
 
   return (
     <Card className="app-section-card budget-cart-summary" padding="md" radius="md" withBorder>
@@ -108,6 +121,23 @@ export function BudgetCartSummary({
           </Stack>
         ) : null}
       </div>
+
+      {producerSpendRows.length > 0 && (
+        <div className="budget-cart-summary__producers">
+          <Text className="app-section-title" fw={600} mb={8} size="sm">
+            {t('Розподіл бюджету за виробниками (EUR)')}
+          </Text>
+          <HorizontalRankBars
+            data={producerSpendRows}
+            emptyLabel={t('Оцінених позицій за виробниками немає')}
+            money
+            series={producerSeries}
+            valueFormatter={(value) => `${eurFormatter.format(value)}\u00a0EUR`}
+            withLegend
+            yAxisWidth={148}
+          />
+        </div>
+      )}
     </Card>
   )
 }

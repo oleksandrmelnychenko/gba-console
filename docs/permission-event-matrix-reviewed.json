@@ -28,9 +28,9 @@
       "review_override": 156
     },
     "coveredWithoutBindingEvidence": 0,
-    "currentProductionActions": 2106,
+    "currentProductionActions": 2107,
     "currentPermissionBoundActions": 354,
-    "currentUnboundActions": 1752
+    "currentUnboundActions": 1753
   },
   "invariants": {
     "allInputRecordsClassified": true,
@@ -3184,7 +3184,7 @@
           "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
           "handler": "route:/products/assortment",
           "humanLabel": "/products/assortment",
-          "line": 365,
+          "line": 366,
           "permissionKeys": [
             "products.assortment_analytics.page.view"
           ],
@@ -3194,7 +3194,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 365,
+        "line": 366,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3225,7 +3225,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 542,
+        "line": 543,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3254,13 +3254,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-3a5092173705",
+          "candidateId": "EPC-a6a4f50ed0cc",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
           "handler": "{() => onPick(item.row.product_id)}",
           "humanLabel": null,
-          "line": 914,
+          "line": 935,
           "permissionKeys": [],
           "score": 18
         }
@@ -3268,7 +3268,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 914,
+        "line": 935,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3299,13 +3299,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-3a6b6e559c35",
+          "candidateId": "EPC-e2786b0bd01f",
           "distance": 22,
           "evidenceType": "current_action",
           "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
           "handler": "{(row) => onPick(row.product_id)}",
           "humanLabel": null,
-          "line": 1026,
+          "line": 1047,
           "permissionKeys": [],
           "score": 14
         }
@@ -3313,7 +3313,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 1048,
+        "line": 1069,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]

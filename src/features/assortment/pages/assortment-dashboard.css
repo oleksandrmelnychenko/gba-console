@@ -774,3 +774,38 @@
 @media (max-width: 1250px) {
  .assort-dash__controls > .mantine-InputWrapper-root { width: 140px; flex: 0 1 140px; }
 }
+
+.assort-charts-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.assort-chart-card {
+  container: assort-chart / inline-size;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--mantine-color-white);
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: var(--mantine-radius-md);
+  min-width: 0;
+  overflow: clip;
+}
+
+.assort-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+}
+
+@media (max-width: 960px) {
+  .assort-charts-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
