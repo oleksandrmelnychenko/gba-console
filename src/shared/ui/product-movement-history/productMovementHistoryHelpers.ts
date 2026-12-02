@@ -55,6 +55,7 @@ export type ProductMovement = Omit<EntityFields, 'Id' | 'NetUid'> &
     OutcomeQty?: number | null
     Price?: number
     Responsible?: string
+    SalePrice?: number | null
     StorageName?: string
     UserName?: string
   }

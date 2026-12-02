@@ -671,6 +671,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
     { id: 'responsible', header: t('Відповідальний'), minWidth: 150, accessor: (row) => row.Responsible || row.UserName, cell: (row) => <TableChip tone="warning" value={displayValue(row.Responsible || row.UserName)} /> },
     { id: 'price', header: t('Собівартість'), minWidth: 120, align: 'right', accessor: (row) => row.Price, cell: (row) => <span className="app-money">{formatPrice(row.Price)}</span> },
     { id: 'accountingPrice', header: t('Облікова собівартість'), minWidth: 160, align: 'right', accessor: (row) => row.AccountingPrice, cell: (row) => <span className="app-money">{formatPrice(row.AccountingPrice)}</span> },
+    { id: 'salePrice', header: t('Ціна продажу'), minWidth: 120, align: 'right', accessor: (row) => row.SalePrice ?? undefined, cell: (row) => <span className="app-money">{formatPrice(row.SalePrice)}</span> },
     { id: 'discount', header: t('Знижка'), minWidth: 110, align: 'right', accessor: (row) => row.Discount, cell: (row) => <span className="app-money">{formatPrice(row.Discount)}</span> },
     { id: 'income', header: t('Прихід'), minWidth: 110, align: 'right', accessor: (row) => row.IncomeQty, cell: (row) => <PhysicalQuantityCell row={row} value={row.IncomeQty} /> },
     { id: 'outcome', header: t('Розхід'), minWidth: 110, align: 'right', accessor: (row) => row.OutcomeQty, cell: (row) => <PhysicalQuantityCell row={row} value={row.OutcomeQty} /> },

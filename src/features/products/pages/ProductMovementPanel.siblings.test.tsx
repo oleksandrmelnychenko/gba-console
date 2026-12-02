@@ -116,10 +116,26 @@ describe('product movement drawer with sibling cards', () => {
     const table = screen.getByText('ARCHIVE-MOVE').closest('table')!
     const headers = Array.from(table.querySelectorAll('thead th'))
     const cells = Array.from(screen.getByText('ARCHIVE-MOVE').closest('tr')!.querySelectorAll('td'))
-    for (const heading of ['Собівартість', 'Облікова собівартість']) {
+    for (const heading of ['Собівартість', 'Облікова собівартість', 'Ціна продажу']) {
       const index = headers.findIndex((header) => header.textContent?.trim() === heading)
       expect(cells[index]?.textContent).toBe('—')
     }
+  })
+
+  it('shows the lot cost and the invoice sale price in their own columns', async () => {
+    getProductMovementsMock.mockResolvedValueOnce([
+      { DocumentNumber: '00000043342', OutcomeQty: 2, Price: 18.85, AccountingPrice: 18.85, SalePrice: 27.95, NetUid: 'movement-sale' },
+      { DocumentNumber: 'RE42026000000001', IncomeQty: 10, Price: 18.85, AccountingPrice: 18.85, NetUid: 'movement-receipt' },
+    ])
+    renderMovementDrawer()
+    await screen.findByText('00000043342')
+    const headers = movementHeaders()
+    const cellOf = (number: string, heading: string) =>
+      screen.getByText(number).closest('tr')!.querySelectorAll('td')[headers.indexOf(heading)]?.textContent
+    expect(headers.indexOf('Ціна продажу')).toBe(headers.indexOf('Облікова собівартість') + 1)
+    expect(cellOf('00000043342', 'Собівартість')).toBe(cellOf('RE42026000000001', 'Собівартість'))
+    expect(cellOf('00000043342', 'Ціна продажу')).toMatch(/^27,95/)
+    expect(cellOf('RE42026000000001', 'Ціна продажу')).toBe('-')
   })
 
   it('reloads the movement with all sibling cards and names the card of each row', async () => {

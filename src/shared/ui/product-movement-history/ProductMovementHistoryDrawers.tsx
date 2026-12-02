@@ -656,6 +656,15 @@ function useProductMovementColumns(): DataTableColumn<ProductMovement>[] {
               cell: (row) => formatMoney(row.AccountingPrice),
             },
             {
+              id: 'salePrice',
+              header: t('Ціна продажу'),
+              width: 120,
+              minWidth: 104,
+              align: 'right',
+              accessor: (row) => row.SalePrice ?? undefined,
+              cell: (row) => formatMoney(row.SalePrice ?? undefined),
+            },
+            {
               id: 'discount',
               header: t('Знижка'),
               width: 110,

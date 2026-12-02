@@ -317,6 +317,7 @@ export type ProductMovement = Omit<EntityFields, 'Id' | 'NetUid'> & ProductSourc
   ProductVendorCode?: string
   Qty?: number | null
   Responsible?: string
+  SalePrice?: number | null
   StorageName?: string
   UserName?: string
 }

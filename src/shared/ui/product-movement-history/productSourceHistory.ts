@@ -59,7 +59,7 @@ function physicalMoney(row: ProductSourceHistoryRow, field: 'PhysicalSourceCostE
 }
 
 const legacyFinancialColumns = new Set([
-  'price', 'accountingPrice', 'discount', 'netPrice', 'totalNetPrice', 'grossPrice',
+  'price', 'accountingPrice', 'salePrice', 'discount', 'netPrice', 'totalNetPrice', 'grossPrice',
   'accountingGrossPrice', 'managementEurUnitPrice', 'accountingEurUnitPrice',
   'unitPriceLocal', 'exchangeRate', 'returnPrice', 'priceDifference', 'weight', 'currency',
 ])
