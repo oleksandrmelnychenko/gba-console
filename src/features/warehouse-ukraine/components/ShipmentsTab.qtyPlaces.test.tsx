@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../shared/api/apiClient'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -77,20 +78,22 @@ describe('ShipmentsTab quantity carry-out workflow', () => {
     getAllShipmentListsMock.mockImplementation(async () => (persisted ? [persisted] : []))
 
     render(
-      <MantineProvider>
-        <I18nProvider>
-          <ShipmentsTab
-            createRequest={1}
-            permissions={{
-              canCarryOut: true,
-              canCreate: true,
-              canEdit: true,
-              canPrintInvoice: true,
-              canPrintShipment: true,
-            }}
-          />
-        </I18nProvider>
-      </MantineProvider>,
+      <MemoryRouter>
+        <MantineProvider>
+          <I18nProvider>
+            <ShipmentsTab
+              createRequest={1}
+              permissions={{
+                canCarryOut: true,
+                canCreate: true,
+                canEdit: true,
+                canPrintInvoice: true,
+                canPrintShipment: true,
+              }}
+            />
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
     )
 
     await waitFor(() => expect(getShipmentTransporterTypesMock).toHaveBeenCalledTimes(1))
@@ -181,20 +184,22 @@ describe('ShipmentsTab quantity carry-out workflow', () => {
     getAllShipmentListsMock.mockResolvedValue([carried])
 
     render(
-      <MantineProvider>
-        <I18nProvider>
-          <ShipmentsTab
-            createRequest={1}
-            permissions={{
-              canCarryOut: true,
-              canCreate: true,
-              canEdit: true,
-              canPrintInvoice: true,
-              canPrintShipment: true,
-            }}
-          />
-        </I18nProvider>
-      </MantineProvider>,
+      <MemoryRouter>
+        <MantineProvider>
+          <I18nProvider>
+            <ShipmentsTab
+              createRequest={1}
+              permissions={{
+                canCarryOut: true,
+                canCreate: true,
+                canEdit: true,
+                canPrintInvoice: true,
+                canPrintShipment: true,
+              }}
+            />
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
     )
 
     const draftSaleNumber = await screen.findByText('000000123')
