@@ -67,14 +67,6 @@
   grid-template-rows: minmax(0, 1fr) minmax(52px, auto) minmax(0, 1fr);
 }
 
-.product-assortment-carousel-header {
-  display: flex;
-  justify-content: center;
-  padding: 0 4px 2px;
-  border-bottom: 0;
-  background: transparent;
-}
-
 .product-import-button.mantine-Button-root {
   height: 32px;
   padding-inline: 12px;
@@ -1264,6 +1256,7 @@
 
 /* Compact assortment controls keep their size instead of stretching across the page. */
 .products-page .product-assortment-filter-scroll.app-filter-bar {
+  align-items: center;
   overflow-x: auto;
   flex-wrap: nowrap;
 }

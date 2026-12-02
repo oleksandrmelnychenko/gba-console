@@ -43405,13 +43405,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-33736458d2fe",
-          "distance": 135,
+          "candidateId": "EPC-d45e3d7e59c6",
+          "distance": 139,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{onOpenInformationalData}",
           "humanLabel": "Контроль складських даних",
-          "line": 964,
+          "line": 968,
           "permissionKeys": [
             "products.assortment.movement.open"
           ],
@@ -43512,13 +43512,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a2d9803597bc",
-          "distance": 487,
+          "candidateId": "EPC-383fc23e171a",
+          "distance": 485,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onSelect(product)}",
           "humanLabel": null,
-          "line": 1107,
+          "line": 1105,
           "permissionKeys": [],
           "score": 13
         }
@@ -43586,13 +43586,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a2d9803597bc",
-          "distance": 487,
+          "candidateId": "EPC-383fc23e171a",
+          "distance": 485,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onSelect(product)}",
           "humanLabel": null,
-          "line": 1107,
+          "line": 1105,
           "permissionKeys": [],
           "score": 13
         }
@@ -43629,13 +43629,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a2d9803597bc",
-          "distance": 487,
+          "candidateId": "EPC-383fc23e171a",
+          "distance": 485,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onSelect(product)}",
           "humanLabel": null,
-          "line": 1107,
+          "line": 1105,
           "permissionKeys": [],
           "score": 13
         }
@@ -43703,13 +43703,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-aa85f8e8a693",
+          "candidateId": "EPC-f785bd49d5c9",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => mainImage?.ImageUrl ? setPreviewImageUrl(mainImage.ImageUrl || null) : onOpenPanel('images')}",
           "humanLabel": null,
-          "line": 1212,
+          "line": 1210,
           "permissionKeys": [],
           "score": 52
         }
@@ -43717,7 +43717,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1216,
+        "line": 1214,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43748,7 +43748,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1237,
+        "line": 1235,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43779,13 +43779,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-5f0c2d332516",
+          "candidateId": "EPC-fd8b82617df1",
           "distance": 7,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('analytics')}",
           "humanLabel": "AI-аналітика товару",
-          "line": 1373,
+          "line": 1371,
           "permissionKeys": [
             "products.assortment_analytics.page.view"
           ],
@@ -43795,7 +43795,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1380,
+        "line": 1378,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43826,13 +43826,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9db5ec09d8f8",
+          "candidateId": "EPC-90fb02551d02",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('storage-history')}",
           "humanLabel": "Історія місця зберігання",
-          "line": 1396,
+          "line": 1394,
           "permissionKeys": [
             "products.assortment.storage_history.open"
           ],
@@ -43842,7 +43842,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1396,
+        "line": 1394,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43871,13 +43871,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-98bbe304fa8d",
+          "candidateId": "EPC-57e194b2d78c",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('specification')}",
           "humanLabel": "Специфікація",
-          "line": 1398,
+          "line": 1396,
           "permissionKeys": [],
           "score": 22
         }
@@ -43885,7 +43885,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1398,
+        "line": 1396,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43914,13 +43914,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-aa85f8e8a693",
+          "candidateId": "EPC-f785bd49d5c9",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => mainImage?.ImageUrl ? setPreviewImageUrl(mainImage.ImageUrl || null) : onOpenPanel('images')}",
           "humanLabel": null,
-          "line": 1212,
+          "line": 1210,
           "permissionKeys": [],
           "score": 15
         }
@@ -43928,7 +43928,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1216,
+        "line": 1214,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43959,13 +43959,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b53984020873",
+          "candidateId": "EPC-840d1bf8fbc8",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('remains')}",
           "humanLabel": "Залишки по партіям",
-          "line": 1401,
+          "line": 1399,
           "permissionKeys": [
             "products.assortment.consignment_balances.open"
           ],
@@ -43975,7 +43975,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1401,
+        "line": 1399,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44006,13 +44006,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6df8db8da7ca",
+          "candidateId": "EPC-24f4f9de05fa",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('edit')}",
           "humanLabel": "Редагувати",
-          "line": 1386,
+          "line": 1384,
           "permissionKeys": [
             "products.assortment.product.edit"
           ],
@@ -44022,7 +44022,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1386,
+        "line": 1384,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44053,13 +44053,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-c8f911383d35",
+          "candidateId": "EPC-c0aa4e04dc58",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('movement')}",
           "humanLabel": "Рух товару",
-          "line": 1404,
+          "line": 1402,
           "permissionKeys": [
             "products.assortment.movement.open"
           ],
@@ -44069,7 +44069,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1404,
+        "line": 1402,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44100,13 +44100,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a443513b2ed2",
+          "candidateId": "EPC-9c02a55b79d6",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => onOpenPanel('writeoff')}",
           "humanLabel": "Правила списання",
-          "line": 1407,
+          "line": 1405,
           "permissionKeys": [
             "products.assortment.write_off_rules.open"
           ],
@@ -44116,7 +44116,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1407,
+        "line": 1405,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44145,13 +44145,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-5e435a91b416",
+          "candidateId": "EPC-43af4d52ac31",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => setActiveTab(tab.value)}",
           "humanLabel": null,
-          "line": 1480,
+          "line": 1478,
           "permissionKeys": [],
           "score": 20
         }
@@ -44159,7 +44159,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1485,
+        "line": 1483,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44252,13 +44252,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-f6036daf9d94",
+          "candidateId": "EPC-b6359b61aaa1",
           "distance": 169,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{saveOriginalNumber}",
           "humanLabel": null,
-          "line": 1819,
+          "line": 1817,
           "permissionKeys": [
             "products.assortment.product.edit"
           ],
@@ -44268,7 +44268,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1650,
+        "line": 1648,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44299,13 +44299,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6f7db46a6270",
+          "candidateId": "EPC-a21b308cae0a",
           "distance": 234,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{resetForm}",
           "humanLabel": "Скинути",
-          "line": 1829,
+          "line": 1827,
           "permissionKeys": [
             "products.assortment.product.edit"
           ],
@@ -44315,7 +44315,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1595,
+        "line": 1593,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44344,13 +44344,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-5b0515442fb4",
+          "candidateId": "EPC-c216bc8cd098",
           "distance": 263,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{selectOriginalNumber}",
           "humanLabel": null,
-          "line": 1851,
+          "line": 1849,
           "permissionKeys": [],
           "score": 20
         }
@@ -44358,7 +44358,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1588,
+        "line": 1586,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44468,13 +44468,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-c6e79696f971",
+          "candidateId": "EPC-c191dc32e69b",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => setProductUploadOpened(true)}",
           "humanLabel": "Товари",
-          "line": 1898,
+          "line": 1896,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44484,7 +44484,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1898,
+        "line": 1896,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44515,13 +44515,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ef26a4343f5e",
+          "candidateId": "EPC-d3bcd91d476d",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => setUploadType('analogues')}",
           "humanLabel": "Аналоги",
-          "line": 1901,
+          "line": 1899,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44531,7 +44531,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1901,
+        "line": 1899,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44562,13 +44562,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-22c39b4ea2b6",
+          "candidateId": "EPC-fe920e65b17e",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => setUploadType('components')}",
           "humanLabel": "Комплектуючі",
-          "line": 1904,
+          "line": 1902,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44578,7 +44578,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1904,
+        "line": 1902,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44609,13 +44609,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a86f3935818b",
+          "candidateId": "EPC-cac46dc494e3",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => setUploadType('originalNumbers')}",
           "humanLabel": "Оригінальні номери",
-          "line": 1907,
+          "line": 1905,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44625,7 +44625,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1907,
+        "line": 1905,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44656,13 +44656,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-fc36a003422f",
+          "candidateId": "EPC-6a297b8925c0",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{() => setStorageUploadOpened(true)}",
           "humanLabel": null,
-          "line": 1910,
+          "line": 1908,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44672,7 +44672,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1910,
+        "line": 1908,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44751,7 +44751,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1979,
+        "line": 1977,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44875,7 +44875,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1979,
+        "line": 1977,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44954,13 +44954,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-fd2737fa062b",
+          "candidateId": "EPC-94bfc265ed04",
           "distance": 11,
           "evidenceType": "current_action",
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "{openModal}",
           "humanLabel": null,
-          "line": 1986,
+          "line": 1984,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44970,7 +44970,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1975,
+        "line": 1973,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -45001,7 +45001,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1979,
+        "line": 1977,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]

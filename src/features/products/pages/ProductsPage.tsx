@@ -829,6 +829,7 @@ function ProductsPageContent() {
           onOpenInformationalData={handleOpenInformationalData}
           onSearchModeChange={setSearchMode}
           onSortModeChange={setSortMode}
+          uploadAction={<ProductUploadDocumentToolbar product={selectedProduct} onUploadSuccess={handleAssortmentUploadSuccess} />}
           productActions={productForView ? (
             <ProductInlineActions
               analyticsDisabled={getProductAnalyticsId(productForView) === null}
@@ -850,7 +851,6 @@ function ProductsPageContent() {
             topProducts={topProducts}
             onSearchDraftChange={updateSearchDraft}
             onSelectProduct={selectProduct}
-            onUploadSuccess={handleAssortmentUploadSuccess}
           />
 
           <ProductInlineView
@@ -914,6 +914,7 @@ const ProductAssortmentFilterBar = memo(function ProductAssortmentFilterBar({
   productActions,
   searchMode,
   sortMode,
+  uploadAction,
 }: {
   isLoading: boolean
   onOpenInformationalData: () => void
@@ -923,6 +924,7 @@ const ProductAssortmentFilterBar = memo(function ProductAssortmentFilterBar({
   productActions: ReactNode
   searchMode: ProductSearchMode
   sortMode: ProductSortMode
+  uploadAction: ReactNode
 }) {
   const { t } = useI18n()
   const searchModeData = useMemo(
@@ -935,8 +937,8 @@ const ProductAssortmentFilterBar = memo(function ProductAssortmentFilterBar({
   )
 
   return (
-    <Box className="app-filter-bar product-assortment-filter-scroll">
-      <Group align="end" gap={8} wrap="nowrap" className="app-filter-fields product-assortment-filter-row">
+    <Box className="app-filter-bar app-filter-bar--compact product-assortment-filter-scroll">
+      <Group align="center" gap={8} wrap="nowrap" className="app-filter-fields product-assortment-filter-row">
         <Select
           aria-label={t('Поле пошуку')}
           allowDeselect={false}
@@ -960,6 +962,8 @@ const ProductAssortmentFilterBar = memo(function ProductAssortmentFilterBar({
           onChange={(value) => onSortModeChange((value as ProductSortMode) || DEFAULT_SORT_MODE)}
         />
         <div className="app-filter-actions">
+          {uploadAction}
+
           <PermissionGate permissionKey={PRODUCT_MOVEMENT_PERMISSION}>
             <Button aria-label={t('Контроль складських даних')} variant="default" size="sm" leftSection={<TriangleAlert size={16} />} onClick={onOpenInformationalData}>
               {t('Контроль даних')}
@@ -983,7 +987,6 @@ const ProductAssortmentCarousel = memo(function ProductAssortmentCarousel({
   isVirtualLoad,
   onSearchDraftChange,
   onSelectProduct,
-  onUploadSuccess,
   searchDraft,
   selectedProduct,
   siblingCounts,
@@ -995,7 +998,6 @@ const ProductAssortmentCarousel = memo(function ProductAssortmentCarousel({
   isVirtualLoad: boolean
   onSearchDraftChange: (value: string) => void
   onSelectProduct: (product: Product) => void
-  onUploadSuccess: () => void
   searchDraft: string
   selectedProduct: Product | null
   siblingCounts: Record<string, number>
@@ -1005,10 +1007,6 @@ const ProductAssortmentCarousel = memo(function ProductAssortmentCarousel({
 
   return (
     <Box className="product-assortment-column" role="region">
-      <Box className="product-assortment-carousel-header">
-        <ProductUploadDocumentToolbar product={selectedProduct} onUploadSuccess={onUploadSuccess} />
-      </Box>
-
       <Box className={`product-assortment-carousel ${isSelectionMode ? 'is-selection-mode' : ''}`}>
       <Box className="product-assortment-rail product-assortment-rail-top">
         {isLoading && !isVirtualLoad ? (
@@ -1890,7 +1888,7 @@ function ProductUploadDocumentToolbar({
       <PermissionGate permissionKey={PRODUCT_UPLOAD_DOCUMENT_PERMISSION}>
         <Menu position="bottom-start" shadow="md" width={240} withinPortal>
           <Menu.Target>
-            <Button className="product-import-button" variant="default" size="xs" leftSection={<ExcelIcon size={18} />} rightSection={<ChevronDown size={13} />}>
+            <Button className="product-import-button" variant="default" size="sm" leftSection={<ExcelIcon size={18} />} rightSection={<ChevronDown size={13} />}>
               {t('Імпорт Excel')}
             </Button>
           </Menu.Target>

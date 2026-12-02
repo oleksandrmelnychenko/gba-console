@@ -26,11 +26,17 @@ vi.mock('./ProductDetailPage', () => ({
 import { ProductsPage } from './ProductsPage'
 
 describe('ProductsPage upload toolbar', () => {
-  it('does not hide the assortment upload actions with page styles', () => {
-    const headerRule = productsStyles.match(/\.product-assortment-carousel-header\s*\{([^}]*)\}/)?.[1]
+  it('does not hide the assortment upload button with page styles and mounts it in the compact top toolbar', () => {
+    const buttonRule = productsStyles.match(/\.product-import-button\.mantine-Button-root\s*\{([^}]*)\}/)?.[1]
 
-    expect(headerRule).toBeDefined()
-    expect(headerRule).not.toMatch(/\bdisplay\s*:\s*none\b/)
+    expect(buttonRule).toBeDefined()
+    expect(buttonRule).not.toMatch(/\bdisplay\s*:\s*none\b/)
+
+    renderProductsPage()
+    const importButton = screen.getByRole('button', { name: 'Імпорт Excel' })
+
+    expect(importButton.closest('.app-filter-bar.app-filter-bar--compact')).not.toBeNull()
+    expect(importButton.closest('.product-assortment-column')).toBeNull()
   })
 
   it('offers product and related-product uploads before a product is selected', async () => {
