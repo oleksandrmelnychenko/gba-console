@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -61,13 +62,21 @@ vi.mock('../components/DocumentVerificationTab', () => ({
   DocumentVerificationTab: () => <div data-testid="verification-tab-content" />,
 }))
 
-function renderPage() {
+function LocationSearchMirror() {
+  const location = useLocation()
+  return <span data-testid="location-search">{location.search}</span>
+}
+
+function renderPage(initialEntries: string[] = ['/warehouse/ukraine']) {
   return render(
-    <MantineProvider>
-      <I18nProvider>
-        <WarehouseUkrainePage />
-      </I18nProvider>
-    </MantineProvider>,
+    <MemoryRouter initialEntries={initialEntries}>
+      <MantineProvider>
+        <I18nProvider>
+          <WarehouseUkrainePage />
+          <LocationSearchMirror />
+        </I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -168,5 +177,17 @@ describe('WarehouseUkrainePage layout', () => {
       canPrintInvoice: false,
       canPrintShipment: false,
     })
+  })
+
+  it('restores the active tab from ?tab= URL parameter and updates the URL when switching tabs', async () => {
+    renderPage(['/warehouse/ukraine?tab=orders'])
+
+    expect(await screen.findByTestId('orders-tab-content')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Замовлення на Україну' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Звірка' }))
+
+    expect(await screen.findByTestId('verification-tab-content')).toBeTruthy()
+    expect(screen.getByTestId('location-search').textContent).toBe('?tab=verification')
   })
 })

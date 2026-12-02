@@ -82,11 +82,14 @@
   min-height: 32px;
   height: auto;
   max-width: 100%;
-  padding: 4px 8px 4px 12px;
+  padding: 4px 12px;
   border: 1px solid var(--mantine-color-gray-4);
   border-radius: 8px;
   background: var(--mantine-color-gray-0);
   color: var(--mantine-color-gray-8);
+}
+.supply-invoices-workspace .supply-invoice-selector .app-selection-surface__marker {
+  display: none;
 }
 .supply-invoices-workspace .supply-invoice-selector.mantine-Button-root[data-variant]:hover:not(:disabled) {
   background: var(--mantine-color-gray-1);

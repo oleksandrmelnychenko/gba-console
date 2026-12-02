@@ -5,6 +5,7 @@ import { notifications } from '@mantine/notifications'
 import { lazy, Suspense, useCallback, useMemo, useReducer, useState } from 'react'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import { PagePermissionBoundary } from '../../auth/components/PagePermissionBoundary'
 import { usePermissions } from '../../auth/usePermissions'
 import {
@@ -44,6 +45,9 @@ const LazyDismissModal = lazy(() =>
   import('../components/DismissModal').then((module) => ({ default: module.DismissModal })),
 )
 
+type CockpitView = 'clients' | 'offers' | 'tasks' | 'contacts'
+const COCKPIT_VIEWS: readonly CockpitView[] = ['tasks', 'clients', 'offers', 'contacts']
+
 export function SalesCockpitPage() {
   return (
     <PagePermissionBoundary permissionKey={PermissionKeys.SystemPages.SalesCockpit.View}>
@@ -67,7 +71,10 @@ function SalesCockpitPageContent() {
   const [snoozeTask, setSnoozeTask] = useState<CockpitTask | null>(null)
   const [doneTask, setDoneTask] = useState<CockpitTask | null>(null)
   const [dismissTask, setDismissTask] = useState<CockpitTask | null>(null)
-  const [view, setView] = useState<'clients' | 'offers' | 'tasks' | 'contacts'>('tasks')
+  const [view, setView] = useUrlTabState<CockpitView>({
+    validValues: COCKPIT_VIEWS,
+    defaultValue: 'tasks',
+  })
   const [taskClient, setTaskClient] = useState<ContactClient | null>(null)
   const [contactClient, setContactClient] = useState<ContactClient | null>(null)
   const [contactsRevision, refreshContacts] = useReducer((key: number) => key + 1, 0)

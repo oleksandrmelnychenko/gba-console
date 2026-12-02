@@ -30,6 +30,7 @@ import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DocumentDetailSummary, DocumentDetailMetric } from '../../../shared/ui/document-detail/DocumentDetail'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -99,6 +100,7 @@ const ISSUE_TABLE_LAYOUT = {
 } satisfies DataTableDefaultLayout
 
 type RegistryView = 'vehicles' | 'imports'
+const REGISTRY_VIEWS: readonly RegistryView[] = ['vehicles', 'imports']
 
 const dateFormatter = new Intl.DateTimeFormat('uk-UA', {
   dateStyle: 'short',
@@ -113,7 +115,10 @@ export function VehicleRegistryPage() {
   const canOpenDetails = can(PermissionKeys.VehicleRegistry.Vehicle.OpenDetails)
   const canUpdateWorkflow = can(PermissionKeys.VehicleRegistry.Vehicle.UpdateWorkflow)
   const canViewImportIssues = can(PermissionKeys.VehicleRegistry.Import.ViewIssues)
-  const [view, setView] = useState<RegistryView>('vehicles')
+  const [view, setView] = useUrlTabState<RegistryView>({
+    validValues: REGISTRY_VIEWS,
+    defaultValue: 'vehicles',
+  })
   const [searchDraft, setSearchDraft] = useState('')
   const [debouncedSearch] = useDebouncedValue(searchDraft, SEARCH_DEBOUNCE_MS)
   const [brand, setBrand] = useState<string | null>(null)
@@ -243,7 +248,7 @@ export function VehicleRegistryPage() {
     setPage(1)
     setView(nextView)
     setTableToolbarSlot(null)
-  }, [])
+  }, [setView])
 
   function resetFilters() {
     setPage(1)

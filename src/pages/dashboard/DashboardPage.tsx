@@ -1,4 +1,4 @@
-import { Alert, Box, Card, Group, Loader, SegmentedControl, Select, Stack, Text } from '@mantine/core'
+import { Alert, Box, Card, Group, Loader, SegmentedControl, Select, Stack } from '@mantine/core'
 import { CircleAlert, LayoutDashboard } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -176,8 +176,10 @@ export function DashboardPage() {
       <Card className="app-filter-card role-dashboard-toolbar-card" withBorder radius="md" padding={0}>
         <Group className="app-filter-bar role-dashboard-toolbar" wrap="nowrap">
           {catalog.canSwitchWorkspace && (
-            <Box className="app-filter-field role-dashboard-selector-field">
-              <Text className="app-filter-label">{t('Дашборд')}</Text>
+            <div className="role-dashboard-selector-group">
+              <span aria-hidden="true" className="role-dashboard-icon-badge">
+                <LayoutDashboard size={16} strokeWidth={1.75} />
+              </span>
               <Select
                 aria-label={t('Вибрати дашборд')}
                 className="role-dashboard-selector"
@@ -186,7 +188,11 @@ export function DashboardPage() {
                 value={selectedWorkspace}
                 onChange={selectWorkspace}
               />
-            </Box>
+            </div>
+          )}
+
+          {catalog.canSwitchWorkspace && showsSharedPeriod && (
+            <span aria-hidden="true" className="role-dashboard-toolbar-divider" />
           )}
 
           {showsSharedPeriod && (
@@ -197,7 +203,7 @@ export function DashboardPage() {
               onFocusCapture={refreshToday}
               onPointerDownCapture={refreshToday}
             >
-              <Box className="app-filter-field role-dashboard-period-presets">
+              <div className="role-dashboard-period-presets">
                 <SegmentedControl
                   aria-label={t('Період')}
                   data={[
@@ -210,11 +216,17 @@ export function DashboardPage() {
                   value={periodPreset}
                   onChange={applyPeriodPreset}
                 />
-              </Box>
-              <ToolbarDateRangeFilter required from={from} max={today} to={to} onChange={applyCustomPeriod} />
-              <Text className={`role-dashboard-period-range${periodPreset === 'custom' ? ' is-custom' : ''}`} aria-live="polite">
-                {formatDisplayDate(from)} — {formatDisplayDate(to)}
-              </Text>
+              </div>
+              <div className={`role-dashboard-period-trigger${periodPreset === 'custom' ? ' is-custom' : ''}`}>
+                <ToolbarDateRangeFilter
+                  required
+                  from={from}
+                  max={today}
+                  to={to}
+                  trigger="range"
+                  onChange={applyCustomPeriod}
+                />
+              </div>
             </Group>
           )}
           <div className="role-dashboard-toolbar-slot" ref={setToolbarSlot} />
@@ -245,10 +257,6 @@ function readLastWorkspace(): string | null {
 
 function firstDayOfMonth(dateValue: string): string {
   return `${dateValue.slice(0, 8)}01`
-}
-
-function formatDisplayDate(value: string): string {
-  return value.split('-').reverse().join('.')
 }
 
 function addDays(value: string, days: number): string {

@@ -17,7 +17,8 @@ import { AppModal, AppModalFooter } from "../../../shared/ui/AppModal"
 import { CircleAlert, Download, PackageMinus, RotateCcw, SquarePen } from 'lucide-react'
 import { notifications } from '@mantine/notifications'
 import { useEffect, useMemo, useReducer, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
@@ -107,6 +108,7 @@ type ListAction =
 export function TaxFreePackListsPage() {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const { can } = usePermissions()
   const canOpenDetails = can(PermissionKeys.TaxFreePackLists.PackList.OpenDetails)
@@ -386,7 +388,9 @@ export function TaxFreePackListsPage() {
         onClose={() => setOrderPackList(null)}
         onCreated={(netUid) => {
           if (netUid) {
-            navigate(`/orders/ukraine/view/${netUid}`)
+            navigate(`/orders/ukraine/view/${netUid}`, {
+              state: buildOverlayNavigationState(location),
+            })
           }
         }}
       />

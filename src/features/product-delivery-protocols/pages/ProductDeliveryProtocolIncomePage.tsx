@@ -17,6 +17,7 @@ import { notifications } from '@mantine/notifications'
 import { BetweenVerticalEnd, CircleAlert, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import type { ExportDocument } from '../../../shared/documents/exportDocument'
@@ -1506,9 +1507,9 @@ export function ProductDeliveryProtocolIncomeSheet({
 }
 
 export function SupplyUkraineDirectOrderProductIncomePage() {
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/orders/ukraine/all')
 
-  return <PackingListProductIncomePage embedded source="direct-supply-order" onClose={() => navigate(-1)} />
+  return <PackingListProductIncomePage embedded source="direct-supply-order" onClose={closeOverlay} />
 }
 
 type PackingListProductIncomePageProps = {

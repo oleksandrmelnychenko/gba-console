@@ -18,6 +18,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Download, Eye, FileText, ListChecks, PackageCheck, PackageOpen, Receipt, ReceiptText, RotateCcw, Route, Search } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { useAuth } from '../../auth/useAuth'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -575,13 +576,7 @@ function useSupplyUkraineOrdersPageController() {
 
   function navigateFromModal(path: string) {
     dispatchUi({ row: null, type: 'setSelectedRow' })
-
-    if (path.startsWith('/orders/ukraine/placement/') || /^\/orders\/ukraine\/[^/]+\/product-income$/.test(path)) {
-      navigate(path, { state: { backgroundLocation: location } })
-      return
-    }
-
-    navigate(path)
+    navigate(path, { state: buildOverlayNavigationState(location) })
   }
 
   function openOfficialCosts(row: SupplyUkraineOrderRow) {
@@ -630,9 +625,9 @@ function useSupplyUkraineOrdersPageController() {
     closeDownload,
     closeOfficialCosts: () => dispatchUi({ row: null, type: 'setOfficialCostsRow' }),
     closeRow: () => dispatchUi({ row: null, type: 'setSelectedRow' }),
-    createDirect: () => navigate('/orders/ukraine/all/new', { state: { backgroundLocation: location } }),
+    createDirect: () => navigate('/orders/ukraine/all/new', { state: buildOverlayNavigationState(location) }),
     createPermissions: { canCreateDirect, canCreateToUkraine, canPrint },
-    createToUkraine: () => navigate('/orders/ukraine/to-ukraine/new', { state: { backgroundLocation: location } }),
+    createToUkraine: () => navigate('/orders/ukraine/to-ukraine/new', { state: buildOverlayNavigationState(location) }),
     currenciesState,
     currencyOptions,
     downloadDocument,

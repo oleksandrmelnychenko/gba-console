@@ -23,7 +23,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { Check, CircleAlert, PackagePlus, Pencil, Plane, Plus, ReceiptText, Save, Ship, Trash2, Truck, Upload } from 'lucide-react'
 import { useEffect, useReducer, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { buildOverlayNavigationState, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import './supply-order-detail.css'
 import './supply-order-logistics.css'
 import { formatLocalDate, formatLocalDateTime, formatLocalInputDateTime } from '../../../shared/date/dateTime'
@@ -248,7 +249,9 @@ export function SupplyUkraineDirectOrderDetailPage() {
 function SupplyUkraineDirectOrderDetailPageContent() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/orders/ukraine/all')
   const { id } = useParams<{ id: string }>()
   const [order, setOrder] = useState<DirectSupplyOrder | null>(null)
   const [isLoading, setLoading] = useState(true)
@@ -762,7 +765,7 @@ function SupplyUkraineDirectOrderDetailPageContent() {
           )}
         </span>
       }
-      onClose={() => navigate('/orders/ukraine/all')}
+      onClose={closeOverlay}
     >
       <Stack gap={8}>
       {error && (
@@ -940,7 +943,9 @@ function SupplyUkraineDirectOrderDetailPageContent() {
                 <Button
                   color={CREATE_ACTION_COLOR}
                   leftSection={<Plus size={16} />}
-              onClick={() => navigate(`/orders/ukraine/all/edit/${order.NetUid}/supply-invoices`)}
+                  onClick={() => navigate(`/orders/ukraine/all/edit/${order.NetUid}/supply-invoices`, {
+                    state: buildOverlayNavigationState(location),
+                  })}
                 >
                   {t('Добавити новий інвойс')}
                 </Button>
@@ -949,7 +954,9 @@ function SupplyUkraineDirectOrderDetailPageContent() {
                 <Button
                   leftSection={<PackagePlus size={16} />}
                   variant="default"
-                  onClick={() => navigate(`/orders/ukraine/all/edit/${order.NetUid}/product-income`)}
+                  onClick={() => navigate(`/orders/ukraine/all/edit/${order.NetUid}/product-income`, {
+                    state: buildOverlayNavigationState(location),
+                  })}
                 >
                   {t('Оприходування')}
                 </Button>

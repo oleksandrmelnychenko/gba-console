@@ -15,7 +15,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { Calculator, CircleAlert, FileUp, ListCheck, PackagePlus, Save, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { buildOverlayNavigationState, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useAuth } from '../../auth/useAuth'
 import { ProductCardModal } from '../../products/components/ProductCardModal'
 import { getProductForOrderOverview } from '../../products/api/productsApi'
@@ -115,7 +116,9 @@ export function SupplyUkraineOrderOverviewPage() {
 
 function SupplyUkraineOrderOverviewPageContent() {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay(BACK_ROUTE)
   const { id } = useParams<{ id: string }>()
   const { hasPermission } = useAuth()
   const [order, setOrder] = useState<SupplyOrderUkraine | null>(null)
@@ -537,7 +540,7 @@ function SupplyUkraineOrderOverviewPageContent() {
           </div>
         </div>
       }
-      onClose={() => navigate(BACK_ROUTE)}
+      onClose={closeOverlay}
     >
       <Stack className="supply-order-overview-body" gap="md">
         <Group className="supply-order-overview-actions" justify="flex-end" wrap="wrap">
@@ -560,7 +563,9 @@ function SupplyUkraineOrderOverviewPageContent() {
               disabled={isSavingDocuments || isSavingVat || isSavingVatItems}
               leftSection={<PackagePlus size={16} />}
               variant="light"
-              onClick={() => navigate(`/orders/ukraine/placement/${id}`)}
+              onClick={() => navigate(`/orders/ukraine/placement/${id}`, {
+                state: buildOverlayNavigationState(location),
+              })}
             >
               {t('Розміщення товару')}
             </Button>

@@ -1,6 +1,6 @@
 import { Alert, Button, Group, SegmentedControl, Stack, Text } from '@mantine/core'
 import { BarChart } from '@mantine/charts'
-import { Info } from 'lucide-react'
+import { ArrowLeftRight, BarChart3, FileSpreadsheet, Info, PieChart, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -129,13 +129,18 @@ function FinanceAnalyticsDeck({
     <section aria-label={t('Фінансова аналітика')} className="role-dashboard-analytics-grid" data-testid="workspace-analytics-finance">
       <article className="role-dashboard-chart-card">
         <header className="role-dashboard-chart-head">
-          <div>
-            <Text className="app-section-title" component="h2" fw={600} size="sm">
-              {t('Визнаний P&L та порівняння')}
-            </Text>
-            <Text className="role-dashboard-section-subtitle">
-              {t('Виручка, доказова собівартість і валовий прибуток без ПДВ')}
-            </Text>
+          <div className="role-dashboard-chart-title">
+            <span aria-hidden="true" className="role-dashboard-icon-badge">
+              <BarChart3 size={16} strokeWidth={1.75} />
+            </span>
+            <div>
+              <Text className="app-section-title" component="h2" fw={600} size="sm">
+                {t('Визнаний P&L та порівняння')}
+              </Text>
+              <Text className="role-dashboard-section-subtitle">
+                {t('Виручка, доказова собівартість і валовий прибуток без ПДВ')}
+              </Text>
+            </div>
           </div>
           <Group gap={8} wrap="wrap">
             {marginMetric?.hasData && (
@@ -211,13 +216,18 @@ function FinanceAnalyticsDeck({
 
       <article className="role-dashboard-chart-card">
         <header className="role-dashboard-chart-head">
-          <div>
-            <Text className="app-section-title" component="h2" fw={600} size="sm">
-              {t('Грошовий потік періоду (EUR)')}
-            </Text>
-            <Text className="role-dashboard-section-subtitle">
-              {t('Надходження, витрати та чистий грошовий потік')}
-            </Text>
+          <div className="role-dashboard-chart-title">
+            <span aria-hidden="true" className="role-dashboard-icon-badge">
+              <ArrowLeftRight size={16} strokeWidth={1.75} />
+            </span>
+            <div>
+              <Text className="app-section-title" component="h2" fw={600} size="sm">
+                {t('Грошовий потік періоду (EUR)')}
+              </Text>
+              <Text className="role-dashboard-section-subtitle">
+                {t('Надходження, витрати та чистий грошовий потік')}
+              </Text>
+            </div>
           </div>
           {cashFlow.expenseRatioPercent !== null && (
             <TableChip
@@ -245,13 +255,18 @@ function FinanceAnalyticsDeck({
 
       <article className="role-dashboard-chart-card is-wide">
         <header className="role-dashboard-chart-head">
-          <div>
-            <Text className="app-section-title" component="h2" fw={600} size="sm">
-              {t('Структура дебіторської заборгованості (EUR)')}
-            </Text>
-            <Text className="role-dashboard-section-subtitle">
-              {t('Розподіл за статусом термінів оплати; натисніть на рядок або сектор для деталей')}
-            </Text>
+          <div className="role-dashboard-chart-title">
+            <span aria-hidden="true" className="role-dashboard-icon-badge">
+              <Wallet size={16} strokeWidth={1.75} />
+            </span>
+            <div>
+              <Text className="app-section-title" component="h2" fw={600} size="sm">
+                {t('Структура дебіторської заборгованості (EUR)')}
+              </Text>
+              <Text className="role-dashboard-section-subtitle">
+                {t('Розподіл за статусом термінів оплати; натисніть на рядок або сектор для деталей')}
+              </Text>
+            </div>
           </div>
           {receivables.unknownFxCount > 0 && (
             <Button
@@ -358,13 +373,18 @@ function OperationsAnalyticsDeck({
       <section aria-label={t('Бухгалтерська аналітика')} className="role-dashboard-analytics-grid" data-testid="workspace-analytics-accounting">
         <article className="role-dashboard-chart-card">
           <header className="role-dashboard-chart-head">
-            <div>
-              <Text className="app-section-title" component="h2" fw={600} size="sm">
-                {t('Грошовий потік (EUR)')}
-              </Text>
-              <Text className="role-dashboard-section-subtitle">
-                {t('Натисніть на стовпчик для перегляду реєстру документів')}
-              </Text>
+            <div className="role-dashboard-chart-title">
+              <span aria-hidden="true" className="role-dashboard-icon-badge">
+                <ArrowLeftRight size={16} strokeWidth={1.75} />
+              </span>
+              <div>
+                <Text className="app-section-title" component="h2" fw={600} size="sm">
+                  {t('Грошовий потік (EUR)')}
+                </Text>
+                <Text className="role-dashboard-section-subtitle">
+                  {t('Натисніть на стовпчик для перегляду реєстру документів')}
+                </Text>
+              </div>
             </div>
             {cashFlow?.expenseRatioPercent !== null && cashFlow && (
               <TableChip tone="neutral" value={`${t('Витрати')}: ${cashFlow.expenseRatioPercent}%`} />
@@ -386,13 +406,18 @@ function OperationsAnalyticsDeck({
 
         <article className="role-dashboard-chart-card">
           <header className="role-dashboard-chart-head">
-            <div>
-              <Text className="app-section-title" component="h2" fw={600} size="sm">
-                {t('Документообіг і звірка')}
-              </Text>
-              <Text className="role-dashboard-section-subtitle">
-                {t('Прибуткові, видаткові документи та акти з розбіжностями')}
-              </Text>
+            <div className="role-dashboard-chart-title">
+              <span aria-hidden="true" className="role-dashboard-icon-badge">
+                <FileSpreadsheet size={16} strokeWidth={1.75} />
+              </span>
+              <div>
+                <Text className="app-section-title" component="h2" fw={600} size="sm">
+                  {t('Документообіг і звірка')}
+                </Text>
+                <Text className="role-dashboard-section-subtitle">
+                  {t('Прибуткові, видаткові документи та акти з розбіжностями')}
+                </Text>
+              </div>
             </div>
           </header>
           <div className="role-dashboard-chart-body">
@@ -424,13 +449,18 @@ function OperationsAnalyticsDeck({
     <section aria-label={t('Операційна аналітика')} className="role-dashboard-analytics-grid" data-testid={`workspace-analytics-${workspaceKey}`}>
       <article className="role-dashboard-chart-card">
         <header className="role-dashboard-chart-head">
-          <div>
-            <Text className="app-section-title" component="h2" fw={600} size="sm">
-              {t('Операційні показники')}
-            </Text>
-            <Text className="role-dashboard-section-subtitle">
-              {t('Порівняння обсягу операцій та вузьких місць')}
-            </Text>
+          <div className="role-dashboard-chart-title">
+            <span aria-hidden="true" className="role-dashboard-icon-badge">
+              <BarChart3 size={16} strokeWidth={1.75} />
+            </span>
+            <div>
+              <Text className="app-section-title" component="h2" fw={600} size="sm">
+                {t('Операційні показники')}
+              </Text>
+              <Text className="role-dashboard-section-subtitle">
+                {t('Порівняння обсягу операцій та вузьких місць')}
+              </Text>
+            </div>
           </div>
         </header>
         <div className="role-dashboard-chart-body">
@@ -448,13 +478,18 @@ function OperationsAnalyticsDeck({
 
       <article className="role-dashboard-chart-card">
         <header className="role-dashboard-chart-head">
-          <div>
-            <Text className="app-section-title" component="h2" fw={600} size="sm">
-              {t('Структура навантаження та ризиків')}
-            </Text>
-            <Text className="role-dashboard-section-subtitle">
-              {t('Частка планових операцій та відхилень, що потребують уваги')}
-            </Text>
+          <div className="role-dashboard-chart-title">
+            <span aria-hidden="true" className="role-dashboard-icon-badge">
+              <PieChart size={16} strokeWidth={1.75} />
+            </span>
+            <div>
+              <Text className="app-section-title" component="h2" fw={600} size="sm">
+                {t('Структура навантаження та ризиків')}
+              </Text>
+              <Text className="role-dashboard-section-subtitle">
+                {t('Частка планових операцій та відхилень, що потребують уваги')}
+              </Text>
+            </div>
           </div>
         </header>
         <div className="role-dashboard-chart-body">

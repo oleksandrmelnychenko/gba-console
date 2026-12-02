@@ -1,5 +1,5 @@
 import { Alert, Button, Card, Group, Loader, SimpleGrid, Stack, Text } from '@mantine/core'
-import { Info, List, RefreshCw } from 'lucide-react'
+import { Info, List, RefreshCw, Scale } from 'lucide-react'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { HorizontalRankBars } from '../../../shared/ui/charts'
 import { lazy, Suspense, useCallback, useMemo, useReducer, useState } from 'react'
@@ -42,7 +42,12 @@ function PayablesGroupPanel({ workspace, partyKind }: { workspace: PayablesWorks
   return <Card withBorder className="app-section-card role-dashboard-payables" data-workspace={workspace} data-testid={`payables-snapshot-panel-${partyKind}`}>
     <Stack gap={8}>
       <Group className="role-dashboard-payables__header" justify="space-between" align="center">
-        <div><Text component="h2" className="app-section-title">{t(payablesScopeTitle(partyKind))}</Text></div>
+        <div className="role-dashboard-chart-title">
+          <span aria-hidden="true" className="role-dashboard-icon-badge">
+            <Scale size={16} strokeWidth={1.75} />
+          </span>
+          <div><Text component="h2" className="app-section-title">{t(payablesScopeTitle(partyKind))}</Text></div>
+        </div>
         <Button leftSection={<RefreshCw size={14} />} size="xs" variant="default" onClick={refresh} loading={state.loading}>{t('Оновити відображення')}</Button>
       </Group>
       {state.data && <Text className="role-dashboard-source-date" size="sm" fw={600}>{t('Станом на кінець дня')}: {formatPayablesDate(state.data.asOfDate)}</Text>}

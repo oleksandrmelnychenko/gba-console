@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Group, Loader, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
-import { CircleAlert, Landmark, RefreshCw, Truck } from 'lucide-react'
+import { CircleAlert, Landmark, Receipt, RefreshCw, Truck } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -127,13 +127,18 @@ function TreasuryPulseContent() {
       data-testid="treasury-pulse-section"
     >
       <div className="role-dashboard-ceo-section-head">
-        <div>
-          <Text className="app-section-title" component="h2" fw={600} size="sm">
-            {t('Залишки рахунків, оборот із ПДВ та інвойси постачання')}
-          </Text>
-          <Text className="role-dashboard-section-subtitle">
-            {t('Оперативний зріз залишків у валютах та руху за поточний день і місяць')}
-          </Text>
+        <div className="role-dashboard-chart-title">
+          <span aria-hidden="true" className="role-dashboard-icon-badge">
+            <Landmark size={16} strokeWidth={1.75} />
+          </span>
+          <div>
+            <Text className="app-section-title" component="h2" fw={600} size="sm">
+              {t('Залишки рахунків, оборот із ПДВ та інвойси постачання')}
+            </Text>
+            <Text className="role-dashboard-section-subtitle">
+              {t('Оперативний зріз залишків у валютах та руху за поточний день і місяць')}
+            </Text>
+          </div>
         </div>
         <Group gap={8}>
           {state.loading && <Loader size={16} aria-label={t('Завантаження залишків')} />}
@@ -162,8 +167,10 @@ function TreasuryPulseContent() {
         <div className="role-dashboard-treasury-grid">
           <article className="role-dashboard-chart-card">
             <header className="role-dashboard-chart-head">
-              <Group gap={8}>
-                <Landmark size={16} aria-hidden="true" />
+              <div className="role-dashboard-chart-title">
+                <span aria-hidden="true" className="role-dashboard-icon-badge">
+                  <Landmark size={16} strokeWidth={1.75} />
+                </span>
                 <div>
                   <Text className="app-section-title" component="h3" fw={600} size="sm">
                     {t('Залишки на рахунках і в касах')}
@@ -172,7 +179,7 @@ function TreasuryPulseContent() {
                     {t('Нативні валютні залишки без штучного змішування')}
                   </Text>
                 </div>
-              </Group>
+              </div>
               {balances?.totalEur !== null && balances?.totalEur !== undefined && (
                 <TableChip
                   tone="success"
@@ -205,13 +212,18 @@ function TreasuryPulseContent() {
 
           <article className="role-dashboard-chart-card">
             <header className="role-dashboard-chart-head">
-              <div>
-                <Text className="app-section-title" component="h3" fw={600} size="sm">
-                  {t('Оборот: з ПДВ vs без ПДВ')}
-                </Text>
-                <Text className="role-dashboard-section-subtitle">
-                  {horizon === 'month' ? t('За поточний місяць') : t('За сьогодні')}
-                </Text>
+              <div className="role-dashboard-chart-title">
+                <span aria-hidden="true" className="role-dashboard-icon-badge">
+                  <Receipt size={16} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <Text className="app-section-title" component="h3" fw={600} size="sm">
+                    {t('Оборот: з ПДВ vs без ПДВ')}
+                  </Text>
+                  <Text className="role-dashboard-section-subtitle">
+                    {horizon === 'month' ? t('За поточний місяць') : t('За сьогодні')}
+                  </Text>
+                </div>
               </div>
               <SegmentedControl
                 aria-label={t('Період обороту з ПДВ')}
@@ -242,8 +254,10 @@ function TreasuryPulseContent() {
 
           <article className="role-dashboard-chart-card">
             <header className="role-dashboard-chart-head">
-              <Group gap={8}>
-                <Truck size={16} aria-hidden="true" />
+              <div className="role-dashboard-chart-title">
+                <span aria-hidden="true" className="role-dashboard-icon-badge">
+                  <Truck size={16} strokeWidth={1.75} />
+                </span>
                 <div>
                   <Text className="app-section-title" component="h3" fw={600} size="sm">
                     {t('Інвойси постачання (не прибули)')}
@@ -252,7 +266,7 @@ function TreasuryPulseContent() {
                     {t('У дорозі та очікують відвантаження у постачальника')}
                   </Text>
                 </div>
-              </Group>
+              </div>
               <TableChip tone="document" value={`${t('Всього')}: ${formatCount(invoices.totalQty)}`} />
             </header>
 

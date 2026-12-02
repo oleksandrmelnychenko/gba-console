@@ -60,20 +60,27 @@ const WizardCartCard = memo(function WizardCartCard({ item, index, agreementNetI
   return (
   <article className="wizard-cart-card" role="listitem">
     <span className="wizard-cart-card__index">{String(index + 1).padStart(2, '0')}</span>
-    {product ? <WizardProductPhoto className="wizard-cart-card__photo" product={product} /> : <div className="wizard-cart-card__photo"><ShoppingCart size={24} /></div>}
+    {product ? <WizardProductPhoto className="wizard-cart-card__photo" product={product} /> : <div className="wizard-cart-card__photo"><ShoppingCart size={18} /></div>}
     <div className="wizard-cart-card__identity">
-      <Group gap={8}><TableChip tone="product" value={code} />{onCrossSell && <TableRowAction action="recommend" disabled={busy} label={t('Кросс-продажі до товару')} onClick={() => onCrossSell(item)} />}</Group>
-      <h3>{name}</h3>
-      <div className="wizard-cart-card__facts">
-        {original && <span>OEM <TableChip tone="warning" value={original} /></span>}
-        {product?.Size && <span>{t('Розмір')} <TableChip tone="warning" value={product.Size} /></span>}
+      <div className="wizard-cart-card__headline">
+        <TableChip tone="product" value={code} />
+        <h3>{name}</h3>
+        {onCrossSell && <TableRowAction action="recommend" disabled={busy} label={t('Кросс-продажі до товару')} onClick={() => onCrossSell(item)} />}
+      </div>
+      <div className="wizard-cart-card__meta">
+        {(original || product?.Size) && (
+          <div className="wizard-cart-card__facts">
+            {original && <span>OEM <TableChip tone="warning" value={original} /></span>}
+            {product?.Size && <span>{t('Розмір')} <TableChip tone="warning" value={product.Size} /></span>}
+          </div>
+        )}
+        <span className="wizard-cart-card__quantity">{t('К-сть')} <TableChip value={`${qty.format(getWizardProductNumber(item.Qty) ?? 0)} ${product?.MeasureUnit?.Name || t('шт')}`} /></span>
+        <Group gap={8} className="wizard-cart-card__actions">
+          {onRowClick && <Button data-cart-card-action disabled={busy} variant="default" size="compact-xs" leftSection={<Ellipsis size={14} />} aria-label={`${t('Дії з товаром')} · ${code}`} onClick={() => onRowClick(item)}>{t('Дії')}</Button>}
+          {onRemove && <Button disabled={busy} color="red" variant="subtle" size="compact-xs" leftSection={<Trash2 size={14} />} onClick={() => onRemove(item)}>{t('Видалити')}</Button>}
+        </Group>
       </div>
       {item.Comment && <Text size="xs" c="dimmed">{item.Comment}</Text>}
-      <Group gap={8} className="wizard-cart-card__actions">
-        <span className="wizard-cart-card__quantity">{t('К-сть')} <TableChip value={`${qty.format(getWizardProductNumber(item.Qty) ?? 0)} ${product?.MeasureUnit?.Name || t('шт')}`} /></span>
-        {onRowClick && <Button data-cart-card-action disabled={busy} variant="default" size="compact-xs" leftSection={<Ellipsis size={14} />} aria-label={`${t('Дії з товаром')} · ${code}`} onClick={() => onRowClick(item)}>{t('Дії')}</Button>}
-        {onRemove && <Button disabled={busy} color="red" variant="subtle" size="compact-xs" leftSection={<Trash2 size={14} />} onClick={() => onRemove(item)}>{t('Видалити')}</Button>}
-      </Group>
     </div>
     <div className="wizard-cart-card__prices">
       <table className="app-static-table" aria-label={`${t('Ціни')} · ${code}`}>

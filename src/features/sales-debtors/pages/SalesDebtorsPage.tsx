@@ -1,5 +1,5 @@
 import { useBusyState } from '../../../shared/hooks/useBusyState'
-import { ActionIcon, Alert, Badge, Select, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Badge, Select, Stack, Tooltip } from '@mantine/core'
 import { CircleAlert, FileDown } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -24,9 +24,7 @@ import {
   EURO_CURRENCY_CODE,
   formatCurrencyAmounts,
   formatDebtAmount,
-  formatCurrentRateNote,
   hasCreditBalance,
-  hasForeignAdvance,
   getDebtorCurrencyAmounts,
   getDebtorEuroAmount,
   getSummaryCurrencyAmounts,
@@ -369,7 +367,6 @@ export function SalesDebtorsPage() {
         </div>
 
         <SalesDebtorsSummary debtors={debtors} />
-        <SalesDebtorsNotes debtors={debtors} />
       </div>
 
       <DownloadDocumentModal
@@ -728,26 +725,6 @@ function SalesDebtorsSummary({ debtors }: { debtors: ClientDebtors }) {
         <strong>{formatDebtAmount(getKnownOverdueEuro(debtors, debtors.TotalOverdueDebtorsValue), moneyFormatter.format, t('Не визначено'))}</strong>
         <TableChip tone="source" value={EURO_CURRENCY_CODE} />
       </span>
-    </div>
-  )
-}
-
-function SalesDebtorsNotes({ debtors }: { debtors: ClientDebtors }) {
-  const { t } = useI18n()
-  const rateNote = formatCurrentRateNote(debtors.CurrencyTotals)
-  const hasNetColumns = debtors.TotalAdvanceEuro !== undefined
-
-  return (
-    <div className="sales-debtors-notes">
-      {rateNote ? <Text c="dimmed" size="xs">{t('Борг і аванс в EUR')} — {rateNote}</Text> : null}
-      {rateNote && hasForeignAdvance(debtors.CurrencyTotals) ? (
-        <Text c="dimmed" size="xs">{t('Аванс зберігається в EUR; у валюті договору')} — {rateNote}</Text>
-      ) : null}
-      {hasNetColumns ? (
-        <Text c="dimmed" size="xs">
-          {t('Дебітори — усі контрагенти з боргом; «Взаєморозрахунки» показують лише покупців без власних і групових компаній. Клієнти лише з авансом без боргу тут не показані — дивіться «Взаєморозрахунки».')}
-        </Text>
-      ) : null}
     </div>
   )
 }

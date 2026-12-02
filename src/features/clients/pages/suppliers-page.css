@@ -48,7 +48,7 @@
 /* Everything on one row: filter controls grow, DataTable tools stay compact,
    and the create button closes the toolbar on the right. */
 .suppliers-create-button {
-  align-self: end;
+  align-self: center;
   flex: 0 0 auto;
   font-family: var(--font-mono);
   font-weight: 600;
@@ -57,7 +57,7 @@
 
 .suppliers-table-toolbar-slot {
   align-items: center;
-  align-self: end;
+  align-self: center;
   display: flex;
   flex: 0 0 auto;
   min-height: var(--app-filter-control-height);
@@ -66,33 +66,22 @@
 .suppliers-filter-search-input,
 .suppliers-filter-field,
 .suppliers-filter-status {
+  display: block;
   min-width: 0;
-}
-
-.suppliers-filter-search-input,
-.suppliers-filter-field,
-.suppliers-filter-status {
-  display: grid;
-  grid-template-rows: var(--app-filter-label-height) var(--app-filter-control-height);
-  min-height: calc(
-    var(--app-filter-label-height) +
-    var(--app-filter-label-gap) +
-    var(--app-filter-control-height)
-  );
-  row-gap: var(--app-filter-label-gap);
+  align-self: center;
 }
 
 .suppliers-filter-bar .mantine-InputWrapper-label,
 .suppliers-filter-row .sales-filter-label {
-  color: var(--mantine-color-gray-9);
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  height: var(--app-filter-label-height);
-  letter-spacing: 0;
-  line-height: 1.2;
-  margin-bottom: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .suppliers-filter-bar .app-paginator-label {
@@ -269,18 +258,27 @@
   }
 }
 
-/* Keep sparse controls at natural widths; compact only when the card needs it. */
-.app-filter-bar.suppliers-filter-bar { display: flex; flex-wrap: wrap; overflow: visible; gap: 8px; }
-.app-filter-bar.suppliers-filter-bar .app-filter-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: 0; gap: 8px; }
-.app-filter-bar.suppliers-filter-bar :is(.data-table-toolbar, .data-table-toolbar-left) { flex-wrap: nowrap; gap: 8px; }
-@container registry (max-width: 600px) {
+/* Keep everything aligned cleanly on one horizontal row. */
+.app-filter-bar.suppliers-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 48px;
+  overflow-x: auto;
+  overflow-y: visible;
+  gap: 8px;
+}
+.app-filter-bar.suppliers-filter-bar .app-filter-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: 0; gap: 8px; align-items: center; }
+.app-filter-bar.suppliers-filter-bar :is(.data-table-toolbar, .data-table-toolbar-left) { flex-wrap: nowrap; gap: 8px; align-items: center; }
+@container registry (max-width: 960px) {
+ .app-filter-bar.suppliers-filter-bar { flex-wrap: wrap; }
  .app-filter-bar.suppliers-filter-bar .app-filter-actions { flex: 0 1 auto; flex-wrap: wrap; }
 }
 
 .app-filter-bar.suppliers-filter-bar > .suppliers-filter-row { display: contents; }
-.app-filter-bar.suppliers-filter-bar .suppliers-filter-search-input { flex: 0 0 220px; width: 220px; max-width: 100%; }
-.app-filter-bar.suppliers-filter-bar .suppliers-filter-field { flex: 0 0 148px; width: 148px; }
-.app-filter-bar.suppliers-filter-bar .suppliers-filter-status { flex: 0 0 108px; width: 108px; }
+.app-filter-bar.suppliers-filter-bar .suppliers-filter-search-input { flex: 1 1 168px; width: auto; min-width: 140px; max-width: 240px; }
+.app-filter-bar.suppliers-filter-bar .suppliers-filter-field { flex: 0 0 144px; width: 144px; }
+.app-filter-bar.suppliers-filter-bar .suppliers-filter-status { flex: 0 0 104px; width: 104px; }
 @container registry (max-width: 1250px) {
  .app-filter-bar.suppliers-filter-bar .suppliers-filter-search-input { flex-basis: 168px; width: 168px; }
  .app-filter-bar.suppliers-filter-bar .suppliers-filter-field { flex-basis: 128px; width: 128px; }

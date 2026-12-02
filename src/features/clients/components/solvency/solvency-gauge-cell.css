@@ -1,0 +1,85 @@
+.solvency-score-pill {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  display: inline-flex;
+  gap: 4px;
+  height: 24px;
+  justify-content: center;
+  line-height: 1;
+  max-width: 100%;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.solvency-score-pill__dial {
+  display: block;
+  flex: 0 0 auto;
+  height: 14px;
+  width: 14px;
+}
+
+.solvency-score-pill__track {
+  stroke: var(--solvency-dial-track, var(--mantine-color-gray-3));
+}
+
+.solvency-score-pill__arc {
+  stroke: var(--solvency-dial-arc, var(--mantine-color-green-6));
+}
+
+.solvency-score-pill__value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+}
+
+.solvency-score-pill__rating {
+  border-left: 1px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.75;
+  padding-left: 4px;
+}
+
+.solvency-score-pill.is-green {
+  --solvency-dial-arc: var(--mantine-color-green-6);
+  --solvency-dial-track: var(--mantine-color-green-2);
+  background: var(--mantine-color-green-0);
+  border-color: var(--mantine-color-green-2);
+  color: var(--mantine-color-green-9);
+}
+
+.solvency-score-pill.is-teal {
+  --solvency-dial-arc: var(--mantine-color-teal-6);
+  --solvency-dial-track: var(--mantine-color-teal-2);
+  background: var(--mantine-color-teal-0);
+  border-color: var(--mantine-color-teal-2);
+  color: var(--mantine-color-teal-9);
+}
+
+.solvency-score-pill.is-yellow {
+  --solvency-dial-arc: var(--mantine-color-yellow-6);
+  --solvency-dial-track: var(--mantine-color-yellow-2);
+  background: var(--mantine-color-yellow-0);
+  border-color: var(--mantine-color-yellow-3);
+  color: var(--mantine-color-yellow-9);
+}
+
+.solvency-score-pill.is-red {
+  --solvency-dial-arc: var(--mantine-color-red-6);
+  --solvency-dial-track: var(--mantine-color-red-2);
+  background: var(--mantine-color-red-0);
+  border-color: var(--mantine-color-red-2);
+  color: var(--mantine-color-red-9);
+}
+
+.solvency-score-pill.is-empty {
+  --solvency-dial-track: var(--mantine-color-gray-3);
+  background: var(--mantine-color-gray-0);
+  border-color: var(--mantine-color-gray-3);
+  color: var(--mantine-color-gray-6);
+}

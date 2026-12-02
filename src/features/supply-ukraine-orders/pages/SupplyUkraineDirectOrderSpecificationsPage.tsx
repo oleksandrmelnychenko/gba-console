@@ -12,7 +12,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { Banknote, Calculator, ChartNoAxesCombined, CircleAlert, Euro, FileInput, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import './supply-order-detail.css'
 import './supply-order-specifications.css'
 import '../../../shared/ui/selection-surface.css'
@@ -100,7 +101,7 @@ function SupplyUkraineDirectOrderSpecificationsPageContent() {
 function useSupplyUkraineDirectOrderSpecificationsPageModel() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/orders/ukraine/all')
   const { id } = useParams<{ id: string }>()
   const [order, setOrder] = useState<DirectSupplyOrder | null>(null)
   const [selectedInvoiceNetId, setSelectedInvoiceNetId] = useState<string | null>(null)
@@ -748,7 +749,7 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
     error,
     existingDocuments,
     filteredPackingList,
-    goBack: () => navigate('/orders/ukraine/all', { replace: true }),
+    goBack: closeOverlay,
     invoices,
     isActionBusy,
     isDocumentsCloseConfirmOpen,
@@ -1010,6 +1011,7 @@ function InvoiceButtons({ model }: { model: DirectOrderSpecificationsPageModel }
               data-selected={isActive || undefined}
               disabled={model.isActionBusy}
               loading={model.isInvoiceLoading && isActive}
+              size="xs"
               variant="default"
               onClick={() => model.selectInvoice(invoice)}
             >

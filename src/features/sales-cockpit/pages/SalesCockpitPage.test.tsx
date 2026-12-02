@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { theme } from '../../../shared/theme/theme'
 import { getContacts, getContactHistory } from '../api/contactsApi'
@@ -24,7 +25,7 @@ vi.mock('../components/CockpitDashboardPanel', () => ({ CockpitDashboardPanel: (
 const queue = queueFixture as WorkdayPage
 const active = activeFixture as WorkdayTasksPage
 const history = historyFixture as WorkdayTasksPage
-function renderPage() { return render(<MantineProvider theme={theme}><SalesCockpitPage /></MantineProvider>) }
+function renderPage() { return render(<MemoryRouter><MantineProvider theme={theme}><SalesCockpitPage /></MantineProvider></MemoryRouter>) }
 
 describe('Sales cockpit server workday queue', () => {
   afterEach(() => vi.useRealTimers())

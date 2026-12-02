@@ -1441,7 +1441,7 @@ function useDetailColumns({
           </span>
         ),
         align: 'right',
-        width: 110,
+        width: 140,
       },
       {
         id: 'vatAmount',
@@ -1455,7 +1455,7 @@ function useDetailColumns({
             ''
           ),
         align: 'right',
-        width: 110,
+        width: 140,
       },
     ],
     [t],
@@ -1528,7 +1528,7 @@ function ReturnDetails({
             distributeAvailableWidth
             emptyText={t('Позиції не знайдено')}
             getRowId={(item, index) => item.NetUid || String(item.Id || index)}
-            layoutVersion="sales-return-detail-items-compact-2"
+            layoutVersion="sales-return-detail-items-compact-3"
             minWidth={1025}
             showToolbar={false}
             tableId="sales-return-detail-items"

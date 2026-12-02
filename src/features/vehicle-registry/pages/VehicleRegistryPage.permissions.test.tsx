@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -93,11 +94,13 @@ function renderPage(allowed: string[] = []) {
   canMock.mockImplementation((permissionKey) => permissionSet.has(permissionKey))
 
   return render(
-    <MantineProvider>
-      <I18nProvider>
-        <VehicleRegistryPage />
-      </I18nProvider>
-    </MantineProvider>,
+    <MemoryRouter>
+      <MantineProvider>
+        <I18nProvider>
+          <VehicleRegistryPage />
+        </I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>,
   )
 }
 

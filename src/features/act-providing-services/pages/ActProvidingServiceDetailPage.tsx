@@ -1,7 +1,8 @@
 import { Alert, Button, Group, Text } from '@mantine/core'
 import { CircleAlert, RefreshCw, Save } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -45,7 +46,7 @@ export function ActProvidingServiceDetailPage() {
 function ActProvidingServiceDetailPageContent({ canEdit }: { canEdit: boolean }) {
   const { id } = useParams<{ id: string }>()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/act-providing-services')
   const model = useActProvidingServiceDetailModel(id, getProvidingServiceActOverviewDetails, canEdit)
   const { act, isDirty, isLoading, isSaving, loadAct, save } = model
 
@@ -56,7 +57,7 @@ function ActProvidingServiceDetailPageContent({ canEdit }: { canEdit: boolean })
       position="right"
       size="wide"
       title={<span style={DETAIL_MONO_STYLE}>{t('Акт надання послуг')}</span>}
-      onClose={() => navigate('/act-providing-services')}
+      onClose={closeOverlay}
       footer={
         <Group gap="xs" justify="flex-end">
           <Button

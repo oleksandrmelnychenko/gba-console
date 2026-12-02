@@ -10,7 +10,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatDateInputForQuery, formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
@@ -54,6 +55,7 @@ import './sad-pages.css'
 export function AllSadsPage() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
   const navigate = useNavigate()
   const canOpenDetails = can(PermissionKeys.Sad.Sad.OpenDetails)
   const canDelete = can(PermissionKeys.Sad.Sad.Delete)
@@ -349,6 +351,10 @@ export function AllSadsPage() {
         }}
         onNavigate={(path) => {
           setSelectedSad(null)
+          if (path.startsWith('/orders/ukraine/') || path.startsWith('/product-delivery-protocols/')) {
+            navigate(path, { state: buildOverlayNavigationState(location) })
+            return
+          }
           navigate(path)
         }}
       />
@@ -381,7 +387,9 @@ export function AllSadsPage() {
           onCreated={(netUid) => {
             reload()
             if (netUid) {
-              navigate(`/orders/ukraine/view/${netUid}`)
+              navigate(`/orders/ukraine/view/${netUid}`, {
+                state: buildOverlayNavigationState(location),
+              })
             }
           }}
         />

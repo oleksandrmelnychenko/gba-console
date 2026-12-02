@@ -20,6 +20,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import { getBackgroundLocation } from '../../../shared/routing/overlayNavigation'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -112,6 +113,10 @@ function PaymentAccountsPageContent() {
   const columns = usePaymentAccountColumns(openAccount)
 
   useEffect(() => {
+    if (getBackgroundLocation(location)) {
+      return
+    }
+
     const nextSearchParams = new URLSearchParams()
     const nextSearchValue = searchValue.trim()
 
@@ -127,8 +132,12 @@ function PaymentAccountsPageContent() {
       nextSearchParams.set('organizationNetId', organizationNetId)
     }
 
-    setSearchParams(nextSearchParams, { replace: true })
-  }, [organizationNetId, searchValue, setSearchParams, typeFilter])
+    if (nextSearchParams.toString() === location.search.replace(/^\?/, '')) {
+      return
+    }
+
+    setSearchParams(nextSearchParams, { replace: true, state: location.state })
+  }, [location, organizationNetId, searchValue, setSearchParams, typeFilter])
 
   useEffect(() => {
     let isActive = true

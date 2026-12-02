@@ -13,7 +13,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Download, Plus, RotateCcw, Search } from 'lucide-react'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { translate } from '../../../shared/i18n/translate'
@@ -84,6 +85,7 @@ const PRODUCT_DELIVERY_PROTOCOLS_TABLE_DEFAULT_LAYOUT = {
 
 function useProtocolsPageModel() {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const { hasPermission } = useAuth()
   const initialFilters = useMemo<FilterDraft>(
@@ -249,7 +251,9 @@ function useProtocolsPageModel() {
       setCreateModalOpen(false)
 
       if (created?.NetUid) {
-        navigate(`/product-delivery-protocols/${created.NetUid}`)
+        navigate(`/product-delivery-protocols/${created.NetUid}`, {
+          state: buildOverlayNavigationState(location),
+        })
         return
       }
 
@@ -278,16 +282,20 @@ function useProtocolsPageModel() {
   const navigateToLogisticPath = useCallback(
     (protocol: DeliveryProductProtocol) => {
       closeOptions()
-      navigate(`/product-delivery-protocols/${protocol.NetUid}`)
+      navigate(`/product-delivery-protocols/${protocol.NetUid}`, {
+        state: buildOverlayNavigationState(location),
+      })
     },
-    [closeOptions, navigate],
+    [closeOptions, location, navigate],
   )
   const navigateToSpecifications = useCallback(
     (protocol: DeliveryProductProtocol) => {
       closeOptions()
-      navigate(`/product-delivery-protocols/${protocol.NetUid}/specifications`)
+      navigate(`/product-delivery-protocols/${protocol.NetUid}/specifications`, {
+        state: buildOverlayNavigationState(location),
+      })
     },
-    [closeOptions, navigate],
+    [closeOptions, location, navigate],
   )
   const navigateToIncome = useCallback(
     (protocol: DeliveryProductProtocol) => {

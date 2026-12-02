@@ -1,5 +1,6 @@
-import { RingProgress, Text, Tooltip } from '@mantine/core'
+import { Tooltip } from '@mantine/core'
 import type { SolvencyScoreSlim } from '../../solvencyTypes'
+import './solvency-gauge-cell.css'
 
 const SOLVENCY_RATING_COLOR: Record<string, string> = {
   A: 'green',
@@ -7,6 +8,9 @@ const SOLVENCY_RATING_COLOR: Record<string, string> = {
   C: 'yellow',
   D: 'red',
 }
+
+const DIAL_RADIUS = 6.5
+const DIAL_CIRCUMFERENCE = 2 * Math.PI * DIAL_RADIUS
 
 function solvencyScoreColor(score: GaugeScore): string {
   const rating = score.rating
@@ -44,6 +48,8 @@ export function SolvencyGaugeCell({ notApplicableLabel, score, unavailableLabel 
   const insufficientData = score?.data_sufficiency === 'insufficient'
   const hasScore = Boolean(score) && !notApplicable && !insufficientData && score?.score != null
   const value = hasScore ? Math.min(100, Math.max(0, score?.score ?? 0)) : 0
+  const dialOffset = DIAL_CIRCUMFERENCE * (1 - value / 100)
+  const toneClass = hasScore && score ? `is-${solvencyScoreColor(score)}` : 'is-empty'
   const tooltipLabel = hasScore
     ? [`${score?.score} / 100`, score?.rating, score?.policy_reason].filter(Boolean).join(' · ')
     : insufficientData
@@ -59,40 +65,42 @@ export function SolvencyGaugeCell({ notApplicableLabel, score, unavailableLabel 
       <div
         role="img"
         aria-label={tooltipLabel}
-        style={{
-          alignItems: 'center',
-          display: 'inline-flex',
-          height: 28,
-          justifyContent: 'center',
-          width: 28,
-        }}
+        className={`solvency-score-pill ${toneClass}`}
       >
-        {hasScore && score ? (
-          <RingProgress
-            label={
-              <Text fw={500} fz={10} ta="center">
-                {score.score}
-              </Text>
-            }
-            roundCaps
-            sections={[{ color: solvencyScoreColor(score), value }]}
-            size={28}
-            thickness={3}
+        <svg
+          aria-hidden="true"
+          className="solvency-score-pill__dial"
+          viewBox="0 0 18 18"
+        >
+          <circle
+            className="solvency-score-pill__track"
+            cx="9"
+            cy="9"
+            fill="none"
+            r={DIAL_RADIUS}
+            strokeWidth="2.5"
           />
-        ) : (
-          // Not computed (no data / not applicable / score pending) — the neutral
-          // gray ring keeps the column readable instead of bare dashes.
-          <RingProgress
-            label={
-              <Text c="dimmed" fw={500} fz={10} ta="center">
-                –
-              </Text>
-            }
-            sections={[{ color: 'gray.4', value: 100 }]}
-            size={28}
-            thickness={3}
-          />
-        )}
+          {hasScore && value > 0 ? (
+            <circle
+              className="solvency-score-pill__arc"
+              cx="9"
+              cy="9"
+              fill="none"
+              r={DIAL_RADIUS}
+              strokeDasharray={DIAL_CIRCUMFERENCE}
+              strokeDashoffset={dialOffset}
+              strokeLinecap="round"
+              strokeWidth="2.5"
+              transform="rotate(-90 9 9)"
+            />
+          ) : null}
+        </svg>
+        <span className="solvency-score-pill__value">
+          {hasScore && score ? score.score : '–'}
+        </span>
+        {hasScore && score?.rating ? (
+          <span className="solvency-score-pill__rating">{score.rating}</span>
+        ) : null}
       </div>
     </Tooltip>
   )

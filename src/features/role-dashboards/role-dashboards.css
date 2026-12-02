@@ -28,9 +28,15 @@
   flex: 0 0 auto;
 }
 
-.role-dashboard-toolbar {
+.app-filter-bar.role-dashboard-toolbar {
   display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
   overflow-x: auto;
+  background: var(--mantine-color-white);
   border: 0;
   border-radius: 0;
 }
@@ -56,50 +62,100 @@
   white-space: nowrap;
 }
 
-.role-dashboard-selector-field {
-  width: 240px;
+.role-dashboard-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.role-dashboard-selector-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .role-dashboard-selector {
-  width: 100%;
+  width: 216px;
 }
 
 .role-dashboard-selector .mantine-Select-input {
-  height: var(--app-control-height);
-  min-height: var(--app-control-height);
+  height: 32px;
+  min-height: 32px;
   border-color: var(--mantine-color-gray-2);
   border-radius: 8px;
   font-family: var(--font-mono);
   font-size: 12px;
+  font-weight: 500;
 }
 
 .role-dashboard-selector .mantine-Select-input:focus {
   border-color: var(--app-focus-border);
 }
 
-.role-dashboard-period {
+.role-dashboard-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--mantine-color-gray-2);
   flex: 0 0 auto;
-  align-items: flex-end;
+}
+
+.role-dashboard-period {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.role-dashboard-period-presets {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.role-dashboard-period-presets .mantine-SegmentedControl-root {
+  height: 32px;
+  align-items: center;
+  background: var(--mantine-color-gray-1);
+  border-radius: 8px;
 }
 
 .role-dashboard-period-presets .mantine-SegmentedControl-label {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  line-height: 1;
 }
 
-.role-dashboard-period-range {
-  display: flex;
+.role-dashboard-period-trigger {
+  display: inline-flex;
   align-items: center;
-  height: var(--app-filter-control-height, 36px);
-  color: var(--mantine-color-gray-7);
+  flex: 0 0 auto;
+}
+
+.role-dashboard-period-trigger .app-date-range-trigger.mantine-Button-root {
+  width: auto;
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 12px;
+  border-color: var(--mantine-color-gray-2);
+  border-radius: 8px;
+  color: var(--mantine-color-gray-8);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 
-.role-dashboard-period-range.is-custom {
+.role-dashboard-period-trigger.is-custom .app-date-range-trigger.mantine-Button-root {
+  border-color: var(--brand-orange);
   color: var(--mantine-color-gray-9);
   font-weight: 650;
 }
@@ -177,8 +233,10 @@
 /* Refresh status of the KPI summary, portalled into the page toolbar. */
 .role-dashboard-toolbar-slot {
   display: flex;
-  align-self: flex-end;
+  align-items: center;
+  align-self: center;
   margin-left: auto;
+  flex: 0 0 auto;
 }
 
 .role-dashboard-toolbar-slot:empty {
@@ -190,7 +248,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  height: var(--app-filter-control-height, 36px);
+  height: 32px;
 }
 
 .role-dashboard-kpis > .role-dashboard-refresh {
@@ -226,13 +284,13 @@
 
 .role-dashboard-kpi {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: start;
   gap: 12px;
   min-width: 0;
   height: 100%;
   min-height: 64px;
-  padding: 8px 12px;
+  padding: 12px;
   background: var(--mantine-color-white);
   border: 1px solid var(--mantine-color-gray-2);
   border-radius: 8px;
@@ -243,10 +301,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  color: var(--mantine-color-gray-7);
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
   flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.role-dashboard-kpi-button:hover .role-dashboard-kpi-icon {
+  background: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-9);
 }
 
 .role-dashboard-kpi-body {
@@ -1109,14 +1175,14 @@ button.role-dashboard-attention-item:focus-visible {
 }
 .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi,
 .role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi {
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 8px;
+  gap: 12px;
   padding: 12px;
   border-radius: 8px;
 }
 .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-icon,
-.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-icon { width: 20px; height: 20px; }
+.role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-icon { width: 32px; height: 32px; }
 .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-body,
 .role-dashboard-kpis[data-workspace='executive'] .role-dashboard-kpi-body { gap: 4px; }
 .role-dashboard-kpis[data-workspace='finance'] .role-dashboard-kpi-label,
@@ -1204,11 +1270,22 @@ button.role-dashboard-attention-item:focus-visible {
 .role-dashboard-chart-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--mantine-color-gray-2);
+}
+
+.role-dashboard-chart-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.role-dashboard-chart-title .app-section-title::before {
+  display: none;
 }
 
 .role-dashboard-chart-head .app-section-title {

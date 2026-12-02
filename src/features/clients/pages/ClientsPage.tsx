@@ -18,7 +18,6 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { AiFeatureBadge } from '../../../shared/ai/AiFeatureBadge'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Folders, Plus, RotateCcw, Search } from 'lucide-react'
@@ -1196,15 +1195,10 @@ function useClientColumns(
       },
       {
         id: 'solvency',
-        header: (
-          <span style={{ alignItems: 'center', display: 'inline-flex', gap: 4 }}>
-            {t('Оцінка')}
-            <AiFeatureBadge compact tooltip={t('AI-оцінка платоспроможності')} />
-          </span>
-        ),
+        header: t('Оцінка'),
         width: 96,
         minWidth: 88,
-        maxWidth: 110,
+        maxWidth: 112,
         align: 'center',
         enableSorting: false,
         cell: (client) => (

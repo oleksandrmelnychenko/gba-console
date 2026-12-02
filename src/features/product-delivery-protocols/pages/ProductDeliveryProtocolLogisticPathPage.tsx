@@ -3,7 +3,8 @@ import { Alert, Badge, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert } from 'lucide-react'
 import { useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -356,7 +357,7 @@ export function ProductDeliveryProtocolLogisticPathPage() {
 function ProductDeliveryProtocolLogisticPathPageContent() {
   const { t } = useI18n()
   const { id } = useParams()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/product-delivery-protocols')
   const model = useLogisticPathModel(id)
 
   return (
@@ -376,7 +377,7 @@ function ProductDeliveryProtocolLogisticPathPageContent() {
           )}
         </span>
       }
-      onClose={() => navigate('/product-delivery-protocols')}
+      onClose={closeOverlay}
     >
       <Stack gap={12}>
       {model.error && (

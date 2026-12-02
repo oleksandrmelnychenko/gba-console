@@ -3,7 +3,8 @@ import { Alert, Stack } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { usePermissions } from '../../auth/usePermissions'
 import { getShoppingCartReserves } from '../api/shoppingCartReserveApi'
@@ -15,6 +16,7 @@ import './shopping-cart-reserve-page.css'
 export function ShoppingCartReservePage() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
   const navigate = useNavigate()
   const canOpenClientDetails = can(PermissionKeys.Clients.Details.Open)
   const canViewClientsPage = can(PermissionKeys.Clients.Page.View)
@@ -60,7 +62,9 @@ export function ShoppingCartReservePage() {
     const netUid = getCartClientNetUid(cart)
 
     if (netUid && canOpenClientDetails) {
-      navigate(`/clients/edit/${netUid}`)
+      navigate(`/clients/edit/${netUid}`, {
+        state: buildOverlayNavigationState(location),
+      })
       return
     }
 

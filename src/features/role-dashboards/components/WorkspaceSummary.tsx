@@ -39,11 +39,11 @@ export function WorkspaceSummary({
           aria-label={t('Оновити показники')}
           color="gray"
           loading={isRefreshing}
-          size={36}
+          size={32}
           variant="default"
           onClick={reload}
         >
-          <RefreshCw size={16} />
+          <RefreshCw size={15} />
         </ActionIcon>
       </Tooltip>
     </div>
@@ -58,7 +58,7 @@ export function WorkspaceSummary({
       <div aria-busy="true" className="role-dashboard-kpi-grid" style={kpiColumns(4)}>
         {[0, 1, 2, 3].map((index) => (
           <div className="role-dashboard-kpi" key={index}>
-            <Skeleton className="role-dashboard-kpi-icon" height={28} radius={8} width={28} />
+            <Skeleton circle className="role-dashboard-kpi-icon" height={32} width={32} />
             <span className="role-dashboard-kpi-body">
               <Skeleton height={10} radius="sm" width="62%" />
               <Skeleton height={22} mt={8} radius="sm" width="36%" />
@@ -97,7 +97,7 @@ function MetricCard({ metric, onOpen, compact }: { metric: DashboardWorkspaceMet
   const formatted = formatMetricValue(metric)
   const content = (
     <div className={`role-dashboard-kpi is-${metric.tone}${metric.hasData ? '' : ' is-empty'}`}>
-      <span aria-hidden="true" className="role-dashboard-kpi-icon"><MetricIcon metric={metric} size={19} strokeWidth={1.9} /></span>
+      <span aria-hidden="true" className="role-dashboard-kpi-icon"><MetricIcon metric={metric} size={16} strokeWidth={1.75} /></span>
       <span className="role-dashboard-kpi-body">
         <Tooltip multiline w={380} label={<MetricEvidence metric={metric} />}>
           <Text className="role-dashboard-kpi-label" lineClamp={2} title={metric.label}>{metric.label}</Text>

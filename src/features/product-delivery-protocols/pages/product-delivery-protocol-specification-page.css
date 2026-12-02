@@ -100,14 +100,22 @@
   align-items: flex-start;
   justify-content: center;
   gap: 4px;
-  border: 1px solid transparent;
+  border: 1px solid var(--mantine-color-gray-2);
   border-radius: 8px;
+  background: var(--mantine-color-white);
   min-height: 32px;
   min-width: 0;
   max-width: 100%;
-  padding: 8px 8px 8px 12px;
+  padding: 8px 12px;
   text-align: left;
   cursor: pointer;
+}
+.product-specification-tab[data-selected='true'] {
+  border-color: var(--brand-orange);
+  background: var(--mantine-color-orange-0);
+}
+.product-specification-tab .app-selection-surface__marker {
+  display: none;
 }
 .product-specification-tab:focus-visible { outline: 2px solid var(--app-focus-border); outline-offset: 2px; }
 .product-specification-tab:disabled { cursor: not-allowed; opacity: 0.58; }

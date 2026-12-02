@@ -15,7 +15,8 @@ import {
 } from '@mantine/core'
 import { CircleAlert, History, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -348,7 +349,7 @@ function ActReconciliationPermissionDenied() {
 
 function ActReconciliationViewPageView({ model }: { model: ReturnType<typeof useActReconciliationViewModel> }) {
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/ukraine/act/reconcoliation')
   const { density } = useDataTableDensity('act-reconciliation-items', 'compact')
   const columns = useItemColumns({
     canChangeDisposition: model.canChangeDisposition,
@@ -371,7 +372,7 @@ function ActReconciliationViewPageView({ model }: { model: ReturnType<typeof use
       title={
         <span style={{ fontFamily: 'var(--font-mono)' }}>{getTitle(model.reconciliation)}</span>
       }
-      onClose={() => navigate('/ukraine/act/reconcoliation')}
+      onClose={closeOverlay}
     >
     <Stack gap="md">
       <Group justify="flex-end" align="center">

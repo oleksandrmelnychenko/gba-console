@@ -31,11 +31,11 @@ const WIZARD_CART_TABLE_LAYOUT: DataTableDefaultLayout = {
     comment: 128,
     discount: 124,
     originalNumber: 138,
-    price: 132,
+    price: 152,
     product: 260,
     qty: 78,
     specificationCode: 116,
-    total: 132,
+    total: 152,
   },
   columnVisibility: { comment: false, specificationCode: false, addedBy: false, discount: false },
   density: 'compact',
@@ -140,8 +140,8 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
             />
           )
         },
-        width: 132,
-        minWidth: 118,
+        width: 152,
+        minWidth: 136,
       },
       {
         id: 'total',
@@ -155,8 +155,8 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
             secondaryValue={priceFormatter.format(getOrderItemLocalTotal(item, useEurToUah))}
           />
         ),
-        width: 132,
-        minWidth: 118,
+        width: 152,
+        minWidth: 136,
       },
       {
         id: 'discount',
@@ -210,7 +210,7 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
           emptyText={t('Кошик порожній')}
           getRowId={(item, index) => String(item.NetUid || item.Id || index)}
           isLoading={busy && items.length === 0}
-          layoutVersion="new-sale-wizard-cart-2"
+          layoutVersion="new-sale-wizard-cart-3"
           height="100%"
           minWidth={WIZARD_CART_TABLE_MIN_WIDTH}
           showDensityToggle

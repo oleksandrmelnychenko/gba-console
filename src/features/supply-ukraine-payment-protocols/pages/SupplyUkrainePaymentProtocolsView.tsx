@@ -2,7 +2,8 @@ import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { Alert, Badge, Card, Group, Loader, Stack, Text } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
 import { useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -64,7 +65,7 @@ export function SupplyUkrainePaymentProtocolsView() {
 function SupplyUkrainePaymentProtocolsContent() {
   const { t } = useI18n()
   const { can } = usePermissions()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay(BACK_ROUTE)
   const { netid } = useParams<{ netid: string }>()
 
   const [order, setOrder] = useValueState<SupplyOrderUkraine | null>(null)
@@ -82,7 +83,7 @@ function SupplyUkrainePaymentProtocolsContent() {
   const orderNumber = getSupplyUkraineOrderDisplayNumber(order) || netid || ''
 
   function closeSheet() {
-    navigate(BACK_ROUTE)
+    closeOverlay()
   }
 
   function rejectAction(message: string): never {

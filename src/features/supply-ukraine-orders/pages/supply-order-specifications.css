@@ -25,8 +25,17 @@
 }
 .supply-order-specifications-sheet .supply-order-spec-chip.mantine-Button-root {
   min-height: 32px;
-  padding: 4px 8px 4px 12px;
-  border-color: transparent;
+  padding: 4px 12px;
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: 8px;
+  background: var(--mantine-color-white);
+}
+.supply-order-specifications-sheet .supply-order-spec-chip.mantine-Button-root[data-selected='true'] {
+  border-color: var(--brand-orange);
+  background: var(--mantine-color-orange-0);
+}
+.supply-order-specifications-sheet .supply-order-spec-chip .app-selection-surface__marker {
+  display: none;
 }
 .supply-order-specifications-sheet .supply-order-spec-chip .mantine-Button-label { gap: 8px; }
 .supply-order-specifications-sheet .supply-order-spec-document-date { font: 500 12px/20px var(--font-mono); color: var(--mantine-color-gray-8); }

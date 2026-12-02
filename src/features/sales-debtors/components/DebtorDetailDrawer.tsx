@@ -14,7 +14,6 @@ import {
   formatCurrentRateNote,
   formatDebtAmount,
   hasCreditBalance,
-  hasForeignAdvance,
   getDebtorEuroAmount,
   getStructureCurrencyTotals,
   toFiniteNumber,
@@ -220,20 +219,6 @@ function DebtTotals({ total }: { total: DebtorDebtTotal | null }) {
         </>
       ) : null}
       <DebtAgingInfo aging={total?.Aging} currencies={currencies} />
-      <DebtValuationNotes currencies={currencies} />
-    </div>
-  )
-}
-
-function DebtValuationNotes({ currencies }: { currencies: Parameters<typeof formatCurrentRateNote>[0] & Parameters<typeof hasForeignAdvance>[0] }) {
-  const { t } = useI18n()
-  const rateNote = formatCurrentRateNote(currencies)
-  if (!rateNote) return null
-
-  return (
-    <div className="debtor-detail__notes">
-      <Text c="dimmed" size="xs">{t('Борг і аванс в EUR')} — {rateNote}</Text>
-      {hasForeignAdvance(currencies) ? <Text c="dimmed" size="xs">{t('Аванс зберігається в EUR; у валюті договору')} — {rateNote}</Text> : null}
     </div>
   )
 }

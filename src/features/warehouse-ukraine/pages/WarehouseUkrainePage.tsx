@@ -7,6 +7,7 @@ import { PermissionGate } from '../../auth/components/PermissionGate'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import { usePageBreadcrumb } from '../../../shared/ui/page-header-actions/pageHeaderActionsContext'
 import { getTotalActForEditing } from '../api/shellApi'
 import { SalesTab } from '../components/SalesTab'
@@ -133,8 +134,12 @@ function WarehouseUkrainePageContent() {
     return tabs.filter((tab) => hasPermission(tab.permissionKey))
   }, [hasPermission, tabs])
 
+  const visibleTabValues = useMemo(() => visibleTabs.map((tab) => tab.value), [visibleTabs])
   const defaultTab = visibleTabs[0]?.value ?? ''
-  const [activeTab, setActiveTab] = useValueState(defaultTab)
+  const [activeTab, setActiveTab] = useUrlTabState({
+    validValues: visibleTabValues,
+    defaultValue: defaultTab,
+  })
   const [shipmentCreateRequest, setShipmentCreateRequest] = useValueState(0)
   const activeTabItem = visibleTabs.find((tab) => tab.value === activeTab) ?? visibleTabs[0]
   const resolvedActiveValue = activeTabItem?.value ?? ''

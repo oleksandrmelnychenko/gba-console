@@ -1,6 +1,6 @@
 import { Stack } from '@mantine/core'
-import { useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import { ManagerSalesByTopNXView } from '../components/ManagerSalesByTopNXView'
 import { ManagerSalesByTopView } from '../components/ManagerSalesByTopView'
 import { SalesByClientChart } from '../components/SalesByClientChart'
@@ -13,10 +13,14 @@ const SALES_CHART_TABS: Array<{ label: string; value: SalesChartsTab }> = [
   { label: 'Продажі', value: 'sales' },
   { label: 'Топ', value: 'top' },
 ]
+const SALES_CHART_TAB_VALUES: readonly SalesChartsTab[] = ['topNX', 'sales', 'top']
 
 export function SalesChartsPage() {
   const { t } = useI18n()
-  const [activeTab, setActiveTab] = useState<SalesChartsTab>('topNX')
+  const [activeTab, setActiveTab] = useUrlTabState<SalesChartsTab>({
+    validValues: SALES_CHART_TAB_VALUES,
+    defaultValue: 'topNX',
+  })
 
   return (
     <Stack className="sales-charts-page" gap={0}>

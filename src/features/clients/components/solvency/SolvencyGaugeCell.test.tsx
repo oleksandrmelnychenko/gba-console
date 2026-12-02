@@ -99,4 +99,16 @@ describe('SolvencyGaugeCell', () => {
 
     expect(getByLabelText('82 / 100 · A')).toBeTruthy()
   })
+
+  it('renders 3-digit score 100 completely without truncation or Mantine RingProgress', () => {
+    const { getByLabelText, getByText, container } = renderWithMantine(
+      <SolvencyGaugeCell notApplicableLabel={NA_LABEL} score={makeScore({ score: 100, rating: 'A' })} />,
+    )
+
+    expect(getByText('100')).toBeTruthy()
+    expect(getByText('A')).toBeTruthy()
+    expect(getByLabelText('100 / 100 · A')).toBeTruthy()
+    expect(container.querySelector('.solvency-score-pill__arc')).toBeTruthy()
+    expect(container.querySelector('.mantine-RingProgress-root')).toBeNull()
+  })
 })

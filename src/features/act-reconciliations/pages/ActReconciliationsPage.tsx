@@ -12,7 +12,8 @@ import {
 } from '@mantine/core'
 import { CircleAlert, RefreshCw, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -51,6 +52,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
 })
 
 function useActReconciliationsPageModel() {
+  const location = useLocation()
   const navigate = useNavigate()
   const { can } = usePermissions()
   const canOpenDetails = can(PermissionKeys.ActReconciliations.Act.OpenDetails)
@@ -87,10 +89,12 @@ function useActReconciliationsPageModel() {
   const openDetail = useMemo(
     () => (reconciliation: ActReconciliation) => {
       if (canOpenDetails && reconciliation.NetUid) {
-        navigate(`/ukraine/act/reconcoliation/${reconciliation.NetUid}`)
+        navigate(`/ukraine/act/reconcoliation/${reconciliation.NetUid}`, {
+          state: buildOverlayNavigationState(location),
+        })
       }
     },
-    [canOpenDetails, navigate],
+    [canOpenDetails, location, navigate],
   )
 
   const columns = useReconciliationColumns(rowSummaries)

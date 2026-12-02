@@ -11,7 +11,8 @@ import {
 import { CircleAlert, ExternalLink, RotateCcw, Route, Search } from 'lucide-react'
 import { notifications } from '@mantine/notifications'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { SYNC_DATA_RANGE_START, formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -390,6 +391,7 @@ function ActProvidingServiceOptionsModal({
   onClose: () => void
 }) {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const { can } = usePermissions()
   const [isOpeningLogisticWay, setOpeningLogisticWay] = useState(false)
@@ -417,7 +419,9 @@ function ActProvidingServiceOptionsModal({
         throw new Error(t('Логістичний шлях не знайдено'))
       }
 
-      navigate(`/product-delivery-protocols/${protocolNetId}`)
+      navigate(`/product-delivery-protocols/${protocolNetId}`, {
+        state: buildOverlayNavigationState(location),
+      })
       onClose()
     } catch (openError) {
       notifications.show({
@@ -458,7 +462,9 @@ function ActProvidingServiceOptionsModal({
               size="md"
               variant="subtle"
               onClick={() => {
-                navigate(`/act-providing-services/${row.netId}`)
+                navigate(`/act-providing-services/${row.netId}`, {
+                  state: buildOverlayNavigationState(location),
+                })
                 onClose()
               }}
             >
@@ -478,7 +484,9 @@ function ActProvidingServiceOptionsModal({
               size="md"
               variant="subtle"
               onClick={() => {
-                navigate(`/orders/ukraine/view/${row.supplyOrderUkraineNetUid}`)
+                navigate(`/orders/ukraine/view/${row.supplyOrderUkraineNetUid}`, {
+                  state: buildOverlayNavigationState(location),
+                })
                 onClose()
               }}
             >

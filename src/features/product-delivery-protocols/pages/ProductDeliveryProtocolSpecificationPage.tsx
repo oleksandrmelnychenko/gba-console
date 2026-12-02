@@ -14,6 +14,7 @@ import { notifications } from '@mantine/notifications'
 import { Banknote, Calculator, ChartNoAxesCombined, CircleAlert, Euro, FileInput, Layers, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -912,7 +913,7 @@ function ProductDeliveryProtocolSpecificationPageContent() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
   const { id } = useParams()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/product-delivery-protocols')
   const model = useSpecificationModel(id)
   const [vendorCodeFilter, setVendorCodeFilter] = useValueState('')
   const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null)
@@ -960,7 +961,7 @@ function ProductDeliveryProtocolSpecificationPageContent() {
           />
         ) : undefined
       }
-      onClose={() => navigate('/product-delivery-protocols')}
+      onClose={closeOverlay}
     >
       <Stack className="product-specification-sheet" gap={8}>
         {model.error && (

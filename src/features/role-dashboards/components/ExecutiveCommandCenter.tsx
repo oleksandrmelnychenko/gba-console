@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Button, Group, Loader, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
-import { ArrowUpRight, Boxes, CircleAlert, RefreshCw, ShoppingBag, TrendingUp, Truck } from 'lucide-react'
+import { ArrowUpRight, Boxes, CircleAlert, Layers, RefreshCw, ShoppingBag, TrendingUp, Truck } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { TableChip } from '../../../shared/ui/TableChip'
@@ -164,13 +164,18 @@ export function ExecutiveCommandCenter({
       {hasAnyCrossModule && (
         <section aria-label={t('Крос-модульний пульс компанії')} className="role-dashboard-ceo-section">
           <div className="role-dashboard-ceo-section-head">
-            <div>
-              <Text className="app-section-title" component="h2" fw={600} size="sm">
-                {t('Крос-модульний пульс компанії')}
-              </Text>
-              <Text className="role-dashboard-section-subtitle">
-                {t('Зведені операційні та комерційні графіки за суміжними модулями')}
-              </Text>
+            <div className="role-dashboard-chart-title">
+              <span aria-hidden="true" className="role-dashboard-icon-badge">
+                <Layers size={16} strokeWidth={1.75} />
+              </span>
+              <div>
+                <Text className="app-section-title" component="h2" fw={600} size="sm">
+                  {t('Крос-модульний пульс компанії')}
+                </Text>
+                <Text className="role-dashboard-section-subtitle">
+                  {t('Зведені операційні та комерційні графіки за суміжними модулями')}
+                </Text>
+              </div>
             </div>
             <Tooltip label={t('Оновити зведення модулів')}>
               <ActionIcon
@@ -195,8 +200,10 @@ export function ExecutiveCommandCenter({
             {pulse.sales.allowed && (
               <article className="role-dashboard-chart-card is-wide" data-testid="ceo-pulse-sales">
                 <header className="role-dashboard-chart-head">
-                  <Group gap={8}>
-                    <TrendingUp size={16} aria-hidden="true" />
+                  <div className="role-dashboard-chart-title">
+                    <span aria-hidden="true" className="role-dashboard-icon-badge">
+                      <TrendingUp size={16} strokeWidth={1.75} />
+                    </span>
                     <div>
                       <Text className="app-section-title" component="h3" fw={600} size="sm">
                         {t('Відділ продажів')}
@@ -205,7 +212,7 @@ export function ExecutiveCommandCenter({
                         {t('Факт vs орієнтир і прострочений борг по менеджерах')}
                       </Text>
                     </div>
-                  </Group>
+                  </div>
                   <Group gap={8} wrap="wrap">
                     {salesTeam && (
                       <>
@@ -286,8 +293,10 @@ export function ExecutiveCommandCenter({
             {pulse.procurement.allowed && (
               <article className="role-dashboard-chart-card is-wide" data-testid="ceo-pulse-procurement">
                 <header className="role-dashboard-chart-head">
-                  <Group gap={8}>
-                    <ShoppingBag size={16} aria-hidden="true" />
+                  <div className="role-dashboard-chart-title">
+                    <span aria-hidden="true" className="role-dashboard-icon-badge">
+                      <ShoppingBag size={16} strokeWidth={1.75} />
+                    </span>
                     <div>
                       <Text className="app-section-title" component="h3" fw={600} size="sm">
                         {t('Аналітика закупівель')}
@@ -296,7 +305,7 @@ export function ExecutiveCommandCenter({
                         {t('Терміновість поповнення, запас днів покриття і дефіцитні SKU')}
                       </Text>
                     </div>
-                  </Group>
+                  </div>
                   <Group gap={8} wrap="wrap">
                     {pulse.procurement.data && (
                       <>
@@ -379,8 +388,10 @@ export function ExecutiveCommandCenter({
             {pulse.warehouse.allowed && (
               <article className="role-dashboard-chart-card" data-testid="ceo-pulse-warehouse">
                 <header className="role-dashboard-chart-head">
-                  <Group gap={8}>
-                    <Boxes size={16} aria-hidden="true" />
+                  <div className="role-dashboard-chart-title">
+                    <span aria-hidden="true" className="role-dashboard-icon-badge">
+                      <Boxes size={16} strokeWidth={1.75} />
+                    </span>
                     <div>
                       <Text className="app-section-title" component="h3" fw={600} size="sm">
                         {t('Склад')}
@@ -389,7 +400,7 @@ export function ExecutiveCommandCenter({
                         {t('Приходи, переміщення та проблемні залишки')}
                       </Text>
                     </div>
-                  </Group>
+                  </div>
                   {onSelectWorkspace && (
                     <Button
                       rightSection={<ArrowUpRight size={14} />}
@@ -422,8 +433,10 @@ export function ExecutiveCommandCenter({
             {pulse.logistics.allowed && (
               <article className="role-dashboard-chart-card" data-testid="ceo-pulse-logistics">
                 <header className="role-dashboard-chart-head">
-                  <Group gap={8}>
-                    <Truck size={16} aria-hidden="true" />
+                  <div className="role-dashboard-chart-title">
+                    <span aria-hidden="true" className="role-dashboard-icon-badge">
+                      <Truck size={16} strokeWidth={1.75} />
+                    </span>
                     <div>
                       <Text className="app-section-title" component="h3" fw={600} size="sm">
                         {t('Логістика та доставки')}
@@ -432,7 +445,7 @@ export function ExecutiveCommandCenter({
                         {t('Протоколи, інвойси та затримки поставок')}
                       </Text>
                     </div>
-                  </Group>
+                  </div>
                   {onSelectWorkspace && (
                     <Button
                       rightSection={<ArrowUpRight size={14} />}

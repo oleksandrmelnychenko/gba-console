@@ -21,6 +21,7 @@ import { notifications } from '@mantine/notifications'
 import { Calculator, CircleAlert, FileSpreadsheet, Plane, Ship, Tag, Truck, Upload } from 'lucide-react'
 import { useEffect, useMemo, useReducer, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import './supply-order-create.css'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -246,6 +247,7 @@ function SupplyUkraineOrderFileCreatePage({ mode }: { mode: CreateMode }) {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/orders/ukraine/all')
   const isToUkraineMode = mode === 'toUkraine'
   const [pageState, dispatchPage] = useReducer(createPageReducer, INITIAL_CREATE_PAGE_STATE)
   const [form, dispatchForm] = useReducer(directOrderFormReducer, undefined, createInitialDirectOrderForm)
@@ -471,7 +473,7 @@ function SupplyUkraineOrderFileCreatePage({ mode }: { mode: CreateMode }) {
       position="right"
       size="wide"
       title={<span className="app-sheet-title-mono">{isToUkraineMode ? t('Нова поставка в Україну') : t('Нове замовлення Україна')}</span>}
-      onClose={() => navigate('/orders/ukraine/all')}
+      onClose={closeOverlay}
       footer={
         <Button
           color={CREATE_ACTION_COLOR}

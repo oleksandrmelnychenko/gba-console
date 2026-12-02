@@ -400,10 +400,12 @@
   font-variant-numeric: tabular-nums;
 }
 .new-sale-return-detail-amount {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {

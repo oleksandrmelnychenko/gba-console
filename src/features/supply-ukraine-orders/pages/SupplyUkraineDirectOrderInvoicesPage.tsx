@@ -18,7 +18,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { ArrowLeft, Check, CircleAlert, ClipboardList, ReceiptText, FileInput as FileInputIcon, Package, RefreshCw, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { buildOverlayNavigationState, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import './supply-order-detail.css'
 import './supply-order-invoices.css'
 import '../../../shared/ui/selection-surface.css'
@@ -202,7 +203,7 @@ export function SupplyUkraineDirectOrderInvoicesPage() {
 function SupplyUkraineDirectOrderInvoicesPageContent() {
   const model = useSupplyUkraineDirectOrderInvoicesPageModel()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/orders/ukraine/all')
   const orderNumber = getOrderNumber(model.order)
 
   return (
@@ -212,7 +213,7 @@ function SupplyUkraineDirectOrderInvoicesPageContent() {
       opened
       size="full"
       title={<Group gap={8} wrap="wrap"><span className="supply-direct-invoices-sheet-title">{t('Інвойси і пак листи')}</span>{orderNumber && <TableChip tone="document" value={orderNumber} />}<DirectOrderIncomeStorageChip orderNetId={model.order?.NetUid} /></Group>}
-      onClose={() => navigate(-1)}
+      onClose={closeOverlay}
     >
       <SupplyUkraineDirectOrderInvoicesView embedded model={model} />
     </AppDrawer>
@@ -223,6 +224,7 @@ function useSupplyUkraineDirectOrderInvoicesPageModel() {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [productCardNetId, setProductCardNetId] = useState<string | null>(null)
@@ -1031,7 +1033,9 @@ function useSupplyUkraineDirectOrderInvoicesPageModel() {
     setProductCardNetId,
     submitInvoice,
     submitPackList,
-    goBack: () => navigate(`/orders/ukraine/all/edit/${id || ''}`),
+    goBack: () => navigate(`/orders/ukraine/all/edit/${id || ''}`, {
+      state: buildOverlayNavigationState(location),
+    }),
   }
 }
 
