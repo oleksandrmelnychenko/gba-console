@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../i18n/useI18n'
 import { AppDateInput } from '../AppDateInput'
 import { DataTable } from '../data-table/DataTable'
-import type { DataTableColumn } from '../data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout } from '../data-table/types'
 import { TableChip } from '../TableChip'
 import {
   buildHistoricalSourceAnchors,
@@ -76,6 +76,16 @@ import {
   ProductDocumentDownloadModal,
 } from './ProductMovementSharedUi'
 import { getProductMovementRowKey, withProductSourceHistoryColumns } from './productSourceHistory'
+
+const HISTORICAL_SOURCE_MOVEMENT_TABLE_DEFAULT_LAYOUT = {
+  columnPinning: { left: ['state', 'batchNumber'] },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
+
+const INFORMATIONAL_MOVEMENT_TABLE_DEFAULT_LAYOUT = {
+  columnPinning: { left: ['state', 'product'] },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
 
 export function HistoricalSourceMovementPanel({
   active,
@@ -216,7 +226,7 @@ export function HistoricalSourceMovementPanel({
         <DataTable
           columns={columns}
           data={activeError ? [] : anchors}
-          defaultLayout={{ columnPinning: { left: ['state', 'batchNumber'] }, density: 'compact' }}
+          defaultLayout={HISTORICAL_SOURCE_MOVEMENT_TABLE_DEFAULT_LAYOUT}
           emptyText={t('Архівних партій 1С у вибраному періоді не знайдено')}
           getRowCanExpand={(row) => row.Documents.length > 0}
           getRowId={(row) => row.AnchorKey}
@@ -483,7 +493,7 @@ function InformationalMovementContent({
           <DataTable
             columns={columns}
             data={rows}
-            defaultLayout={{ columnPinning: { left: ['state', 'product'] }, density: 'compact' }}
+            defaultLayout={INFORMATIONAL_MOVEMENT_TABLE_DEFAULT_LAYOUT}
             emptyText={getInformationalQueueEmptyText(queue, t)}
             getRowId={(row) => row.InfoKey}
             isLoading={isLoading}

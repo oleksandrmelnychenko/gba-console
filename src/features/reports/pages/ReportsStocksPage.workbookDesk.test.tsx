@@ -157,7 +157,7 @@ it('shows the table with its row count and turns Excel and PDF into direct downl
   expect(excel.getAttribute('href')).toContain('/Data/reports/day.xlsx')
   expect(excel.getAttribute('download')).toMatch(/^ВП \d\d\.\d\d\.\d{4}(-\d\d\.\d\d\.\d{4})?\.xlsx$/)
   expect(screen.getByRole('link', { name: 'Завантажити PDF' }).getAttribute('download')).toMatch(/\.pdf$/)
-  const earlier = new Date(`${dateInput('До').value}T00:00:00Z`)
+  const earlier = new Date(`${dateInput('Від').value}T00:00:00Z`)
   earlier.setUTCDate(earlier.getUTCDate() - 1)
   changeReportPeriod({ from: earlier.toISOString().slice(0, 10) })
   expect(screen.getByRole('region', { name: 'Таблиця попереднього перегляду' })).toBeTruthy()

@@ -86,6 +86,10 @@ const CONSUMABLE_ORDERS_TABLE_DEFAULT_LAYOUT = {
   density: 'compact',
 } satisfies DataTableDefaultLayout
 
+const CONSUMABLE_ORDER_ITEMS_TABLE_DEFAULT_LAYOUT = {
+  density: 'compact',
+} satisfies DataTableDefaultLayout
+
 export function ConsumableOrdersPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -628,7 +632,7 @@ export function ConsumableOrderDetailDrawer({
             <DataTable
               columns={itemColumns}
               data={items}
-              defaultLayout={{ density: 'compact' }}
+              defaultLayout={CONSUMABLE_ORDER_ITEMS_TABLE_DEFAULT_LAYOUT}
               emptyText={t('Позицій немає')}
               getRowId={getItemKey}
               layoutVersion="consumable-order-detail-items-1"

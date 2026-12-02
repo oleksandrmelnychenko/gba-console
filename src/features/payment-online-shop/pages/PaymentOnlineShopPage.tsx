@@ -16,6 +16,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, RotateCcw, Search } from 'lucide-react'
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -30,7 +32,6 @@ import {
   readUrlPositiveIntParam,
   useUrlQuerySync,
 } from '../../../shared/routing/useUrlQuerySync'
-import { IncomeCashflowShopDrawer } from '../../income-cashflows/pages/IncomeCashflowShopFormPage'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -76,6 +77,12 @@ import {
 } from '../../sales-ukraine/persistentSalesMutation'
 import type { AddPaymentImageMutationPayload } from '../paymentImageMutation'
 import './payment-online-shop-page.css'
+
+const LazyIncomeCashflowShopDrawer = lazy(() =>
+  import('../../income-cashflows/components/IncomeCashflowShopDrawer').then((module) => ({
+    default: module.IncomeCashflowShopDrawer,
+  })),
+)
 
 const EMPTY_FILTERS: PaymentShopFilters = {
   saleDateFrom: '',
@@ -782,11 +789,13 @@ function PaymentOnlineShopPageContent() {
     <Stack className="payment-online-shop-page" gap={8}>
       <PaymentShopTableCard model={model} />
       {model.incomeOrderParams && (
-        <IncomeCashflowShopDrawer
-          searchParams={model.incomeOrderParams}
-          onClose={() => model.setIncomeOrderParams(null)}
-          onSaved={() => { model.setIncomeOrderParams(null); model.reload() }}
-        />
+        <Suspense fallback={null}>
+          <LazyIncomeCashflowShopDrawer
+            searchParams={model.incomeOrderParams}
+            onClose={() => model.setIncomeOrderParams(null)}
+            onSaved={() => { model.setIncomeOrderParams(null); model.reload() }}
+          />
+        </Suspense>
       )}
       <PaymentShopDetailDrawer
         canCreatePayment={model.canCreatePayment}

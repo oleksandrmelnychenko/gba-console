@@ -25,7 +25,7 @@ import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import type { DataTableColumn } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { AgingBars } from '../../../shared/ui/charts/AgingBars'
 import { HorizontalRankBars } from '../../../shared/ui/charts/HorizontalRankBars'
 import { UrgencyDonut } from '../../../shared/ui/charts/UrgencyDonut'
@@ -63,6 +63,11 @@ type ProcureDashboardState = {
   error: string | null
   isLoading: boolean
 }
+
+const PROCURE_TOP_ITEMS_TABLE_DEFAULT_LAYOUT = {
+  columnPinning: { left: ['product'] },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
 
 type ProcureDashboardAction =
   | { type: 'failed'; error: string }
@@ -487,7 +492,7 @@ function ProcureDashboardTabContent() {
           </div>
         </div>
         <DataTable columns={topItemColumns} data={filteredItems} pagination={{ pageIndex: page - 1, pageSize }}
-          defaultLayout={{ columnPinning: { left: ['product'] }, density: 'compact' }} distributeAvailableWidth
+          defaultLayout={PROCURE_TOP_ITEMS_TABLE_DEFAULT_LAYOUT} distributeAvailableWidth
           emptyText={t('У добірці таких позицій немає')} getRowId={(item) => String(item.product_id)} isLoading={isLoading}
           layoutVersion={6} maxHeight={520} minWidth={hasProducerData ? 1200 : 1030} showLayoutControls
           tableId="basket-supply-ukraine-order-procure-top-items" toolbarPortalTarget={tableToolbarTarget}

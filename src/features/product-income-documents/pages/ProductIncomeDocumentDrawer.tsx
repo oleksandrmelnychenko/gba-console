@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import type { DataTableColumn } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import {
   DocumentDetailChip,
   DocumentDetailLayout,
@@ -54,6 +54,9 @@ import {
 } from './productIncomeDocumentsHelpers'
 
 const noopProductHandler = () => {}
+const SALE_RETURN_ITEMS_TABLE_DEFAULT_LAYOUT = {
+  density: 'compact',
+} satisfies DataTableDefaultLayout
 
 export type ProductIncomeDocumentDrawerProps = {
   canExport: boolean
@@ -654,7 +657,7 @@ function SaleReturnOverview({ document }: { document: ProductIncomeDocument }) {
           toolbarPortalTarget={tableToolbarSlot}
           columns={columns}
           data={items}
-          defaultLayout={{ density: 'compact' }}
+          defaultLayout={SALE_RETURN_ITEMS_TABLE_DEFAULT_LAYOUT}
           emptyText={t('Позицій не знайдено')}
           getRowId={(item) => getSaleReturnIncomeItemKey(item)}
           layoutVersion="product-income-sale-return-items-2"

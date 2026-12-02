@@ -8,6 +8,8 @@
     "npm": ">=11"
   },
   "scripts": {
+    "audit:architecture": "node scripts/audit-architecture.mjs",
+    "audit:architecture:test": "node --test scripts/audit-architecture.unit.mjs",
     "audit:spacing": "node scripts/audit-spacing-grid.mjs",
     "audit:tables": "node scripts/audit-table-patterns.mjs",
     "audit:tables:check": "node scripts/audit-table-patterns.mjs --check",
@@ -63,6 +65,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.0",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.9",
@@ -72,6 +75,7 @@
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@~7.0.2",
     "@vitejs/plugin-react": "^6.3.0",
+    "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",

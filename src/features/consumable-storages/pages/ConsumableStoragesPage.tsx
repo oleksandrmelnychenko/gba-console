@@ -1360,7 +1360,7 @@ function DeprecatedConsumableOrderEditorModal({
               label={t('Спочатку дорожчі партії')}
               onChange={(event) => setExpensiveFirst(event.currentTarget.checked)}
             />
-            <Tabs value={entryMode} onChange={(value) => setEntryMode(value === 'orders' ? 'orders' : 'products')}>
+            <Tabs keepMounted={false} value={entryMode} onChange={(value) => setEntryMode(value === 'orders' ? 'orders' : 'products')}>
               <Tabs.List>
                 <Tabs.Tab value="products">{t('По товару')}</Tabs.Tab>
                 <Tabs.Tab value="orders">{t('По накладних')}</Tabs.Tab>

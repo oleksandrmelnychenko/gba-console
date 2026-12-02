@@ -81,10 +81,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-1fdcc7374dbe",
+      "id": "EPC-ebd26ace05ce",
       "column": 19,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 459,
+      "line": 468,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -97,10 +97,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-25d1acf856ae",
+      "id": "EPC-bf1a61be9ac3",
       "column": 21,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 461,
+      "line": 470,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -113,10 +113,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-f77e2e21fbbb",
+      "id": "EPC-c7f15d6557df",
       "column": 19,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 465,
+      "line": 474,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -129,10 +129,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-c5c07af3875f",
+      "id": "EPC-9d2a1e0ce043",
       "column": 5,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1362,
+      "line": 1373,
       "component": "ActionIcon",
       "controlType": "button",
       "event": "button.click",
@@ -145,10 +145,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-0da669ef91c9",
+      "id": "EPC-9340a6645440",
       "column": 15,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1516,
+      "line": 1533,
       "component": "UnstyledButton",
       "controlType": "button",
       "event": "button.click",
@@ -161,10 +161,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-b0e3f1438e8c",
+      "id": "EPC-e1290796db84",
       "column": 13,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1534,
+      "line": 1551,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -177,10 +177,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-61bed9526d72",
+      "id": "EPC-fd8381220496",
       "column": 13,
       "file": "src/features/sales-ukraine/components/new-sale-wizard/NewSaleWizard.tsx",
-      "line": 1543,
+      "line": 1560,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",

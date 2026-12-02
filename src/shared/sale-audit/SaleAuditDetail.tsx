@@ -10,7 +10,7 @@ import { usePersistentSaleJsonMutationRunner } from '../../features/sales-ukrain
 import type { SalesMutationOperationOptions } from '../../features/sales-ukraine/salesMutationOperation'
 import { AppModal } from '../ui/AppModal'
 import { DataTable } from '../ui/data-table/DataTable'
-import type { DataTableColumn } from '../ui/data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout } from '../ui/data-table/types'
 import { DocumentDetailChip, DocumentDetailLayout, DocumentDetailSection, DocumentDetailSummary } from '../ui/document-detail/DocumentDetail'
 import { TableChip } from '../ui/TableChip'
 import { TableRowAction } from '../ui/table-row-action'
@@ -31,6 +31,10 @@ import {
 } from './saleAuditTypes'
 
 type AuditPrintKind = 'act' | 'invoice'
+
+const AUDIT_MOVEMENTS_TABLE_DEFAULT_LAYOUT = {
+  density: 'compact',
+} satisfies DataTableDefaultLayout
 
 export type SaleAuditDocumentApi = {
   confirm: (
@@ -264,7 +268,7 @@ export function SaleAuditDetail({
             <DataTable<AuditMovementRow>
               columns={columns} data={rows} getRowId={(row) => row.key}
               tableId="sale-audit-movements" layoutVersion={movementCount ? 'movements-1' : 'products-1'}
-              defaultLayout={{ density: 'compact' }} distributeAvailableWidth
+              defaultLayout={AUDIT_MOVEMENTS_TABLE_DEFAULT_LAYOUT} distributeAvailableWidth
               minWidth={movementCount ? 1120 : 560} showToolbar={false} showDensityToggle={false}
               emptyText={t('Товарів не знайдено')}
             />

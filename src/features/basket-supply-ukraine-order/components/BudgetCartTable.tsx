@@ -3,7 +3,7 @@ import { Badge, Group, Stack, Text } from '@mantine/core'
 import { useMemo } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import type { DataTableColumn } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { buildReorderExplanation } from '../procurementOrderQty'
 import { formatProcurementQuantity, procurementQuantityFormat as qtyFormatter } from '../procurementQuantityFormat'
 import { isBelowReorderPoint } from '../procurementTotals'
@@ -38,6 +38,15 @@ const URGENCY_PILL_CLASS: Record<ProcurementUrgency, string> = {
 }
 
 const MONO_STYLE = { fontFamily: 'var(--font-mono)', letterSpacing: 0 } as const
+const BUDGET_CART_TABLE_DEFAULT_LAYOUT = {
+  columnPinning: { left: ['product'], right: ['budget'] },
+  columnVisibility: {
+    forecast: false,
+    quadrant: false,
+    budgetPriority: false,
+  },
+  density: 'compact',
+} satisfies DataTableDefaultLayout
 
 const eurFormatter = new Intl.NumberFormat('uk-UA', {
   maximumFractionDigits: 2,
@@ -60,15 +69,7 @@ export function BudgetCartTable({ items, maxHeight = 'calc(100vh - 300px)', prod
     <DataTable
       columns={columns}
       data={items}
-      defaultLayout={{
-        columnPinning: { left: ['product'], right: ['budget'] },
-        columnVisibility: {
-          forecast: false,
-          quadrant: false,
-          budgetPriority: false,
-        },
-        density: 'compact',
-      }}
+      defaultLayout={BUDGET_CART_TABLE_DEFAULT_LAYOUT}
       distributeAvailableWidth
       emptyText={t('Немає позицій')}
       getRowId={(item) => `${item.producer_id}-${item.product_id}`}

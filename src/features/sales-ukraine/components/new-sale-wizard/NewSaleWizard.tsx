@@ -5,7 +5,7 @@ import { useBusyState } from '../../../../shared/hooks/useBusyState'
 import { ActionIcon, Alert, Box, Button, Center, FileInput, Group, Loader, Stack, Text, UnstyledButton } from '@mantine/core'
 import { ArrowRight, Check, ChevronRight, X } from 'lucide-react'
 import { notifications } from '@mantine/notifications'
-import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { AppModal, AppModalFooter } from '../../../../shared/ui/AppModal'
@@ -24,8 +24,6 @@ import type { Client } from '../../../clients/types'
 import { createWizardOperationId } from './wizardMutationOperation'
 import type { SaleDocumentResult, SalesUkraineClientAgreement, SalesUkraineProduct, SalesUkraineSale } from '../../types'
 import { NewSaleClientStep } from './NewSaleClientStep'
-import { NewSaleProductsStep } from './NewSaleProductsStep'
-import { NewSaleReviewStep } from './NewSaleReviewStep'
 import {
   bumpWizardDebtRefresh,
   canAdvanceToProducts,
@@ -52,12 +50,23 @@ import {
   WIZARD_STEP_TITLES,
   type WizardStepIndex,
 } from './wizardKeyboard'
-import { WizardKeyboardHelp } from './WizardKeyboardHelp'
 import { WizardConfirmModal } from './WizardConfirmModal'
 import { WizardClientHeroHeader } from './WizardClientHeroHeader'
 import { clearWizardClientContextCache } from './wizardClientContextCache'
-import { WizardDownloadDocumentsModal } from './WizardDownloadDocumentsModal'
 import { WizardSaleHeader } from './WizardSaleHeader'
+
+const LazyNewSaleProductsStep = lazy(() =>
+  import('./NewSaleProductsStep').then((module) => ({ default: module.NewSaleProductsStep })),
+)
+const LazyNewSaleReviewStep = lazy(() =>
+  import('./NewSaleReviewStep').then((module) => ({ default: module.NewSaleReviewStep })),
+)
+const LazyWizardDownloadDocumentsModal = lazy(() =>
+  import('./WizardDownloadDocumentsModal').then((module) => ({ default: module.WizardDownloadDocumentsModal })),
+)
+const LazyWizardKeyboardHelp = lazy(() =>
+  import('./WizardKeyboardHelp').then((module) => ({ default: module.WizardKeyboardHelp })),
+)
 import { createWizardAsyncGenerationGuard } from './wizardAsyncGeneration'
 import {
   getWizardMutationContextKey,
@@ -476,7 +485,9 @@ export function NewSaleWizard({
       </AppModal>
 
       {vatDocuments ? (
-        <WizardDownloadDocumentsModal result={vatDocuments} onClose={() => setVatDocuments(null)} />
+        <Suspense fallback={null}>
+          <LazyWizardDownloadDocumentsModal result={vatDocuments} onClose={() => setVatDocuments(null)} />
+        </Suspense>
       ) : null}
     </>
   )
@@ -1458,52 +1469,58 @@ function NewSaleWizardContent({
           />
         )}
         {active === 1 && (
-          <NewSaleProductsStep
-            agreementNetId={state.agreementNetId}
-            cartOpened={cartOpened}
-            client={wizardClient}
-            clientNetId={state.clientNetId}
-            permissionFlow={permissionFlow}
-            headerTools={wizardHeaderTools}
-            sale={productsCart}
-            onBusyChange={handleProductsBusyChange}
-            onCartChanged={reloadCart}
-            onCartOpenedChange={setCartOpened}
-            onPendingMutationChange={handleProductsPendingChange}
-            onRequestClose={requestExit}
-            onRestoreSplitItems={restoreSplitBeforeAbandonment}
-          />
+          <Suspense fallback={null}>
+            <LazyNewSaleProductsStep
+              agreementNetId={state.agreementNetId}
+              cartOpened={cartOpened}
+              client={wizardClient}
+              clientNetId={state.clientNetId}
+              permissionFlow={permissionFlow}
+              headerTools={wizardHeaderTools}
+              sale={productsCart}
+              onBusyChange={handleProductsBusyChange}
+              onCartChanged={reloadCart}
+              onCartOpenedChange={setCartOpened}
+              onPendingMutationChange={handleProductsPendingChange}
+              onRequestClose={requestExit}
+              onRestoreSplitItems={restoreSplitBeforeAbandonment}
+            />
+          </Suspense>
         )}
         {active === 2 && (
-          <NewSaleReviewStep
-            canSubmit={permissionFlow === 'create' ? canSubmitCreate : canSubmitEdit}
-            canConvertMergedToBill={canConvertMergedToBill}
-            submitDeniedReason={permissionFlow === 'create'
-              ? t('Недостатньо прав для створення продажу')
-              : t('Недостатньо прав для редагування продажу')}
-            submitFlow={permissionFlow}
-            clientNetId={state.clientNetId}
-            sale={state.sale}
-            value={review}
-            onBusyChange={setReviewBusy}
-            onChange={(patch) => setReview((current) => ({ ...current, ...patch }))}
-            onClose={() => void closeWizard()}
-            onCreated={() => {
-              invalidateCartReloads()
-              onCreated()
-            }}
-            onSaved={handleReviewSaved}
-            onMergedSubmitted={() => void goToClients()}
-            onRegisterSubmit={registerReviewSubmit}
-            onRequestClose={requestExit}
-            onVatDocuments={onVatDocuments}
-            withVatAccounting={withVatAccounting}
-          />
+          <Suspense fallback={null}>
+            <LazyNewSaleReviewStep
+              canSubmit={permissionFlow === 'create' ? canSubmitCreate : canSubmitEdit}
+              canConvertMergedToBill={canConvertMergedToBill}
+              submitDeniedReason={permissionFlow === 'create'
+                ? t('Недостатньо прав для створення продажу')
+                : t('Недостатньо прав для редагування продажу')}
+              submitFlow={permissionFlow}
+              clientNetId={state.clientNetId}
+              sale={state.sale}
+              value={review}
+              onBusyChange={setReviewBusy}
+              onChange={(patch) => setReview((current) => ({ ...current, ...patch }))}
+              onClose={() => void closeWizard()}
+              onCreated={() => {
+                invalidateCartReloads()
+                onCreated()
+              }}
+              onSaved={handleReviewSaved}
+              onMergedSubmitted={() => void goToClients()}
+              onRegisterSubmit={registerReviewSubmit}
+              onRequestClose={requestExit}
+              onVatDocuments={onVatDocuments}
+              withVatAccounting={withVatAccounting}
+            />
+          </Suspense>
         )}
       </Box>
 
       <Box className="new-sale-wizard-footer">
-        <WizardKeyboardHelp />
+        <Suspense fallback={null}>
+          <LazyWizardKeyboardHelp />
+        </Suspense>
 
         <Group component="nav" aria-label={t('Етапи продажу')} className="new-sale-wizard-step-list" gap={4} justify="center" wrap="nowrap">
           {WIZARD_STEPS.map((step, index) => {

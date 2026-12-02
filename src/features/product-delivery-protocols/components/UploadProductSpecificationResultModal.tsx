@@ -61,7 +61,7 @@ function UploadProductSpecificationResultContent({ result }: { result: UploadPro
 
   return (
     <Stack gap="sm">
-      <Tabs value={activeTab} onChange={(value) => setActiveTab((value as ResultTab) || initialTab)}>
+      <Tabs keepMounted={false} value={activeTab} onChange={(value) => setActiveTab((value as ResultTab) || initialTab)}>
         <Tabs.List>
           <Tabs.Tab value="updated">
             <Group gap={8}>

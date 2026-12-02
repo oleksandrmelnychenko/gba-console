@@ -52,7 +52,7 @@ export const ProductHistoryPage = lazy(() => import('../../features/product-hist
 export const ProductIncomeDocumentsPage = lazy(() => import('../../features/product-income-documents/pages/ProductIncomeDocumentsPage').then((module) => ({ default: module.ProductIncomeDocumentsPage })))
 export const SupplyOrderProductPlacementPage = lazy(() => import('../../features/product-income-documents/pages/SupplyOrderProductPlacementPage').then((module) => ({ default: module.SupplyOrderProductPlacementPage })))
 export const SupplyOrderUkraineProductPlacementPage = lazy(() => import('../../features/product-income-documents/pages/SupplyOrderProductPlacementPage').then((module) => ({ default: module.SupplyOrderUkraineProductPlacementPage })))
-export const ProductIncomeUkrainePage = lazy(() => import('../../features/product-income/pages/ProductIncomeUkrainePage').then((module) => ({ default: module.ProductIncomeUkrainePage })))
+export const ProductIncomeUkrainePage = lazy(() => import('../../features/product-income-documents/pages/ProductIncomeDocumentsPage').then((module) => ({ default: module.ProductIncomeDocumentsPage })))
 export const ProductPlacementsPage = lazy(() => import('../../features/product-placements/pages/ProductPlacementsPage').then((module) => ({ default: module.ProductPlacementsPage })))
 export const ProductRemainsPage = lazy(() => import('../../features/product-remains/pages/ProductRemainsPage').then((module) => ({ default: module.ProductRemainsPage })))
 export const ProductStoragesPage = lazy(() => import('../../features/product-storages/pages/ProductStoragesPage').then((module) => ({ default: module.ProductStoragesPage })))

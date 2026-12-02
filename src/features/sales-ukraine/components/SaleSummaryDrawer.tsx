@@ -9,12 +9,17 @@ import { saleAgreementLabel, saleAgreementTitle } from '../../../shared/saleAgre
 import { TransporterIcon } from '../../../shared/transporter-icons/TransporterIcon'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
-import type { DataTableColumn } from '../../../shared/ui/data-table/types'
+import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { DocumentDetailSummary } from '../../../shared/ui/document-detail/DocumentDetail'
 import { OverflowText } from '../../../shared/ui/OverflowText'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { getSaleLifecycleStatusKey, getStatusTypeKey } from '../saleStatus'
 import type { SalesUkraineOrderItem, SalesUkraineSale } from '../types'
+
+const SALE_SUMMARY_PRODUCTS_TABLE_DEFAULT_LAYOUT = {
+  density: 'compact',
+  columnPinning: { left: ['product'] },
+} satisfies DataTableDefaultLayout
 
 const STATUS_COLORS: Record<string, string> = {
   Await: 'yellow',
@@ -339,7 +344,7 @@ function SaleDetailProductsTable({
       height="auto"
       maxHeight={420}
       minWidth={showUah ? 780 : 640}
-      defaultLayout={{ density: 'compact', columnPinning: { left: ['product'] } }}
+      defaultLayout={SALE_SUMMARY_PRODUCTS_TABLE_DEFAULT_LAYOUT}
       emptyText={t('Товарів не знайдено')}
     />
   </div>

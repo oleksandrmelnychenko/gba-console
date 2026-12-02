@@ -32,7 +32,7 @@ const payment = {
   SaleId: 2,
 } as PaymentShopItem
 
-vi.mock('../../income-cashflows/pages/IncomeCashflowShopFormPage', () => ({
+vi.mock('../../income-cashflows/components/IncomeCashflowShopDrawer', () => ({
   IncomeCashflowShopDrawer: ({ searchParams, onClose, onSaved }: {
     searchParams: URLSearchParams; onClose: () => void; onSaved: () => void
   }) => <section aria-label="retail-payment">
@@ -296,7 +296,7 @@ describe('Payment online shop canonical permission guards', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Новий прибутковий ордер' }))
     expect(screen.getByTestId('location').textContent).toBe('/accounting/payment-online-shop')
-    expect(screen.getByText('caId=3&retailClientId=retail-1&saleId=2&sum=2712.36')).toBeTruthy()
+    expect(await screen.findByText('caId=3&retailClientId=retail-1&saleId=2&sum=2712.36')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'close-retail' }))
     expect(screen.queryByRole('region', { name: 'retail-payment' })).toBeNull()
     expect(screen.getByTestId('location').textContent).toBe('/accounting/payment-online-shop')

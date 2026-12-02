@@ -215,19 +215,12 @@ import type {
 } from '../types'
 import { formatDate } from '../utils'
 import { CashSettlementSettingsPanels } from './CashSettlementSettingsPanels'
-import { ConstructorDesk } from './constructor-desk/ConstructorDesk'
 import { ConstructorFilters } from './constructor-desk/ConstructorFilters'
 import { ConstructorMeasures } from './constructor-desk/ConstructorMeasures'
 import { ConstructorPresentationPanel } from './ConstructorPresentationPanel'
 import { CurrentVparivanieMovementSettings } from './CurrentVparivanieMovementSettings'
-import { CurrentVparivanieRegionalPanel } from './CurrentVparivanieRegionalPanel'
 import { CustomerGroupsPanel } from './CustomerGroupsPanel'
 import { PublishedReportWorkspace } from './lazyReportDialogs'
-import {
-  ConstructorGroupingWorkspace,
-  ConstructorPresentationParameters,
-  LegacyReportBuilder,
-} from './LegacyReportBuilderWorkspace'
 import { NativePriceComparisonPanel } from './NativePriceComparisonPanel'
 import { DayProfitControls, SupplierProfitControls, type ProfitControlsPart } from './ProfitWorkbookControls'
 import { ReportAbcClassificationPanel } from './ReportAbcClassificationPanel'
@@ -237,13 +230,11 @@ import { ReportModal } from './ReportModal'
 import { ReportNumberPresentationPanel } from './ReportNumberPresentationPanel'
 import { ReportOrderingPanel } from './ReportOrderingPanel'
 import { ReportPresentationCurrencyPanel } from './ReportPresentationCurrencyPanel'
-import { ReportPreviewPages } from './ReportPreviewPages'
 import {
   InlineReportSelection,
   ReportSelectionsCard,
   SelectionValuePicker,
 } from './ReportSelectionsWorkspace'
-import { ReportTemplatesPanel } from './ReportTemplatesPanel'
 import { ReportThresholdPanel } from './ReportThresholdPanel'
 import { ReportTopGroupsPanel } from './ReportTopGroupsPanel'
 import './report-constructor.css'
@@ -268,6 +259,29 @@ const LazyDocumentExportModal = lazy(() =>
   import('../../../shared/ui/document-export-modal/DocumentExportModal').then((module) => ({
     default: module.DocumentExportModal,
   })),
+)
+const LazyConstructorDesk = lazy(() =>
+  import('./constructor-desk/ConstructorDesk').then((module) => ({ default: module.ConstructorDesk })),
+)
+const LazyCurrentVparivanieRegionalPanel = lazy(() =>
+  import('./CurrentVparivanieRegionalPanel').then((module) => ({ default: module.CurrentVparivanieRegionalPanel })),
+)
+const LazyConstructorGroupingWorkspace = lazy(() =>
+  import('./LegacyReportBuilderWorkspace').then((module) => ({ default: module.ConstructorGroupingWorkspace })),
+)
+const LazyConstructorPresentationParameters = lazy(() =>
+  import('./LegacyReportBuilderWorkspace').then((module) => ({
+    default: module.ConstructorPresentationParameters,
+  })),
+)
+const LazyLegacyReportBuilder = lazy(() =>
+  import('./LegacyReportBuilderWorkspace').then((module) => ({ default: module.LegacyReportBuilder })),
+)
+const LazyReportPreviewPages = lazy(() =>
+  import('./ReportPreviewPages').then((module) => ({ default: module.ReportPreviewPages })),
+)
+const LazyReportTemplatesPanel = lazy(() =>
+  import('./ReportTemplatesPanel').then((module) => ({ default: module.ReportTemplatesPanel })),
 )
 
 const DATE_INPUT_DEBOUNCE_MS = 400
@@ -1721,20 +1735,24 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
   const groupingContent = (
     <>
       {dataSource === 40 || dataSource === 41 ? cashSettlementPanels('form') : null}
-      <LegacyReportBuilder part="grouping" {...builder} />
+      <Suspense fallback={null}>
+        <LazyLegacyReportBuilder part="grouping" {...builder} />
+      </Suspense>
     </>
   )
   const regionalPanel =
     dataSource === 39 ? (
-      <CurrentVparivanieRegionalPanel
-        dataset={dataset ?? null}
-        request={reportBody}
-        enabled={canGenerateReport}
-        disabled={comparisonSettingsDisabled}
-        fullScope={currentVparivanieFullScope(reportBody)}
-        onFullScopeChange={setFullCurrentVparivanie}
-        historyRun={regionalHistory}
-      />
+      <Suspense fallback={null}>
+        <LazyCurrentVparivanieRegionalPanel
+          dataset={dataset ?? null}
+          request={reportBody}
+          enabled={canGenerateReport}
+          disabled={comparisonSettingsDisabled}
+          fullScope={currentVparivanieFullScope(reportBody)}
+          onFullScopeChange={setFullCurrentVparivanie}
+          historyRun={regionalHistory}
+        />
+      </Suspense>
     ) : null
   const advancedContent = (
     <div className="workbook-advanced">
@@ -1777,31 +1795,35 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
     ? {
         parameters: (
           <>
-            <ConstructorPresentationParameters
-              dataset={dataset}
-              request={reportBody}
-              disabled={comparisonSettingsDisabled}
-              onPresentationChange={setConstructorPresentation}
-              onLayoutChange={groupingOrdering.changeLayout}
-            />
+            <Suspense fallback={null}>
+              <LazyConstructorPresentationParameters
+                dataset={dataset}
+                request={reportBody}
+                disabled={comparisonSettingsDisabled}
+                onPresentationChange={setConstructorPresentation}
+                onLayoutChange={groupingOrdering.changeLayout}
+              />
+            </Suspense>
             {constructorReportSettings ? (
               <div className="constructor-parameters__report">{constructorReportSettings}</div>
             ) : null}
           </>
         ),
         panels: (
-          <ConstructorGroupingWorkspace
-            {...builder}
-            disabled={comparisonSettingsDisabled}
-            measures={
-              <ConstructorMeasures
-                groups={measurements}
-                onChange={setMeasurements}
-                disabled={comparisonSettingsDisabled}
-                {...constructorCaptions}
-              />
-            }
-          />
+          <Suspense fallback={null}>
+            <LazyConstructorGroupingWorkspace
+              {...builder}
+              disabled={comparisonSettingsDisabled}
+              measures={
+                <ConstructorMeasures
+                  groups={measurements}
+                  onChange={setMeasurements}
+                  disabled={comparisonSettingsDisabled}
+                  {...constructorCaptions}
+                />
+              }
+            />
+          </Suspense>
         ),
         filters: sharedFilters,
         extras: (
@@ -1867,7 +1889,9 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
               disabled={comparisonSettingsDisabled}
             />
           ) : null}
-          <LegacyReportBuilder part="measures" {...builder} />
+          <Suspense fallback={null}>
+            <LazyLegacyReportBuilder part="measures" {...builder} />
+          </Suspense>
           <ReportPresentationCurrencyPanel
             dataset={dataset}
             request={reportBody}
@@ -2072,7 +2096,8 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
               <ConnectedReportJobProgressNotice store={jobProgressStore} onCancel={() => jobAbort.current?.abort()} />
             ) : null}
             {constructorContent ? (
-              <ConstructorDesk
+              <Suspense fallback={null}>
+                <LazyConstructorDesk
                 title={
                   activeProfile
                     ? deskTitle
@@ -2134,6 +2159,7 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
                   onLoadTemplate: () => openDeskTemplates(false),
                 }}
               />
+              </Suspense>
             ) : (
               <>
                 <WorkbookHeader
@@ -2214,12 +2240,14 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
               stale={!preview && !lastRun && !isLoading && !error && shownReport === deskReportKey}
               table={
                 preview ? (
-                  <ReportPreviewPages
-                    key={preview.ResultSession?.ResultId ?? preview.ResultSha256}
-                    initial={preview}
-                    request={resultRequest}
-                    embedded
-                  />
+                  <Suspense fallback={null}>
+                    <LazyReportPreviewPages
+                      key={preview.ResultSession?.ResultId ?? preview.ResultSha256}
+                      initial={preview}
+                      request={resultRequest}
+                      embedded
+                    />
+                  </Suspense>
                 ) : null
               }
               excelUrl={excelUrl}
@@ -2242,32 +2270,34 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
         onClose={() => setDeskTemplatesOpened(false)}
       >
         {deskTemplatesOpened ? (
-          <ReportTemplatesPanel
-            storage={templateStorage}
-            datasets={datasetStorage.datasets}
-            callerKey={ownerId}
-            configurationReady={!templateConfigurationError && !workbookResolving}
-            configurationName={deskTitle}
-            key={`${ownerId}:${templateIntent.revision}`}
-            initiallyCreating={templateIntent.create}
-            notice={templateNotice ?? templateStorage.notice}
-            templateName={templateName}
-            activeTemplate={activeTemplate}
-            disabled={!canGenerateReport || isLoading}
-            onRenamed={renamedTemplate}
-            onClearNotice={() => {
-              setTemplateNotice(null)
-              templateStorage.clearNotice()
-            }}
-            onApply={(template) => {
-              if (applyTemplate(template)) setDeskTemplatesOpened(false)
-            }}
-            onDeleted={deletedTemplate}
-            onNameChange={setTemplateName}
-            onRefresh={loadTemplates}
-            onSave={saveTemplate}
-            onUpdate={updateTemplate}
-          />
+          <Suspense fallback={null}>
+            <LazyReportTemplatesPanel
+              storage={templateStorage}
+              datasets={datasetStorage.datasets}
+              callerKey={ownerId}
+              configurationReady={!templateConfigurationError && !workbookResolving}
+              configurationName={deskTitle}
+              key={`${ownerId}:${templateIntent.revision}`}
+              initiallyCreating={templateIntent.create}
+              notice={templateNotice ?? templateStorage.notice}
+              templateName={templateName}
+              activeTemplate={activeTemplate}
+              disabled={!canGenerateReport || isLoading}
+              onRenamed={renamedTemplate}
+              onClearNotice={() => {
+                setTemplateNotice(null)
+                templateStorage.clearNotice()
+              }}
+              onApply={(template) => {
+                if (applyTemplate(template)) setDeskTemplatesOpened(false)
+              }}
+              onDeleted={deletedTemplate}
+              onNameChange={setTemplateName}
+              onRefresh={loadTemplates}
+              onSave={saveTemplate}
+              onUpdate={updateTemplate}
+            />
+          </Suspense>
         ) : null}
       </ReportModal>
       {exportModal}
