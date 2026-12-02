@@ -449,6 +449,13 @@
   min-height: calc(2 * var(--app-space-2) + var(--app-control-height) + 1px);
 }
 
+/* Standard filter bars visually hide Mantine field labels (see below) unless
+   they opt into `.is-labelled`, so keep them on a single control-row height
+   when no explicit `.app-filter-label` / `.sales-filter-label` is shown. */
+.app-filter-bar:not(.is-labelled):not(:has(.app-filter-label, .sales-filter-label)) {
+  min-height: calc(2 * var(--app-space-2) + var(--app-control-height) + 1px);
+}
+
 .app-filter-bar.app-filter-bar--compact {
   min-height: calc(2 * var(--app-space-2) + var(--app-control-height));
 }

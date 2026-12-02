@@ -15,8 +15,15 @@ import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DocumentDetailLayout, DocumentDetailSummary, DocumentDetailMetric, DocumentDetailSection, DocumentDetailRow } from '../../../shared/ui/document-detail/DocumentDetail'
 import { CircleAlert, Download, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { formatLocalDate } from '../../../shared/date/dateTime'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -68,16 +75,23 @@ const priceFormatter = new Intl.NumberFormat('uk-UA', {
 
 function useSupplyReturnsPageModel(canExportDocument: boolean, canOpenDetails: boolean) {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFrom] = useState(() => getDateShiftedByDays(-7))
   const today = useMemo(() => formatLocalDate(new Date()), [])
   const initialFilters = useMemo<FilterDraft>(
     () => ({
-      from: getDateShiftedByDays(-7),
+      from: defaultFrom,
       to: today,
     }),
-    [today],
+    [defaultFrom, today],
   )
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const [urlInitialFilters] = useState<FilterDraft>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', initialFilters.from),
+    to: readUrlDateParam(initialSearchParams, 'to', initialFilters.to),
+  }))
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(urlInitialFilters)
   const [supplyReturns, setSupplyReturns] = useValueState<SupplyReturn[]>([])
   const [selectedReturn, setSelectedReturn] = useValueState<SupplyReturn | null>(null)
   const [detailError, setDetailError] = useValueState<string | null>(null)
@@ -88,7 +102,13 @@ function useSupplyReturnsPageModel(canExportDocument: boolean, canOpenDetails: b
   const [isDownloading, setDownloading] = useValueState(false)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(readSupplyReturnsPageSize)
   const [totalQty, setTotalQty] = useValueState(0)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)

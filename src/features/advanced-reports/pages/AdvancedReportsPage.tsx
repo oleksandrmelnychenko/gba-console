@@ -59,7 +59,12 @@ import type {
   PaymentMovement,
   PaymentRegister,
 } from '../types'
-import './advanced-reports-page.css'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 
 const AdvancedReportDetailDrawer = lazy(() =>
   import('../components/AdvancedReportDrawers').then((module) => ({
@@ -113,6 +118,9 @@ function AdvancedReportsPageContent() {
   const { hasPermission } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => shiftDate(-7))
+  const [defaultToDate] = useState(() => formatLocalDate(new Date()))
   const [reports, setReports] = useValueState<AdvancedReportsResponse>({
     Collection: [],
     NegativeDifferenceAmount: 0,
@@ -121,14 +129,22 @@ function AdvancedReportsPageContent() {
   const [currencies, setCurrencies] = useValueState<Currency[]>([])
   const [paymentRegisters, setPaymentRegisters] = useValueState<PaymentRegister[]>([])
   const [paymentMovements, setPaymentMovements] = useValueState<PaymentMovement[]>([])
-  const [fromDate, setFromDate] = useValueState(() => shiftDate(-7))
-  const [toDate, setToDate] = useValueState(() => formatLocalDate(new Date()))
-  const [searchValue, setSearchValue] = useValueState('')
-  const [currencyNetId, setCurrencyNetId] = useValueState('')
+  const [fromDate, setFromDate] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'from', defaultFromDate),
+  )
+  const [toDate, setToDate] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', defaultToDate),
+  )
+  const [searchValue, setSearchValue] = useValueState(() => initialSearchParams.get('q') || '')
+  const [currencyNetId, setCurrencyNetId] = useValueState(() => initialSearchParams.get('currency') || '')
   const [loadedCurrencyNetId, setLoadedCurrencyNetId] = useValueState('')
-  const [paymentRegisterNetId, setPaymentRegisterNetId] = useValueState('')
-  const [paymentMovementNetId, setPaymentMovementNetId] = useValueState('')
-  const [page, setPage] = useValueState(1)
+  const [paymentRegisterNetId, setPaymentRegisterNetId] = useValueState(
+    () => initialSearchParams.get('register') || '',
+  )
+  const [paymentMovementNetId, setPaymentMovementNetId] = useValueState(
+    () => initialSearchParams.get('movement') || '',
+  )
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGE_SIZE)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(false)
@@ -145,6 +161,16 @@ function AdvancedReportsPageContent() {
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
   const normalizedSearchValue = debouncedSearchValue.trim()
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate ? fromDate : null,
+    to: toDate !== defaultToDate ? toDate : null,
+    q: normalizedSearchValue || null,
+    currency: currencyNetId || null,
+    register: paymentRegisterNetId || null,
+    movement: paymentMovementNetId || null,
+    page: page > 1 ? String(page) : null,
+  })
   const filterError = getDateRangeError(fromDate, toDate)
   const lookupRequestRef = useRef(0)
   const structureCalculationRequestRef = useRef(0)
@@ -466,13 +492,13 @@ function AdvancedReportsPageContent() {
 
   const resetFilters = useCallback(() => {
     setPage(1)
-    setFromDate(shiftDate(-7))
-    setToDate(formatLocalDate(new Date()))
+    setFromDate(defaultFromDate)
+    setToDate(defaultToDate)
     setSearchValue('')
     setCurrencyNetId('')
     setPaymentRegisterNetId('')
     setPaymentMovementNetId('')
-  }, [setCurrencyNetId, setFromDate, setPage, setPaymentMovementNetId, setPaymentRegisterNetId, setSearchValue, setToDate])
+  }, [defaultFromDate, defaultToDate, setCurrencyNetId, setFromDate, setPage, setPaymentMovementNetId, setPaymentRegisterNetId, setSearchValue, setToDate])
 
   const handleRefresh = useCallback(() => {
     void loadLookups()

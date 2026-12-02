@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AiFeatureBadge } from '../../../shared/ai/AiFeatureBadge'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import {
   getSaleClientAgreements,
   searchProductPricingClients,
@@ -95,6 +96,11 @@ export function PricingPage() {
   const [selectedAgreementNetId, setSelectedAgreementNetId] = useState<string | null>(
     () => searchParams.get('clientAgreementNetId'),
   )
+
+  useUrlQuerySync({
+    productNetId: selectedProduct?.NetUid || null,
+    clientAgreementNetId: selectedAgreementNetId || null,
+  })
 
   const normalizedProductQuery = debouncedProductQuery.trim()
   const hasProductQuery = normalizedProductQuery.length >= MIN_QUERY_LENGTH

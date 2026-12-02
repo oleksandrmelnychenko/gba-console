@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -68,10 +69,15 @@ function OrganizationClientsPageContent({ permissions }: { permissions: Organiza
   const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialSearch = initialUrlParams.get('q') ?? ''
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const [clients, setClients] = useValueState<OrganizationClient[]>([])
-  const [searchDraft, setSearchDraft] = useValueState('')
-  const [searchValue, setSearchValue] = useValueState('')
+  const [searchDraft, setSearchDraft] = useValueState(initialSearch)
+  const [searchValue, setSearchValue] = useValueState(initialSearch)
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [actionsClient, setActionsClient] = useValueState<OrganizationClient | null>(null)

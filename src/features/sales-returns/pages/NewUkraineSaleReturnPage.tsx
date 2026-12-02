@@ -2,11 +2,18 @@ import { Alert, Box, Button, TextInput, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, FileChartColumn, Plus, Search } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import '../../../shared/ui/console-table-page.css'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
@@ -74,11 +81,24 @@ export function NewUkraineSaleReturnPage() {
     'sale-return-cancel',
     'ukraine-sale-return:cancel',
   )
-  const [fromDate, setFromDate] = useState(() => shiftDateInput(-14))
-  const [toDate, setToDate] = useState(() => shiftDateInput(0))
-  const [searchDraft, setSearchDraft] = useState('')
-  const [searchValue, setSearchValue] = useState('')
-  const [page, setPage] = useState(1)
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => shiftDateInput(-14))
+  const [defaultToDate] = useState(() => shiftDateInput(0))
+  const initialQuery = useMemo(() => initialSearchParams.get('q') || '', [initialSearchParams])
+  const [fromDate, setFromDate] = useState(() => readUrlDateParam(initialSearchParams, 'from', defaultFromDate))
+  const [toDate, setToDate] = useState(() => readUrlDateParam(initialSearchParams, 'to', defaultToDate))
+  const [searchDraft, setSearchDraft] = useState(() => initialQuery)
+  const [searchValue, setSearchValue] = useState(() => initialQuery.trim())
+  const searchValueRef = useRef(searchValue)
+  const [page, setPage] = useState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate ? fromDate : null,
+    to: toDate !== defaultToDate ? toDate : null,
+    q: searchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [reloadKey, setReloadKey] = useState(0)
   const [reportOpened, setReportOpened] = useState(false)
@@ -155,7 +175,12 @@ export function NewUkraineSaleReturnPage() {
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      setSearchValue(searchDraft.trim())
+      const next = searchDraft.trim()
+      if (next === searchValueRef.current) {
+        return
+      }
+      searchValueRef.current = next
+      setSearchValue(next)
       // A new query re-queries from the first page — otherwise a high page
       // offset would ask the server for a page that the filtered set lacks.
       setPage(1)

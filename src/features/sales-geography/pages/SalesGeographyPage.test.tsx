@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { renderWithMantine } from '../../../test/renderWithMantine'
 import { getSalesGeography } from '../api/salesGeographyApi'
 import { geographySummary } from '../testFixtures'
@@ -17,7 +18,7 @@ vi.mock('../../../shared/ui/data-table/DataTable', () => ({
 const getSummary = vi.mocked(getSalesGeography)
 beforeEach(() => { getSummary.mockReset() })
 
-function mount() { return renderWithMantine(<SalesGeographyPage />) }
+function mount() { return renderWithMantine(<MemoryRouter><SalesGeographyPage /></MemoryRouter>) }
 
 describe('geography page', () => {
   it('shows consistent cents in total, rows and map without explanatory captions', async () => {

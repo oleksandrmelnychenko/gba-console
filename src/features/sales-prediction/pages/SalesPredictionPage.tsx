@@ -2,10 +2,12 @@ import { userErrorText } from '../../../shared/api/userErrorText'
 import {
   Button, Alert, Loader, Select, Stack, Text, Tooltip } from '@mantine/core'
 import { CircleAlert, RotateCcw, Search } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AiHistoryLineageNote } from '../../../shared/ai/AiHistoryLineageNote'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import {
   getSalesForecast,
   searchPredictionClients,
@@ -56,16 +58,23 @@ type SelectOption = {
 
 export function SalesPredictionPage() {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
 
   const [clientQuery, setClientQuery] = useValueState('')
   const [clientOptions, setClientOptions] = useValueState<SalesPredictionClientOption[]>([])
-  const [clientNetId, setClientNetId] = useValueState<string | null>(null)
+  const [clientNetId, setClientNetId] = useValueState<string | null>(() => initialSearchParams.get('client') || null)
   const [clientFullName, setClientFullName] = useValueState('')
 
   const [productQuery, setProductQuery] = useValueState('')
   const [productOptions, setProductOptions] = useValueState<SalesPredictionProductOption[]>([])
-  const [productNetId, setProductNetId] = useValueState<string | null>(null)
+  const [productNetId, setProductNetId] = useValueState<string | null>(() => initialSearchParams.get('product') || null)
   const [productVendorCode, setProductVendorCode] = useValueState('')
+
+  useUrlQuerySync({
+    client: clientNetId || null,
+    product: productNetId || null,
+  })
 
   const [byClient, setByClient] = useValueState<SalesPredictionChartPoint[]>([])
   const [byProduct, setByProduct] = useValueState<SalesPredictionChartPoint[]>([])

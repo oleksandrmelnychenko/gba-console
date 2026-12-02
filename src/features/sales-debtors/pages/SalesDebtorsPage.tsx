@@ -2,8 +2,10 @@ import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { ActionIcon, Alert, Badge, Select, Stack, Tooltip } from '@mantine/core'
 import { CircleAlert, FileDown } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -91,11 +93,40 @@ const emptyDebtors: ClientDebtors = {
 
 export function SalesDebtorsPage() {
   const { t } = useI18n()
-  const [userNetId, setUserNetId] = useValueState<string | null>(null)
-  const [organizationNetId, setOrganizationNetId] = useValueState<string | null>(null)
-  const [typeAgreement, setTypeAgreement] = useValueState<TypeOfClientAgreementValue>(TypeOfClientAgreement.All)
-  const [typeCurrency, setTypeCurrency] = useValueState<TypeOfCurrencyOfAgreementValue>(TypeOfCurrencyOfAgreement.None)
-  const [days, setDays] = useValueState(3)
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [userNetId, setUserNetId] = useValueState<string | null>(() => initialSearchParams.get('manager') || null)
+  const [organizationNetId, setOrganizationNetId] = useValueState<string | null>(() => initialSearchParams.get('org') || null)
+  const [typeAgreement, setTypeAgreement] = useValueState<TypeOfClientAgreementValue>(() => {
+    const raw = initialSearchParams.get('agreement')
+    if (!raw) return TypeOfClientAgreement.All
+    const num = Number(raw)
+    return Number.isInteger(num) && Object.values(TypeOfClientAgreement).includes(num as TypeOfClientAgreementValue)
+      ? (num as TypeOfClientAgreementValue)
+      : TypeOfClientAgreement.All
+  })
+  const [typeCurrency, setTypeCurrency] = useValueState<TypeOfCurrencyOfAgreementValue>(() => {
+    const raw = initialSearchParams.get('currency')
+    if (!raw) return TypeOfCurrencyOfAgreement.None
+    const num = Number(raw)
+    return Number.isInteger(num) && Object.values(TypeOfCurrencyOfAgreement).includes(num as TypeOfCurrencyOfAgreementValue)
+      ? (num as TypeOfCurrencyOfAgreementValue)
+      : TypeOfCurrencyOfAgreement.None
+  })
+  const [days, setDays] = useValueState(() => {
+    const raw = initialSearchParams.get('days')
+    if (!raw) return 3
+    const num = Number(raw)
+    return Number.isInteger(num) && num > 0 ? num : 3
+  })
+
+  useUrlQuerySync({
+    manager: userNetId || null,
+    org: organizationNetId || null,
+    agreement: typeAgreement !== TypeOfClientAgreement.All ? String(typeAgreement) : null,
+    currency: typeCurrency !== TypeOfCurrencyOfAgreement.None ? String(typeCurrency) : null,
+    days: days !== 3 ? String(days) : null,
+  })
   const [page, setPage] = useValueState(1)
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [managers, setManagers] = useValueState<DebtorsManagerOption[]>([])

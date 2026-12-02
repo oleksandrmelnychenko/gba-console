@@ -3,11 +3,17 @@ import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { Alert, Button, Stack, Text, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, RefreshCw, RotateCcw } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
@@ -56,12 +62,24 @@ export function OffersPage() {
 function OffersPageContent() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFilters] = useState<FilterDraft>(buildInitialFilters)
+  const [urlInitialFilters] = useState<FilterDraft>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', defaultFilters.from),
+    to: readUrlDateParam(initialSearchParams, 'to', defaultFilters.to),
+  }))
   const canCreate = can(PermissionKeys.SalesUkraineOffers.Offer.Create)
   const canEdit = can(PermissionKeys.SalesUkraineOffers.Offer.Edit)
   const canDelete = can(PermissionKeys.SalesUkraineOffers.Offer.Delete)
   const canExtendValidity = can(PermissionKeys.SalesUkraineOffers.Offer.ExtendValidity)
-  const [draft, setDraft] = useValueState<FilterDraft>(buildInitialFilters)
-  const [applied, setApplied] = useValueState<FilterDraft>(buildInitialFilters)
+  const [draft, setDraft] = useValueState<FilterDraft>(urlInitialFilters)
+  const [applied, setApplied] = useValueState<FilterDraft>(urlInitialFilters)
+
+  useUrlQuerySync({
+    from: applied.from !== defaultFilters.from ? applied.from : null,
+    to: applied.to !== defaultFilters.to ? applied.to : null,
+  })
   const [offers, setOffers] = useValueState<ClientShoppingCart[]>([])
   const [isLoading, setLoading] = useValueState(true)
   const [error, setError] = useValueState<string | null>(null)
@@ -120,10 +138,8 @@ function OffersPageContent() {
   }, [applied, setError, setLoading, setOffers, t])
 
   function resetFilters() {
-    const nextFilters = buildInitialFilters()
-
-    setDraft(nextFilters)
-    setApplied({ ...nextFilters })
+    setDraft(defaultFilters)
+    setApplied({ ...defaultFilters })
   }
 
   function refresh() {

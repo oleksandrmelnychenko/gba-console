@@ -4,6 +4,11 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
+import {
+  readInitialUrlSearchParams,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { usePermissions } from '../../auth/usePermissions'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -73,15 +78,21 @@ function NewEcommerceClientsPageContent() {
   const canOpenClient = can(PermissionKeys.Clients.Details.Open)
   const location = useLocation()
   const navigate = useNavigate()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const [clients, setClients] = useState<Client[]>([])
-  const [searchValue, setSearchValue] = useState('')
-  const [page, setPage] = useState(1)
+  const [searchValue, setSearchValue] = useState(() => initialUrlParams.get('q') ?? '')
+  const [page, setPage] = useState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
   const [pageSize, setPageSize] = useState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setLoading] = useState(true)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const normalizedSearchValue = normalizeSearchValue(searchValue)
+
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+    page: page > 1 ? String(page) : null,
+  })
   const filteredClients = useMemo(
     () => normalizedSearchValue
       ? clients.filter((client) => getClientSearchText(client).includes(normalizedSearchValue))

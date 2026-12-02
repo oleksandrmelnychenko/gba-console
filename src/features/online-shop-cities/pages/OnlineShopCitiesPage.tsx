@@ -14,10 +14,16 @@ import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { notifications } from '@mantine/notifications'
 import { Archive, CheckCircle2, CircleAlert, Globe, MapPin, Plus, RefreshCw, RotateCcw, Save, Search, Wallet, type LucideIcon } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -45,6 +51,13 @@ type CityFilter =
 const CITY_FILTER_ICONS: Record<CityFilter, LucideIcon> = {
   all: MapPin, active: CheckCircle2, archived: Archive, local: Wallet, global: Globe,
 }
+const CITY_FILTER_VALUES: readonly CityFilter[] = [
+  CITY_FILTER_ALL,
+  CITY_FILTER_ACTIVE,
+  CITY_FILTER_ARCHIVED,
+  CITY_FILTER_LOCAL,
+  CITY_FILTER_GLOBAL,
+]
 
 type CityFormValues = {
   IsLocalPayment: boolean
@@ -74,13 +87,23 @@ const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
 export function OnlineShopCitiesPage() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialSearch = initialUrlParams.get('q') ?? ''
   const canCreateCity = can(PermissionKeys.OnlineShopCities.City.Create)
   const canEditCity = can(PermissionKeys.OnlineShopCities.City.Edit)
   const canArchiveCity = can(PermissionKeys.OnlineShopCities.City.Archive)
   const [cities, setCities] = useValueState<OnlineShopCity[]>([])
-  const [searchDraft, setSearchDraft] = useValueState('')
-  const [searchValue, setSearchValue] = useValueState('')
-  const [cityFilter, setCityFilter] = useValueState<CityFilter>(CITY_FILTER_ALL)
+  const [searchDraft, setSearchDraft] = useValueState(initialSearch)
+  const [searchValue, setSearchValue] = useValueState(initialSearch)
+  const [cityFilter, setCityFilter] = useValueState<CityFilter>(() =>
+    readUrlEnumParam(initialUrlParams, 'city', CITY_FILTER_VALUES, CITY_FILTER_ALL),
+  )
+
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+    city: cityFilter !== CITY_FILTER_ALL ? cityFilter : null,
+  })
   const [formValues, setFormValues] = useValueState<CityFormValues>(EMPTY_FORM_VALUES)
   const [editingCity, setEditingCity] = useValueState<OnlineShopCity | null>(null)
   const [archiveTarget, setArchiveTarget] = useValueState<OnlineShopCity | null>(null)

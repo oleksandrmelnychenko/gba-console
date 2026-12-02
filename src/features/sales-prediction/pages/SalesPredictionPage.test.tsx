@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getSalesForecast } from '../api/salesPredictionApi'
 import type { SalesForecastMeta } from '../types'
@@ -31,7 +32,7 @@ beforeEach(() => {
 })
 
 it('keeps the client forecast title, interval and run-rate note after the product is cleared', async () => {
-  render(<MantineProvider env="test"><SalesPredictionPage /></MantineProvider>)
+  render(<MemoryRouter><MantineProvider env="test"><SalesPredictionPage /></MantineProvider></MemoryRouter>)
   fireEvent.click(screen.getByRole('button', { name: /^Клієнт:/ }))
   fireEvent.click(screen.getByRole('button', { name: /^Товар:/ }))
   await waitFor(() => expect(screen.getAllByTestId('forecast-chart')).toHaveLength(3))
@@ -49,7 +50,7 @@ it('keeps the client forecast title, interval and run-rate note after the produc
 })
 
 it('drops the client forecast context when the client itself is cleared', async () => {
-  render(<MantineProvider env="test"><SalesPredictionPage /></MantineProvider>)
+  render(<MemoryRouter><MantineProvider env="test"><SalesPredictionPage /></MantineProvider></MemoryRouter>)
   fireEvent.click(screen.getByRole('button', { name: /^Клієнт:/ }))
   await waitFor(() => expect(screen.getByTestId('forecast-chart').textContent).toContain('на 6 місяців | 80 | 1'))
   fireEvent.click(screen.getByRole('button', { name: /^Клієнт:/ }))

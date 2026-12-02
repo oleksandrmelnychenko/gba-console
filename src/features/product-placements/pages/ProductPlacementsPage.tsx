@@ -23,10 +23,19 @@ import {
 } from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlCsvParam,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { getProductForPlacements } from '../../products/api/productsApi'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
@@ -95,13 +104,37 @@ function useProductPlacementsPageModel({
   canImport: boolean
 }) {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultDateTo] = useState(getDefaultDateTo)
   const [storages, setStorages] = useValueState<ProductPlacementStorageLocation[]>([])
-  const [selectedStorageIds, setSelectedStorageIds] = useValueState<string[]>([])
-  const [dateTo, setDateTo] = useValueState(getDefaultDateTo)
-  const [searchDraft, setSearchDraft] = useValueState('')
+  const [selectedStorageIds, setSelectedStorageIds] = useValueState<string[]>(() =>
+    readUrlCsvParam(initialSearchParams, 'storages'),
+  )
+  const [dateTo, setDateTo] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', defaultDateTo),
+  )
+  const [searchDraft, setSearchDraft] = useValueState(() => initialSearchParams.get('q') || '')
   const [debouncedSearchDraft] = useDebouncedValue(searchDraft, SEARCH_DEBOUNCE_MS)
   const searchValue = debouncedSearchDraft.trim()
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+  const allStorageIds = useMemo(() => getStorageIds(storages), [storages])
+  const isAllStoragesSelected =
+    allStorageIds.length > 0 &&
+    selectedStorageIds.length === allStorageIds.length &&
+    allStorageIds.every((id) => selectedStorageIds.includes(id))
+
+  useUrlQuerySync({
+    storages:
+      storages.length === 0
+        ? formatUrlCsvParam(selectedStorageIds)
+        : isAllStoragesSelected
+          ? null
+          : formatUrlCsvParam(selectedStorageIds),
+    to: dateTo !== defaultDateTo ? dateTo : null,
+    q: searchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [listState, setListState] = useValueState<PlacementsListState>({
     isLoading: false,
@@ -435,7 +468,7 @@ function useProductPlacementsPageModel({
   }
 
   function resetFilters() {
-    setDateTo(getDefaultDateTo())
+    setDateTo(defaultDateTo)
     setSearchDraft('')
     setSelectedStorageIds(getStorageIds(storages))
     setPage(1)

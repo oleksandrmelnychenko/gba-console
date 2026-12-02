@@ -1,6 +1,7 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -39,9 +40,11 @@ vi.mock('../api/consumableProductsApi', async (importOriginal) => ({
 
 function Providers({ children }: { children: ReactNode }) {
   return (
-    <MantineProvider>
-      <I18nProvider>{children}</I18nProvider>
-    </MantineProvider>
+    <MemoryRouter>
+      <MantineProvider>
+        <I18nProvider>{children}</I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>
   )
 }
 

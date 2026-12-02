@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -46,11 +47,13 @@ vi.mock('../../../shared/ui/document-export-modal/DocumentExportModal', () => ({
 
 function renderPage() {
   return render(
-    <MantineProvider>
-      <I18nProvider>
-        <ProductHistoryPage />
-      </I18nProvider>
-    </MantineProvider>,
+    <MemoryRouter>
+      <MantineProvider>
+        <I18nProvider>
+          <ProductHistoryPage />
+        </I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>,
   )
 }
 

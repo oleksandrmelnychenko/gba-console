@@ -19,6 +19,12 @@ import { notifications } from '@mantine/notifications'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
@@ -115,13 +121,21 @@ export function TaxFreePackListsPage() {
   const canDelete = can(PermissionKeys.TaxFreePackLists.PackList.Delete)
   const canExport = can(PermissionKeys.TaxFreePackLists.Document.Export)
   const canCreateSupplyOrder = can(PermissionKeys.TaxFreePackLists.SupplyOrder.Create)
-  const [listState, dispatchList] = useReducer(listReducer, undefined, createInitialListState)
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [listState, dispatchList] = useReducer(listReducer, initialUrlParams, createInitialListState)
   const [selectedPackList, setSelectedPackList] = useState<TaxFreePackList | null>(null)
   const [deleteCandidate, setDeleteCandidate] = useState<TaxFreePackList | null>(null)
   const [orderPackList, setOrderPackList] = useState<TaxFreePackList | null>(null)
   const [downloadDocument, setDownloadDocument] = useState<TaxFreePrintDocument | null>(null)
   const [isExporting, setExporting, tryStartExporting] = useBusyState()
   const { error, filters, isLoading, packLists, page, pageSize, reloadKey, totalQty } = listState
+  const defaultFilters = useMemo(() => getDefaultFilters(), [])
+
+  useUrlQuerySync({
+    from: filters.from !== defaultFilters.from || filters.to !== defaultFilters.to ? filters.from : null,
+    to: filters.from !== defaultFilters.from || filters.to !== defaultFilters.to ? filters.to : null,
+    page: page > 1 ? String(page) : null,
+  })
   const filterError = filters.from > filters.to ? t('Початкова дата має бути не пізніше кінцевої') : null
   const offset = (page - 1) * pageSize
   const canMoveForward = packLists.length === pageSize
@@ -404,14 +418,18 @@ export function TaxFreePackListsPage() {
   )
 }
 
-function createInitialListState(): ListState {
-  const filters = readStoredFilters()
+function createInitialListState(initialUrlParams: URLSearchParams): ListState {
+  const storedFilters = readStoredFilters()
+  const filters: PackListFilters = {
+    from: readUrlDateParam(initialUrlParams, 'from', storedFilters.from),
+    to: readUrlDateParam(initialUrlParams, 'to', storedFilters.to),
+  }
 
   return {
     error: null,
     filters,
     isLoading: false,
-    page: 1,
+    page: readUrlPositiveIntParam(initialUrlParams, 'page', 1),
     pageSize: readStoredPageSize(),
     packLists: [],
     reloadKey: 0,

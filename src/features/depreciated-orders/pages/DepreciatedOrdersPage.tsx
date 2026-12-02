@@ -14,9 +14,16 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { translate } from '../../../shared/i18n/translate'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -67,13 +74,21 @@ const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
 
 function useDepreciatedOrdersPageModel() {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => getDateShiftedByDays(-7))
+  const [defaultToDate] = useState(() => formatLocalDate(new Date()))
   const initialFilters = useMemo<FilterDraft>(
     () => ({
-      from: getDateShiftedByDays(-7),
-      to: formatLocalDate(new Date()),
+      from: defaultFromDate,
+      to: defaultToDate,
     }),
-    [],
+    [defaultFromDate, defaultToDate],
   )
+  const [urlInitialFilters] = useState<FilterDraft>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', defaultFromDate),
+    to: readUrlDateParam(initialSearchParams, 'to', defaultToDate),
+  }))
   const { hasPermission } = useAuth()
   const canCreate = hasPermission(PermissionKeys.WarehouseAccounting.WriteOff.Order.Create)
   const canCreateManagement = hasPermission(
@@ -81,8 +96,8 @@ function useDepreciatedOrdersPageModel() {
   )
   const canOpenDetails = hasPermission(PermissionKeys.WarehouseAccounting.WriteOff.Order.OpenDetails)
   const canExport = hasPermission(PermissionKeys.WarehouseAccounting.WriteOff.Document.Export)
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(urlInitialFilters)
   const [orders, setOrders] = useValueState<DepreciatedOrder[]>([])
   const [storages, setStorages] = useValueState<DepreciatedOrderStorage[]>([])
   const [selectedOrder, setSelectedOrder] = useValueState<DepreciatedOrder | null>(null)
@@ -100,8 +115,14 @@ function useDepreciatedOrdersPageModel() {
   const [isDownloading, setDownloading] = useValueState(false)
   const [isLoading, setLoading] = useValueState(true)
   const [isLoadingStorages, setLoadingStorages] = useValueState(false)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGE_SIZE)
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [totalQty, setTotalQty] = useValueState(0)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const detailRequestRef = useRef(0)

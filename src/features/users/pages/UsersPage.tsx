@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -69,6 +70,12 @@ type UserStatus =
   | typeof USER_STATUS_INACTIVE
   | typeof USER_STATUS_DELETED
 
+function parseUserStatusParam(value: string | null): UserStatus | null {
+  return value === USER_STATUS_ACTIVE || value === USER_STATUS_INACTIVE || value === USER_STATUS_DELETED
+    ? value
+    : null
+}
+
 type RoleNavigationItem = {
   count: number
   label: string
@@ -98,11 +105,14 @@ function UsersPageContent() {
   const location = useLocation()
   const navigate = useNavigate()
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
+  const [initialQuery] = useState(() => readInitialUrlSearchParams(location))
   const [users, setUsers] = useValueState<UserProfile[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
-  const [roleFilter, setRoleFilter] = useValueState<string | null>(null)
-  const [regionFilter, setRegionFilter] = useValueState<string | null>(null)
-  const [statusFilter, setStatusFilter] = useValueState<UserStatus | null>(null)
+  const [searchValue, setSearchValue] = useValueState(() => initialQuery.get('q') || '')
+  const [roleFilter, setRoleFilter] = useValueState<string | null>(() => initialQuery.get('role') || null)
+  const [regionFilter, setRegionFilter] = useValueState<string | null>(() => initialQuery.get('region') || null)
+  const [statusFilter, setStatusFilter] = useValueState<UserStatus | null>(() =>
+    parseUserStatusParam(initialQuery.get('status')),
+  )
   const [debouncedSearchValue] = useDebouncedValue(
     searchValue,
     USERS_SEARCH_DEBOUNCE_MS,
@@ -111,6 +121,13 @@ function UsersPageContent() {
   const [isLoading, setLoading] = useValueState(true)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const normalizedSearchValue = debouncedSearchValue.trim()
+
+  useUrlQuerySync({
+    q: normalizedSearchValue || null,
+    role: roleFilter || null,
+    region: regionFilter || null,
+    status: statusFilter || null,
+  })
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const isBusy = isLoading || isSearchSettling
   const roleNavItems = useMemo(() => createRoleNavItems(users), [users])

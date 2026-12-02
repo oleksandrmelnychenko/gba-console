@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { OrganisationServicesPage } from './OrganisationServicesPage'
 
@@ -25,9 +26,11 @@ vi.mock('../api/organisationServicesApi', () => ({
 describe('OrganisationServicesPage permissions', () => {
   it('does not mount search or payment-task data without page access', () => {
     render(
-      <MantineProvider>
-        <OrganisationServicesPage />
-      </MantineProvider>,
+      <MemoryRouter>
+        <MantineProvider>
+          <OrganisationServicesPage />
+        </MantineProvider>
+      </MemoryRouter>,
     )
 
     expect(screen.getByText('Доступ заборонено')).toBeTruthy()

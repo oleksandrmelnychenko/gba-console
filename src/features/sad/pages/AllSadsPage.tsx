@@ -12,6 +12,12 @@ import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatDateInputForQuery, formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
@@ -66,12 +72,21 @@ export function AllSadsPage() {
     || canCreateSupplyOrder
     || canCreateIncomePayment
     || canCreateOutcomePayment
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const defaultFrom = SYNC_DATA_RANGE_START
+  const defaultTo = useMemo(() => formatLocalDate(new Date()), [])
   const [filters, setFilters] = useState(() => ({
-    from: SYNC_DATA_RANGE_START,
-    to: formatLocalDate(new Date()),
+    from: readUrlDateParam(initialUrlParams, 'from', defaultFrom),
+    to: readUrlDateParam(initialUrlParams, 'to', defaultTo),
   }))
   const [sads, setSads] = useState<Sad[]>([])
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: filters.from !== defaultFrom || filters.to !== defaultTo ? filters.from : null,
+    to: filters.from !== defaultFrom || filters.to !== defaultTo ? filters.to : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setLoading] = useState(false)

@@ -18,6 +18,7 @@ import { Check, ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useRef } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget } from '../../../shared/routing/overlayNavigation'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useAuth } from '../../auth/useAuth'
@@ -702,7 +703,8 @@ export function ClientNewPage() {
 
     clearNewClientSession()
     setDraft(createEmptyDraft())
-    navigate(returnPath, { replace: true, state: routeState?.returnState })
+    const returnTarget = getOverlayReturnTarget(location, returnPath)
+    navigate(returnTarget.to, { replace: true, state: routeState?.returnState ?? returnTarget.state })
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -791,7 +793,7 @@ export function ClientNewPage() {
       setDraft(createEmptyDraft())
       pendingDocumentsRef.current = []
       pendingDiscountDraftRef.current = null
-      navigate(returnPath, {
+      navigate(getOverlayReturnTarget(location, returnPath).to, {
         replace: true,
         state: routeState?.returnState ?? (createdClient
           ? {

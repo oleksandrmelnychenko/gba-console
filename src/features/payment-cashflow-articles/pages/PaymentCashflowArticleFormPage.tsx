@@ -11,6 +11,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Save, Trash2, X } from 'lucide-react'
 import { type FormEvent, useEffect, useReducer } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
@@ -74,6 +75,7 @@ export function PaymentCashflowArticleFormPage() {
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || ARTICLES_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const isEditMode = Boolean(id)
   const [formState, setFormState] = useReducer(
     articleFormStateReducer,
@@ -169,7 +171,7 @@ export function PaymentCashflowArticleFormPage() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -214,7 +216,7 @@ export function PaymentCashflowArticleFormPage() {
         color: 'green',
         message: isEditMode ? t('Статтю руху коштів оновлено') : t('Статтю руху коштів створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       setFormState({
         error: saveError instanceof Error ? saveError.message : t('Не вдалося зберегти статтю руху коштів'),
@@ -247,7 +249,7 @@ export function PaymentCashflowArticleFormPage() {
         color: 'green',
         message: t('Статтю руху коштів видалено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (deleteError) {
       setFormState({
         error: deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити статтю руху коштів'),

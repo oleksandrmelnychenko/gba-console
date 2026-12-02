@@ -193,10 +193,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-39ac57ea8a86",
+      "id": "EPC-4194ee46e4a8",
       "column": 24,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 274,
+      "line": 293,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -213,10 +213,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-87acc7d60a21",
+      "id": "EPC-f96fd35b42de",
       "column": 34,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 302,
+      "line": 323,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -233,10 +233,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-9bd1867394dc",
+      "id": "EPC-c7cfb00758e6",
       "column": 25,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 305,
+      "line": 326,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -253,10 +253,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-80f887c15b24",
+      "id": "EPC-aade823c499e",
       "column": 34,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 306,
+      "line": 327,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -273,10 +273,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-3332d5392f14",
+      "id": "EPC-0e6737818b45",
       "column": 23,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 307,
+      "line": 328,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -293,10 +293,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-e52747304540",
+      "id": "EPC-34f006d5efcf",
       "column": 23,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 308,
+      "line": 329,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -313,10 +313,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-b242c42d7e17",
+      "id": "EPC-4104c271466e",
       "column": 34,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 309,
+      "line": 330,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -333,10 +333,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-135e1dd68288",
+      "id": "EPC-40d460152196",
       "column": 21,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 310,
+      "line": 331,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -353,10 +353,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-8193a2eed625",
+      "id": "EPC-b0ebe7734dd8",
       "column": 26,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 311,
+      "line": 332,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -373,10 +373,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-50078a062e4c",
+      "id": "EPC-c843b442c514",
       "column": 35,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 312,
+      "line": 333,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -393,10 +393,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-4efd1f446736",
+      "id": "EPC-cdef6a96723c",
       "column": 24,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 313,
+      "line": 334,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -413,10 +413,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-801ed3b514a4",
+      "id": "EPC-059b0669e6da",
       "column": 34,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 320,
+      "line": 341,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -433,10 +433,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-ec5184738a6c",
+      "id": "EPC-028f43ec11f8",
       "column": 8,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 321,
+      "line": 342,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -453,10 +453,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-03a3bfaf6566",
+      "id": "EPC-21f88e03ab45",
       "column": 8,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 322,
+      "line": 343,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -473,10 +473,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-a2da1b203dd1",
+      "id": "EPC-31aebc72b6bf",
       "column": 8,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 323,
+      "line": 344,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -493,10 +493,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-9a151c1ac5be",
+      "id": "EPC-9003b7808920",
       "column": 8,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 324,
+      "line": 345,
       "component": "permission-check",
       "controlType": "permission-check",
       "event": "permission.evaluate",
@@ -513,10 +513,10 @@
       "status": "resolved"
     },
     {
-      "id": "EPC-1b00dacf0cad",
+      "id": "EPC-fdff3f25f525",
       "column": 29,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1173,
+      "line": 1216,
       "component": "button",
       "controlType": "button",
       "event": "button.click",
@@ -529,10 +529,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-d7af6860b5e3",
+      "id": "EPC-da2cf6d85479",
       "column": 21,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1202,
+      "line": 1245,
       "component": "button",
       "controlType": "button",
       "event": "button.click",
@@ -545,10 +545,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-6f6be13f519d",
+      "id": "EPC-b0b3cde86d77",
       "column": 19,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1225,
+      "line": 1268,
       "component": "ActionIcon",
       "controlType": "button",
       "event": "button.click",
@@ -561,10 +561,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-4ae363ce3681",
+      "id": "EPC-bd0529e98be9",
       "column": 17,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1243,
+      "line": 1286,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -581,10 +581,10 @@
       "status": "binding-candidate"
     },
     {
-      "id": "EPC-4a67d94f7058",
+      "id": "EPC-ac4177840ae9",
       "column": 25,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1305,
+      "line": 1348,
       "component": "span",
       "controlType": "span",
       "event": "row.double_click",
@@ -597,10 +597,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-7be236c2cda2",
+      "id": "EPC-3ef20aa75167",
       "column": 15,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1514,
+      "line": 1557,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -613,10 +613,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-eab6489a3228",
+      "id": "EPC-926ddc91a9a4",
       "column": 15,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1517,
+      "line": 1560,
       "component": "Button",
       "controlType": "button",
       "event": "button.click",
@@ -629,10 +629,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-b553b8006fe9",
+      "id": "EPC-292b28d939c8",
       "column": 5,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1771,
+      "line": 1814,
       "component": "div",
       "controlType": "div",
       "event": "button.click",
@@ -649,10 +649,10 @@
       "status": "binding-candidate"
     },
     {
-      "id": "EPC-1427ffee2779",
+      "id": "EPC-dd7aeae24d0d",
       "column": 15,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1800,
+      "line": 1843,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -665,10 +665,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-0ba253e8e970",
+      "id": "EPC-ccc4fbef48b4",
       "column": 15,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1807,
+      "line": 1850,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -681,10 +681,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-af2c051cbbfa",
+      "id": "EPC-051ed83c6253",
       "column": 19,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1854,
+      "line": 1897,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -697,10 +697,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-036303ff55dd",
+      "id": "EPC-7ded2dc76fff",
       "column": 17,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1946,
+      "line": 1989,
       "component": "button",
       "controlType": "button",
       "event": "button.click",
@@ -713,10 +713,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-5b0e9ed43171",
+      "id": "EPC-f680f1d67993",
       "column": 15,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1954,
+      "line": 1997,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -729,10 +729,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-215081ef2886",
+      "id": "EPC-a96369e69e44",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1962,
+      "line": 2005,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -745,10 +745,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-5495f6969fc2",
+      "id": "EPC-42ea908842c9",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1968,
+      "line": 2011,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -761,10 +761,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-804c478e4b33",
+      "id": "EPC-72b5e8200db2",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 1986,
+      "line": 2029,
       "component": "ActionIcon",
       "controlType": "button",
       "event": "button.click",
@@ -781,10 +781,10 @@
       "status": "binding-candidate"
     },
     {
-      "id": "EPC-c8b3e7e61c2b",
+      "id": "EPC-86638e7c9179",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2007,
+      "line": 2050,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -797,10 +797,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-a9a7b8fd5b5d",
+      "id": "EPC-197b930aa880",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2015,
+      "line": 2058,
       "component": "TableRowAction",
       "controlType": "row-action",
       "event": "button.click",
@@ -813,10 +813,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-ff69dd7b7984",
+      "id": "EPC-5e9234132e0d",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2136,
+      "line": 2179,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",
@@ -829,10 +829,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-7e0c16e67c5a",
+      "id": "EPC-d65659d1f606",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2141,
+      "line": 2184,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",
@@ -845,10 +845,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-6a4d4303be32",
+      "id": "EPC-ffb2cb8cd545",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2146,
+      "line": 2189,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",
@@ -861,10 +861,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-822ac3767f48",
+      "id": "EPC-748e63a7a3d4",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2151,
+      "line": 2194,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",
@@ -877,10 +877,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-9a90a53016be",
+      "id": "EPC-fd0f496de7be",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2156,
+      "line": 2199,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",
@@ -893,10 +893,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-6e5d8a140868",
+      "id": "EPC-319bb62a102c",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2166,
+      "line": 2209,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",
@@ -909,10 +909,10 @@
       "status": "needs-review"
     },
     {
-      "id": "EPC-99d9819595a9",
+      "id": "EPC-b0c71d4d953b",
       "column": 11,
       "file": "src/features/sales-ukraine/pages/SalesUkrainePage.tsx",
-      "line": 2171,
+      "line": 2214,
       "component": "Menu.Item",
       "controlType": "menu-item",
       "event": "button.click",

@@ -9,6 +9,11 @@ import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -50,22 +55,33 @@ function useCurrencyConvertorsPageModel() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const { can } = usePermissions()
   const canCreate = can(CURRENCY_CONVERTOR_CREATE_PERMISSION)
   const canEdit = can(CURRENCY_CONVERTOR_EDIT_PERMISSION)
-  const initialFrom = useMemo(() => getDateShiftedByDays(-7), [])
-  const initialTo = useMemo(() => formatLocalDate(new Date()), [])
+  const [initialFrom] = useState(() => getDateShiftedByDays(-7))
+  const [initialTo] = useState(() => formatLocalDate(new Date()))
 
   const [traders, setTraders] = useValueState<CurrencyTrader[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
+  const [searchValue, setSearchValue] = useValueState(() => initialSearchParams.get('q') || '')
   const [isLoading, setLoading] = useValueState(true)
   const [error, setError] = useValueState<string | null>(null)
   const [selectedTrader, setSelectedTrader] = useValueState<CurrencyTrader | null>(null)
   const [rates, setRates] = useValueState<CurrencyTraderExchangeRate[]>([])
   const [isRatesLoading, setRatesLoading] = useValueState(false)
   const [ratesError, setRatesError] = useValueState<string | null>(null)
-  const [from, setFrom] = useValueState(initialFrom)
-  const [to, setTo] = useValueState(initialTo)
+  const [from, setFrom] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'from', initialFrom),
+  )
+  const [to, setTo] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', initialTo),
+  )
+
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+    from: from !== initialFrom ? from : null,
+    to: to !== initialTo ? to : null,
+  })
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
   const [isAdding, setAdding] = useValueState(false)
   const [newRateDraft, setNewRateDraft] = useValueState<NewRateDraft>(createNewRateDraft)

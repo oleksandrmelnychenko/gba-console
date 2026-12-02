@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { ListTreeLayout } from '../../../shared/ui/tree/ListTreeLayout'
@@ -64,16 +65,17 @@ function CounterpartyGroupsPageContent() {
   const { t } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const { can } = usePermissions()
   const canEdit = can(PermissionKeys.Clients.Client.Edit)
   const canOpenDetails = can(PermissionKeys.Clients.Details.Open)
   const [groups, setGroups] = useValueState<CounterpartyGroupNode[]>([])
   const [isLoading, setLoading] = useValueState(true)
   const [loadError, setLoadError] = useValueState<string | null>(null)
-  const [selectedNetUid, setSelectedNetUid] = useValueState<string | null>(null)
-  const [treeSearchDraft, setTreeSearchDraft] = useValueState('')
+  const [selectedNetUid, setSelectedNetUid] = useValueState<string | null>(() => initialUrlParams.get('group') || null)
+  const [treeSearchDraft, setTreeSearchDraft] = useValueState(() => initialUrlParams.get('gq') ?? '')
   const [treeSearch] = useDebouncedValue(treeSearchDraft, SEARCH_DEBOUNCE_MS)
-  const [memberSearchDraft, setMemberSearchDraft] = useValueState('')
+  const [memberSearchDraft, setMemberSearchDraft] = useValueState(() => initialUrlParams.get('q') ?? '')
   const [memberSearch] = useDebouncedValue(memberSearchDraft.trim(), SEARCH_DEBOUNCE_MS)
   const [members, setMembers] = useValueState<CounterpartyGroupMember[]>([])
   const [hasMoreMembers, setHasMoreMembers] = useValueState(false)
@@ -141,6 +143,16 @@ function CounterpartyGroupsPageContent() {
       })
     return () => controller.abort()
   }, [memberOffset, memberSearch, reloadKey, selectedNetUid, setHasMoreMembers, setMemberOffset, setMembers, setMembersError, setMembersLoading, t])
+
+  const defaultGroupNetUid = useMemo(
+    () => groups.find((group) => group.IsSystem && group.ParentNetUid === null)?.NetUid ?? groups[0]?.NetUid ?? null,
+    [groups],
+  )
+  useUrlQuerySync({
+    gq: treeSearch.trim() || null,
+    q: memberSearch || null,
+    group: selectedNetUid && (groups.length === 0 || selectedNetUid !== defaultGroupNetUid) ? selectedNetUid : null,
+  })
 
   const selected = useMemo(() => groups.find((group) => group.NetUid === selectedNetUid) ?? null, [groups, selectedNetUid])
   const forest = useMemo(() => buildCounterpartyGroupForest(groups), [groups])

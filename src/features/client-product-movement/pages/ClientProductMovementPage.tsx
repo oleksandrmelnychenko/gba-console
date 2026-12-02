@@ -15,9 +15,18 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Download, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlCsvParam,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -74,6 +83,8 @@ const amountFormatter = new Intl.NumberFormat('uk-UA', {
 
 export function ClientProductMovementPage() {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const today = useMemo(() => formatLocalDate(new Date()), [])
   const yearAgo = useMemo(() => {
     const date = new Date()
@@ -90,13 +101,39 @@ export function ClientProductMovementPage() {
     }),
     [today, yearAgo],
   )
+  const [urlInitialDraft] = useState<FilterDraft>(() => ({
+    article: initialSearchParams.get('q') || '',
+    clientNetId: initialSearchParams.get('client') || '',
+    from: readUrlDateParam(initialSearchParams, 'from', yearAgo),
+    organizationIds: readUrlCsvParam(initialSearchParams, 'orgs'),
+    to: readUrlDateParam(initialSearchParams, 'to', today),
+  }))
 
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialDraft)
-  const [activeDraft, setActiveDraft] = useValueState<FilterDraft>(initialDraft)
-  const [page, setPage] = useValueState(1)
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialDraft)
+  const [activeDraft, setActiveDraft] = useValueState<FilterDraft>(urlInitialDraft)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [documents, setDocuments] = useValueState<ClientProductMovementDocument[]>([])
   const [organizations, setOrganizations] = useValueState<ClientProductMovementOrganizationOption[]>([])
+  const allOrganizationIds = useMemo(() => getOrganizationIds(organizations), [organizations])
+  const isAllOrganizationsSelected =
+    allOrganizationIds.length > 0 &&
+    activeDraft.organizationIds.length === allOrganizationIds.length &&
+    allOrganizationIds.every((id) => activeDraft.organizationIds.includes(id))
+
+  useUrlQuerySync({
+    client: activeDraft.clientNetId || null,
+    from: activeDraft.from !== yearAgo ? activeDraft.from : null,
+    to: activeDraft.to !== today ? activeDraft.to : null,
+    q: activeDraft.article.trim() || null,
+    orgs:
+      organizations.length === 0
+        ? formatUrlCsvParam(activeDraft.organizationIds)
+        : isAllOrganizationsSelected
+          ? null
+          : formatUrlCsvParam(activeDraft.organizationIds),
+    page: page > 1 ? String(page) : null,
+  })
   const [clientQuery, setClientQuery] = useValueState('')
   const [clientOptions, setClientOptions] = useValueState<ClientProductMovementClientOption[]>([])
   const [clientOffset, setClientOffset] = useValueState(0)

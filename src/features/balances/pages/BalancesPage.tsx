@@ -13,8 +13,15 @@ import {
 } from '@mantine/core'
 import { CircleAlert, RotateCcw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { formatDateInputForQuery, formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { translate } from '../../../shared/i18n/translate'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -55,15 +62,42 @@ function getInitialFilters(): FilterDraft {
 }
 
 function useBalancesPageModel() {
-  const initialFilters = useMemo(() => getInitialFilters(), [])
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [initialFilters] = useState<FilterDraft>(getInitialFilters)
+  const [urlInitialFilters] = useState<FilterDraft>(() => {
+    const rawType = initialSearchParams.get('type')
+    const numericType = rawType ? Number(rawType) : NaN
+    const type =
+      rawType &&
+      Number.isInteger(numericType) &&
+      Object.values(ContractorType).includes(numericType as ContractorTypeValue)
+        ? (numericType as ContractorTypeValue)
+        : ContractorType.None
+
+    return {
+      from: readUrlDateParam(initialSearchParams, 'from', initialFilters.from),
+      name: initialSearchParams.get('q') || '',
+      to: readUrlDateParam(initialSearchParams, 'to', initialFilters.to),
+      type,
+    }
+  })
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(urlInitialFilters)
   const [documents, setDocuments] = useValueState<SyncDocument[]>([])
   const [totalQty, setTotalQty] = useValueState(0)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGE_SIZE)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    q: activeFilters.name.trim() || null,
+    type: activeFilters.type !== ContractorType.None ? String(activeFilters.type) : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
   const columns = useBalancesColumns()
@@ -89,10 +123,10 @@ function useBalancesPageModel() {
   }, [activeFilters.name, filterDraft.name, setActiveFilters, setPage])
 
   useEffect(() => {
-    if (page > totalPages) {
+    if (!isLoading && page > totalPages) {
       setPage(totalPages)
     }
-  }, [page, setPage, totalPages])
+  }, [isLoading, page, setPage, totalPages])
 
   const resetDocuments = useCallback(() => {
     setDocuments([])

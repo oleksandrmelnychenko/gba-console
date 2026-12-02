@@ -16,6 +16,7 @@ import { notifications } from '@mantine/notifications'
 import { Calendar, CircleAlert, Clock, Coins, Hash, Landmark, NotebookText, Package, Plus, Receipt, Save, Wallet } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useMemo } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
@@ -143,6 +144,7 @@ function ConsumableOrderPayPageContent({
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || ORDERS_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const [order, setOrder] = useValueState<ConsumablesOrder | null>(null)
   const [organizations, setOrganizations] = useValueState<Organization[]>([])
   const [paymentRegisters, setPaymentRegisters] = useValueState<PaymentRegister[]>([])
@@ -517,7 +519,7 @@ function ConsumableOrderPayPageContent({
         color: 'green',
         message: t('Оплату накладної створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося створити оплату накладної'))
     } finally {
@@ -531,7 +533,7 @@ function ConsumableOrderPayPageContent({
       position="right"
       size="wide"
       title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Оплата прибуткової накладної')}</span>}
-      onClose={() => navigate(returnPath, { replace: true })}
+      onClose={closeOverlay}
       footer={
         <Button
           color={CREATE_ACTION_COLOR}

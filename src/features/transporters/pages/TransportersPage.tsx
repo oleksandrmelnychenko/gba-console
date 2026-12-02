@@ -14,7 +14,13 @@ import {
 import { notifications } from '@mantine/notifications'
 import { Archive, Bus, CircleAlert, ExternalLink, Footprints, Plus, RefreshCw, RotateCcw, Save, Search, Upload } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
@@ -148,11 +154,17 @@ function TransportersPageContent({
   canEdit: boolean
 }) {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const [transporterTypes, setTransporterTypes] = useValueState<TransporterType[]>([])
-  const [selectedTypeNetId, setSelectedTypeNetId] = useValueState<string | null>(null)
+  const [selectedTypeNetId, setSelectedTypeNetId] = useValueState<string | null>(
+    () => initialSearchParams.get('type') || null,
+  )
   const [transporters, setTransporters] = useValueState<Transporter[]>([])
-  const [search, setSearch] = useValueState('')
-  const [statusFilter, setStatusFilter] = useValueState<TransporterStatusFilter>('active')
+  const [search, setSearch] = useValueState(() => initialSearchParams.get('q') || '')
+  const [statusFilter, setStatusFilter] = useValueState<TransporterStatusFilter>(() =>
+    readUrlEnumParam(initialSearchParams, 'status', ['active', 'all', 'archived'] as const, 'active'),
+  )
   const [error, setError] = useValueState<string | null>(null)
   const [isLoadingTypes, setLoadingTypes] = useValueState(true)
   const [isLoadingTransporters, setLoadingTransporters] = useValueState(false)
@@ -172,6 +184,18 @@ function TransportersPageContent({
     () => usableTransporterTypes.find((transporterType) => transporterType.NetUid === selectedTypeNetId) || null,
     [selectedTypeNetId, usableTransporterTypes],
   )
+  const defaultTypeNetId = usableTransporterTypes[0]?.NetUid || null
+
+  useUrlQuerySync({
+    type:
+      usableTransporterTypes.length === 0
+        ? selectedTypeNetId || null
+        : selectedTypeNetId && selectedTypeNetId !== defaultTypeNetId
+          ? selectedTypeNetId
+          : null,
+    q: search.trim() || null,
+    status: statusFilter !== 'active' ? statusFilter : null,
+  })
   const visibleTransporters = useMemo(
     () =>
       transporters.filter((transporter) => {

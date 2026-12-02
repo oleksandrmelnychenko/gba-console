@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import { apiRequest } from '../../../shared/api/apiClient'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -41,7 +42,7 @@ it.each([
     return []
   })
 
-  render(<MantineProvider><I18nProvider><NewUkraineSaleReturnPage /></I18nProvider></MantineProvider>)
+  render(<MemoryRouter><MantineProvider><I18nProvider><NewUkraineSaleReturnPage /></I18nProvider></MantineProvider></MemoryRouter>)
   fireEvent.click(screen.getByRole('button', { name: 'Створити' }))
   fireEvent.change(await screen.findByLabelText('Артикул'), { target: { value: vendorCode } })
   const row = within((await screen.findByText(invoice)).closest('tr')!)

@@ -10,6 +10,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Save, Trash2, X } from 'lucide-react'
 import { type FormEvent, useEffect } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -57,6 +58,7 @@ export function PaymentExpenseArticleFormPage() {
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || ARTICLES_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const isEditMode = Boolean(id)
   const [formState, setFormState] = useValueState<ArticleFormState>(() => createInitialFormState(isEditMode))
   const { article, deleteModalOpened, error, isDeleting, isLoading, isSaving, operationName } = formState
@@ -151,7 +153,7 @@ export function PaymentExpenseArticleFormPage() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -200,7 +202,7 @@ export function PaymentExpenseArticleFormPage() {
         color: 'green',
         message: isEditMode ? t('Статтю витрат оновлено') : t('Статтю витрат створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       setFormState((current) => ({
         ...current,
@@ -235,7 +237,7 @@ export function PaymentExpenseArticleFormPage() {
         color: 'green',
         message: t('Статтю витрат видалено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (deleteError) {
       setFormState((current) => ({
         ...current,

@@ -25,6 +25,7 @@ import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
+import { getBackgroundLocation, getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
@@ -121,15 +122,18 @@ export function ResalePage() {
   const navigate = useNavigate()
   const mutatedRef = useRef(false)
   const routeState = location.state as NewResaleRouteState | null
-  const hasBackground = Boolean(routeState?.backgroundLocation)
+  const hasBackground = Boolean(getBackgroundLocation(location))
   const returnPath = routeState?.returnPath || '/resales'
+  const closeOverlay = useCloseOverlay(returnPath)
   const close = () => {
     if (mutatedRef.current) {
-      navigate(returnPath, { replace: true, state: { mutated: true } satisfies ResalesRouteState })
+      navigate(getOverlayReturnTarget(location, returnPath).to, {
+        replace: true,
+        state: { mutated: true } satisfies ResalesRouteState,
+      })
       return
     }
-    if (hasBackground) navigate(-1)
-    else navigate('/resales', { replace: true })
+    closeOverlay()
   }
 
   return (

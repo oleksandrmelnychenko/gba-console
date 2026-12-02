@@ -13,8 +13,16 @@ import {
 } from '@mantine/core'
 import { CircleAlert, RefreshCw, RotateCcw } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlCsvParam,
+  readUrlDateParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { usePermissions } from '../../auth/usePermissions'
 import { getDocumentHref } from '../../../shared/url/getDocumentHref'
@@ -138,13 +146,39 @@ function OrganisationServicesPageContent() {
 
 function useOrganisationServicesPageModel() {
   const { t } = useI18n()
-  const [organizationSearch, setOrganizationSearch] = useValueState('')
+  const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const defaultDateFrom = useMemo(() => getDefaultDateFrom(), [])
+  const defaultDateTo = useMemo(() => getDefaultDateTo(), [])
+  const [organizationSearch, setOrganizationSearch] = useValueState(() => initialUrlParams.get('org') ?? '')
   const [organizationSearchState, setOrganizationSearchState] = useValueState<OrganizationSearchState>(EMPTY_ORGANIZATION_SEARCH_STATE)
   const [selectedOrganization, setSelectedOrganization] = useValueState<ServiceOrganization | null>(null)
-  const [selectedServiceTypes, setSelectedServiceTypes] = useValueState<string[]>([])
-  const [documentFilters, setDocumentFilters] = useValueState<DocumentFilter[]>([])
-  const [dateFrom, setDateFrom] = useValueState(getDefaultDateFrom)
-  const [dateTo, setDateTo] = useValueState(getDefaultDateTo)
+  const [selectedServiceTypes, setSelectedServiceTypes] = useValueState<string[]>(() =>
+    readUrlCsvParam(initialUrlParams, 'types'),
+  )
+  const [documentFilters, setDocumentFilters] = useValueState<DocumentFilter[]>(() =>
+    readUrlCsvParam(initialUrlParams, 'docs').filter(isDocumentFilter),
+  )
+  const [dateFrom, setDateFrom] = useValueState(() => readUrlDateParam(initialUrlParams, 'from', defaultDateFrom))
+  const [dateTo, setDateTo] = useValueState(() => readUrlDateParam(initialUrlParams, 'to', defaultDateTo))
+
+  const defaultSelectedServiceTypes = useMemo(
+    () => (selectedOrganization ? getDefaultServiceTypes(selectedOrganization).map(String) : []),
+    [selectedOrganization],
+  )
+  const hasCustomServiceTypes = selectedServiceTypes.length > 0 && (
+    !selectedOrganization
+    || selectedServiceTypes.length !== defaultSelectedServiceTypes.length
+    || selectedServiceTypes.some((type) => !defaultSelectedServiceTypes.includes(type))
+  )
+
+  useUrlQuerySync({
+    org: selectedOrganization?.Name?.trim() || organizationSearch.trim() || null,
+    types: hasCustomServiceTypes ? formatUrlCsvParam(selectedServiceTypes) : null,
+    docs: formatUrlCsvParam(documentFilters),
+    from: dateFrom !== defaultDateFrom || dateTo !== defaultDateTo ? dateFrom : null,
+    to: dateFrom !== defaultDateFrom || dateTo !== defaultDateTo ? dateTo : null,
+  })
   const [paymentTasks, setPaymentTasks] = useValueState<OrganizationPaymentTasks>(createEmptyPaymentTasks)
   const [lastSearchParams, setLastSearchParams] = useValueState<OrganizationPaymentTasksParams | null>(null)
   const [selectedServiceRow, setSelectedServiceRow] = useValueState<PaymentTaskRow | null>(null)

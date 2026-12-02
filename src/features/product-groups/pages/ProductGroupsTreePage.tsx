@@ -1,9 +1,11 @@
 import { Button, Alert, Group, Loader, Skeleton, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Folder, Folders, RefreshCw, RotateCcw, Search } from 'lucide-react'
-import { useEffect, useMemo, useReducer } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { ListTreeItem, ListTreeLayout } from '../../../shared/ui/tree/ListTreeLayout'
 import { TreeView, type TreeViewNode } from '../../../shared/ui/tree/TreeView'
@@ -40,11 +42,17 @@ function ProductGroupsTreePermissionDenied() {
 
 function ProductGroupsTreePageContent() {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const [groups, setGroups] = useValueState<ProductGroup[]>([])
   const [selectedNetUid, setSelectedNetUid] = useValueState<string | null>(null)
   const [detail, setDetail] = useValueState<ProductGroup | null>(null)
-  const [searchDraft, setSearchDraft] = useValueState('')
+  const [searchDraft, setSearchDraft] = useValueState(() => initialSearchParams.get('q') || '')
   const [searchValue] = useDebouncedValue(searchDraft.trim(), SEARCH_DEBOUNCE_MS)
+
+  useUrlQuerySync({
+    q: searchValue || null,
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [isDetailLoading, setDetailLoading] = useValueState(false)

@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import {
@@ -39,11 +40,13 @@ vi.mock('../../../shared/ui/paginator/Paginator', () => ({
 
 function renderPage() {
   return render(
-    <MantineProvider env="test">
-      <I18nProvider>
-        <ProductAvailabilitiesPage />
-      </I18nProvider>
-    </MantineProvider>,
+    <MemoryRouter>
+      <MantineProvider env="test">
+        <I18nProvider>
+          <ProductAvailabilitiesPage />
+        </I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>,
   )
 }
 

@@ -4,6 +4,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Save, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useReducer } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -50,6 +51,7 @@ export function CurrencyConvertorFormPage() {
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || CONVERTORS_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const isEditMode = Boolean(id)
   const [pageState, dispatchPageState] = useReducer(
     currencyTraderFormPageReducer,
@@ -126,7 +128,7 @@ export function CurrencyConvertorFormPage() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -155,7 +157,7 @@ export function CurrencyConvertorFormPage() {
         color: 'green',
         message: isEditMode ? t('Валютного трейдера оновлено') : t('Валютного трейдера створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       dispatchPageState({
         error: saveError instanceof Error ? saveError.message : t('Не вдалося зберегти валютного трейдера'),
@@ -179,7 +181,7 @@ export function CurrencyConvertorFormPage() {
     try {
       await deleteCurrencyTrader(trader.NetUid)
       notifications.show({ color: 'green', message: t('Валютного трейдера видалено') })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (deleteError) {
       dispatchPageState({
         error: deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити валютного трейдера'),

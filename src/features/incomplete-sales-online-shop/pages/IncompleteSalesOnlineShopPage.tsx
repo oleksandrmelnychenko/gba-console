@@ -19,8 +19,15 @@ import { AppModal, AppModalFooter } from "../../../shared/ui/AppModal"
 import { notifications } from '@mantine/notifications'
 import { Check, CircleAlert, Receipt, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlBooleanParam,
+  readUrlDateParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { useAuth } from '../../auth/useAuth'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -114,14 +121,32 @@ const STATUS_COLORS: Record<IncompleteSalesOnlineShopStatus, string> = {
 function useIncompleteSalesOnlineShopPageModel() {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultDraft] = useState<FilterDraft>(createDefaultFilterDraft)
+  const [urlInitialDraft] = useState<FilterDraft>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', defaultDraft.from),
+    isAccepted: readUrlBooleanParam(initialSearchParams, 'accepted', false),
+    number: initialSearchParams.get('q') || '',
+    to: readUrlDateParam(initialSearchParams, 'to', defaultDraft.to),
+  }))
   const { user } = useAuth()
   const { can } = usePermissions()
   const canOpenClientSales = can(PermissionKeys.OnlineShopClients.Page.View)
   const canAssignToSelf = can(PermissionKeys.IncompleteSalesOnlineShop.Sale.AssignToSelf)
   const canMarkCompleted = can(PermissionKeys.IncompleteSalesOnlineShop.Sale.MarkCompleted)
   const [sales, setSales] = useValueState<IncompleteSalesOnlineShopItem[]>([])
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(createDefaultFilterDraft)
-  const [activeFilters, setActiveFilters] = useValueState<IncompleteSalesOnlineShopFilter>(() => toIncompleteSalesFilter(createDefaultFilterDraft()))
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialDraft)
+  const [activeFilters, setActiveFilters] = useValueState<IncompleteSalesOnlineShopFilter>(() =>
+    toIncompleteSalesFilter(urlInitialDraft),
+  )
+
+  useUrlQuerySync({
+    from: activeFilters.from && activeFilters.from !== defaultDraft.from ? activeFilters.from : null,
+    to: activeFilters.to && activeFilters.to !== defaultDraft.to ? activeFilters.to : null,
+    q: activeFilters.number || null,
+    accepted: activeFilters.isAccepted ? '1' : null,
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [detailError, setDetailError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
@@ -225,8 +250,6 @@ function useIncompleteSalesOnlineShopPageModel() {
   }
 
   function resetFilters() {
-    const defaultDraft = createDefaultFilterDraft()
-
     closeDetail()
     setFilterDraft(defaultDraft)
     setActiveFilters(toIncompleteSalesFilter(defaultDraft))

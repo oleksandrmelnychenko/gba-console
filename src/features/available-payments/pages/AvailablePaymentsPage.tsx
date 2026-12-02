@@ -14,9 +14,15 @@ import {
 } from '@mantine/core'
 import { CircleAlert, ListTree, RotateCcw, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { formatDateInputForQuery, formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
@@ -38,6 +44,7 @@ import {
 } from '../models/availablePaymentSelection'
 import {
   isOutcomePaymentTasksMode,
+  parseAccountingType,
   parseAvailablePaymentsAccountingType,
 } from '../models/availablePaymentsSearchParams'
 import { buildTaskModels } from '../models/paymentTaskModelMapper'
@@ -95,21 +102,31 @@ const amountFormatter = new Intl.NumberFormat('uk-UA', {
 function useAvailablePaymentsPageModel() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => getDateShiftedByDays(-30))
+  const [defaultToDate] = useState(() => getDateShiftedByDays(30))
   const isOutcomeMode = isOutcomePaymentTasksMode(searchParams)
   const onlyAvailableForPayment = isOutcomeMode
   const initialAccountingType = parseAvailablePaymentsAccountingType(searchParams)
   const initialFilters = useMemo<FilterDraft>(
     () => ({
-      from: getDateShiftedByDays(-30),
+      from: defaultFromDate,
       organizationNetId: '',
-      to: getDateShiftedByDays(30),
+      to: defaultToDate,
       type: initialAccountingType,
     }),
-    [initialAccountingType],
+    [defaultFromDate, defaultToDate, initialAccountingType],
   )
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const [urlInitialFilters] = useState<FilterDraft>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', defaultFromDate),
+    organizationNetId: initialSearchParams.get('org') || '',
+    to: readUrlDateParam(initialSearchParams, 'to', defaultToDate),
+    type: parseAccountingType(initialSearchParams.get('accType')) ?? initialAccountingType,
+  }))
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(urlInitialFilters)
   const [groups, setGroups] = useValueState<GroupedPaymentTask[]>([])
   const [priceTotals, setPriceTotals] = useValueState<PriceTotal[]>([])
   const [totalGrossPrice, setTotalGrossPrice] = useValueState(0)
@@ -124,7 +141,7 @@ function useAvailablePaymentsPageModel() {
   const [confirmCloseDetailOpen, setConfirmCloseDetailOpen] = useValueState(false)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGE_SIZE)
   const [hasMore, setHasMore] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
@@ -132,8 +149,23 @@ function useAvailablePaymentsPageModel() {
   const markedTaskIds = useMemo(() => markedModels.map((model) => model.id), [markedModels])
   const hasPendingFiles = useMemo(() => Object.values(filesByTaskId).some((files) => files.length > 0), [filesByTaskId])
   const hasPendingChanges = hasPendingFiles
+  const modeScopeKey = `${onlyAvailableForPayment}:${initialAccountingType}`
+  const prevModeScopeRef = useRef(modeScopeKey)
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    org: activeFilters.organizationNetId || null,
+    accType: activeFilters.type !== initialAccountingType ? String(activeFilters.type) : null,
+    page: page > 1 ? String(page) : null,
+  })
 
   useEffect(() => {
+    if (prevModeScopeRef.current === modeScopeKey) {
+      return
+    }
+
+    prevModeScopeRef.current = modeScopeKey
     setFilterDraft(initialFilters)
     setActiveFilters(initialFilters)
     setSelectedGroup(null)
@@ -142,6 +174,7 @@ function useAvailablePaymentsPageModel() {
     setPage(1)
   }, [
     initialFilters,
+    modeScopeKey,
     onlyAvailableForPayment,
     setActiveFilters,
     setFilesByTaskId,

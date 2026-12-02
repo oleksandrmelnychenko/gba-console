@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { renderWithMantine } from '../../../test/renderWithMantine'
@@ -129,9 +130,11 @@ describe('SalesDebtorsPage debt currency', () => {
 
   it('shows every debt currency next to the euro equivalent in the grid and the footer', async () => {
     renderWithMantine(
-      <I18nProvider>
-        <SalesDebtorsPage />
-      </I18nProvider>,
+      <MemoryRouter>
+        <I18nProvider>
+          <SalesDebtorsPage />
+        </I18nProvider>
+      </MemoryRouter>,
     )
 
     const row = await screen.findByTestId('row-0')
@@ -161,9 +164,11 @@ describe('SalesDebtorsPage debt currency', () => {
 
   it('shows the same currency and euro amounts in the client drill-down', async () => {
     renderWithMantine(
-      <I18nProvider>
-        <SalesDebtorsPage />
-      </I18nProvider>,
+      <MemoryRouter>
+        <I18nProvider>
+          <SalesDebtorsPage />
+        </I18nProvider>
+      </MemoryRouter>,
     )
 
     fireEvent.click(await screen.findByTestId('row-0'))
@@ -201,7 +206,7 @@ describe('SalesDebtorsPage debt currency', () => {
       TotalInEuro: null, OverdueInEuro: 0, CreditBalanceEuro: null,
       Currencies: [{ CurrencyCode: 'UAH', Total: 100, TotalInEuro: null, CreditBalance: 25, CreditBalanceEuro: null }],
     })
-    renderWithMantine(<I18nProvider><SalesDebtorsPage /></I18nProvider>)
+    renderWithMantine(<MemoryRouter><I18nProvider><SalesDebtorsPage /></I18nProvider></MemoryRouter>)
     const row = await screen.findByTestId('row-0')
     expect(text(row.querySelector('[data-column="remainderDebt"]')!)).toBe('Не визначеноEUR')
     expect(text(row.querySelector('[data-column="overdueDebt"]')!)).toBe(`${money.format(0)}EUR`)
@@ -250,7 +255,7 @@ describe('SalesDebtorsPage debt currency', () => {
       Id: 2, Agreement: { Currency: { Code: 'UAH' } },
       Debt: { Days: 38, Total: 4389.78, EuroTotal: 85.41, OverdueTotal: 0, OverdueEuroTotal: 0, Advance: 154.2, AdvanceEuro: 3, NetBalance: 4235.58, NetBalanceEuro: 82.41, EuroRate: 51.4, EuroRateDate: '2026-10-26T00:00:00' },
     }])
-    renderWithMantine(<I18nProvider><SalesDebtorsPage /></I18nProvider>)
+    renderWithMantine(<MemoryRouter><I18nProvider><SalesDebtorsPage /></I18nProvider></MemoryRouter>)
     const row = await screen.findByTestId('row-0')
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
     expect(headers).toEqual(expect.arrayContaining(['Аванс', 'Сальдо']))
@@ -290,7 +295,7 @@ describe('SalesDebtorsPage debt currency', () => {
     })
     vi.mocked(getDebtorDebtTotal).mockResolvedValue({ Aging, TotalInEuro: null, OverdueInEuro: null, Currencies: [{ CurrencyCode: 'USD', Total: 100, Overdue: null, Aging }] })
     vi.mocked(getDebtorGroupedDebts).mockResolvedValue([{ Id: 1, Agreement: { Currency: { Code: 'USD' } }, Debt: { Aging, Days: null, Total: 100, EuroTotal: null, OverdueTotal: null, OverdueEuroTotal: null } }])
-    renderWithMantine(<I18nProvider><SalesDebtorsPage /></I18nProvider>)
+    renderWithMantine(<MemoryRouter><I18nProvider><SalesDebtorsPage /></I18nProvider></MemoryRouter>)
     const row = await screen.findByTestId('row-0')
     expect(screen.getByText('Борг до 27.10.2026')).toBeTruthy()
     expect(within(row).getByTitle('Підтверджена дата боргу відсутня').textContent).toBe('Дата не визначена')

@@ -16,6 +16,12 @@ import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavi
 import { SYNC_DATA_RANGE_START, formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -72,11 +78,21 @@ const EMPTY_ACT_PROVIDING_SERVICES_LOAD_STATE: ActProvidingServicesLoadState = {
 
 function useActProvidingServicesPageModel() {
   const { t } = useI18n()
+  const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const defaultFilters = useMemo(() => getDefaultFilters(), [])
   const [loadState, setLoadState] = useValueState<ActProvidingServicesLoadState>(EMPTY_ACT_PROVIDING_SERVICES_LOAD_STATE)
-  const [dateFrom, setDateFrom] = useValueState(defaultFilters.from)
-  const [dateTo, setDateTo] = useValueState(defaultFilters.to)
-  const [page, setPage] = useValueState(1)
+  const [dateFrom, setDateFrom] = useValueState(() => readUrlDateParam(initialUrlParams, 'from', defaultFilters.from))
+  const [dateTo, setDateTo] = useValueState(() => readUrlDateParam(initialUrlParams, 'to', defaultFilters.to))
+  const [searchValue, setSearchValue] = useValueState(() => initialUrlParams.get('q') ?? '')
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: dateFrom !== defaultFilters.from || dateTo !== defaultFilters.to ? dateFrom : null,
+    to: dateFrom !== defaultFilters.from || dateTo !== defaultFilters.to ? dateTo : null,
+    q: searchValue.trim() || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [selectedRow, setSelectedRow] = useValueState<ActProvidingServiceRow | null>(null)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
@@ -180,10 +196,12 @@ function useActProvidingServicesPageModel() {
     openSelectedRow,
     reload,
     resetFilters,
+    searchValue,
     setDateFrom,
     setDateTo,
     setPage,
     setPageSize,
+    setSearchValue,
   }
 }
 
@@ -229,13 +247,14 @@ function ActProvidingServicesPageView({ model }: { model: ReturnType<typeof useA
     openSelectedRow,
     reload,
     resetFilters,
+    searchValue,
     setDateFrom,
     setDateTo,
     setPage,
     setPageSize,
+    setSearchValue,
   } = model
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
-  const [searchValue, setSearchValue] = useValueState('')
   const filteredRows = useMemo(() => filterActRows(rows, searchValue), [rows, searchValue])
   const columns = useMemo<DataTableColumn<ActProvidingServiceRow>[]>(
     () => [

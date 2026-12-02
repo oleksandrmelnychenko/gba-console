@@ -32,6 +32,7 @@ import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/Page
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import { DataTableDensityToggle } from '../../../shared/ui/data-table/DataTableDensityToggle'
@@ -139,8 +140,9 @@ function ConsumableStoragesPageContent() {
   const { hasPermission } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [storages, setStorages] = useValueState<ConsumablesStorage[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
+  const [searchValue, setSearchValue] = useValueState(() => initialUrlParams.get('q') ?? '')
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
@@ -152,6 +154,10 @@ function ConsumableStoragesPageContent() {
   const normalizedSearchValue = debouncedSearchValue.trim()
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const isTableBusy = isLoading || isSearchSettling
+
+  useUrlQuerySync({
+    q: normalizedSearchValue || null,
+  })
   const visibleStorages = useMemo(
     () => filterConsumableStorages(storages, normalizedSearchValue),
     [normalizedSearchValue, storages],

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -66,8 +67,10 @@ function PaymentCashflowArticlesPageContent({ inSharedShell = false }: PaymentCa
   const { hasPermission } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const searchQueryParam = inSharedShell ? 'cashflowQ' : 'q'
   const [articles, setArticles] = useValueState<PaymentCashflowArticle[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
+  const [searchValue, setSearchValue] = useValueState(() => initialUrlParams.get(searchQueryParam) ?? '')
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
@@ -77,6 +80,10 @@ function PaymentCashflowArticlesPageContent({ inSharedShell = false }: PaymentCa
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const isTableBusy = isLoading || isSearchSettling
   const canCreate = hasPermission(PERMISSION_CREATE_CASHFLOW_ARTICLE)
+
+  useUrlQuerySync({
+    [searchQueryParam]: normalizedSearchValue || null,
+  })
 
   const openArticle = useCallback(
     (article: PaymentCashflowArticle) => {

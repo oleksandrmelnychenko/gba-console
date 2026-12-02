@@ -16,6 +16,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatDateInputForQuery, formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, readUrlDateParam, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -110,8 +111,16 @@ function CompanyCarRoadListsPageContent() {
   const returnPath = locationState?.returnPath || COMPANY_CARS_PATH
   const [loadState, dispatchLoadState] = useReducer(roadListsReducer, initialRoadListsState)
   const { companyCar, error, isLoading, roadLists } = loadState
-  const [fromDate, setFromDate] = useValueState(() => shiftDay(-DEFAULT_LOOKBACK_DAYS))
-  const [toDate, setToDate] = useValueState(() => formatLocalDate(new Date()))
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const defaultFromDate = useMemo(() => shiftDay(-DEFAULT_LOOKBACK_DAYS), [])
+  const defaultToDate = useMemo(() => formatLocalDate(new Date()), [])
+  const [fromDate, setFromDate] = useValueState(() => readUrlDateParam(initialUrlParams, 'from', defaultFromDate))
+  const [toDate, setToDate] = useValueState(() => readUrlDateParam(initialUrlParams, 'to', defaultToDate))
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate || toDate !== defaultToDate ? fromDate : null,
+    to: fromDate !== defaultFromDate || toDate !== defaultToDate ? toDate : null,
+  })
   const [isFormOpen, setFormOpen] = useValueState(false)
   const [editTarget, setEditTarget] = useValueState<CompanyCarRoadList | null>(null)
   const [deleteTarget, setDeleteTarget] = useValueState<CompanyCarRoadList | null>(null)

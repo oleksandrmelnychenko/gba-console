@@ -18,6 +18,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useReducer, useState }
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { PermissionGate } from '../../auth/components/PermissionGate'
@@ -79,12 +80,17 @@ function ProductGroupsPageContent() {
   const canOpenDetails = can(PermissionKeys.ProductGroups.Group.OpenDetails)
   const navigate = useNavigate()
   const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const [productGroups, setProductGroups] = useValueState<ProductGroup[]>([])
   const [rootGroups, setRootGroups] = useValueState<ProductGroup[]>([])
   const [createDraft, setCreateDraft] = useValueState<ProductGroup>(() => createEmptyProductGroup())
   const [selectedRootNetUid, setSelectedRootNetUid] = useValueState<string | null>(null)
-  const [searchDraft, setSearchDraft] = useValueState('')
+  const [searchDraft, setSearchDraft] = useValueState(() => initialSearchParams.get('q') || '')
   const [searchValue] = useDebouncedValue(searchDraft.trim(), PRODUCT_GROUP_SEARCH_DEBOUNCE_MS)
+
+  useUrlQuerySync({
+    q: searchValue || null,
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [createError, setCreateError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)

@@ -23,6 +23,13 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useLocation } from 'react-router-dom'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { IncomeCashflowShopDrawer } from '../../income-cashflows/pages/IncomeCashflowShopFormPage'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -91,11 +98,27 @@ const priceFormatter = new Intl.NumberFormat('uk-UA', { minimumFractionDigits: 2
 function usePaymentOnlineShopModel() {
   const { t } = useI18n()
   const { hasPermission, user } = useAuth()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [urlInitialFilters] = useState<PaymentShopFilters>(() => ({
+    phoneNumber: initialSearchParams.get('phone') || '',
+    saleDateFrom: readUrlDateParam(initialSearchParams, 'from', ''),
+    saleDateTo: readUrlDateParam(initialSearchParams, 'to', ''),
+    saleNumber: initialSearchParams.get('q') || '',
+  }))
   const [incomeOrderParams, setIncomeOrderParams] = useState<URLSearchParams | null>(null)
-  const [filterDraft, setFilterDraft] = useValueState<PaymentShopFilters>(EMPTY_FILTERS)
-  const [activeFilters, setActiveFilters] = useValueState<PaymentShopFilters>(EMPTY_FILTERS)
+  const [filterDraft, setFilterDraft] = useValueState<PaymentShopFilters>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useValueState<PaymentShopFilters>(urlInitialFilters)
   const [items, setItems] = useValueState<PaymentShopItem[]>([])
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: activeFilters.saleDateFrom || null,
+    to: activeFilters.saleDateTo || null,
+    q: activeFilters.saleNumber.trim() || null,
+    phone: activeFilters.phoneNumber.trim() || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [totalRowsQty, setTotalRowsQty] = useValueState(0)
   const [selectedItem, setSelectedItem] = useValueState<PaymentShopItem | null>(null)

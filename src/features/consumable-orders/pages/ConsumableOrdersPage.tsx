@@ -18,6 +18,12 @@ import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DocumentDetailLayout, DocumentDetailSummary, DocumentDetailMetric, DocumentDetailSection, DocumentDetailRow } from '../../../shared/ui/document-detail/DocumentDetail'
 import { AppModal } from '../../../shared/ui/AppModal'
@@ -88,11 +94,14 @@ export function ConsumableOrdersPage() {
   const canCreateOrder = hasPermission(CONSUMABLE_ORDER_CREATE_PERMISSION)
   const canEditOrder = hasPermission(CONSUMABLE_ORDER_EDIT_PERMISSION)
   const canPayOrder = hasPermission(CONSUMABLE_ORDER_PAY_PERMISSION)
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const defaultFromDate = useMemo(() => shiftDate(-DEFAULT_LOOKBACK_DAYS), [])
+  const defaultToDate = useMemo(() => formatLocalDate(new Date()), [])
   const [orders, setOrders] = useValueState<ConsumablesOrder[]>([])
-  const [fromDate, setFromDate] = useValueState(() => shiftDate(-DEFAULT_LOOKBACK_DAYS))
-  const [toDate, setToDate] = useValueState(() => formatLocalDate(new Date()))
-  const [searchValue, setSearchValue] = useValueState('')
-  const [page, setPage] = useValueState(1)
+  const [fromDate, setFromDate] = useValueState(() => readUrlDateParam(initialUrlParams, 'from', defaultFromDate))
+  const [toDate, setToDate] = useValueState(() => readUrlDateParam(initialUrlParams, 'to', defaultToDate))
+  const [searchValue, setSearchValue] = useValueState(() => initialUrlParams.get('q') ?? '')
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [totalOrders, setTotalOrders] = useValueState<number | undefined>(undefined)
   const [error, setError] = useValueState<string | null>(null)
@@ -170,9 +179,14 @@ export function ConsumableOrdersPage() {
   const totalPages = typeof totalOrders === 'number'
     ? Math.max(1, Math.ceil(totalOrders / pageSize))
     : page + (canMoveForward ? 1 : 0)
-  const defaultFromDate = shiftDate(-DEFAULT_LOOKBACK_DAYS)
-  const defaultToDate = formatLocalDate(new Date())
   const hasActiveFilters = Boolean(searchValue.trim()) || fromDate !== defaultFromDate || toDate !== defaultToDate
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate || toDate !== defaultToDate ? fromDate : null,
+    to: fromDate !== defaultFromDate || toDate !== defaultToDate ? toDate : null,
+    q: normalizedSearchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
 
   useEffect(() => {
     if (typeof totalOrders === 'number' && page > totalPages) {

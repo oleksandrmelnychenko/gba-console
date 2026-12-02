@@ -1,6 +1,7 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import type { DataTableProps } from '../../../shared/ui/data-table/types'
@@ -76,7 +77,7 @@ describe('Supplier return register valuation', () => {
     { total: 0, display: '0,00' },
   ])('keeps $display in the register and loaded detail without losing the product', async ({ total, display }) => {
     vi.mocked(getSupplyReturns).mockResolvedValue({ items: [createReturn(total)], totalQty: 1 })
-    render(<MantineProvider><I18nProvider><SupplyReturnsPage /></I18nProvider></MantineProvider>)
+    render(<MemoryRouter><MantineProvider><I18nProvider><SupplyReturnsPage /></I18nProvider></MantineProvider></MemoryRouter>)
 
     const number = await screen.findByText('К0000000002')
     const row = number.closest('tr')!

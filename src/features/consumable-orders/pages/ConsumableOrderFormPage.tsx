@@ -19,6 +19,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, FileText, Plus, Save, Upload, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { formatLocalDate } from '../../../shared/date/dateTime'
@@ -140,6 +141,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || ORDERS_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const isEditMode = Boolean(id)
   const [order, setOrder] = useValueState<ConsumablesOrder>(() => createEmptyOrder())
   const [form, setForm] = useValueState<FormState>(() => createEmptyForm())
@@ -400,7 +402,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   function handleSupplierSearchChange(value: string) {
@@ -734,7 +736,7 @@ function ConsumableOrderFormPageContent({ canMutate }: { canMutate: boolean }) {
         color: 'green',
         message: isEditMode ? t('Прибуткову накладну оновлено') : t('Прибуткову накладну створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося зберегти прибуткову накладну'))
     } finally {

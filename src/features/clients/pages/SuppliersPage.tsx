@@ -28,6 +28,7 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRed
 import { SupplierPassport } from '../components/SupplierPassport'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import {
@@ -153,6 +154,10 @@ const SUPPLIER_TABLE_DEFAULT_LAYOUT = {
 type ActiveFilter = 'all' | 'active' | 'inactive'
 type SupplierAction = 'active' | 'export' | null
 
+function parseSupplierActiveFilter(value: string | null): ActiveFilter {
+  return value === 'active' || value === 'inactive' ? value : 'all'
+}
+
 const DEFAULT_SUPPLIER_SEARCH_FIELD_OPTIONS = [
   { value: SUPPLIER_SEARCH_SQL, label: 'Код або назва' },
   { value: 'Client.FullName', label: 'Повна назва' },
@@ -230,9 +235,12 @@ function useSuppliersPageModel(permissions: SupplierPermissions) {
   const [passportSupplier, setPassportSupplier] = useValueState<Client | null>(null)
   const [page, setPage] = useValueState(1)
   const [pageSize, setPageSize] = useValueState(readSupplierTablePageSize)
-  const [activeFilter, setActiveFilter] = useValueState<ActiveFilter>('all')
-  const [searchField, setSearchField] = useValueState(SUPPLIER_SEARCH_SQL)
-  const [searchValue, setSearchValue] = useValueState('')
+  const [initialQuery] = useState(() => readInitialUrlSearchParams(location))
+  const [activeFilter, setActiveFilter] = useValueState<ActiveFilter>(() =>
+    parseSupplierActiveFilter(initialQuery.get('status')),
+  )
+  const [searchField, setSearchField] = useValueState(() => initialQuery.get('field') || SUPPLIER_SEARCH_SQL)
+  const [searchValue, setSearchValue] = useValueState(() => initialQuery.get('q') || '')
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SUPPLIER_SEARCH_DEBOUNCE_MS)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const offset = (page - 1) * pageSize
@@ -245,10 +253,10 @@ function useSuppliersPageModel(permissions: SupplierPermissions) {
   const active = activeFilter === 'all' ? null : activeFilter === 'active'
   const searchFieldOptions = useMemo(() => buildSupplierSearchFieldOptions(supplierFilterItems), [supplierFilterItems])
   useEffect(() => {
-    if (!searchFieldOptions.some((option) => option.value === searchField)) {
+    if (supplierFilterItems.length > 0 && !searchFieldOptions.some((option) => option.value === searchField)) {
       setSearchField(SUPPLIER_SEARCH_SQL)
     }
-  }, [searchField, searchFieldOptions, setSearchField])
+  }, [searchField, searchFieldOptions, setSearchField, supplierFilterItems.length])
   const selectedFilterItem = useMemo(
     () => supplierFilterItems.find((filterItem) => filterItem.SQL === searchField),
     [searchField, supplierFilterItems],
@@ -256,6 +264,12 @@ function useSuppliersPageModel(permissions: SupplierPermissions) {
   const normalizedSearchValue = debouncedSearchValue.trim()
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const isTableBusy = isLoading || isRefreshing || isSearchSettling
+
+  useUrlQuerySync({
+    q: normalizedSearchValue || null,
+    field: searchField !== SUPPLIER_SEARCH_SQL ? searchField : null,
+    status: activeFilter !== 'all' ? activeFilter : null,
+  })
   const searchParams = useMemo(
     () => ({
       active,

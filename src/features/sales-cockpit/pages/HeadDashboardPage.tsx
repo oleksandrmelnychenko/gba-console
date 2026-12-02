@@ -11,11 +11,16 @@ import {
 } from '@mantine/core'
 import { Info, Map, RefreshCw, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../shared/api/apiClient'
 import { TableChip, type TableChipTone } from '../../../shared/ui/TableChip'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AiHistoryLineageNote } from '../../../shared/ai/AiHistoryLineageNote'
 import { hasAiHistoryLineage } from '../../../shared/ai/aiHistoryLineage'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -88,9 +93,18 @@ export function HeadDashboardPage() {
 function HeadDashboardPageContent() {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const [team, setTeam] = useValueState<HeadTeam>(EMPTY_TEAM)
   const [escalated, setEscalated] = useState<EscalatedResponse | null>(null)
-  const [selectedManagerId, setSelectedManagerId] = useState<number | null>(null)
+  const [selectedManagerId, setSelectedManagerId] = useState<number | null>(() => {
+    const parsed = readUrlPositiveIntParam(initialSearchParams, 'manager', 0)
+    return parsed > 0 ? parsed : null
+  })
+
+  useUrlQuerySync({
+    manager: selectedManagerId !== null && selectedManagerId > 0 ? String(selectedManagerId) : null,
+  })
   const [teamError, setTeamError] = useState<BlockError | null>(null)
   const [escalatedError, setEscalatedError] = useState<BlockError | null>(null)
   const [forbidden, setForbidden] = useState(false)

@@ -22,6 +22,12 @@ import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -95,6 +101,7 @@ function SupplierOrganizationsPageContent() {
   const { can } = usePermissions()
   const navigate = useNavigate()
   const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const canExport = can(PermissionKeys.SupplierOrganizations.Document.Export)
   const canOpenActions =
     can(PermissionKeys.SupplierOrganizations.Settlements.Open)
@@ -110,21 +117,28 @@ function SupplierOrganizationsPageContent() {
   }
 
   const [organizations, setOrganizations] = useValueState<SupplyOrganization[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
-  const [dateFrom, setDateFrom] = useValueState('')
-  const [dateTo, setDateTo] = useValueState('')
+  const [searchValue, setSearchValue] = useValueState(() => initialUrlParams.get('q') ?? '')
+  const [dateFrom, setDateFrom] = useValueState(() => readUrlDateParam(initialUrlParams, 'from', ''))
+  const [dateTo, setDateTo] = useValueState(() => readUrlDateParam(initialUrlParams, 'to', ''))
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(false)
   const [hasMore, setHasMore] = useValueState(false)
   const [isExporting, setExporting, tryStartExporting] = useBusyState()
   const [downloadDocument, setDownloadDocument] = useValueState<SupplyOrganizationDocumentExport | null>(null)
   const [selectedOrganization, setSelectedOrganization] = useValueState<SupplyOrganization | null>(null)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(SUPPLIER_ORGANIZATIONS_PAGE_SIZE)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const requestRef = useRef(0)
   const filterError = getDateFilterError(dateFrom, dateTo)
   const dateFilters = useMemo(() => ({ from: dateFrom || undefined, to: dateTo || undefined }), [dateFrom, dateTo])
+
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+    from: dateFrom || null,
+    to: dateTo || null,
+    page: page > 1 ? String(page) : null,
+  })
   const columns = useSupplierOrganizationColumns()
 
   useEffect(() => {

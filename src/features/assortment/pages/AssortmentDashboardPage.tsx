@@ -18,7 +18,15 @@ import {
 } from '@mantine/core'
 import { CircleAlert, MapPin, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlBooleanParam,
+  readUrlDateParam,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AiHistoryLineageNote } from '../../../shared/ai/AiHistoryLineageNote'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -383,13 +391,49 @@ export function AssortmentDashboardPage() {
 
 function AssortmentDashboardPageContent() {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const [overview, setOverview] = useValueState<AssortmentOverview | null>(null)
   const [rows, setRows] = useValueState<AssortmentRow[]>([])
   const [stock, setStock] = useValueState<AssortmentStock | null>(null)
   const [margin, setMargin] = useValueState<AssortmentMargin | null>(null)
   const [returns, setReturns] = useValueState<AssortmentReturns | null>(null)
   const [regions, setRegions] = useValueState<AssortmentRegions | null>(null)
-  const [filters, setFilters] = useValueState<AssortmentHealthParams>(DEFAULT_ASSORTMENT_FILTERS)
+  const [filters, setFilters] = useValueState<AssortmentHealthParams>(() => {
+    const asOfDate = readUrlDateParam(initialSearchParams, 'date', '')
+    const regionRaw = initialSearchParams.get('region')
+    const parsedRegion = regionRaw !== null && regionRaw.trim() !== '' ? Number(regionRaw) : NaN
+    const regionId = Number.isInteger(parsedRegion) && parsedRegion >= 0 ? parsedRegion : undefined
+    const windowStr = readUrlEnumParam(initialSearchParams, 'window', ['90', '180', '365'] as const, '365')
+    const regionWindowDays = Number(windowStr)
+    const sort = readUrlEnumParam(
+      initialSearchParams,
+      'sort',
+      ['health_asc', 'frozen_eur', 'revenue', 'regional_revenue', 'regional_units'] as const,
+      'health_asc',
+    )
+    const stockedOnly = readUrlBooleanParam(initialSearchParams, 'stocked', true)
+
+    return {
+      ...DEFAULT_ASSORTMENT_FILTERS,
+      ...(asOfDate ? { asOfDate } : {}),
+      ...(regionId !== undefined ? { regionId } : {}),
+      regionWindowDays,
+      sort,
+      stockedOnly,
+    }
+  })
+
+  useUrlQuerySync({
+    date: filters.asOfDate || null,
+    region: filters.regionId !== undefined ? String(filters.regionId) : null,
+    window:
+      filters.regionWindowDays && filters.regionWindowDays !== REGION_WINDOW_DAYS
+        ? String(filters.regionWindowDays)
+        : null,
+    sort: filters.sort && filters.sort !== DEFAULT_ASSORTMENT_FILTERS.sort ? filters.sort : null,
+    stocked: filters.stockedOnly === false ? '0' : null,
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState<boolean>(true)
   const [selectedProductId, setSelectedProductId] = useValueState<number | null>(null)

@@ -16,7 +16,16 @@ import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
 import { CircleAlert, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlCsvParam,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -61,16 +70,23 @@ const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
 function useProductHistoryPageModel() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultDateTo] = useState(getDefaultDateTo)
   const canExport = can(PermissionKeys.ProductHistory.Document.Export)
   const [historyItems, setHistoryItems] = useValueState<ProductHistoryItem[]>([])
   const [storages, setStorages] = useValueState<ProductHistoryStorage[]>([])
-  const [selectedStorageIds, setSelectedStorageIds] = useValueState<string[]>([])
-  const [dateTo, setDateTo] = useValueState(getDefaultDateTo)
-  const [searchDraft, setSearchDraft] = useValueState('')
+  const [selectedStorageIds, setSelectedStorageIds] = useValueState<string[]>(() =>
+    readUrlCsvParam(initialSearchParams, 'storages'),
+  )
+  const [dateTo, setDateTo] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', defaultDateTo),
+  )
+  const [searchDraft, setSearchDraft] = useValueState(() => initialSearchParams.get('q') || '')
   const [debouncedSearchDraft] = useDebouncedValue(searchDraft, SEARCH_DEBOUNCE_MS)
   const searchValue = debouncedSearchDraft.trim()
   const [total, setTotal] = useValueState<number | undefined>(undefined)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [error, setError] = useValueState<string | null>(null)
   const [downloadDocument, setDownloadDocument] = useValueState<ProductHistoryExportDocument | null>(null)
@@ -84,6 +100,23 @@ function useProductHistoryPageModel() {
   const filterError = getFilterError(dateTo, selectedStorageIds)
   const selectedStorageIdNumbers = useMemo(() => parseStorageIds(selectedStorageIds), [selectedStorageIds])
   const storageOptions = useMemo(() => buildStorageOptions(storages), [storages])
+  const allStorageIds = useMemo(() => storageOptions.map((option) => option.value), [storageOptions])
+  const isAllStoragesSelected =
+    allStorageIds.length > 0 &&
+    selectedStorageIds.length === allStorageIds.length &&
+    allStorageIds.every((id) => selectedStorageIds.includes(id))
+
+  useUrlQuerySync({
+    storages:
+      storages.length === 0
+        ? formatUrlCsvParam(selectedStorageIds)
+        : isAllStoragesSelected
+          ? null
+          : formatUrlCsvParam(selectedStorageIds),
+    to: dateTo !== defaultDateTo ? dateTo : null,
+    q: searchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
   const canMoveForward = typeof total === 'number' ? page * pageSize < total : historyItems.length === pageSize
   const columns = useProductHistoryColumns(selectedStorageIdNumbers)
   const toolbarLeft = useMemo(
@@ -226,7 +259,7 @@ function useProductHistoryPageModel() {
 
   function resetFilters() {
     setPage(1)
-    setDateTo(getDefaultDateTo())
+    setDateTo(defaultDateTo)
     setSearchDraft('')
     setSelectedStorageIds(storageOptions.map((option) => option.value))
   }

@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useMemo, useReducer, useRef } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -454,7 +455,8 @@ function PaymentAccountFormPageContent() {
       return
     }
 
-    navigate(returnPath, { replace: true, state: hasMutatedRef.current ? { mutated: true } : null })
+    const returnTarget = getOverlayReturnTarget(routeLocation, returnPath)
+    navigate(returnTarget.to, { replace: true, state: hasMutatedRef.current ? { mutated: true } : returnTarget.state })
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -493,9 +495,10 @@ function PaymentAccountFormPageContent() {
         message: isEditMode ? t('Рахунок оновлено') : t('Рахунок створено'),
       })
       hasMutatedRef.current = true
+      const returnTarget = getOverlayReturnTarget(routeLocation, returnPath)
       navigate(
-        isEditMode || !nextAccount.NetUid ? returnPath : `${ACCOUNTS_PATH}/edit/${nextAccount.NetUid}`,
-        { replace: true, state: isEditMode || !nextAccount.NetUid ? { mutated: true } : undefined },
+        isEditMode || !nextAccount.NetUid ? returnTarget.to : `${ACCOUNTS_PATH}/edit/${nextAccount.NetUid}`,
+        { replace: true, state: isEditMode || !nextAccount.NetUid ? { mutated: true } : routeLocation.state },
       )
     } catch (saveError) {
       dispatchPageState({

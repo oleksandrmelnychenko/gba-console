@@ -13,6 +13,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Save, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useReducer } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { DocumentDetailChip, DocumentDetailLayout, DocumentDetailSummary, DocumentDetailMetric, DocumentDetailSection } from '../../../shared/ui/document-detail/DocumentDetail'
 import './company-car-form-page.css'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
@@ -98,6 +99,7 @@ function CompanyCarFormPageContent() {
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || COMPANY_CARS_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const isEditMode = Boolean(id)
   const [pageState, dispatchPageState] = useReducer(companyCarFormPageReducer, undefined, createCompanyCarFormPageState)
   const { companyCar, error, form, isLoading, organizations } = pageState
@@ -159,7 +161,7 @@ function CompanyCarFormPageContent() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -228,7 +230,7 @@ function CompanyCarFormPageContent() {
         color: 'green',
         message: isEditMode ? t('Автомобіль компанії оновлено') : t('Автомобіль компанії створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       dispatchPageState({
         error: saveError instanceof Error ? saveError.message : t('Не вдалося зберегти автомобіль компанії'),
@@ -257,7 +259,7 @@ function CompanyCarFormPageContent() {
     try {
       await deleteCompanyCar(companyCar.NetUid)
       notifications.show({ color: 'green', message: t('Автомобіль компанії видалено') })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (deleteError) {
       dispatchPageState({
         error: deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити автомобіль компанії'),

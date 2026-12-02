@@ -13,8 +13,14 @@ import { AppDrawer } from "../../../shared/ui/AppDrawer"
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, Receipt, RotateCcw, Search, ShoppingCart } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -65,16 +71,18 @@ export function OnlineShopClientsPage() {
 function OnlineShopClientsPageContent() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const canOpenCart = can(PermissionKeys.OnlineShopClients.Cart.Open)
   const canOpenSales = can(PermissionKeys.OnlineShopClients.Sales.Open)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const [clients, setClients] = useValueState<RetailClient[]>([])
   const [selectedClient, setSelectedClient] = useValueState<RetailClient | null>(null)
   const [cartItems, setCartItems] = useValueState<RetailCartItem[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
+  const [searchValue, setSearchValue] = useValueState(() => initialUrlParams.get('q') ?? '')
   const [debouncedSearchValue] = useDebouncedValue(searchValue, ONLINE_SHOP_CLIENT_SEARCH_DEBOUNCE_MS)
   const [totalClients, setTotalClients] = useValueState(0)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [error, setError] = useValueState<string | null>(null)
   const [cartError, setCartError] = useValueState<string | null>(null)
@@ -85,6 +93,7 @@ function OnlineShopClientsPageContent() {
   const cartRequestRef = useRef(0)
   const selectedClientNetId = selectedClient ? getRetailClientNetId(selectedClient) : ''
   const normalizedSearchValue = debouncedSearchValue.trim()
+  const previousSearchRef = useRef(normalizedSearchValue)
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const isTableBusy = isLoading || isSearchSettling
   const offset = (page - 1) * pageSize
@@ -99,15 +108,25 @@ function OnlineShopClientsPageContent() {
   const visibleTo = totalClients === 0 ? 0 : offset + clients.length
   const columns = useOnlineShopClientColumns()
 
+  useUrlQuerySync({
+    q: normalizedSearchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
+
   useEffect(() => {
+    if (previousSearchRef.current === normalizedSearchValue) {
+      return
+    }
+
+    previousSearchRef.current = normalizedSearchValue
     setPage(1)
   }, [normalizedSearchValue, setPage])
 
   useEffect(() => {
-    if (page > totalPages) {
+    if (!isLoading && page > totalPages) {
       setPage(totalPages)
     }
-  }, [page, setPage, totalPages])
+  }, [isLoading, page, setPage, totalPages])
 
   useEffect(() => {
     let cancelled = false

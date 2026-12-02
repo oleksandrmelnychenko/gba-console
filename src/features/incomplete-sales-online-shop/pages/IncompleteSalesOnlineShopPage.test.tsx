@@ -1,6 +1,7 @@
 import { MantineProvider } from '@mantine/core'
 import { render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IncompleteSalesOnlineShopPage } from './IncompleteSalesOnlineShopPage'
 
@@ -85,9 +86,11 @@ describe('IncompleteSalesOnlineShopPage', () => {
 
   it('loads and displays unfinished sales for the complete current business day', async () => {
     render(
-      <MantineProvider>
-        <IncompleteSalesOnlineShopPage />
-      </MantineProvider>,
+      <MemoryRouter>
+        <MantineProvider>
+          <IncompleteSalesOnlineShopPage />
+        </MantineProvider>
+      </MemoryRouter>,
     )
 
     const today = todayInputValue()
@@ -117,9 +120,11 @@ describe('IncompleteSalesOnlineShopPage', () => {
     ])
 
     render(
-      <MantineProvider>
-        <IncompleteSalesOnlineShopPage />
-      </MantineProvider>,
+      <MemoryRouter>
+        <MantineProvider>
+          <IncompleteSalesOnlineShopPage />
+        </MantineProvider>
+      </MemoryRouter>,
     )
 
     expect(await screen.findByText('Клієнт без прав')).toBeTruthy()
@@ -149,9 +154,11 @@ describe('IncompleteSalesOnlineShopPage', () => {
     ])
 
     render(
-      <MantineProvider>
-        <IncompleteSalesOnlineShopPage />
-      </MantineProvider>,
+      <MemoryRouter>
+        <MantineProvider>
+          <IncompleteSalesOnlineShopPage />
+        </MantineProvider>
+      </MemoryRouter>,
     )
 
     expect(await screen.findByRole('button', { name: 'Закріпити за собою' })).toBeTruthy()

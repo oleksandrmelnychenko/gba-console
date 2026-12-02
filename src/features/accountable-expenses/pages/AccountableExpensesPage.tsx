@@ -18,6 +18,12 @@ import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -90,16 +96,28 @@ export function AccountableExpensesPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const { hasPermission } = useAuth()
   const canOpenOrder = hasPermission(CONSUMABLE_ORDERS_PAGE_PERMISSION)
   const canPayOrder = hasPermission(CONSUMABLE_ORDER_PAY_PERMISSION)
-  const defaultToDate = useMemo(() => formatLocalDate(new Date()), [])
-  const defaultFromDate = useMemo(() => shiftDate(-DEFAULT_LOOKBACK_DAYS), [])
+  const [defaultToDate] = useState(() => formatLocalDate(new Date()))
+  const [defaultFromDate] = useState(() => shiftDate(-DEFAULT_LOOKBACK_DAYS))
   const [orders, setOrders] = useValueState<ConsumablesOrder[]>([])
-  const [fromDate, setFromDate] = useValueState(() => readStoredFilters().from || defaultFromDate)
-  const [toDate, setToDate] = useValueState(() => readStoredFilters().to || defaultToDate)
-  const [searchValue, setSearchValue] = useValueState('')
-  const [page, setPage] = useValueState(1)
+  const [fromDate, setFromDate] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'from', readStoredFilters().from || defaultFromDate),
+  )
+  const [toDate, setToDate] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', readStoredFilters().to || defaultToDate),
+  )
+  const [searchValue, setSearchValue] = useValueState(() => initialSearchParams.get('q') || '')
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate ? fromDate : null,
+    to: toDate !== defaultToDate ? toDate : null,
+    q: searchValue.trim() || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [totalOrders, setTotalOrders] = useValueState<number | undefined>(undefined)
   const [error, setError] = useValueState<string | null>(null)

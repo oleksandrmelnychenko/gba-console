@@ -23,12 +23,20 @@ import { AppModal, AppModalFooter } from "../../../shared/ui/AppModal"
 import { notifications } from '@mantine/notifications'
 import { Banknote, CircleAlert, Printer, RotateCcw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
+import { useLocation } from 'react-router-dom'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
 import { hasExportDocumentUrl } from '../../../shared/documents/exportDocument'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlEnumParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { DocumentOutcomePaymentModal } from '../../document-outcome-payment/components/DocumentOutcomePaymentModal'
 import type { DocumentOutcomePaymentSource } from '../../document-outcome-payment/types'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -149,6 +157,7 @@ type TaxFreeDocumentDetailsCarrierState = {
 function useTaxFreeDocumentsPageModel() {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
+  const location = useLocation()
   const { can } = usePermissions()
   const canOpenDetails = can(PermissionKeys.TaxFreeDocuments.Document.OpenDetails)
   const canEdit = can(PermissionKeys.TaxFreeDocuments.Document.Edit)
@@ -158,22 +167,30 @@ function useTaxFreeDocumentsPageModel() {
   const canCreateIncome = can(PermissionKeys.TaxFreeDocuments.Accounting.CreateIncome)
   const canCreateOutcome = can(PermissionKeys.TaxFreeDocuments.Accounting.CreateOutcome)
   const canCreateCashflowArticle = can(PermissionKeys.FinancialAdministration.CashflowArticles.Article.Create)
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const defaultFilters = useMemo(() => getDefaultFilters(), [])
   const restoredFilters = useMemo(() => readStoredFilters(), [])
   const statusOptions = useMemo(() => getTaxFreeStatusOptions(), [])
+  const statusOptionValues = useMemo(() => statusOptions.map((option) => option.value), [statusOptions])
+  const initialSearch = initialUrlParams.has('q') ? (initialUrlParams.get('q') ?? '') : restoredFilters.value
   const [documentsState, setDocumentsState] = useValueState<DocumentsListState>({
     documents: [],
     isLoading: false,
     total: undefined,
   })
-  const [dateFrom, setDateFrom] = useValueState(restoredFilters.from)
-  const [dateTo, setDateTo] = useValueState(restoredFilters.to)
-  const [statusValue, setStatusValue] = useValueState(restoredFilters.status)
-  const [searchDraft, setSearchDraft] = useValueState(restoredFilters.value)
-  const [searchValue, setSearchValue] = useValueState(restoredFilters.value)
+  const [dateFrom, setDateFrom] = useValueState(() => readUrlDateParam(initialUrlParams, 'from', restoredFilters.from))
+  const [dateTo, setDateTo] = useValueState(() => readUrlDateParam(initialUrlParams, 'to', restoredFilters.to))
+  const [statusValue, setStatusValue] = useValueState(() =>
+    readUrlEnumParam(initialUrlParams, 'status', statusOptionValues, restoredFilters.status),
+  )
+  const [searchDraft, setSearchDraft] = useValueState(initialSearch)
+  const [searchValue, setSearchValue] = useValueState(initialSearch)
   const [carrierSearch, setCarrierSearch] = useValueState('')
   const [carrierOptions, setCarrierOptions] = useValueState<Statham[]>([])
-  const [selectedCarrierNetId, setSelectedCarrierNetId] = useValueState(restoredFilters.carrierNetId)
-  const [page, setPage] = useValueState(1)
+  const [selectedCarrierNetId, setSelectedCarrierNetId] = useValueState(() =>
+    initialUrlParams.has('carrier') ? (initialUrlParams.get('carrier') ?? '') : restoredFilters.carrierNetId,
+  )
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [error, setError] = useValueState<string | null>(null)
   const [selectedDocument, setSelectedDocument] = useValueState<TaxFreeDocument | null>(null)
@@ -194,6 +211,15 @@ function useTaxFreeDocumentsPageModel() {
   const selectedStatus = statusOptions.find((option) => option.value === statusValue)?.status ?? ''
   const canMoveForward = typeof total === 'number' ? page * pageSize < total : documents.length === pageSize
   const rows = useMemo(() => documents.map(mapTaxFreeDocumentRow), [documents])
+
+  useUrlQuerySync({
+    from: dateFrom !== defaultFilters.from || dateTo !== defaultFilters.to ? dateFrom : null,
+    to: dateFrom !== defaultFilters.from || dateTo !== defaultFilters.to ? dateTo : null,
+    status: statusValue !== defaultFilters.status ? statusValue : null,
+    q: searchValue.trim() || null,
+    carrier: selectedCarrierNetId || null,
+    page: page > 1 ? String(page) : null,
+  })
   const openDocument = useCallback(
     async (document: TaxFreeDocument, tab: TaxFreeDocumentDrawerTab = 'details') => {
       if (!canOpenDetails || !document.NetUid) {

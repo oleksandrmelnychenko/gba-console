@@ -26,10 +26,16 @@ import {
   UserRoundSearch,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { DocumentDetailSummary, DocumentDetailMetric } from '../../../shared/ui/document-detail/DocumentDetail'
@@ -101,6 +107,32 @@ const ISSUE_TABLE_LAYOUT = {
 
 type RegistryView = 'vehicles' | 'imports'
 const REGISTRY_VIEWS: readonly RegistryView[] = ['vehicles', 'imports']
+const CLIENT_MATCH_STATES: readonly VehicleRegistryClientMatchState[] = ['matched', 'unmatched']
+const PROCESSING_STATES: readonly VehicleRegistryProcessingState[] = ['pending', 'processed']
+const WORKFLOW_STATUSES: readonly VehicleRegistryWorkflowStatus[] = [
+  'new',
+  'in_progress',
+  'verified',
+  'client_matched',
+  'lead',
+  'ignored',
+]
+const DATA_QUALITY_STATUSES: readonly VehicleRegistryDataQualityStatus[] = [
+  'valid',
+  'warning',
+  'invalid',
+  'duplicate',
+]
+
+function readNullableEnumParam<T extends string>(
+  params: URLSearchParams,
+  key: string,
+  validValues: readonly T[],
+): T | null {
+  const rawValue = params.get(key)
+
+  return rawValue && validValues.includes(rawValue as T) ? (rawValue as T) : null
+}
 
 const dateFormatter = new Intl.DateTimeFormat('uk-UA', {
   dateStyle: 'short',
@@ -110,6 +142,8 @@ const numberFormatter = new Intl.NumberFormat('uk-UA')
 
 export function VehicleRegistryPage() {
   const { t } = useI18n()
+  const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const { can } = usePermissions()
   const canImport = can(PermissionKeys.VehicleRegistry.Import.Create)
   const canOpenDetails = can(PermissionKeys.VehicleRegistry.Vehicle.OpenDetails)
@@ -119,21 +153,29 @@ export function VehicleRegistryPage() {
     validValues: REGISTRY_VIEWS,
     defaultValue: 'vehicles',
   })
-  const [searchDraft, setSearchDraft] = useState('')
+  const [searchDraft, setSearchDraft] = useState(() => initialUrlParams.get('q') ?? '')
   const [debouncedSearch] = useDebouncedValue(searchDraft, SEARCH_DEBOUNCE_MS)
-  const [brand, setBrand] = useState<string | null>(null)
-  const [model, setModel] = useState<string | null>(null)
-  const [clientMatchState, setClientMatchState] = useState<VehicleRegistryClientMatchState | null>(null)
-  const [processingState, setProcessingState] = useState<VehicleRegistryProcessingState | null>(null)
-  const [workflowStatus, setWorkflowStatus] = useState<VehicleRegistryWorkflowStatus | null>(null)
-  const [qualityStatus, setQualityStatus] = useState<VehicleRegistryDataQualityStatus | null>(null)
+  const [brand, setBrand] = useState<string | null>(() => initialUrlParams.get('brand') || null)
+  const [model, setModel] = useState<string | null>(() => initialUrlParams.get('model') || null)
+  const [clientMatchState, setClientMatchState] = useState<VehicleRegistryClientMatchState | null>(() =>
+    readNullableEnumParam(initialUrlParams, 'match', CLIENT_MATCH_STATES),
+  )
+  const [processingState, setProcessingState] = useState<VehicleRegistryProcessingState | null>(() =>
+    readNullableEnumParam(initialUrlParams, 'processing', PROCESSING_STATES),
+  )
+  const [workflowStatus, setWorkflowStatus] = useState<VehicleRegistryWorkflowStatus | null>(() =>
+    readNullableEnumParam(initialUrlParams, 'workflow', WORKFLOW_STATUSES),
+  )
+  const [qualityStatus, setQualityStatus] = useState<VehicleRegistryDataQualityStatus | null>(() =>
+    readNullableEnumParam(initialUrlParams, 'quality', DATA_QUALITY_STATUSES),
+  )
   const [filters, setFilters] = useState<VehicleRegistryFilters>(EMPTY_FILTERS)
   const [summary, setSummary] = useState<VehicleRegistrySummary>(EMPTY_SUMMARY)
   const [vehicles, setVehicles] = useState<VehicleRegistryVehicle[]>([])
   const [vehicleTotal, setVehicleTotal] = useState(0)
   const [imports, setImports] = useState<VehicleRegistryImport[]>([])
   const [importTotal, setImportTotal] = useState<number | null>(null)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(() => readUrlPositiveIntParam(initialUrlParams, 'page', 1))
   const [isLoading, setLoading] = useState(true)
   const [isUploading, setUploading, tryStartUploading] = useBusyState()
   const [error, setError] = useState<string | null>(null)
@@ -141,6 +183,17 @@ export function VehicleRegistryPage() {
   const [selectedImport, setSelectedImport] = useState<VehicleRegistryImport | null>(null)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
+
+  useUrlQuerySync({
+    q: debouncedSearch.trim() || null,
+    brand,
+    model,
+    match: clientMatchState,
+    processing: processingState,
+    workflow: workflowStatus,
+    quality: qualityStatus,
+    page: page > 1 ? String(page) : null,
+  })
 
   const activeFilterCount = [brand, model, clientMatchState, processingState, workflowStatus, qualityStatus].filter(Boolean).length
   const totalPages = Math.max(

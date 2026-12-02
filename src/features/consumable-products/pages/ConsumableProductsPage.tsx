@@ -16,11 +16,13 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, ExternalLink, Pencil, Plus, RefreshCw, RotateCcw, Save, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { useAuth } from '../../auth/useAuth'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -86,10 +88,15 @@ function ConsumableProductsPermissionDenied() {
 function ConsumableProductsPageContent() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialSearch = initialUrlParams.get('q') ?? ''
   const [categories, setCategories] = useValueState<ConsumableProductCategory[]>([])
-  const [searchValue, setSearchValue] = useValueState('')
-  const [hasSearchInput, setHasSearchInput] = useValueState(false)
-  const [selectedCategoryKey, setSelectedCategoryKey] = useValueState<string | null>(null)
+  const [searchValue, setSearchValue] = useValueState(initialSearch)
+  const [hasSearchInput, setHasSearchInput] = useValueState(Boolean(initialSearch))
+  const [selectedCategoryKey, setSelectedCategoryKey] = useValueState<string | null>(
+    () => initialUrlParams.get('category') || null,
+  )
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(false)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
@@ -99,12 +106,25 @@ function ConsumableProductsPageContent() {
   const [deleteTarget, setDeleteTarget] = useValueState<DeleteTarget | null>(null)
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const requestRef = useRef(0)
+  const hasLoadedCategoriesRef = useRef(false)
+  const defaultCategoryKey = categories[0] ? getCategoryKey(categories[0]) : null
   const selectedCategory = useMemo(
     () => categories.find((category) => getCategoryKey(category) === selectedCategoryKey) || categories[0] || null,
     [categories, selectedCategoryKey],
   )
 
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+    category: selectedCategoryKey && (categories.length === 0 || selectedCategoryKey !== defaultCategoryKey)
+      ? selectedCategoryKey
+      : null,
+  })
+
   useEffect(() => {
+    if (!hasLoadedCategoriesRef.current) {
+      return
+    }
+
     const nextCategoryKey = categories[0] ? getCategoryKey(categories[0]) : null
 
     if (!nextCategoryKey) {
@@ -132,10 +152,12 @@ function ConsumableProductsPageContent() {
           const nextCategories = await requestCategories(searchValue, hasSearchInput)
 
           if (requestRef.current === requestId) {
+            hasLoadedCategoriesRef.current = true
             setCategories(nextCategories)
           }
         } catch (loadError) {
           if (requestRef.current === requestId) {
+            hasLoadedCategoriesRef.current = true
             setCategories([])
             setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити побутові товари'))
           }

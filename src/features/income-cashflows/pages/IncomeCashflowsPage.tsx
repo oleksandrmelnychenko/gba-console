@@ -22,6 +22,7 @@ import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useMutatedListRefresh } from '../../../shared/router/useMutatedListRefresh'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
@@ -114,18 +115,22 @@ type IncomeDocumentStructureCalculationAction =
 function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFrom] = useState(() => shiftDate(-7))
+  const [defaultTo] = useState(() => formatLocalDate(new Date()))
   const focusedOrderNetId = searchParams.get('orderNetId') || searchParams.get('netId') || ''
   const [incomeOrders, setIncomeOrders] = useValueState<IncomePaymentOrder[]>([])
   const [currencies, setCurrencies] = useValueState<Currency[]>([])
   const [paymentRegisters, setPaymentRegisters] = useValueState<PaymentRegister[]>([])
   const [organizations, setOrganizations] = useValueState<Organization[]>([])
   const [selectedOrganizationIds, setSelectedOrganizationIds] = useValueState<string[]>([])
-  const [fromDate, setFromDate] = useValueState(() => readDateSearchParam(searchParams.get('from'), shiftDate(-7)))
-  const [toDate, setToDate] = useValueState(() => readDateSearchParam(searchParams.get('to'), formatLocalDate(new Date())))
-  const [searchValue, setSearchValue] = useValueState('')
-  const [currencyNetId, setCurrencyNetId] = useValueState(() => searchParams.get('currencyNetId') || '')
-  const [paymentRegisterNetId, setPaymentRegisterNetId] = useValueState(() => searchParams.get('registerNetId') || '')
+  const [fromDate, setFromDate] = useValueState(() => readDateSearchParam(initialSearchParams.get('from'), defaultFrom))
+  const [toDate, setToDate] = useValueState(() => readDateSearchParam(initialSearchParams.get('to'), defaultTo))
+  const [searchValue, setSearchValue] = useValueState(() => initialSearchParams.get('q') || '')
+  const [currencyNetId, setCurrencyNetId] = useValueState(() => initialSearchParams.get('currencyNetId') || '')
+  const [paymentRegisterNetId, setPaymentRegisterNetId] = useValueState(() => initialSearchParams.get('registerNetId') || '')
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(false)
   const [isLoadingLookups, setLoadingLookups] = useValueState(false)
@@ -142,6 +147,14 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const [isCanceling, setCanceling, tryStartCanceling] = useBusyState()
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
   const normalizedSearchValue = debouncedSearchValue.trim()
+
+  useUrlQuerySync({
+    from: fromDate && fromDate !== defaultFrom ? fromDate : null,
+    to: toDate && toDate !== defaultTo ? toDate : null,
+    q: normalizedSearchValue || null,
+    currencyNetId: currencyNetId || null,
+    registerNetId: paymentRegisterNetId || null,
+  })
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const dateRangeError = getDateRangeError(fromDate, toDate)
   const requestRef = useRef(0)
@@ -431,13 +444,15 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   ])
 
   const resetFilters = useCallback(() => {
-    setFromDate(shiftDate(-7))
-    setToDate(formatLocalDate(new Date()))
+    setFromDate(defaultFrom)
+    setToDate(defaultTo)
     setSearchValue('')
     setCurrencyNetId('')
     setPaymentRegisterNetId('')
     setSelectedOrganizationIds(organizationOptions.map((option) => option.value))
   }, [
+    defaultFrom,
+    defaultTo,
     organizationOptions,
     setCurrencyNetId,
     setFromDate,

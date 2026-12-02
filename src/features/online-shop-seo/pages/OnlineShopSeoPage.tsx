@@ -16,12 +16,17 @@ import {
 import { notifications } from '@mantine/notifications'
 import { FileText, Info, Store, Users, Warehouse, type LucideIcon, CircleAlert, CreditCard, Hash, Link, Pencil, Phone, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { type CSSProperties, type FormEvent, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { translate } from '../../../shared/i18n/translate'
 import type { TranslationKey } from '../../../shared/i18n/types'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
@@ -136,6 +141,7 @@ const SEO_SHOP_DATA_SEARCH_PLACEHOLDERS: Record<SeoShopDataSearchTarget, Transla
 
 const DEFAULT_SEO_TAB: SeoTab = 'info-payment'
 const SEO_TAB_VALUES = new Set<SeoTab>(SEO_TABS.map((tab) => tab.value))
+const SEO_SHOP_DATA_SEARCH_TARGETS: readonly SeoShopDataSearchTarget[] = ['clients', 'bank-cards', 'storages']
 
 const SEO_SHOP_DATA_CLIENTS_TABLE_DEFAULT_LAYOUT = {
   columnPinning: { right: ['actions'] },
@@ -212,7 +218,10 @@ const SEO_GENERAL_MATRIX_SECTIONS: SeoGeneralMatrixSection[] = [
 
 function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab) => void) {
   const { t } = useI18n()
+  const location = useLocation()
   const { can } = usePermissions()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialSearch = initialUrlParams.get('q') ?? ''
   const canEditSeoPage = can(PermissionKeys.OnlineShopSeo.SeoPage.Edit)
   const canEditGeneralInfo = can(PermissionKeys.OnlineShopSeo.GeneralInfo.Edit)
   const canEditPaymentInfo = can(PermissionKeys.OnlineShopSeo.PaymentInfo.Edit)
@@ -225,21 +234,46 @@ function useOnlineShopSeoPageModel(activeTab: SeoTab, setActiveTab: (tab: SeoTab
   const canRemoveStorage = can(PermissionKeys.OnlineShopSeo.Storage.Remove)
   const canSetStoragePriority = can(PermissionKeys.OnlineShopSeo.Storage.SetPriority)
   const [settings, setSettings] = useValueState<SeoLocaleEntry[]>([])
-  const [pageSearchDraft, setPageSearchDraft] = useValueState('')
-  const [pageSearchValue, setPageSearchValue] = useValueState('')
-  const [contactSearchDraft, setContactSearchDraft] = useValueState('')
-  const [contactSearchValue, setContactSearchValue] = useValueState('')
-  const [clientSearchDraft, setClientSearchDraft] = useValueState('')
-  const [clientSearchValue, setClientSearchValue] = useValueState('')
-  const [cardSearchDraft, setCardSearchDraft] = useValueState('')
-  const [cardSearchValue, setCardSearchValue] = useValueState('')
-  const [storageSearchDraft, setStorageSearchDraft] = useValueState('')
-  const [storageSearchValue, setStorageSearchValue] = useValueState('')
+  const [pageSearchDraft, setPageSearchDraft] = useValueState(activeTab === 'pages' ? initialSearch : '')
+  const [pageSearchValue, setPageSearchValue] = useValueState(activeTab === 'pages' ? initialSearch : '')
+  const [contactSearchDraft, setContactSearchDraft] = useValueState(activeTab === 'contacts' ? initialSearch : '')
+  const [contactSearchValue, setContactSearchValue] = useValueState(activeTab === 'contacts' ? initialSearch : '')
+  const [clientSearchDraft, setClientSearchDraft] = useValueState(activeTab === 'shop-clients' ? initialSearch : '')
+  const [clientSearchValue, setClientSearchValue] = useValueState(activeTab === 'shop-clients' ? initialSearch : '')
+  const [cardSearchDraft, setCardSearchDraft] = useValueState(activeTab === 'bank-cards' ? initialSearch : '')
+  const [cardSearchValue, setCardSearchValue] = useValueState(activeTab === 'bank-cards' ? initialSearch : '')
+  const [storageSearchDraft, setStorageSearchDraft] = useValueState(activeTab === 'warehouses' ? initialSearch : '')
+  const [storageSearchValue, setStorageSearchValue] = useValueState(activeTab === 'warehouses' ? initialSearch : '')
   const [allStorageSearchDraft, setAllStorageSearchDraft] = useValueState('')
   const [allStorageSearchValue, setAllStorageSearchValue] = useValueState('')
-  const [shopDataSearchDraft, setShopDataSearchDraft] = useValueState('')
-  const [shopDataSearchValue, setShopDataSearchValue] = useValueState('')
-  const [shopDataSearchTarget, setShopDataSearchTarget] = useValueState<SeoShopDataSearchTarget>('clients')
+  const [shopDataSearchDraft, setShopDataSearchDraft] = useValueState(activeTab === 'shop-data' ? initialSearch : '')
+  const [shopDataSearchValue, setShopDataSearchValue] = useValueState(activeTab === 'shop-data' ? initialSearch : '')
+  const [shopDataSearchTarget, setShopDataSearchTarget] = useValueState<SeoShopDataSearchTarget>(() =>
+    readUrlEnumParam(initialUrlParams, 'target', SEO_SHOP_DATA_SEARCH_TARGETS, 'clients'),
+  )
+  const activeTabSearchValue = useMemo(() => {
+    switch (activeTab) {
+      case 'pages':
+        return pageSearchValue
+      case 'contacts':
+        return contactSearchValue
+      case 'shop-data':
+        return shopDataSearchValue
+      case 'shop-clients':
+        return clientSearchValue
+      case 'bank-cards':
+        return cardSearchValue
+      case 'warehouses':
+        return storageSearchValue
+      default:
+        return ''
+    }
+  }, [activeTab, cardSearchValue, clientSearchValue, contactSearchValue, pageSearchValue, shopDataSearchValue, storageSearchValue])
+
+  useUrlQuerySync({
+    q: activeTabSearchValue.trim() || null,
+    target: activeTab === 'shop-data' && shopDataSearchTarget !== 'clients' ? shopDataSearchTarget : null,
+  })
   const [editingGeneralLocale, setEditingGeneralLocale] = useValueState<string | null>(null)
   const [onlineShopClients, setOnlineShopClients] = useValueState<OnlineShopClient[]>([])
   const [paymentRegisters, setPaymentRegisters] = useValueState<OnlineShopPaymentRegister[]>([])
@@ -1599,6 +1633,7 @@ function OnlineShopSeoPermissionDenied() {
 
 function OnlineShopSeoPageContent() {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const { tab } = useParams<{ tab?: string }>()
   const activeTab = getSeoTabFromSlug(tab)
@@ -1612,9 +1647,9 @@ function OnlineShopSeoPageContent() {
 
   useEffect(() => {
     if (!isSeoTabSlug(tab)) {
-      navigate(getSeoTabHref(activeTab), { replace: true })
+      navigate(`${getSeoTabHref(activeTab)}${location.search}`, { replace: true })
     }
-  }, [activeTab, navigate, tab])
+  }, [activeTab, location.search, navigate, tab])
 
   usePageBreadcrumb(t(activeTabLabel))
 

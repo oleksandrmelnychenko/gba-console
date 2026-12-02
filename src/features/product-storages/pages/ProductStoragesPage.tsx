@@ -33,10 +33,17 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
@@ -128,19 +135,36 @@ const LazyDocumentExportModal = lazy(() =>
 function useProductStoragesPageModel() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultDate] = useState(() => formatLocalDate(new Date()))
   const [availabilityList, setAvailabilityList] = useValueState<AvailabilityListState>({
     items: [],
     total: 0,
   })
   const [storages, setStorages] = useValueState<ProductStorageStorage[]>([])
-  const [selectedStorageNetId, setSelectedStorageNetId] = useValueState('')
+  const [selectedStorageNetId, setSelectedStorageNetId] = useValueState(() => initialSearchParams.get('storage') || '')
   const [selectedAvailabilities, setSelectedAvailabilities] = useValueState<ProductStorageAvailability[]>([])
-  const [searchDraft, setSearchDraft] = useValueState('')
+  const [searchDraft, setSearchDraft] = useValueState(() => initialSearchParams.get('q') || '')
   const [debouncedSearchDraft] = useDebouncedValue(searchDraft, PRODUCT_STORAGES_SEARCH_DEBOUNCE_MS)
   const searchValue = debouncedSearchDraft.trim()
-  const [fromDate, setFromDate] = useValueState(() => formatLocalDate(new Date()))
-  const [toDate, setToDate] = useValueState(() => formatLocalDate(new Date()))
-  const [page, setPage] = useValueState(1)
+  const [fromDate, setFromDate] = useValueState(() => readUrlDateParam(initialSearchParams, 'from', defaultDate))
+  const [toDate, setToDate] = useValueState(() => readUrlDateParam(initialSearchParams, 'to', defaultDate))
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+  const defaultStorageNetId = storages.find((storage) => storage.NetUid)?.NetUid || ''
+
+  useUrlQuerySync({
+    storage:
+      storages.length === 0
+        ? selectedStorageNetId || null
+        : selectedStorageNetId && selectedStorageNetId !== defaultStorageNetId
+          ? selectedStorageNetId
+          : null,
+    from: fromDate !== defaultDate ? fromDate : null,
+    to: toDate !== defaultDate ? toDate : null,
+    q: searchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(50)
   const [error, setError] = useValueState<string | null>(null)
   const [downloadDocument, setDownloadDocument] = useValueState<ProductStoragesExportDocument | null>(null)
@@ -527,8 +551,8 @@ function useProductStoragesPageModel() {
     closeStorageActions()
     setPage(1)
     setSearchDraft('')
-    setFromDate(formatLocalDate(new Date()))
-    setToDate(formatLocalDate(new Date()))
+    setFromDate(defaultDate)
+    setToDate(defaultDate)
     selectStorageNetId(storageOptions[0]?.value || '')
   }
 

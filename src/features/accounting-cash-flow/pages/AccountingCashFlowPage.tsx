@@ -26,6 +26,12 @@ import { lazy, Suspense, type ReactNode, useCallback, useEffect, useMemo, useRed
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import {
@@ -241,16 +247,23 @@ function useAccountingCashFlowPageModel(mode: AccountingCashFlowMode, routeNetId
   const { t } = useI18n()
   const { hasPermission } = useAuth()
   const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => getDateShiftedByDays(-30))
+  const [defaultToDate] = useState(() => formatLocalDate(new Date()))
   const initialFilters = useMemo<FilterDraft>(
     () => ({
-      from: getDateShiftedByDays(-30),
-      to: formatLocalDate(new Date()),
+      from: defaultFromDate,
+      to: defaultToDate,
     }),
-    [],
+    [defaultFromDate, defaultToDate],
   )
+  const [urlInitialFilters] = useState<FilterDraft>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', defaultFromDate),
+    to: readUrlDateParam(initialSearchParams, 'to', defaultToDate),
+  }))
   const routeKey = `${mode}:${routeNetId}`
-  const [filterDraft, setFilterDraft] = useState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useState<FilterDraft>(initialFilters)
+  const [filterDraft, setFilterDraft] = useState<FilterDraft>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useState<FilterDraft>(urlInitialFilters)
   const [counterpartyState, setCounterpartyState] = useState<{
     data: AccountingCashFlowCounterparty | null
     routeKey: string
@@ -289,9 +302,21 @@ function useAccountingCashFlowPageModel(mode: AccountingCashFlowMode, routeNetId
   const counterpartyName = getCounterpartyDisplayName(counterparty) || locationNodeTitle
   const items = useMemo(() => cashFlow?.AccountingCashFlowHeadItems || [], [cashFlow])
   const lastItem = items.at(-1)
-  const [flowFilter, setFlowFilter] = useState<'all' | 'debit' | 'credit'>('all')
-  const [docTypeFilter, setDocTypeFilter] = useState<string | null>(null)
-  const [itemSearch, setItemSearch] = useState('')
+  const [flowFilter, setFlowFilter] = useState<'all' | 'debit' | 'credit'>(() =>
+    readUrlEnumParam(initialSearchParams, 'flow', ['all', 'debit', 'credit'] as const, 'all'),
+  )
+  const [docTypeFilter, setDocTypeFilter] = useState<string | null>(
+    () => initialSearchParams.get('docType') || null,
+  )
+  const [itemSearch, setItemSearch] = useState(() => initialSearchParams.get('q') || '')
+
+  useUrlQuerySync({
+    from: activeFilters.from !== defaultFromDate ? activeFilters.from : null,
+    to: activeFilters.to !== defaultToDate ? activeFilters.to : null,
+    flow: flowFilter !== 'all' ? flowFilter : null,
+    docType: docTypeFilter || null,
+    q: itemSearch.trim() || null,
+  })
   const docTypeOptions = useMemo(() => {
     const seen = new Map<string, string>()
 

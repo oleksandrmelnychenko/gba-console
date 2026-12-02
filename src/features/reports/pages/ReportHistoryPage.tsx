@@ -2,10 +2,18 @@ import { ActionIcon, Alert, Button, Group, SegmentedControl, Select, Stack } fro
 import type { DatePickerPreset } from '@mantine/dates'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatKyivBusinessDate } from '../../../shared/date/dateTime'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlCsvParam,
+  readUrlDateParam,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { CheckboxMultiSelect } from '../../../shared/ui/CheckboxMultiSelect'
 import { PageSubmenuActions } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
@@ -24,19 +32,24 @@ import '../../../shared/ui/console-table-page.css'
 import './report-history-page.css'
 
 const DAY_PAGE = 50
+const HISTORY_GROUPING_VALUES: readonly HistoryGrouping[] = ['day', 'report']
 
 export function ReportHistoryPage() {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const { hasPermission } = useAuth()
   const allowed = hasPermission(PermissionKeys.ReportsStocks.Report.Generate)
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
   const today = useMemo(() => formatKyivBusinessDate(), [])
   const initial = useMemo(() => defaultHistoryPeriod(today), [today])
-  const [from, setFrom] = useState(initial.from)
-  const [to, setTo] = useState(initial.to)
-  const [reports, setReports] = useState<string[]>([])
-  const [user, setUser] = useState<string | null>(null)
-  const [grouping, setGrouping] = useState<HistoryGrouping>('day')
+  const [from, setFrom] = useState(() => readUrlDateParam(initialUrlParams, 'from', initial.from))
+  const [to, setTo] = useState(() => readUrlDateParam(initialUrlParams, 'to', initial.to))
+  const [reports, setReports] = useState<string[]>(() => readUrlCsvParam(initialUrlParams, 'reports'))
+  const [user, setUser] = useState<string | null>(() => initialUrlParams.get('user') || null)
+  const [grouping, setGrouping] = useState<HistoryGrouping>(() =>
+    readUrlEnumParam(initialUrlParams, 'grouping', HISTORY_GROUPING_VALUES, 'day'),
+  )
   const [days, setDays] = useState<{ day: string; count: number }[] | null>(null)
   const [reportCounts, setReportCounts] = useState<{ report: string; count: number }[]>([])
   const [isHead, setIsHead] = useState(false)
@@ -62,6 +75,13 @@ export function ReportHistoryPage() {
   const periodError = !from || !to || from > to ? t('Вкажіть правильний період.') : null
   const sources = reports
   const filtered = from !== initial.from || to !== initial.to || reports.length > 0 || user !== null
+  useUrlQuerySync({
+    from: from !== initial.from || to !== initial.to ? from : null,
+    to: from !== initial.from || to !== initial.to ? to : null,
+    reports: formatUrlCsvParam(reports),
+    user,
+    grouping: grouping !== 'day' ? grouping : null,
+  })
   const presets = useMemo<DatePickerPreset<'range'>[]>(() => [
     ...historyPeriodPresets(today).map(preset => ({ label: t(preset.label), value: [preset.from, preset.to] as [string, string] })),
     { label: t('30 днів'), value: [initial.from, initial.to] },

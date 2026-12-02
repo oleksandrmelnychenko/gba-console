@@ -16,6 +16,7 @@ import { Check, CircleAlert, Save, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useRef } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget } from '../../../shared/routing/overlayNavigation'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import {
   deleteOrganizationClient,
@@ -256,7 +257,7 @@ function OrganizationClientEditPageContent({
         color: 'green',
         message: t('Організацію видалено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити організацію'))
     } finally {
@@ -270,7 +271,8 @@ function OrganizationClientEditPageContent({
       return
     }
 
-    navigate(returnPath, { replace: true, state: hasMutatedRef.current ? { mutated: true } : null })
+    const returnTarget = getOverlayReturnTarget(location, returnPath)
+    navigate(returnTarget.to, { replace: true, state: hasMutatedRef.current ? { mutated: true } : returnTarget.state })
   }
 
   return (

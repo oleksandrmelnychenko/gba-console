@@ -22,6 +22,7 @@ import { notifications } from '@mantine/notifications'
 import { Building2, CircleAlert, File, FileSpreadsheet, FileText, Landmark, Plus, RefreshCw, Save, Trash2, Upload, UserRound, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget } from '../../../shared/routing/overlayNavigation'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -314,7 +315,7 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
           color: 'yellow',
           message: t('Постачальника збережено, але сервер не повернув його ідентифікатор. Відкрийте запис зі списку.'),
         })
-        navigate(returnPath, { replace: true, state: { mutated: true } })
+        navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true, state: { mutated: true } })
         return
       }
 
@@ -328,7 +329,7 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
         if (canOpenOverview) {
           navigate(`/accounting/supplier-organizations/edit/${savedOrganization.NetUid}`, { replace: true, state: routeState })
         } else {
-          navigate(returnPath, { replace: true, state: { mutated: true } })
+          navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true, state: { mutated: true } })
         }
       }
     } catch (saveError) {
@@ -359,7 +360,7 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
     try {
       await removeSupplierOrganization(organization.NetUid)
       notifications.show({ color: 'green', message: t('Постачальника послуг видалено') })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити постачальника послуг'))
     } finally {
@@ -380,8 +381,9 @@ function SupplierOrganizationEditPageContent({ canOpenOverview }: { canOpenOverv
 
   function closeDrawer() {
     setDrawerOpened(false)
+    const returnTarget = getOverlayReturnTarget(location, returnPath)
     window.setTimeout(
-      () => navigate(returnPath, { replace: true, state: hasMutatedRef.current ? { mutated: true } : null }),
+      () => navigate(returnTarget.to, { replace: true, state: hasMutatedRef.current ? { mutated: true } : returnTarget.state }),
       DRAWER_TRANSITION_MS,
     )
   }

@@ -2,7 +2,13 @@ import { userErrorText } from '../../../shared/api/userErrorText'
 import { Alert, Badge, Button, Card, Group, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
 import { CircleAlert, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { ChartLoading } from '../../../shared/ui/charts/ChartState'
@@ -26,9 +32,20 @@ const METRIC_PILL_CLASS: Record<GeographyMetric, string> = {
 
 export function SalesGeographyPage() {
   const { t } = useI18n()
-  const [metric, setMetric] = useState<GeographyMetric>('sales')
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [metric, setMetric] = useState<GeographyMetric>(() =>
+    readUrlEnumParam(initialSearchParams, 'metric', ['sales', 'debt'] as const, 'sales'),
+  )
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
-  const [period, setPeriod] = useState<SalesGeographyPeriodKey>('12')
+  const [period, setPeriod] = useState<SalesGeographyPeriodKey>(() =>
+    readUrlEnumParam(initialSearchParams, 'period', ['all', '12', '24', '36'] as const, '12'),
+  )
+
+  useUrlQuerySync({
+    metric: metric !== 'sales' ? metric : null,
+    period: period !== '12' ? period : null,
+  })
   const [summary, setSummary] = useState<SalesGeographySummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setLoading] = useState(true)

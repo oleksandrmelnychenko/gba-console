@@ -12,11 +12,17 @@ import {
 } from '@mantine/core'
 import { ChevronRight, CircleAlert, ExternalLink, Eye, Layers, RotateCcw, Search } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { toDateTimeQuery } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AppModal } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
@@ -99,17 +105,32 @@ function useProductIncomeDocumentsPageModel({
   canOpenStorageHistory: boolean
 }) {
   const { t } = useI18n()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFilters] = useState(() => getDefaultFilters())
   const restoredFilters = useMemo(() => readStoredFilters(), [])
+  const initialQuery = initialSearchParams.get('q') ?? restoredFilters.value
   const [documentsState, setDocumentsState] = useValueState<DocumentsListState>({
     documents: [],
     isLoading: false,
     total: undefined,
   })
-  const [dateFrom, setDateFrom] = useValueState(restoredFilters.from)
-  const [dateTo, setDateTo] = useValueState(restoredFilters.to)
-  const [searchDraft, setSearchDraft] = useValueState(restoredFilters.value)
-  const [searchValue, setSearchValue] = useValueState(restoredFilters.value)
-  const [page, setPage] = useValueState(1)
+  const [dateFrom, setDateFrom] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'from', restoredFilters.from),
+  )
+  const [dateTo, setDateTo] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', restoredFilters.to),
+  )
+  const [searchDraft, setSearchDraft] = useValueState(initialQuery)
+  const [searchValue, setSearchValue] = useValueState(initialQuery.trim())
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: dateFrom !== defaultFilters.from ? dateFrom : null,
+    to: dateTo !== defaultFilters.to ? dateTo : null,
+    q: searchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [error, setError] = useValueState<string | null>(null)
   const [optionsDocument, setOptionsDocument] = useValueState<ProductIncomeDocument | null>(null)
@@ -465,11 +486,9 @@ function useProductIncomeDocumentsPageModel({
   }
 
   function resetFilters() {
-    const defaults = getDefaultFilters()
-
     clearTransientSelection()
-    setDateFrom(defaults.from)
-    setDateTo(defaults.to)
+    setDateFrom(defaultFilters.from)
+    setDateTo(defaultFilters.to)
     setSearchDraft('')
     setSearchValue('')
     setPage(1)

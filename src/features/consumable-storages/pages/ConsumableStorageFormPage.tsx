@@ -11,6 +11,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Save } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useReducer } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { TableChip } from '../../../shared/ui/TableChip'
 import './consumable-storages-page.css'
@@ -103,6 +104,7 @@ function ConsumableStorageFormPageContent() {
   const navigate = useNavigate()
   const locationState = routeLocation.state as LocationState | null
   const returnPath = locationState?.returnPath || STORAGES_PATH
+  const closeOverlay = useCloseOverlay(returnPath)
   const isEditMode = Boolean(id)
   const [pageState, dispatchPageState] = useReducer(pageStateReducer, true, createInitialPageState)
   const [userSearchValue, setUserSearchValue] = useValueState('')
@@ -220,7 +222,7 @@ function ConsumableStorageFormPageContent() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -271,7 +273,7 @@ function ConsumableStorageFormPageContent() {
         color: 'green',
         message: isEditMode ? t('Склад оновлено') : t('Склад створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       dispatchPageState({
         error: saveError instanceof Error ? saveError.message : t('Не вдалося зберегти склад'),

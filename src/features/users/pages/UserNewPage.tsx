@@ -16,6 +16,7 @@ import { type FormEvent, useEffect } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { useAuth } from '../../auth/useAuth'
@@ -68,6 +69,7 @@ function UserNewPageContent() {
   const navigate = useNavigate()
   const routeState = location.state as UserNewRouteState | null
   const returnPath = routeState?.returnPath || '/users'
+  const closeOverlay = useCloseOverlay(returnPath)
   const [user, setUser] = useValueState<UserProfile>(() => createEmptyUserProfile())
   const [roles, setRoles] = useValueState<UserRole[]>([])
   const [password, setPassword] = useValueState('')
@@ -129,7 +131,7 @@ function UserNewPageContent() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -169,7 +171,7 @@ function UserNewPageContent() {
         color: 'green',
         message: t('Користувача створено'),
       })
-      navigate(returnPath, { replace: true })
+      navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося створити користувача'))
     } finally {

@@ -23,9 +23,16 @@ import {
 import { ChartNoAxesCombined, Boxes, CircleAlert, Download, Package, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlCsvParam,
+  readUrlDateParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -112,18 +119,39 @@ function useProductRemainsPageModel() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultDateFrom] = useState(getDefaultDateFrom)
+  const [defaultDateTo] = useState(getDefaultDateTo)
   const { tab: routeTab } = useParams()
+  const initialQuery = initialSearchParams.get('q') || ''
   const [activeTab, setActiveTab] = useValueState<ProductRemainsTab>(() => getProductRemainsInitialTab(routeTab))
   const [storages, setStorages] = useValueState<ProductRemainStorage[]>([])
-  const [selectedStorageValues, setSelectedStorageValues] = useValueState<string[]>([])
+  const [selectedStorageValues, setSelectedStorageValues] = useValueState<string[]>(() =>
+    readUrlCsvParam(initialSearchParams, 'storages'),
+  )
   const [supplierOptions, setSupplierOptions] = useValueState<ProductRemainSupplier[]>([])
   const [supplierSearch, setSupplierSearch] = useValueState('')
   const [debouncedSupplierSearch] = useDebouncedValue(supplierSearch, PRODUCT_SEARCH_DEBOUNCE_MS)
-  const [supplierNetId, setSupplierNetId] = useValueState<string | null>(null)
-  const [dateFrom, setDateFrom] = useValueState(getDefaultDateFrom)
-  const [dateTo, setDateTo] = useValueState(getDefaultDateTo)
-  const [productSearchDraft, setProductSearchDraft] = useValueState('')
-  const [productSearchValue, setProductSearchValue] = useValueState('')
+  const [supplierNetId, setSupplierNetId] = useValueState<string | null>(
+    () => initialSearchParams.get('supplier') || null,
+  )
+  const [dateFrom, setDateFrom] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'from', defaultDateFrom),
+  )
+  const [dateTo, setDateTo] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', defaultDateTo),
+  )
+  const [productSearchDraft, setProductSearchDraft] = useValueState(initialQuery)
+  const [productSearchValue, setProductSearchValue] = useValueState(initialQuery.trim())
+
+  useUrlQuerySync({
+    storages: formatUrlCsvParam(selectedStorageValues),
+    supplier: supplierNetId || null,
+    from: dateFrom !== defaultDateFrom ? dateFrom : null,
+    to: dateTo !== defaultDateTo ? dateTo : null,
+    q: productSearchValue || null,
+  })
   const [debouncedProductSearchDraft] = useDebouncedValue(productSearchDraft, PRODUCT_SEARCH_DEBOUNCE_MS)
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
@@ -306,8 +334,8 @@ function useProductRemainsPageModel() {
   }
 
   function resetFilters() {
-    setDateFrom(getDefaultDateFrom())
-    setDateTo(getDefaultDateTo())
+    setDateFrom(defaultDateFrom)
+    setDateTo(defaultDateTo)
     setSelectedStorageValues([])
     setSupplierNetId(null)
     setSupplierSearch('')
@@ -326,7 +354,7 @@ function useProductRemainsPageModel() {
     setSelectedBatch(null)
     setSelectedMovementRow(null)
     setActiveTab(nextTab)
-    navigate(`/products/storages/incomes/${nextTab}`, { replace: true })
+    navigate(`/products/storages/incomes/${nextTab}${location.search}`, { replace: true })
   }
 
   function openMovement(row: RemainingConsignment) {

@@ -15,6 +15,13 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useSingleFlight } from '../../../shared/hooks/useSingleFlight'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlEnumParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { getOrganizationDisplayName } from '../../../shared/organizations/organizationDisplayName'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -84,10 +91,22 @@ export function ResalesPage() {
   const canDelete = hasPermission(RESALE_DELETE_PERMISSION)
   const canExportDocuments = hasPermission(RESALE_DOCUMENT_EXPORT_PERMISSION)
   const canPrintConsignmentNote = hasPermission(RESALE_CONSIGNMENT_NOTE_PERMISSION)
-  const [fromDate, setFromDate] = useValueState(() => shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
-  const [toDate, setToDate] = useValueState(() => shiftDateInput(1))
-  const [status, setStatus] = useValueState('0')
-  const [page, setPage] = useValueState(1)
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
+  const [defaultToDate] = useState(() => shiftDateInput(1))
+  const [fromDate, setFromDate] = useValueState(() => readUrlDateParam(initialSearchParams, 'from', defaultFromDate))
+  const [toDate, setToDate] = useValueState(() => readUrlDateParam(initialSearchParams, 'to', defaultToDate))
+  const [status, setStatus] = useValueState(() =>
+    readUrlEnumParam(initialSearchParams, 'status', ['0', '1', '2'] as const, '0'),
+  )
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate ? fromDate : null,
+    to: toDate !== defaultToDate ? toDate : null,
+    status: status !== '0' ? status : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [listState, setListState] = useValueState<ResalesListState>({
     isLoading: false,
@@ -122,10 +141,10 @@ export function ResalesPage() {
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
     setPage(1)
     setStatus('0')
-    setFromDate(shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
-    setToDate(shiftDateInput(1))
+    setFromDate(defaultFromDate)
+    setToDate(defaultToDate)
     reload()
-  }, [location.pathname, location.search, location.state, navigate, reload, setFromDate, setPage, setStatus, setToDate])
+  }, [defaultFromDate, defaultToDate, location.pathname, location.search, location.state, navigate, reload, setFromDate, setPage, setStatus, setToDate])
 
   useEffect(() => {
     if (filterError) {
@@ -250,8 +269,8 @@ export function ResalesPage() {
 
   function resetFilters() {
     setPage(1)
-    setFromDate(shiftDateInput(-DEFAULT_RESALES_LOOKBACK_DAYS))
-    setToDate(shiftDateInput(1))
+    setFromDate(defaultFromDate)
+    setToDate(defaultToDate)
     setStatus('0')
   }
 

@@ -33,9 +33,19 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  formatUrlCsvParam,
+  readInitialUrlSearchParams,
+  readUrlBooleanParam,
+  readUrlCsvParam,
+  readUrlDateParam,
+  readUrlEnumParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
@@ -201,6 +211,15 @@ type ConfirmState = {
   title: string
 }
 
+const STATUS_VALUES = [
+  'all',
+  'New',
+  'Packaging',
+  'InvoiceChanged',
+  'TransporterChanged',
+  'OrderClosed',
+] as const
+
 const STATUS_OPTIONS: Array<{ label: string; value: SalesUkraineStatusFilter }> = [
   { value: 'all', label: 'Усі' },
   { value: 'New', label: 'Нові' },
@@ -294,7 +313,9 @@ export function SalesUkrainePage() {
 
 function SalesUkrainePageContent() {
   const { t } = useI18n()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const focusedSaleNetId = searchParams.get('saleNetId') || ''
   const { can } = usePermissions()
   const runSaleUnlock = usePersistentSaleJsonMutationRunner('sale-unlock')
@@ -343,9 +364,31 @@ function SalesUkrainePageContent() {
     }),
     [today, weekAgo],
   )
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialDraft)
-  const [activeDraft, setActiveDraft] = useValueState<FilterDraft>(initialDraft)
-  const [page, setPage] = useValueState(1)
+  const [urlInitialDraft] = useState<FilterDraft>(() => ({
+    clientId: initialSearchParams.get('client') || '',
+    forEcommerce: readUrlBooleanParam(initialSearchParams, 'ecom', false),
+    from: readUrlDateParam(initialSearchParams, 'from', weekAgo),
+    onlyMine: readUrlBooleanParam(initialSearchParams, 'onlyMine', false),
+    organisationIds: readUrlCsvParam(initialSearchParams, 'orgs'),
+    status: readUrlEnumParam(initialSearchParams, 'status', STATUS_VALUES, 'all'),
+    to: readUrlDateParam(initialSearchParams, 'to', today),
+    value: initialSearchParams.get('q') || '',
+  }))
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialDraft)
+  const [activeDraft, setActiveDraft] = useValueState<FilterDraft>(urlInitialDraft)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: activeDraft.from !== weekAgo ? activeDraft.from : null,
+    to: activeDraft.to !== today ? activeDraft.to : null,
+    q: activeDraft.value.trim() || null,
+    status: activeDraft.status !== 'all' ? activeDraft.status : null,
+    client: activeDraft.clientId || null,
+    orgs: formatUrlCsvParam(activeDraft.organisationIds),
+    onlyMine: activeDraft.onlyMine ? '1' : null,
+    ecom: activeDraft.forEcommerce ? '1' : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
   const [sales, setSales] = useValueState<SalesUkraineSale[]>([])
   const {

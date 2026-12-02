@@ -19,6 +19,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, FileDown, RefreshCw, Search } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -155,6 +156,7 @@ function NewResalePageContent({
   const location = useLocation()
   const routeState = location.state as NewResaleRouteState | null
   const returnPath = routeState?.returnPath || '/resales'
+  const closeOverlay = useCloseOverlay(returnPath)
   const [availabilityToolbarSlot, setAvailabilityToolbarSlot] = useState<HTMLDivElement | null>(
     null,
   )
@@ -643,7 +645,7 @@ function NewResalePageContent({
         color: 'green',
         message: t('Перепродаж створено'),
       })
-      navigate(returnPath, { replace: true, state: { mutated: true } satisfies ResalesRouteState })
+      navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true, state: { mutated: true } satisfies ResalesRouteState })
     } catch (createError) {
       setError(
         createError instanceof Error ? createError.message : t('Не вдалося створити перепродаж'),
@@ -658,7 +660,7 @@ function NewResalePageContent({
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   const columns = useResaleAvailabilityColumns({

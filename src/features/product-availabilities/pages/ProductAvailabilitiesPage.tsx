@@ -13,8 +13,15 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { CircleAlert, RotateCcw, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -58,16 +65,33 @@ const moneyFormatter = new Intl.NumberFormat('uk-UA', {
 function useProductAvailabilitiesPageModel() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const initialQuery = initialSearchParams.get('q') || ''
   const [availabilities, setAvailabilities] = useValueState<ConsignmentAvailabilityItem[]>([])
   const [storages, setStorages] = useValueState<Storage[]>([])
-  const [selectedStorageNetId, setSelectedStorageNetId] = useValueState('')
-  const [dateFrom, setDateFrom] = useValueState('')
-  const [dateTo, setDateTo] = useValueState('')
-  const [searchDraft, setSearchDraft] = useValueState('')
-  const [searchValue, setSearchValue] = useValueState('')
+  const [selectedStorageNetId, setSelectedStorageNetId] = useValueState(() => initialSearchParams.get('storage') || '')
+  const [dateFrom, setDateFrom] = useValueState(() => readUrlDateParam(initialSearchParams, 'from', ''))
+  const [dateTo, setDateTo] = useValueState(() => readUrlDateParam(initialSearchParams, 'to', ''))
+  const [searchDraft, setSearchDraft] = useValueState(initialQuery)
+  const [searchValue, setSearchValue] = useValueState(initialQuery.trim())
   const [debouncedSearch] = useDebouncedValue(searchDraft, 400)
   const [total, setTotal] = useValueState(0)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+  const defaultStorageNetId = storages.find((storage) => storage.NetUid)?.NetUid || ''
+
+  useUrlQuerySync({
+    storage:
+      storages.length === 0
+        ? selectedStorageNetId || null
+        : selectedStorageNetId && selectedStorageNetId !== defaultStorageNetId
+          ? selectedStorageNetId
+          : null,
+    from: dateFrom || null,
+    to: dateTo || null,
+    q: searchValue || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(readProductAvailabilityTablePageSize)
   const [error, setError] = useValueState<string | null>(null)
   const [downloadDocument, setDownloadDocument] = useValueState<ProductAvailabilityExportDocument | null>(null)

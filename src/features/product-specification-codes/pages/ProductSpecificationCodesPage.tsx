@@ -14,9 +14,15 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, RotateCcw, Search } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import {
+  readInitialUrlSearchParams,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -52,8 +58,10 @@ const amountFormatter = new Intl.NumberFormat('uk-UA', {
 
 function useProductSpecificationCodesModel() {
   const { t } = useI18n()
-  const [vendorCodeDraft, setVendorCodeDraft] = useValueState('')
-  const [specificationCodeDraft, setSpecificationCodeDraft] = useValueState('')
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [vendorCodeDraft, setVendorCodeDraft] = useValueState(() => initialSearchParams.get('vendor') || '')
+  const [specificationCodeDraft, setSpecificationCodeDraft] = useValueState(() => initialSearchParams.get('code') || '')
   const [debouncedVendorCode] = useDebouncedValue(vendorCodeDraft, SEARCH_DEBOUNCE_MS)
   const [debouncedSpecificationCode] = useDebouncedValue(specificationCodeDraft, SEARCH_DEBOUNCE_MS)
   const vendorCode = debouncedVendorCode.trim()
@@ -63,7 +71,13 @@ function useProductSpecificationCodesModel() {
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(false)
   const [selected, setSelected] = useValueState<ProductSpecification | null>(null)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    vendor: vendorCode || null,
+    code: specificationCode || null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(readProductSpecificationCodesPageSize)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const offset = (page - 1) * pageSize

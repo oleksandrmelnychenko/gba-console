@@ -14,6 +14,7 @@ import { CircleAlert, RefreshCw, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate, SYNC_DATA_RANGE_START } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -35,6 +36,17 @@ type FilterDraft = {
 }
 
 type StatusFilter = 'all' | 'pending' | 'partial' | 'dismissed' | 'resolved'
+
+const ISO_DATE_PARAM_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const VALID_ACT_STATUS_FILTERS: readonly StatusFilter[] = ['all', 'pending', 'partial', 'dismissed', 'resolved']
+
+function parseIsoDateParam(value: string | null, fallback: string): string {
+  return value && ISO_DATE_PARAM_PATTERN.test(value) ? value : fallback
+}
+
+function parseActStatusFilter(value: string | null): StatusFilter {
+  return value && VALID_ACT_STATUS_FILTERS.includes(value as StatusFilter) ? (value as StatusFilter) : 'all'
+}
 
 /* Numbers / codes / dates in the tables read in mono (docs/ui-patterns.md §5.1). */
 const ACT_MONO_STYLE = { fontFamily: 'var(--font-mono)', letterSpacing: 0 } as const
@@ -63,14 +75,25 @@ function useActReconciliationsPageModel() {
     }),
     [],
   )
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const [initialQuery] = useState(() => readInitialUrlSearchParams(location))
+  const [initialUrlFilters] = useState<FilterDraft>(() => ({
+    from: parseIsoDateParam(initialQuery.get('from'), initialFilters.from),
+    to: parseIsoDateParam(initialQuery.get('to'), initialFilters.to),
+  }))
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialUrlFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialUrlFilters)
   const [reconciliations, setReconciliations] = useValueState<ActReconciliation[]>([])
-  const [statusFilter, setStatusFilter] = useValueState<StatusFilter>('all')
+  const [statusFilter, setStatusFilter] = useValueState<StatusFilter>(() => parseActStatusFilter(initialQuery.get('status')))
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const filterError = getFilterError(activeFilters.from, activeFilters.to)
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    status: statusFilter !== 'all' ? statusFilter : null,
+  })
   const rowSummaries = useMemo(() => buildRowSummaries(reconciliations), [reconciliations])
   const visibleReconciliations = useMemo(
     () => reconciliations.filter((item) => statusFilter === 'all' || getActWorkflowState(item) === statusFilter),

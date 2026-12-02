@@ -14,10 +14,12 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Pencil, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { UserRoleType } from '../../../shared/auth/types'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { PermissionGate } from '../../auth/components/PermissionGate'
@@ -66,11 +68,18 @@ export function UserRolesPage() {
 
 function UserRolesPageContent() {
   const { t } = useI18n()
+  const location = useLocation()
   const { hasPermission } = useAuth()
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialSearch = initialUrlParams.get('q') ?? ''
   const [roles, setRoles] = useValueState<UserRole[]>([])
   const [selectedRoleKey, setSelectedRoleKey] = useValueState<string | null>(null)
-  const [searchDraft, setSearchDraft] = useValueState('')
-  const [searchValue, setSearchValue] = useValueState('')
+  const [searchDraft, setSearchDraft] = useValueState(initialSearch)
+  const [searchValue, setSearchValue] = useValueState(initialSearch)
+
+  useUrlQuerySync({
+    q: searchValue.trim() || null,
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()

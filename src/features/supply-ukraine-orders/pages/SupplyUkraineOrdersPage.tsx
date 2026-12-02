@@ -19,6 +19,13 @@ import { CircleAlert, Download, Eye, FileText, ListChecks, PackageCheck, Package
 import { Fragment, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlEnumParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { useAuth } from '../../auth/useAuth'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -266,18 +273,37 @@ function currenciesReducer(_state: CurrenciesState, action: CurrenciesAction): C
   }
 }
 
-function createInitialOrdersUiState(defaultFilters: SupplyUkraineOrdersFilter): OrdersUiState {
+function createInitialOrdersUiState({
+  defaultFilters,
+  initialSearchParams,
+}: {
+  defaultFilters: SupplyUkraineOrdersFilter
+  initialSearchParams: URLSearchParams
+}): OrdersUiState {
   const savedFilters = readAllOrdersUkraineFilter(defaultFilters)
+  const initialFilters: SupplyUkraineOrdersFilter = {
+    currencyId: initialSearchParams.get('currency') ?? savedFilters.currencyId,
+    from: readUrlDateParam(initialSearchParams, 'from', savedFilters.from),
+    search: initialSearchParams.get('q') ?? (savedFilters.search ?? ''),
+    supplier: initialSearchParams.get('supplier') ?? savedFilters.supplier,
+    to: readUrlDateParam(initialSearchParams, 'to', savedFilters.to),
+    type: readUrlEnumParam(
+      initialSearchParams,
+      'type',
+      ['all', 'toUkraine', 'direct'] as const,
+      savedFilters.type,
+    ),
+  }
 
   return {
-    activeFilters: savedFilters,
+    activeFilters: initialFilters,
     downloadDocument: null,
     downloadError: null,
     downloadOpened: false,
-    filterDraft: savedFilters,
+    filterDraft: initialFilters,
     isDownloading: false,
     officialCostsRow: null,
-    page: 1,
+    page: readUrlPositiveIntParam(initialSearchParams, 'page', 1),
     pageSize: DEFAULT_PAGE_SIZE,
     selectedRow: null,
   }
@@ -338,8 +364,13 @@ function useSupplyUkraineOrdersPageController() {
   const navigate = useNavigate()
   const location = useLocation()
   const { hasPermission } = useAuth()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const defaultFilters = useMemo(() => createDefaultAllOrdersUkraineFilter(), [])
-  const [uiState, dispatchUi] = useReducer(ordersUiReducer, defaultFilters, createInitialOrdersUiState)
+  const [uiState, dispatchUi] = useReducer(
+    ordersUiReducer,
+    { defaultFilters, initialSearchParams },
+    createInitialOrdersUiState,
+  )
   const [state, dispatchOrders] = useReducer(ordersReducer, initialState)
   const [currenciesState, dispatchCurrencies] = useReducer(currenciesReducer, initialCurrenciesState)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
@@ -355,6 +386,16 @@ function useSupplyUkraineOrdersPageController() {
     pageSize,
     selectedRow,
   } = uiState
+
+  useUrlQuerySync({
+    type: activeFilters.type !== defaultFilters.type ? activeFilters.type : null,
+    from: activeFilters.from !== defaultFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== defaultFilters.to ? activeFilters.to : null,
+    currency: activeFilters.currencyId || null,
+    supplier: activeFilters.supplier.trim() || null,
+    q: activeFilters.search?.trim() || null,
+    page: page > 1 ? String(page) : null,
+  })
   const filtersAfterCreate = readAllOrdersUkraineFilterAfterCreateState(location.state)
 
   useEffect(() => {

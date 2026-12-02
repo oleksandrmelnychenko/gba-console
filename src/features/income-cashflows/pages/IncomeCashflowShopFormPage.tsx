@@ -21,8 +21,9 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, Save } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { type Location, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -148,13 +149,18 @@ type IncomeCashflowShopDrawerProps = {
 export function IncomeCashflowShopFormPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const backgroundLocation = (location.state as { backgroundLocation?: Location } | null)?.backgroundLocation
+  const closeOverlay = useCloseOverlay(INCOME_CASHFLOWS_PATH)
   const [searchParams] = useSearchParams()
 
   return <IncomeCashflowShopDrawer
     searchParams={searchParams}
-    onClose={() => backgroundLocation ? navigate(-1) : navigate(INCOME_CASHFLOWS_PATH)}
-    onSaved={() => navigate(backgroundLocation ?? INCOME_CASHFLOWS_PATH, { replace: true, state: { mutated: true } })}
+    onClose={closeOverlay}
+    onSaved={() =>
+      navigate(getOverlayReturnTarget(location, INCOME_CASHFLOWS_PATH).to, {
+        replace: true,
+        state: { mutated: true },
+      })
+    }
   />
 }
 

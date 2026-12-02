@@ -14,7 +14,7 @@ import { CircleAlert, Save } from 'lucide-react'
 import { type FormEvent, useEffect } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { createOrganizationClient, getCurrencies } from '../api/organizationClientsApi'
 import { OrganizationClientAgreementsPanel } from '../components/OrganizationClientAgreementsPanel'
@@ -155,7 +155,7 @@ function OrganizationClientNewPageContent({ canCreate }: { canCreate: boolean })
         color: 'green',
         message: t('Організацію створено'),
       })
-      navigate(returnPath, {
+      navigate(getOverlayReturnTarget(location, returnPath).to, {
         replace: true,
         state: createdClient
           ? {

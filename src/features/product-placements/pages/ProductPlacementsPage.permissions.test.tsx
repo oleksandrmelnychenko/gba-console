@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -49,11 +50,13 @@ vi.mock('../../products/components/ProductCardModal', () => ({
 
 function renderPage() {
   return render(
-    <MantineProvider>
-      <I18nProvider>
-        <ProductPlacementsPage />
-      </I18nProvider>
-    </MantineProvider>,
+    <MemoryRouter>
+      <MantineProvider>
+        <I18nProvider>
+          <ProductPlacementsPage />
+        </I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>,
   )
 }
 

@@ -19,6 +19,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { useAuth } from '../../auth/useAuth'
@@ -86,6 +87,7 @@ function UserEditPageContent() {
   const navigate = useNavigate()
   const routeState = location.state as UserEditRouteState | null
   const returnPath = routeState?.returnPath || '/users'
+  const closeOverlay = useCloseOverlay(returnPath)
   const [user, setUser] = useValueState<UserProfile | null>(null)
   const [roles, setRoles] = useValueState<UserRole[]>([])
   const [password, setPassword] = useValueState('')
@@ -161,7 +163,7 @@ function UserEditPageContent() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -224,7 +226,7 @@ function UserEditPageContent() {
         color: 'green',
         message: t('Користувача видалено'),
       })
-      navigate(returnPath, { replace: true })
+      navigate(getOverlayReturnTarget(location, returnPath).to, { replace: true })
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити користувача'))
     } finally {

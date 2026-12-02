@@ -17,6 +17,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
@@ -56,9 +57,14 @@ function useTaxFreeCarriersPageModel() {
   const canDelete = can(PermissionKeys.TaxFreeCarriers.Carrier.Delete)
   const canEdit = can(PermissionKeys.TaxFreeCarriers.Carrier.Edit)
   const canExport = can(PermissionKeys.TaxFreeCarriers.Document.Export)
+  const initialUrlParams = useMemo(() => readInitialUrlSearchParams(location), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialSearch = initialUrlParams.get('q') ?? ''
   const [carriers, setCarriers] = useValueState<TaxFreeCarrier[]>([])
-  const [searchDraft, setSearchDraft] = useValueState('')
-  const [activeSearch, setActiveSearch] = useValueState('')
+  const [searchDraft, setSearchDraft] = useValueState(initialSearch)
+  const [activeSearch, setActiveSearch] = useValueState(() => {
+    const trimmed = initialSearch.trim()
+    return trimmed.length >= 3 ? trimmed : ''
+  })
   const [error, setError] = useValueState<string | null>(null)
   const [isLoading, setLoading] = useValueState(true)
   const [carrierToDelete, setCarrierToDelete] = useValueState<TaxFreeCarrier | null>(null)
@@ -69,6 +75,10 @@ function useTaxFreeCarriersPageModel() {
   const [isDownloading, setDownloading] = useValueState(false)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const downloadRequestRef = useRef(0)
+
+  useUrlQuerySync({
+    q: activeSearch || null,
+  })
 
   useTaxFreeCarriersLoader({ activeSearch, reloadKey, setCarriers, setError, setLoading })
 

@@ -14,6 +14,7 @@ import { notifications } from '@mantine/notifications'
 import { CircleAlert, Fuel, Receipt, Save } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
@@ -88,6 +89,7 @@ function useAdvanceReportViewModel() {
   const routeLocation = useLocation()
   const locationState = routeLocation.state as { returnPath?: string } | null
   const returnPath = locationState?.returnPath || OUTGOING_CASHFLOW_ROUTE
+  const closeOverlay = useCloseOverlay(returnPath)
   const [viewState, setViewState] = useValueState<AdvanceReportViewState>(INITIAL_ADVANCE_REPORT_VIEW_STATE)
   const [isSaving, setSaving, tryStartSaving] = useBusyState()
   const [isRecalculating, setRecalculating] = useValueState(false)
@@ -188,8 +190,8 @@ function useAdvanceReportViewModel() {
       return
     }
 
-    navigate(returnPath, { replace: true })
-  }, [hasPendingChanges, isBusy, navigate, returnPath, setConfirmLeaveOpen])
+    closeOverlay()
+  }, [closeOverlay, hasPendingChanges, isBusy, setConfirmLeaveOpen])
 
   const confirmLeave = useCallback(() => {
     if (isBusy) {
@@ -197,8 +199,8 @@ function useAdvanceReportViewModel() {
     }
 
     setConfirmLeaveOpen(false)
-    navigate(returnPath, { replace: true })
-  }, [isBusy, navigate, returnPath, setConfirmLeaveOpen])
+    closeOverlay()
+  }, [closeOverlay, isBusy, setConfirmLeaveOpen])
 
   useEffect(() => {
     if (!hasPendingChanges) {
@@ -396,7 +398,7 @@ function useAdvanceReportViewModel() {
           hasLocalChanges: false,
         }))
         notifications.show({ color: 'green', message: t('Оновлення видаткового ордера') })
-        navigate(returnPath, { replace: true, state: { mutated: true } })
+        navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
       } catch (saveError) {
         setViewState((current) => ({
           ...current,
@@ -413,6 +415,7 @@ function useAdvanceReportViewModel() {
       navigate,
       order,
       returnPath,
+      routeLocation,
       setSaving,
       setViewState,
       t,
@@ -439,7 +442,7 @@ function useAdvanceReportViewModel() {
         hasLocalChanges: false,
       }))
       notifications.show({ color: 'green', message: t('Оновлення видаткового ордера') })
-      navigate(returnPath, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(routeLocation, returnPath).to, { replace: true, state: { mutated: true } })
     } catch (saveError) {
       setViewState((current) => ({
         ...current,
@@ -455,6 +458,7 @@ function useAdvanceReportViewModel() {
     navigate,
     order,
     returnPath,
+    routeLocation,
     setSaving,
     setViewState,
     t,

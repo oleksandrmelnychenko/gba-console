@@ -27,6 +27,12 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useState }
 import { useLocation, useNavigate } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlEnumParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { usePermissions } from '../../auth/usePermissions'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -242,6 +248,8 @@ function BasketCartWorkflow() {
   const { t } = useI18n()
   const { can } = usePermissions()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const canImportFile = can(PermissionKeys.SupplyCart.File.Import)
   const canEditReservation = can(PermissionKeys.SupplyCart.Item.EditReservation)
   const canAssembleDocument = can(PermissionKeys.SupplyCart.Document.Assemble)
@@ -249,7 +257,22 @@ function BasketCartWorkflow() {
   const [destinationItems, setDestinationItems] = useState<SupplyOrderUkraineCartItem[]>([])
   const [notSentTaxFreePackLists, setNotSentTaxFreePackLists] = useState<TaxFreePackList[]>([])
   const [notSentSads, setNotSentSads] = useState<Sad[]>([])
-  const [filters, setFilters] = useState<CartFilterState>({ availability: 'all', priority: 'all', search: '' })
+  const [filters, setFilters] = useState<CartFilterState>(() => ({
+    availability: readUrlEnumParam(
+      initialSearchParams,
+      'availability',
+      ['all', 'reserved', 'available'] as const,
+      'all',
+    ),
+    priority: readUrlEnumParam(initialSearchParams, 'priority', ['all', '1', '2', '3'] as const, 'all'),
+    search: initialSearchParams.get('q') || '',
+  }))
+
+  useUrlQuerySync({
+    q: filters.search.trim() || null,
+    priority: filters.priority !== 'all' ? filters.priority : null,
+    availability: filters.availability !== 'all' ? filters.availability : null,
+  })
   const [selectedSourceIds, setSelectedSourceIds] = useState<Set<string>>(() => new Set())
   const [selectedDestinationIds, setSelectedDestinationIds] = useState<Set<string>>(() => new Set())
   const [documentState, setDocumentState] = useState<BasketSupplyDocumentState>(() => createInitialDocumentState())
@@ -1012,6 +1035,8 @@ function SalesWorkflowTab() {
   const navigate = useNavigate()
   const canOpenSale = can(PermissionKeys.SupplySales.Sale.Open)
   const canAssembleDocument = can(PermissionKeys.SupplyCart.Document.Assemble)
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
   const today = useMemo(() => formatLocalDate(new Date()), [])
   const initialFilters = useMemo<BasketSupplySalesFilters>(
     () => ({
@@ -1021,8 +1046,19 @@ function SalesWorkflowTab() {
     }),
     [today],
   )
-  const [filterDraft, setFilterDraft] = useState<BasketSupplySalesFilters>(initialFilters)
-  const [activeFilters, setActiveFilters] = useState<BasketSupplySalesFilters>(initialFilters)
+  const [urlInitialFilters] = useState<BasketSupplySalesFilters>(() => ({
+    from: readUrlDateParam(initialSearchParams, 'from', initialFilters.from),
+    to: readUrlDateParam(initialSearchParams, 'to', initialFilters.to),
+    value: initialSearchParams.get('q') || '',
+  }))
+  const [filterDraft, setFilterDraft] = useState<BasketSupplySalesFilters>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useState<BasketSupplySalesFilters>(urlInitialFilters)
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    q: activeFilters.value.trim() || null,
+  })
   const [sales, setSales] = useState<BasketSale[]>([])
   const [destinationSales, setDestinationSales] = useState<BasketSale[]>([])
   const [selectedSourceSaleIds, setSelectedSourceSaleIds] = useState<Set<string>>(() => new Set())

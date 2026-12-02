@@ -16,7 +16,8 @@ import { type FormEvent, useEffect, useMemo } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
 import {
@@ -69,10 +70,10 @@ function ProductGroupDetailPageContent() {
   const canEdit = can(PermissionKeys.ProductGroups.Group.Edit)
   const canOpenProduct = can(PermissionKeys.ProductsAssortment.Page.View)
   const { id } = useParams<{ id?: string }>()
-  const navigate = useNavigate()
   const location = useLocation()
   const routeState = location.state as ProductGroupDetailRouteState | null
   const returnPath = routeState?.returnPath || '/product-groups'
+  const closeOverlay = useCloseOverlay(returnPath)
   const [productGroup, setProductGroup] = useValueState<ProductGroup | null>(null)
   const [formProductGroup, setFormProductGroup] = useValueState<ProductGroup | null>(null)
   const [rootGroups, setRootGroups] = useValueState<ProductGroup[]>([])
@@ -225,7 +226,7 @@ function ProductGroupDetailPageContent() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    closeOverlay()
   }
 
   return (

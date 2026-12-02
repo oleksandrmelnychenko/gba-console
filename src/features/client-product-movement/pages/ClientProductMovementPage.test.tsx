@@ -1,6 +1,7 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClientProductMovementDocument } from '../types'
 import { ClientProductMovementPage } from './ClientProductMovementPage'
@@ -104,9 +105,11 @@ const uahDocument: ClientProductMovementDocument = {
 
 function renderWithClient() {
   render(
-    <MantineProvider>
-      <ClientProductMovementPage />
-    </MantineProvider>,
+    <MemoryRouter>
+      <MantineProvider>
+        <ClientProductMovementPage />
+      </MantineProvider>
+    </MemoryRouter>,
   )
 
   fireEvent.change(screen.getByLabelText('Клієнт'), { target: { value: 'client-1' } })

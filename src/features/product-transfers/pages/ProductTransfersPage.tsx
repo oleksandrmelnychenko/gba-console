@@ -34,9 +34,15 @@ import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/Page
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Download, FileSpreadsheet, Plus, RotateCcw } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { readDashboardTransferPeriod } from '../../role-dashboards/utils/metricScope'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { translate } from '../../../shared/i18n/translate'
@@ -116,17 +122,28 @@ function useProductTransfersPageModel({
   canOpenDetails: boolean
 }) {
   const { t } = useI18n()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => getDateShiftedByDays(-7))
   const today = useMemo(() => formatLocalDate(new Date()), [])
   const initialFilters = useMemo<FilterDraft>(
     () => readDashboardTransferPeriod(searchParams) ?? ({
-      from: getDateShiftedByDays(-7),
+      from: defaultFromDate,
       to: today,
     }),
-    [searchParams, today],
+    [defaultFromDate, searchParams, today],
   )
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const [urlInitialFilters] = useState<FilterDraft>(() => {
+    const dashboardPeriod = readDashboardTransferPeriod(initialSearchParams)
+    const fallback = dashboardPeriod ?? { from: defaultFromDate, to: today }
+    return {
+      from: readUrlDateParam(initialSearchParams, 'from', fallback.from),
+      to: readUrlDateParam(initialSearchParams, 'to', fallback.to),
+    }
+  })
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(urlInitialFilters)
   const [transfers, setTransfers] = useValueState<ProductTransfer[]>([])
   const [storages, setStorages] = useValueState<ProductTransferStorage[]>([])
   const [selectedTransfer, setSelectedTransfer] = useValueState<ProductTransfer | null>(null)
@@ -145,8 +162,14 @@ function useProductTransfersPageModel({
   const [isDownloading, setDownloading] = useValueState(false)
   const [isLoading, setLoading] = useValueState(true)
   const [isLoadingStorages, setLoadingStorages] = useValueState(canCreate)
-  const [page, setPage] = useValueState(1)
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
   const [pageSize, setPageSize] = useValueState(DEFAULT_PAGE_SIZE)
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [totalQty, setTotalQty] = useValueState(0)
   const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
   const detailRequestRef = useRef(0)

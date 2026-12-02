@@ -15,6 +15,7 @@ import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/Page
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { translate } from '../../../shared/i18n/translate'
@@ -54,6 +55,12 @@ type FilterDraft = {
   organization: string
   supplier: string
   to: string
+}
+
+const ISO_DATE_PARAM_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+function parseIsoDateParam(value: string | null, fallback: string): string {
+  return value && ISO_DATE_PARAM_PATTERN.test(value) ? value : fallback
 }
 
 const EXPORT_COLUMNS: ProtocolExportColumn[] = [
@@ -97,8 +104,22 @@ function useProtocolsPageModel() {
     }),
     [],
   )
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialFilters)
-  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialFilters)
+  const [initialQuery] = useState(() => readInitialUrlSearchParams(location))
+  const [initialUrlFilters] = useState<FilterDraft>(() => ({
+    from: parseIsoDateParam(initialQuery.get('from'), initialFilters.from),
+    organization: initialQuery.get('org') || '',
+    supplier: initialQuery.get('supplier') || '',
+    to: parseIsoDateParam(initialQuery.get('to'), initialFilters.to),
+  }))
+  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(initialUrlFilters)
+  const [activeFilters, setActiveFilters] = useValueState<FilterDraft>(initialUrlFilters)
+
+  useUrlQuerySync({
+    from: activeFilters.from !== initialFilters.from ? activeFilters.from : null,
+    to: activeFilters.to !== initialFilters.to ? activeFilters.to : null,
+    org: activeFilters.organization.trim() || null,
+    supplier: activeFilters.supplier.trim() || null,
+  })
   const [protocols, setProtocols] = useValueState<DeliveryProductProtocol[]>([])
   const [totalQty, setTotalQty] = useValueState(0)
   const [organizations, setOrganizations] = useValueState<ProtocolOrganization[]>([])

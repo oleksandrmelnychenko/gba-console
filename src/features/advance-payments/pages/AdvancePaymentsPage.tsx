@@ -11,8 +11,15 @@ import {
 } from '@mantine/core'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
+import {
+  readInitialUrlSearchParams,
+  readUrlDateParam,
+  readUrlPositiveIntParam,
+  useUrlQuerySync,
+} from '../../../shared/routing/useUrlQuerySync'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -53,9 +60,23 @@ const INITIAL_ADVANCE_PAYMENTS_LOAD_STATE: AdvancePaymentsLoadState = {
 
 export function AdvancePaymentsPage() {
   const { t } = useI18n()
-  const [fromDate, setFromDate] = useValueState(() => shiftMonth(-1))
-  const [toDate, setToDate] = useValueState(() => formatLocalDate(new Date()))
-  const [page, setPage] = useValueState(1)
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const [defaultFromDate] = useState(() => shiftMonth(-1))
+  const [defaultToDate] = useState(() => formatLocalDate(new Date()))
+  const [fromDate, setFromDate] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'from', defaultFromDate),
+  )
+  const [toDate, setToDate] = useValueState(() =>
+    readUrlDateParam(initialSearchParams, 'to', defaultToDate),
+  )
+  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+
+  useUrlQuerySync({
+    from: fromDate !== defaultFromDate ? fromDate : null,
+    to: toDate !== defaultToDate ? toDate : null,
+    page: page > 1 ? String(page) : null,
+  })
   const [pageSize, setPageSize] = useValueState(readAdvancePaymentsPageSize)
   const [loadState, dispatchLoadState] = useReducer(advancePaymentsLoadReducer, INITIAL_ADVANCE_PAYMENTS_LOAD_STATE)
   const { error, isLoading, payments } = loadState
@@ -116,8 +137,8 @@ export function AdvancePaymentsPage() {
   }, [filterError, fromDate, offset, pageSize, reloadKey, t, toDate])
 
   function resetFilters() {
-    setFromDate(shiftMonth(-1))
-    setToDate(formatLocalDate(new Date()))
+    setFromDate(defaultFromDate)
+    setToDate(defaultToDate)
     setPage(1)
   }
 

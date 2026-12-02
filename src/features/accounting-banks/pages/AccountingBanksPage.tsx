@@ -15,6 +15,8 @@ import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { readInitialUrlSearchParams, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -71,9 +73,16 @@ export function AccountingBanksPage() {
 function AccountingBanksPageContent() {
   const { t } = useI18n()
   const { can } = usePermissions()
+  const location = useLocation()
+  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
+  const initialQuery = initialSearchParams.get('q') || ''
   const [banks, setBanks] = useState<AccountingBank[]>([])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [searchValue, setSearchValue] = useState('')
+  const [searchDraft, setSearchDraft] = useState(initialQuery)
+  const [searchValue, setSearchValue] = useState(initialQuery.trim())
+
+  useUrlQuerySync({
+    q: searchValue || null,
+  })
   const [editingBank, setEditingBank] = useState<AccountingBank | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AccountingBank | null>(null)
   const [formValues, setFormValues] = useState<AccountingBankFormValues>(EMPTY_FORM_VALUES)
