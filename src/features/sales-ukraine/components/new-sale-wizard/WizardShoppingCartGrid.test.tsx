@@ -15,23 +15,27 @@ function renderWithProviders(content: ReactNode) {
   )
 }
 
-describe('WizardShoppingCartGrid toolbar', () => {
+describe('WizardShoppingCartGrid toolbar and 1C columns', () => {
   beforeEach(() => {
     // Fill-width tables wait for a viewport measurement; jsdom has no layout.
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1600)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1920)
   })
   afterEach(() => vi.restoreAllMocks())
 
   it.each([false, true])('renders the toolbar only in the cart sheet slot when populated=%s, retaining header controls', (populated) => {
     const items: SalesUkraineOrderItem[] = populated ? [{
       NetUid: 'cart-row-1',
-      Product: { NameUA: 'Амортизатор', VendorCode: 'KI00085' },
+      Product: { NameUA: 'Амортизатор', VendorCode: 'KI00085', UCGFEA: '8708299000', MeasureUnit: { Name: 'шт' } },
       Qty: 2,
+      Discount: 20,
       TotalAmount: 48.96,
+      TotalAmountEurToUah: 2448,
+      User: { FullName: 'Тестовий Менеджер' },
+      Updated: '2026-12-02T14:59:12',
     }] : []
     const grid = (toolbarPortalTarget: Element | null) => (
       <MantineProvider env="test">
-        <I18nProvider><WizardShoppingCartGrid items={items} localCurrencyCode="UAH" toolbarPortalTarget={toolbarPortalTarget} useEurToUah /></I18nProvider>
+        <I18nProvider><WizardShoppingCartGrid isVatSale items={items} localCurrencyCode="UAH" toolbarPortalTarget={toolbarPortalTarget} useEurToUah /></I18nProvider>
       </MantineProvider>
     )
     const toolbarSlot = document.body.appendChild(document.createElement('div'))
@@ -42,11 +46,19 @@ describe('WizardShoppingCartGrid toolbar', () => {
     const toolbar = within(toolbarSlot.querySelector('.data-table-toolbar') as HTMLElement)
     expect(toolbar.getByRole('button', { name: 'Колонки' })).toBeTruthy()
     expect(toolbar.getByRole('button', { name: 'Висота рядків' })).toBeTruthy()
-    const productHeader = within(screen.getByRole('columnheader', { name: /^Товар/ }))
+    const productHeader = within(screen.getByRole('columnheader', { name: /^Номенклатура/ }))
     expect(productHeader.getByLabelText('Колонки')).toBeTruthy()
-    expect(productHeader.getByRole('button', { name: /^Товар.*Сортувати за зростанням$/ })).toBeTruthy()
+    expect(productHeader.getByRole('button', { name: /^Номенклатура.*Сортувати за зростанням$/ })).toBeTruthy()
     expect(productHeader.getByLabelText('Змінити ширину колонки')).toBeTruthy()
-    expect(screen.getByText(populated ? 'Амортизатор' : 'Кошик порожній')).toBeTruthy()
+    if (populated) {
+      expect(screen.getByRole('columnheader', { name: /^Митний код/ })).toBeTruthy()
+      expect(screen.getByRole('columnheader', { name: /^Артикул/ })).toBeTruthy()
+      expect(screen.getByRole('columnheader', { name: /^Ціна зі зн\. \(EUR\)/ })).toBeTruthy()
+      expect(screen.getByText('Амортизатор')).toBeTruthy()
+      expect(screen.getByText('8708299000')).toBeTruthy()
+    } else {
+      expect(screen.getByText('Кошик порожній')).toBeTruthy()
+    }
     view.unmount()
     toolbarSlot.remove()
   })

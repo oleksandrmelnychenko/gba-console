@@ -199,16 +199,19 @@ export type SalesUkraineStatus = SalesUkraineEntity & {
 
 export type SalesUkraineProduct = SalesUkraineEntity & {
   Articul?: string
+  AvailableQtyRoad?: number
   AvailableQtyUk?: number
   AvailableQtyUkReSale?: number
   AvailableQtyUkVAT?: number
   IsForSale?: boolean
   IsForZeroSale?: boolean
   MainOriginalNumber?: string
+  MeasureUnit?: { Name?: string } | null
   Name?: string
   NameUA?: string
   ProductAvailabilities?: { Amount?: number }[]
   Top?: string
+  UCGFEA?: string
   VendorCode?: string
 }
 

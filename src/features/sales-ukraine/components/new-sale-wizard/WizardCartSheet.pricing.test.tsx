@@ -1,6 +1,5 @@
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../../shared/i18n/I18nProvider'
 import type { SalesUkraineOrderItem } from '../../types'
@@ -10,9 +9,6 @@ import type { WizardSaleProduct } from './wizardSaleProduct'
 
 vi.mock('./newSaleWizardApi', () => ({ getProductCalculatedPricingsByAgreement: vi.fn() }))
 vi.mock('./WizardProductPhoto', () => ({ WizardProductPhoto: () => null }))
-vi.mock('../../../../shared/ui/AppBottomSheet', () => ({ AppBottomSheet: ({ opened, headerTools, children }: {
-  opened: boolean; headerTools: ReactNode; children: ReactNode
-}) => opened ? <div>{headerTools}{children}</div> : null }))
 
 const agreement = '6325a44e-fbf4-4f29-8966-bd661ee79f8f'
 const firstProduct = 'babb5a2f-80e3-43b3-b8c4-15679a5250ea'
@@ -44,6 +40,7 @@ beforeEach(() => {
 
 it('shows all reference prices directly in each cart card and preserves duplicate line totals and actions', async () => {
   render(ui())
+  fireEvent.click(screen.getByLabelText('Картки'))
   await screen.findAllByRole('rowheader', { name: 'ЦО2' })
   const cards = screen.getAllByRole('listitem')
   expect(rowText(cards[0], 'ЦО2')).toBe('ЦО220,00—')
@@ -67,12 +64,12 @@ it('shows all reference prices directly in each cart card and preserves duplicat
   expect(actions.onRemove).toHaveBeenCalledWith(items[2])
 })
 
-it('does not request prices while closed and rejects late prices after the agreement changes', async () => {
+it('does not request card prices while in table view and rejects late prices after the agreement changes', async () => {
   let resolveOld!: (value: WizardCalculatedProductPricing[]) => void
   vi.mocked(getProductCalculatedPricingsByAgreement).mockImplementation(() => new Promise(resolve => { resolveOld = resolve }))
-  const view = render(ui(agreement, false, items.slice(0, 1)))
+  const view = render(ui(agreement, true, items.slice(0, 1)))
   expect(getProductCalculatedPricingsByAgreement).not.toHaveBeenCalled()
-  view.rerender(ui(agreement, true, items.slice(0, 1)))
+  fireEvent.click(screen.getByLabelText('Картки'))
   await waitFor(() => expect(getProductCalculatedPricingsByAgreement).toHaveBeenCalledOnce())
   const signal = vi.mocked(getProductCalculatedPricingsByAgreement).mock.calls[0][2]!
   vi.mocked(getProductCalculatedPricingsByAgreement).mockResolvedValue([{ Pricing: { Name: 'ЦО1 (НДС)' }, PriceEUR: 30, DiscountPriceEUR: 28, RetailPriceEUR: 35, RetailPriceLocal: 1816.5 }])
@@ -89,6 +86,7 @@ it('does not request prices while closed and rejects late prices after the agree
 it('reports failed or missing pricing without inventing prices and supports retry and legitimate zero', async () => {
   vi.mocked(getProductCalculatedPricingsByAgreement).mockRejectedValue(new Error('Unavailable'))
   render(ui(agreement, true, items.slice(0, 1)))
+  fireEvent.click(screen.getByLabelText('Картки'))
   await screen.findByText('Не вдалося завантажити типи цін')
   expect(screen.queryByRole('rowheader', { name: 'Зі знижкою' })).toBeNull()
   vi.mocked(getProductCalculatedPricingsByAgreement).mockResolvedValue([{ Pricing: { Name: 'ЦО2' }, PriceEUR: 0, DiscountPriceEUR: 0 }])
@@ -103,6 +101,7 @@ it('reports failed or missing pricing without inventing prices and supports retr
 it('reports empty pricing explicitly while retaining document values', async () => {
   vi.mocked(getProductCalculatedPricingsByAgreement).mockResolvedValue([])
   render(ui(agreement, true, items.slice(0, 1)))
+  fireEvent.click(screen.getByLabelText('Картки'))
   await screen.findByText('Типи цін недоступні')
   expect(rowText(screen.getByRole('listitem'), 'Ціна')).toBe('Ціна20,001038,00')
   expect(screen.queryByRole('rowheader', { name: 'Зі знижкою' })).toBeNull()

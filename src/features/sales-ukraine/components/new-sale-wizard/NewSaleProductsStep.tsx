@@ -66,10 +66,10 @@ import {
 import type { ExactWizardProductSearchMatch } from './wizardProductSearchSelection'
 import { getWizardDetailedSellableQty } from './wizardSaleAvailability'
 import {
+  compareWizardRelatedProducts,
   getComponentCarouselEntries,
   getWizardProductNumber,
   getWizardSellableQty,
-  getWizardStorageQty,
   patchWizardProductAvailability,
   type WizardCarouselEntry,
   type WizardProductAvailability,
@@ -129,7 +129,7 @@ export function NewSaleProductsStep({
   sale: SalesUkraineSale | null
 }) {
   const { t } = useI18n()
-  const [cartSheetOpen, setCartSheetOpen] = useUncontrolled({
+  const [, setCartSheetOpen] = useUncontrolled({
     value: cartOpened,
     finalValue: false,
     onChange: onCartOpenedChange,
@@ -153,8 +153,17 @@ export function NewSaleProductsStep({
 
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const inlineCartRef = useRef<HTMLElement | null>(null)
   const cartNetIdRef = useRef<string | undefined>(undefined)
   const onCartChangedRef = useRef(onCartChanged)
+
+  const handleInlineCartFocus = useCallback((nextOpened: boolean) => {
+    setCartSheetOpen(nextOpened)
+    if (nextOpened) {
+      inlineCartRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+      inlineCartRef.current?.focus?.()
+    }
+  }, [setCartSheetOpen])
 
   const isVatSale = Boolean(sale?.IsVatSale)
   const activeProduct = active?.product ?? null
@@ -445,7 +454,7 @@ export function NewSaleProductsStep({
   }
 
   function focusSearchInput() {
-    if (!cartSheetOpen) searchInputRef.current?.focus({ preventScroll: true })
+    searchInputRef.current?.focus({ preventScroll: true })
   }
 
   function focusMainProduct(product: WizardSaleProduct) {
@@ -677,8 +686,8 @@ export function NewSaleProductsStep({
   const { handleProductDetailsKeyDown } = useWizardProductKeyboard({
     containerRef, searchInputRef,
     blockingOverlay: Boolean(qtyModal || shiftRow || futureProduct || removeConfirmOpen || removeRowItem || cartActionItem || isActEditOpen),
-    cartSheetOpen, crossSellOpen: Boolean(crossSellProduct), productCardOpen: Boolean(productCardNetId),
-    setCartSheetOpen, closeProductDetails,
+    cartSheetOpen: false, crossSellOpen: Boolean(crossSellProduct), productCardOpen: Boolean(productCardNetId),
+    setCartSheetOpen: handleInlineCartFocus, closeProductDetails,
     navigation: {
       state: kbState,
       isMainActive: active?.source === 'main',
@@ -1029,27 +1038,24 @@ export function NewSaleProductsStep({
                     {isSearching ? <WizardProductSummarySkeleton /> : selectedMainProductSummary}
                   </Box>
                 )}
-
-
+                <WizardCartSheet
+                  agreementNetId={agreementNetId}
+                  busy={busy}
+                  cartContainerRef={inlineCartRef}
+                  isVatSale={isVatSale}
+                  items={orderItems}
+                  localCurrencyCode={cartCurrencyCode}
+                  overlayActive={Boolean(cartActionItem || qtyModal || removeRowItem || removeConfirmOpen || isActEditOpen || crossSellProduct || shiftRow || futureProduct || productCardNetId || imagePreview)}
+                  totalVat={isVatSale ? totalVat : undefined}
+                  useEurToUah={cartUsesUahConversion}
+                  onCrossSell={clientNetId ? handleCartCrossSell : undefined}
+                  onEditCart={openEditCart}
+                  onRemove={isSaleLifecycleNew ? handleCartRowRemove : undefined}
+                  onRowClick={handleCartRowClick}
+                />
               </>
             )}
           </Box>
-          <WizardCartSheet
-            agreementNetId={agreementNetId}
-            busy={busy}
-            items={orderItems}
-            localCurrencyCode={cartCurrencyCode}
-            opened={cartSheetOpen}
-            overlayActive={Boolean(cartActionItem || qtyModal || removeRowItem || removeConfirmOpen || isActEditOpen || crossSellProduct || shiftRow || futureProduct || productCardNetId || imagePreview)}
-            totalVat={isVatSale ? totalVat : undefined}
-            useEurToUah={cartUsesUahConversion}
-            onClose={() => setCartSheetOpen(false)}
-            onCrossSell={clientNetId ? handleCartCrossSell : undefined}
-            onEditCart={openEditCart}
-            onOpen={() => setCartSheetOpen(true)}
-            onRemove={isSaleLifecycleNew ? handleCartRowRemove : undefined}
-            onRowClick={handleCartRowClick}
-          />
         </Box>
       </Box>
 
@@ -1091,7 +1097,7 @@ export function NewSaleProductsStep({
       </AppDrawer>
 
       <WizardCrossSellModal
-        zIndex={cartSheetOpen ? 220 : undefined}
+        zIndex={undefined}
         agreementNetId={agreementNetId}
         clientNetId={clientNetId}
         excludeNetUids={excludedCrossSellProductNetUids}
@@ -1112,17 +1118,19 @@ export function NewSaleProductsStep({
           busy={busy}
           currentItems={orderItems}
           isSplit={editCart.isSplit}
+          isVatSale={isVatSale}
           onClose={() => void exitEditCart()}
           onEdit={editSelectedCartRow}
           selected={editCart.selected}
           splitItems={editCart.splitItems}
+          useEurToUah={cartUsesUahConversion}
         />
       )}
 
       <CartRowActionsModal
         isInvoice={!isSaleLifecycleNew}
         item={cartActionItem}
-        zIndex={cartSheetOpen ? 220 : undefined}
+        zIndex={undefined}
         onActEdit={() => {
           setCartActionItem(null)
           setActEditOpen(true)
@@ -1140,7 +1148,6 @@ export function NewSaleProductsStep({
 
       {/* «Накладна» is editable only through the edit act — the popup routes here. */}
       <SaleEditDrawer
-        zIndex={cartSheetOpen ? 220 : undefined}
         sale={isActEditOpen ? sale : null}
         onClose={() => setActEditOpen(false)}
         onSaved={() => {
@@ -1150,7 +1157,6 @@ export function NewSaleProductsStep({
       />
 
       <ChangeQtyModal
-        zIndex={cartSheetOpen ? 220 : undefined}
         availableQty={qtyModal?.available ?? 0}
         busy={busy}
         initialComment={qtyModal?.item.Comment ?? ''}
@@ -1163,7 +1169,6 @@ export function NewSaleProductsStep({
       />
 
       <ShiftOrderItemModal
-        zIndex={cartSheetOpen ? 220 : undefined}
         amount={getWizardProductNumber(shiftRow?.Amount) ?? 0}
         analyst={shiftRow?.OrderItem?.User?.LastName ?? ''}
         busy={busy}
@@ -1190,7 +1195,6 @@ export function NewSaleProductsStep({
       />
 
       <WizardConfirmModal
-        zIndex={cartSheetOpen ? 220 : undefined}
         busy={busy}
         message={t('Видалити позицію з рахунку?')}
         opened={removeConfirmOpen}
@@ -1199,7 +1203,6 @@ export function NewSaleProductsStep({
       />
 
       <WizardConfirmModal
-        zIndex={cartSheetOpen ? 220 : undefined}
         busy={busy}
         message={t('Видалити позицію з рахунку?')}
         opened={Boolean(removeRowItem)}
@@ -1268,10 +1271,6 @@ function getReservationPrice(reservation?: WizardProductReservation): number | u
   return reservation?.Price ?? reservation?.PricePerItem
 }
 
-function getAvailabilitySortKey(product: WizardSaleProduct, isVatSale: boolean): number {
-  return getWizardStorageQty(product, isVatSale) ?? 0
-}
-
 function sortComponentCarouselEntries(
   source: { entries: WizardCarouselEntry[]; isBaseSet: boolean },
   isVatSale: boolean,
@@ -1280,11 +1279,8 @@ function sortComponentCarouselEntries(
     return source
   }
 
-  const byAvailabilityAsc = (a: WizardCarouselEntry, b: WizardCarouselEntry) =>
-    getAvailabilitySortKey(a.product, isVatSale) - getAvailabilitySortKey(b.product, isVatSale)
-  const items = [...source.entries]
-  const top = items.splice(0, Math.ceil(items.length / 2)).sort(byAvailabilityAsc)
-  const bottom = items.sort(byAvailabilityAsc)
-
-  return { ...source, entries: [...top, ...bottom] }
+  return {
+    ...source,
+    entries: [...source.entries].sort((a, b) => compareWizardRelatedProducts(a.product, b.product, isVatSale)),
+  }
 }

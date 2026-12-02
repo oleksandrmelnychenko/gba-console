@@ -240,7 +240,7 @@ describe('BUG-1533 actual F2 cart editor', () => {
     expect(apiMocks.updateOrderItem.mock.calls[0][1].operationId).toBeTruthy()
     await waitFor(() => expect(onCartChanged).toHaveBeenCalled())
     expect(loadSalesPendingMutation(scope)).toBeNull()
-    await waitFor(() => expect(within(editor).getByRole('button', { name: 'Редагувати кількість · 2003-HC' }).textContent).toBe('12'))
+    await waitFor(() => expect(within(editor).getByRole('button', { name: 'Редагувати кількість · 2003-HC' }).textContent).toBe('12,000'))
   })
 
   it('keeps Enter editing available and cancels without changing the row', async () => {

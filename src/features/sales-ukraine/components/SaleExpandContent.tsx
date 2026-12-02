@@ -154,7 +154,10 @@ function SaleExpandContentItem({
     : undefined
 
   const responsible = getResponsible(orderItem.User)
-  const specificationCode = orderItem.AssignedSpecification?.SpecificationCode
+  const specificationCode =
+    orderItem.AssignedSpecification?.SpecificationCode?.trim() ||
+    orderItem.Product?.UCGFEA?.trim() ||
+    undefined
   const created = formatDateTime(orderItem.Created)
 
   const useEurToUah =

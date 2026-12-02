@@ -9,11 +9,16 @@ import type { WizardSaleProduct } from './wizardSaleProduct'
 const product = { NetUid: 'p', VendorCode: 'A1', CurrentPrice: 0.98, CurrentLocalPrice: 0.98, CurrentPriceEurToUah: 50.67 } as WizardSaleProduct
 const text = (element: HTMLElement) => element.textContent!.replace(/\s/g, '')
 
-it('badges the converted search price of an EUR agreement as UAH', () => {
+it('badges the converted search price of an EUR agreement as UAH and renders all 3 availability statuses', () => {
   const view = render(<MantineProvider env="test"><I18nProvider>
+    <WizardRelatedProductMetrics product={{ ...product, AvailableQtyUkVAT: 3 }} isVatSale localCurrencyCode="EUR" />
+    <WizardRelatedProductMetrics product={{ ...product, AvailableQtyRoad: 7 }} isVatSale localCurrencyCode="EUR" />
     <WizardRelatedProductMetrics product={product} isVatSale localCurrencyCode="EUR" />
   </I18nProvider></MantineProvider>)
   expect(text(view.container)).toContain('EUR0,98UAH50,67')
+  expect(view.container.textContent).toContain('Доступні')
+  expect(view.container.textContent).toContain('В дорозі')
+  expect(view.container.textContent).toContain('Немає в наявності')
 })
 
 it('heads the converted column of the product price table as UAH for an EUR agreement', () => {

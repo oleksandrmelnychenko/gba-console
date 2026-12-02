@@ -51,11 +51,16 @@ describe('wizard product analogues', () => {
     expect(result.current.analogueState).toBe(before)
   })
 
-  it('filters unavailable rows and sorts by stock while retaining the parent list on analogue focus', async () => {
-    mocks.load.mockResolvedValueOnce([analogue('a', 2), { NetUid: 'unavailable' }, analogue('b', 5)])
+  it('keeps all analogues ordered Available -> On way -> Unavailable and retains parent list on focus', async () => {
+    mocks.load.mockResolvedValueOnce([
+      { NetUid: 'unavail', VendorCode: 'Z99' },
+      analogue('a', 2),
+      { NetUid: 'road', VendorCode: 'R10', AvailableQtyRoad: 4 },
+      analogue('b', 5),
+    ])
     const { result, rerender } = renderHook(useWizardProductAnalogues, { initialProps })
     await tick()
-    expect(result.current.analogueState.items.map((item) => item.NetUid)).toEqual(['b', 'a'])
+    expect(result.current.analogueState.items.map((item) => item.NetUid)).toEqual(['b', 'a', 'road', 'unavail'])
     mocks.resetFocus.mockClear()
     rerender({ ...initialProps, productNetUid: 'b', isAnalogueSource: true })
     await tick()

@@ -201,7 +201,7 @@ function summaryPrices(summary: HTMLElement) {
 }
 
 async function findCartRowAction(name: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'Показати кошик' }))
+  fireEvent.click(screen.getByLabelText('Картки'))
   const cart = await screen.findByRole('list', { name: 'Товари в кошику' })
   return within(cart).getByRole('button', { name })
 }
@@ -242,7 +242,7 @@ describe('NewSaleProductsStep selected product summary', () => {
     }])
     renderStep({ sale })
     expect(apiMocks.getProductCalculatedPricingsByAgreement).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Показати кошик' }))
+    fireEvent.click(screen.getByLabelText('Картки'))
     const cart = await screen.findByRole('list', { name: 'Товари в кошику' })
     expect(await within(cart).findByRole('rowheader', { name: 'ЦО2' })).toBeTruthy()
     expect(within(cart).getByRole('rowheader', { name: 'Зі знижкою' })).toBeTruthy()

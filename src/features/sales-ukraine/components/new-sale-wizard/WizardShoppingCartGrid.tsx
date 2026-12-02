@@ -1,54 +1,66 @@
 import { TableChip } from '../../../../shared/ui/TableChip'
 import { Box, Group, Text } from '@mantine/core'
-import { Package } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { DataTable } from '../../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../../shared/ui/data-table/types'
 import { TableRowAction } from '../../../../shared/ui/table-row-action'
-import { getWizardCartTotals, type WizardCartTotals } from './wizardCartTotals'
+import { roundMoney } from '../../saleMoney'
 import type { SalesUkraineOrderItem } from '../../types'
 import {
-  getOrderItemDiscount,
-  getOrderItemLocalPrice,
-  getOrderItemLocalTotal,
-  getWizardProductNumber,
-  type WizardSaleProduct,
-} from './wizardSaleProduct'
+  computeOrderItem1CRowMetrics,
+  displayCartValue,
+  wizardPercentFormatter,
+  wizardPriceFormatter,
+  wizardQtyFormatter,
+  type WizardCart1CRowMetrics,
+} from './wizardCartColumns'
+import { getWizardCartTotals, type WizardCartTotals } from './wizardCartTotals'
 import '../../../../shared/ui/data-table/data-table.css'
 
-const qtyFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 3 })
-const priceFormatter = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
-
-const WIZARD_CART_TABLE_MIN_WIDTH = 840
+const WIZARD_CART_TABLE_MIN_WIDTH = 1760
 const WIZARD_CART_TABLE_LAYOUT: DataTableDefaultLayout = {
   columnPinning: {
     right: ['actions'],
   },
   columnSizing: {
-    actions: 76,
-    addedBy: 112,
+    actions: 56,
+    autoDiscount: 84,
+    basePriceLocal: 100,
+    coefficient: 64,
     comment: 128,
-    discount: 124,
-    originalNumber: 138,
-    price: 152,
-    product: 260,
-    qty: 78,
-    specificationCode: 116,
-    total: 152,
+    discountedPriceEur: 122,
+    discountedPriceLocal: 112,
+    index: 44,
+    manualDiscount: 84,
+    measureUnit: 64,
+    name: 240,
+    originalNumber: 132,
+    qty: 86,
+    responsible: 150,
+    specificationCode: 114,
+    subtotalLocal: 108,
+    totalEur: 108,
+    totalLocal: 108,
+    totalWithoutDiscountsLocal: 122,
+    updatedAt: 146,
+    vatAmount: 96,
+    vatRate: 76,
+    vendorCode: 136,
   },
-  columnVisibility: { comment: false, specificationCode: false, addedBy: false, discount: false },
+  columnVisibility: { comment: false, originalNumber: false },
   density: 'compact',
 }
 
-function displayValue(value: unknown): string {
-  const text = value == null ? '' : String(value).trim()
-
-  return text || '-'
+type WizardCartGridRow = {
+  index: number
+  item: SalesUkraineOrderItem
+  metrics: WizardCart1CRowMetrics
 }
 
 export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
   busy = false,
+  isVatSale = false,
   items,
   localCurrencyCode,
   useEurToUah,
@@ -59,6 +71,7 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
   onRowClick,
 }: {
   busy?: boolean
+  isVatSale?: boolean
   items: SalesUkraineOrderItem[]
   localCurrencyCode: string
   useEurToUah: boolean
@@ -71,105 +84,248 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
   const { t } = useI18n()
   const totals = useMemo(() => providedTotals ?? getWizardCartTotals(items, useEurToUah), [items, useEurToUah, providedTotals])
 
-  const columns = useMemo<DataTableColumn<SalesUkraineOrderItem>[]>(() => {
-    const result: DataTableColumn<SalesUkraineOrderItem>[] = [
+  const rows = useMemo<WizardCartGridRow[]>(
+    () => items.map((item, index) => ({
+      index,
+      item,
+      metrics: computeOrderItem1CRowMetrics(item, { isVatSale, useEurToUah }),
+    })),
+    [isVatSale, items, useEurToUah],
+  )
+
+  const summary = useMemo(() => {
+    let totalWithoutDiscounts = 0
+    let totalVat = 0
+
+    for (const row of rows) {
+      totalWithoutDiscounts += row.metrics.totalWithoutDiscountsLocal
+      totalVat += row.metrics.vatAmount
+    }
+
+    return {
+      totalWithoutDiscounts: roundMoney(totalWithoutDiscounts),
+      totalVat: roundMoney(totalVat),
+    }
+  }, [rows])
+
+  const columns = useMemo<DataTableColumn<WizardCartGridRow>[]>(() => {
+    const result: DataTableColumn<WizardCartGridRow>[] = [
       {
-        id: 'product',
-        header: t('Товар'),
-        accessor: (item) => item.Product?.VendorCode || item.Product?.Articul || item.Product?.NameUA || item.Product?.Name || '',
-        cell: (item) => <WizardCartProductCell busy={busy} item={item} onCrossSell={onCrossSell} />,
-        width: 260,
-        minWidth: 230,
+        id: 'index',
+        header: '№',
+        align: 'right',
+        accessor: (row) => row.index + 1,
+        cell: (row) => <WizardCartTextCell value={String(row.index + 1)} />,
+        width: 44,
+        minWidth: 40,
+      },
+      {
+        id: 'vendorCode',
+        header: t('Артикул'),
+        accessor: (row) => row.metrics.vendorCode,
+        cell: (row) => (
+          <Group className="new-sale-cart__product-cell" gap={4} wrap="nowrap">
+            {onCrossSell && (
+              <TableRowAction
+                action="recommend"
+                disabled={busy}
+                label={t('Кросс-продажі до товару')}
+                onClick={(event) => {
+                  event.preventDefault()
+                  onCrossSell(row.item)
+                }}
+              />
+            )}
+            <TableChip tone="product" value={displayCartValue(row.metrics.vendorCode)} />
+          </Group>
+        ),
+        width: 136,
+        minWidth: 112,
+      },
+      {
+        id: 'name',
+        header: t('Номенклатура'),
+        accessor: (row) => row.metrics.name,
+        cell: (row) => <WizardCartTextCell strong value={displayCartValue(row.metrics.name)} />,
+        width: 240,
+        minWidth: 190,
         fill: true,
+      },
+      {
+        id: 'specificationCode',
+        header: t('Митний код'),
+        accessor: (row) => row.metrics.specificationCode,
+        cell: (row) => <TableChip tone="neutral" value={displayCartValue(row.metrics.specificationCode)} />,
+        width: 114,
+        minWidth: 100,
+      },
+      {
+        id: 'qty',
+        header: t('Кількість'),
+        align: 'right',
+        className: 'new-sale-cart__quantity-column',
+        accessor: (row) => row.metrics.qty,
+        cell: (row) => <WizardCartValueCell value={wizardQtyFormatter.format(row.metrics.qty)} />,
+        width: 86,
+        minWidth: 74,
+      },
+      {
+        id: 'measureUnit',
+        header: t('Од.'),
+        accessor: (row) => row.metrics.measureUnit,
+        cell: (row) => <WizardCartTextCell value={row.metrics.measureUnit} />,
+        width: 64,
+        minWidth: 54,
+      },
+      {
+        id: 'coefficient',
+        header: t('К.'),
+        align: 'right',
+        accessor: (row) => row.metrics.coefficient,
+        cell: (row) => <WizardCartValueCell value={wizardQtyFormatter.format(row.metrics.coefficient)} />,
+        width: 64,
+        minWidth: 56,
+      },
+      {
+        id: 'basePriceLocal',
+        header: t('Ціна'),
+        align: 'right',
+        accessor: (row) => row.metrics.basePriceLocal,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.basePriceLocal)} />,
+        width: 100,
+        minWidth: 88,
+      },
+      {
+        id: 'totalWithoutDiscountsLocal',
+        header: t('Сума без знижок'),
+        align: 'right',
+        accessor: (row) => row.metrics.totalWithoutDiscountsLocal,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.totalWithoutDiscountsLocal)} />,
+        width: 122,
+        minWidth: 104,
+      },
+      {
+        id: 'autoDiscount',
+        header: t('% Авт. зн.'),
+        align: 'right',
+        accessor: (row) => row.metrics.autoDiscount,
+        cell: (row) => (
+          <WizardCartValueCell
+            value={row.metrics.autoDiscount !== 0 ? wizardPercentFormatter.format(row.metrics.autoDiscount) : ''}
+          />
+        ),
+        width: 84,
+        minWidth: 76,
+      },
+      {
+        id: 'manualDiscount',
+        header: t('% Руч. зн.'),
+        align: 'right',
+        accessor: (row) => row.metrics.manualDiscount,
+        cell: (row) => (
+          <WizardCartValueCell
+            value={row.metrics.manualDiscount !== 0 ? wizardPercentFormatter.format(row.metrics.manualDiscount) : ''}
+          />
+        ),
+        width: 84,
+        minWidth: 76,
+      },
+      {
+        id: 'discountedPriceLocal',
+        header: t('Ціна зі зн.'),
+        align: 'right',
+        className: 'new-sale-cart__cell--discount-local',
+        accessor: (row) => row.metrics.discountedPriceLocal,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.discountedPriceLocal)} />,
+        width: 112,
+        minWidth: 96,
+      },
+      {
+        id: 'discountedPriceEur',
+        header: t('Ціна зі зн. (EUR)'),
+        align: 'right',
+        className: 'new-sale-cart__cell--discount-eur',
+        accessor: (row) => row.metrics.discountedPriceEur,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.discountedPriceEur)} />,
+        width: 122,
+        minWidth: 104,
+      },
+      {
+        id: 'subtotalLocal',
+        header: t('Сума'),
+        align: 'right',
+        accessor: (row) => row.metrics.subtotalLocal,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.subtotalLocal)} />,
+        width: 108,
+        minWidth: 92,
+      },
+      {
+        id: 'vatRate',
+        header: t('% ПДВ'),
+        align: 'right',
+        accessor: (row) => row.metrics.vatRateLabel,
+        cell: (row) => <WizardCartTextCell value={row.metrics.vatRateLabel} />,
+        width: 76,
+        minWidth: 68,
+      },
+      {
+        id: 'vatAmount',
+        header: t('Сума ПДВ'),
+        align: 'right',
+        accessor: (row) => row.metrics.vatAmount,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.vatAmount)} />,
+        width: 96,
+        minWidth: 84,
+      },
+      {
+        id: 'totalLocal',
+        header: t('Всього'),
+        align: 'right',
+        accessor: (row) => row.metrics.totalLocal,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.totalLocal)} />,
+        width: 108,
+        minWidth: 92,
+      },
+      {
+        id: 'totalEur',
+        header: t('Всього (EUR)'),
+        align: 'right',
+        accessor: (row) => row.metrics.totalEur,
+        cell: (row) => <WizardCartValueCell value={wizardPriceFormatter.format(row.metrics.totalEur)} />,
+        width: 108,
+        minWidth: 92,
+      },
+      {
+        id: 'responsible',
+        header: t('Відповідальний'),
+        accessor: (row) => row.metrics.responsible,
+        cell: (row) => <WizardCartTextCell value={displayCartValue(row.metrics.responsible)} />,
+        width: 150,
+        minWidth: 120,
+      },
+      {
+        id: 'updatedAt',
+        header: t('Дата зміни'),
+        accessor: (row) => row.metrics.updatedAt,
+        cell: (row) => <WizardCartTextCell value={displayCartValue(row.metrics.updatedAt)} />,
+        width: 146,
+        minWidth: 128,
       },
       {
         id: 'comment',
         header: t('Коментар'),
-        accessor: (item) => item.Comment || '',
-        cell: (item) => <WizardCartTextCell value={displayValue(item.Comment)} />,
+        accessor: (row) => row.metrics.comment,
+        cell: (row) => <WizardCartTextCell value={displayCartValue(row.metrics.comment)} />,
         width: 128,
         minWidth: 104,
       },
       {
         id: 'originalNumber',
         header: t('Ориг. номер'),
-        accessor: (item) => item.Product?.MainOriginalNumber || '',
-        cell: (item) => <TableChip tone="product" value={displayValue(item.Product?.MainOriginalNumber)} />,
-        width: 138,
-        minWidth: 118,
-      },
-      {
-        id: 'specificationCode',
-        header: t('Митний код'),
-        accessor: (item) => item.AssignedSpecification?.SpecificationCode || '',
-        cell: (item) => <TableChip tone="neutral" value={displayValue(item.AssignedSpecification?.SpecificationCode)} />,
-        width: 116,
-        minWidth: 100,
-      },
-      {
-        id: 'addedBy',
-        header: t('Додав'),
-        accessor: (item) => item.User?.LastName || '',
-        cell: (item) => <WizardCartTextCell value={displayValue(item.User?.LastName)} />,
-        width: 112,
-        minWidth: 96,
-      },
-      {
-        id: 'qty',
-        header: t('К-сть'),
-        align: 'right',
-        className: 'new-sale-cart__quantity-column',
-        accessor: (item) => getWizardProductNumber(item.Qty) ?? 0,
-        cell: (item) => <WizardCartValueCell unit={t('шт')} value={qtyFormatter.format(getWizardProductNumber(item.Qty) ?? 0)} />,
-        width: 78,
-        minWidth: 72,
-      },
-      {
-        id: 'price',
-        header: t('Ціна'),
-        accessor: (item) => getWizardProductNumber((item.Product as WizardSaleProduct | undefined)?.CurrentPrice) ?? 0,
-        cell: (item) => {
-          const product = item.Product as WizardSaleProduct | undefined
-
-          return (
-            <WizardCartStackValueCell
-              primaryUnit="EUR"
-              primaryValue={priceFormatter.format(getWizardProductNumber(product?.CurrentPrice) ?? 0)}
-              secondaryUnit={localCurrencyCode}
-              secondaryValue={priceFormatter.format(getOrderItemLocalPrice(item, useEurToUah))}
-            />
-          )
-        },
-        width: 152,
-        minWidth: 136,
-      },
-      {
-        id: 'total',
-        header: t('Сума'),
-        accessor: (item) => getWizardProductNumber(item.TotalAmount) ?? 0,
-        cell: (item) => (
-          <WizardCartStackValueCell
-            primaryUnit="EUR"
-            primaryValue={priceFormatter.format(getWizardProductNumber(item.TotalAmount) ?? 0)}
-            secondaryUnit={localCurrencyCode}
-            secondaryValue={priceFormatter.format(getOrderItemLocalTotal(item, useEurToUah))}
-          />
-        ),
-        width: 152,
-        minWidth: 136,
-      },
-      {
-        id: 'discount',
-        header: t('Знижка / ручні'),
-        accessor: (item) => getOrderItemDiscount(item),
-        cell: (item) => (
-          <WizardCartDiscountCell
-            discount={priceFormatter.format(getOrderItemDiscount(item))}
-            manualDiscount={priceFormatter.format(getWizardProductNumber(item.OneTimeDiscount) ?? 0)}
-          />
-        ),
-        width: 124,
-        minWidth: 112,
+        accessor: (row) => row.metrics.originalNumber,
+        cell: (row) => <TableChip tone="product" value={displayCartValue(row.metrics.originalNumber)} />,
+        width: 132,
+        minWidth: 110,
       },
     ]
 
@@ -177,7 +333,7 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
       result.push({
         id: 'actions',
         header: '',
-        cell: (item) => (
+        cell: (row) => (
           <Group className="new-sale-cart__actions" gap={2} justify="flex-start" wrap="nowrap">
             <TableRowAction
               action="delete"
@@ -185,7 +341,7 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
               label={t('Видалити')}
               onClick={(event) => {
                 event.preventDefault()
-                onRemove?.(item)
+                onRemove?.(row.item)
               }}
             />
           </Group>
@@ -197,20 +353,20 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
     }
 
     return result
-  }, [busy, localCurrencyCode, onCrossSell, onRemove, t, useEurToUah])
+  }, [busy, onCrossSell, onRemove, t])
 
   return (
     <div className="new-sale-cart">
       <Box className="new-sale-cart__table">
         <DataTable
           columns={columns}
-          data={items}
+          data={rows}
           defaultLayout={WIZARD_CART_TABLE_LAYOUT}
           distributeAvailableWidth
           emptyText={t('Кошик порожній')}
-          getRowId={(item, index) => String(item.NetUid || item.Id || index)}
-          isLoading={busy && items.length === 0}
-          layoutVersion="new-sale-wizard-cart-3"
+          getRowId={(row) => String(row.item.NetUid || row.item.Id || row.index)}
+          isLoading={busy && rows.length === 0}
+          layoutVersion="new-sale-wizard-cart-4"
           height="100%"
           minWidth={WIZARD_CART_TABLE_MIN_WIDTH}
           showDensityToggle
@@ -218,23 +374,33 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
           showToolbar
           toolbarPortalTarget={toolbarPortalTarget}
           tableId="new-sale-wizard-cart"
-          onRowClick={onRowClick}
+          onRowClick={onRowClick ? (row) => onRowClick(row.item) : undefined}
         />
       </Box>
 
-      {items.length > 0 && (
+      {rows.length > 0 && (
         <div className="new-sale-cart__totals">
           <div className="new-sale-cart__total">
             <span>{t('К-сть')}</span>
-            <strong>{qtyFormatter.format(totals.quantity)}</strong>
+            <strong>{wizardQtyFormatter.format(totals.quantity)}</strong>
           </div>
           <div className="new-sale-cart__total">
+            <span>{t('Сума без зн.')}</span>
+            <strong>{wizardPriceFormatter.format(summary.totalWithoutDiscounts)}</strong>
+          </div>
+          {isVatSale && (
+            <div className="new-sale-cart__total">
+              <span>{t('Сума ПДВ')}</span>
+              <strong>{wizardPriceFormatter.format(summary.totalVat)}</strong>
+            </div>
+          )}
+          <div className="new-sale-cart__total">
             <span>EUR</span>
-            <strong>{priceFormatter.format(totals.eur)}</strong>
+            <strong>{wizardPriceFormatter.format(totals.eur)}</strong>
           </div>
           <div className="new-sale-cart__total is-strong">
             <span>{localCurrencyCode}</span>
-            <strong>{priceFormatter.format(totals.local)}</strong>
+            <strong>{wizardPriceFormatter.format(totals.local)}</strong>
           </div>
         </div>
       )}
@@ -242,100 +408,18 @@ export const WizardShoppingCartGrid = memo(function WizardShoppingCartGrid({
   )
 })
 
-function WizardCartProductCell({
-  busy,
-  item,
-  onCrossSell,
-}: {
-  busy?: boolean
-  item: SalesUkraineOrderItem
-  onCrossSell?: (item: SalesUkraineOrderItem) => void
-}) {
-  const { t } = useI18n()
-  const code = displayValue(item.Product?.VendorCode || item.Product?.Articul)
-  const name = displayValue(item.Product?.NameUA || item.Product?.Name)
-
+function WizardCartTextCell({ value, strong = false }: { value: string; strong?: boolean }) {
   return (
-    <Group className="new-sale-cart__product-cell" gap={8} wrap="nowrap">
-      <Box className="new-sale-cart__product-icon">
-        <Package size={15} />
-      </Box>
-      {onCrossSell && (
-        <TableRowAction
-          action="recommend"
-          disabled={busy}
-          label={t('Кросс-продажі до товару')}
-          onClick={(event) => {
-            event.preventDefault()
-            onCrossSell(item)
-          }}
-        />
-      )}
-      <Box className="new-sale-cart__product-copy">
-        <Text className="new-sale-cart__product-code" title={code} truncate>
-          <TableChip tone="product" value={code} />
-        </Text>
-        <Text className="new-sale-cart__product-name" title={name} truncate>
-          {name}
-        </Text>
-      </Box>
-    </Group>
-  )
-}
-
-function WizardCartTextCell({ value }: { value: string }) {
-  return (
-    <Text className="new-sale-cart__text-cell" title={value} truncate>
+    <Text className={strong ? 'new-sale-cart__product-name' : 'new-sale-cart__text-cell'} title={value} truncate>
       {value}
     </Text>
   )
 }
 
-function WizardCartValueCell({ unit, value }: { unit?: string; value: string }) {
+function WizardCartValueCell({ value }: { value: string }) {
   return (
     <Box className="new-sale-cart__value-cell is-inline">
       <Text>{value}</Text>
-      {unit && <Text>{unit}</Text>}
-    </Box>
-  )
-}
-
-function WizardCartStackValueCell({
-  primaryUnit,
-  primaryValue,
-  secondaryUnit,
-  secondaryValue,
-}: {
-  primaryUnit: string
-  primaryValue: string
-  secondaryUnit: string
-  secondaryValue: string
-}) {
-  return (
-    <Box className="new-sale-cart__value-cell">
-      <Group gap={4} wrap="nowrap">
-        <Text>{primaryValue}</Text>
-        <TableChip tone="source" value={primaryUnit} />
-      </Group>
-      <Group gap={4} wrap="nowrap">
-        <Text>{secondaryValue}</Text>
-        <TableChip tone="source" value={secondaryUnit} />
-      </Group>
-    </Box>
-  )
-}
-
-function WizardCartDiscountCell({
-  discount,
-  manualDiscount,
-}: {
-  discount: string
-  manualDiscount: string
-}) {
-  return (
-    <Box className="new-sale-cart__discount-cell">
-      <Text>{discount}</Text>
-      <Text>{manualDiscount}</Text>
     </Box>
   )
 }

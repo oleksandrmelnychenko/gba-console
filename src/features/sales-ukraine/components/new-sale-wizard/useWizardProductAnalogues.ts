@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getProductAnalogues } from './newSaleWizardApi'
-import { getWizardStorageQty, type WizardSaleProduct } from './wizardSaleProduct'
+import { compareWizardRelatedProducts, type WizardSaleProduct } from './wizardSaleProduct'
 
 type AnalogueState = { items: WizardSaleProduct[]; parentNetUid: string | null; scopeKey: string | null }
 const EMPTY_ANALOGUES: AnalogueState = { items: [], parentNetUid: null, scopeKey: null }
@@ -88,16 +88,15 @@ export function useWizardProductAnalogues({
     const handle = setTimeout(() => {
       void getProductAnalogues(productNetUid, agreementNetId, controller.signal).then((items) => {
         if (controller.signal.aborted) return
-        const filtered = items
-          .filter((item) => (item.ProductAvailabilities?.length ?? 0) > 0)
-          .sort((a, b) => (getWizardStorageQty(b, isVatSale) ?? 0) - (getWizardStorageQty(a, isVatSale) ?? 0))
+        const ordered = [...items]
+          .sort((a, b) => compareWizardRelatedProducts(a, b, isVatSale))
         const cache = cacheRef.current
-        cache.set(productNetUid, filtered)
+        cache.set(productNetUid, ordered)
         if (cache.size > 100) {
           const oldestKey = cache.keys().next().value
           if (oldestKey) cache.delete(oldestKey)
         }
-        publish(filtered, productNetUid, scopeKey)
+        publish(ordered, productNetUid, scopeKey)
         resetFocusRef.current()
       }).catch(() => {
         if (controller.signal.aborted) return

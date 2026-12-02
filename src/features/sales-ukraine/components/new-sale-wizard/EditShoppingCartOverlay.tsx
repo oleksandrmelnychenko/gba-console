@@ -13,18 +13,22 @@ export function EditShoppingCartOverlay({
   busy = false,
   currentItems,
   isSplit,
+  isVatSale = false,
   onClose,
   onEdit,
   selected,
   splitItems,
+  useEurToUah = true,
 }: {
   busy?: boolean
   currentItems: SalesUkraineOrderItem[]
   isSplit: boolean
+  isVatSale?: boolean
   onClose: () => void
   onEdit: (selection: WizardCartSelection) => void
   selected: WizardCartSelection | null
   splitItems: WizardSplitOrderItem[]
+  useEurToUah?: boolean
 }) {
   const { t } = useI18n()
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -40,8 +44,14 @@ export function EditShoppingCartOverlay({
     row?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [selectedList, selectedIndex, currentItems, splitItems, isSplit])
 
-  const currentRows = useMemo(() => getCurrentCartEditRows(currentItems), [currentItems])
-  const splitRows = useMemo(() => getSplitCartEditRows(splitItems), [splitItems])
+  const currentRows = useMemo(
+    () => getCurrentCartEditRows(currentItems, { isVatSale, useEurToUah }),
+    [currentItems, isVatSale, useEurToUah],
+  )
+  const splitRows = useMemo(
+    () => getSplitCartEditRows(splitItems, { isVatSale, useEurToUah }),
+    [isVatSale, splitItems, useEurToUah],
+  )
 
   return (
     <Box
@@ -65,7 +75,7 @@ export function EditShoppingCartOverlay({
         <Box className="new-sale-cart-edit-overlay__content">
           <WizardCartEditTable
             busy={busy}
-            discountHeader={t('Ручна знижка')}
+            discountHeader={t('% Руч. зн.')}
             list="current"
             onEdit={onEdit}
             rows={currentRows}
@@ -75,7 +85,7 @@ export function EditShoppingCartOverlay({
           {isSplit && (
             <WizardCartEditTable
               busy={busy}
-              discountHeader={t('Знижка')}
+              discountHeader={t('% Зн.')}
               list="split"
               onEdit={onEdit}
               rows={splitRows}

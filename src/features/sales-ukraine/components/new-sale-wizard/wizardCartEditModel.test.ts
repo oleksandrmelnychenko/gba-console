@@ -3,18 +3,20 @@ import { getCurrentCartEditRows, getSplitCartEditRows, getWizardCartEditTotals }
 import type { WizardSplitOrderItem } from './wizardSplitSale'
 
 const item: WizardSplitOrderItem = {
-  Product: { NameUA: 'Товар', Name: 'Fallback', Articul: 'A-1', CurrentPrice: 2, CurrentPriceEurToUah: 80 },
+  Product: { NameUA: 'Товар', Name: 'Fallback', Articul: 'A-1', UCGFEA: '8708299000', MeasureUnit: { Name: 'компл' }, CurrentPrice: 2, CurrentPriceEurToUah: 80 },
   Qty: 1.125, TotalAmount: 2.25, TotalAmountEurToUah: 90, TotalAmountLocal: 100,
   Discount: 15, OneTimeDiscount: 3, Comment: 'Note', User: { LastName: 'User' },
 }
 
 describe('cart edit display model', () => {
-  it('preserves distinct current and split discounts and uses EUR-to-UAH totals', () => {
-    expect(getCurrentCartEditRows([item])[0]).toMatchObject({
+  it('preserves distinct current and split discounts, UCGFEA customs code fallback, and uses EUR-to-UAH totals', () => {
+    expect(getCurrentCartEditRows([item], { isVatSale: true, useEurToUah: true })[0]).toMatchObject({
       index: 0, name: 'Товар', vendorCode: 'A-1', comment: 'Note', user: 'User',
-      qty: 1.125, price: 2, localPrice: 80, totalAmount: 2.25, amountLocal: 90, discount: 15, oneTimeDiscount: 3,
+      specificationCode: '8708299000', measureUnit: 'компл', coefficient: 1,
+      qty: 1.125, price: 2, localPrice: 80, totalAmount: 2.25, amountLocal: 90,
+      discount: 15, oneTimeDiscount: 3, vatRateLabel: '20%', vatAmount: 15,
     })
-    expect(getSplitCartEditRows([item])[0]).toMatchObject({ discount: 3, oneTimeDiscount: 3, amountLocal: 90 })
+    expect(getSplitCartEditRows([item])[0]).toMatchObject({ discount: 3, oneTimeDiscount: 3, amountLocal: 90, specificationCode: '8708299000' })
     expect(item.Discount).toBe(15)
   })
 

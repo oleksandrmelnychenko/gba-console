@@ -217,6 +217,53 @@ export function getWizardDisplayQty(product: WizardSaleProduct, isVatSale: boole
   return getWizardStorageQty(product, isVatSale) ?? 0
 }
 
+export type WizardRelatedAvailabilityStatus = 'available' | 'on_way' | 'unavailable'
+
+export function getWizardRelatedAvailabilityStatus(
+  product: WizardSaleProduct,
+  isVatSale: boolean,
+): {
+  status: WizardRelatedAvailabilityStatus
+  rank: 0 | 1 | 2
+  qty: number
+} {
+  const sellable = getWizardSellableQty(product, isVatSale) ?? 0
+
+  if (sellable > 0) {
+    return { status: 'available', rank: 0, qty: sellable }
+  }
+
+  const road = getWizardProductNumber(product.AvailableQtyRoad) ?? 0
+
+  if (road > 0) {
+    return { status: 'on_way', rank: 1, qty: road }
+  }
+
+  return { status: 'unavailable', rank: 2, qty: 0 }
+}
+
+export function compareWizardRelatedProducts(
+  a: WizardSaleProduct,
+  b: WizardSaleProduct,
+  isVatSale: boolean,
+): number {
+  const statusA = getWizardRelatedAvailabilityStatus(a, isVatSale)
+  const statusB = getWizardRelatedAvailabilityStatus(b, isVatSale)
+
+  if (statusA.rank !== statusB.rank) {
+    return statusA.rank - statusB.rank
+  }
+
+  if (statusA.rank !== 2 && statusB.qty !== statusA.qty) {
+    return statusB.qty - statusA.qty
+  }
+
+  const keyA = a.VendorCode || a.Articul || a.NameUA || a.Name || ''
+  const keyB = b.VendorCode || b.Articul || b.NameUA || b.Name || ''
+
+  return keyA.localeCompare(keyB, 'uk')
+}
+
 export function getOrderItemDiscount(item: SalesUkraineOrderItem): number {
   const product = (item.Product ?? {}) as WizardSaleProduct
   const top = product.Top?.trim()

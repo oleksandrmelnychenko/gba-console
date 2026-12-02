@@ -1,58 +1,135 @@
 import { roundMoney } from '../../saleMoney'
 import type { SalesUkraineOrderItem } from '../../types'
-import { getOrderItemDiscount, getWizardProductNumber, type WizardSaleProduct } from './wizardSaleProduct'
+import { computeOrderItem1CRowMetrics } from './wizardCartColumns'
+import { getWizardProductNumber } from './wizardSaleProduct'
 import type { WizardSplitOrderItem } from './wizardSplitSale'
 
 export type WizardCartEditRow = {
   index: number
   amountLocal: number
+  autoDiscount: number
+  basePriceLocal: number
+  coefficient: number
   comment: string
   discount: number
+  discountedPriceEur: number
+  discountedPriceLocal: number
   localPrice: number
+  manualDiscount: number
+  measureUnit: string
   name: string
   oneTimeDiscount: number
   originalNumber: string
   price: number
   qty: number
+  responsible: string
+  specificationCode: string
+  subtotalLocal: number
   totalAmount: number
+  totalEur: number
+  totalLocal: number
+  totalWithoutDiscountsLocal: number
+  updatedAt: string
   user: string
+  vatAmount: number
+  vatRateLabel: string
   vendorCode: string
 }
 
-export function getCurrentCartEditRows(items: SalesUkraineOrderItem[]): WizardCartEditRow[] {
-  return items.map((item, index) => ({
-    index,
-    amountLocal: getWizardProductNumber(item.TotalAmountEurToUah) ?? 0,
-    comment: item.Comment || '',
-    discount: getOrderItemDiscount(item),
-    localPrice: getWizardProductNumber((item.Product as WizardSaleProduct | undefined)?.CurrentPriceEurToUah) ?? 0,
-    name: item.Product?.NameUA || item.Product?.Name || '',
-    oneTimeDiscount: getWizardProductNumber(item.OneTimeDiscount) ?? 0,
-    originalNumber: item.Product?.MainOriginalNumber || '',
-    price: getWizardProductNumber((item.Product as WizardSaleProduct | undefined)?.CurrentPrice) ?? 0,
-    qty: getWizardProductNumber(item.Qty) ?? 0,
-    totalAmount: getWizardProductNumber(item.TotalAmount) ?? 0,
-    user: item.User?.LastName || '',
-    vendorCode: item.Product?.VendorCode || item.Product?.Articul || '',
-  })) satisfies WizardCartEditRow[]
+export type WizardCartEditOptions = {
+  isVatSale?: boolean
+  useEurToUah?: boolean
 }
 
-export function getSplitCartEditRows(items: WizardSplitOrderItem[]): WizardCartEditRow[] {
-  return items.map((item, index) => ({
-    index,
-    amountLocal: item.TotalAmountEurToUah,
-    comment: item.Comment || '',
-    discount: getWizardProductNumber(item.OneTimeDiscount) ?? 0,
-    localPrice: getWizardProductNumber(item.Product.CurrentPriceEurToUah) ?? 0,
-    name: item.Product.NameUA || item.Product.Name || '',
-    oneTimeDiscount: getWizardProductNumber(item.OneTimeDiscount) ?? 0,
-    originalNumber: item.Product.MainOriginalNumber || '',
-    price: getWizardProductNumber(item.Product.CurrentPrice) ?? 0,
-    qty: item.Qty,
-    totalAmount: item.TotalAmount,
-    user: item.User?.LastName || '',
-    vendorCode: item.Product.VendorCode || item.Product.Articul || '',
-  })) satisfies WizardCartEditRow[]
+export function getCurrentCartEditRows(
+  items: SalesUkraineOrderItem[],
+  options: WizardCartEditOptions = {},
+): WizardCartEditRow[] {
+  const { isVatSale = false, useEurToUah = true } = options
+
+  return items.map((item, index) => {
+    const metrics = computeOrderItem1CRowMetrics(item, { isVatSale, useEurToUah })
+
+    return {
+      index,
+      amountLocal: metrics.totalLocal,
+      autoDiscount: metrics.autoDiscount,
+      basePriceLocal: metrics.basePriceLocal,
+      coefficient: metrics.coefficient,
+      comment: item.Comment || '',
+      discount: metrics.autoDiscount,
+      discountedPriceEur: metrics.discountedPriceEur,
+      discountedPriceLocal: metrics.discountedPriceLocal,
+      localPrice: metrics.discountedPriceLocal,
+      manualDiscount: metrics.manualDiscount,
+      measureUnit: metrics.measureUnit,
+      name: item.Product?.NameUA || item.Product?.Name || '',
+      oneTimeDiscount: getWizardProductNumber(item.OneTimeDiscount) ?? 0,
+      originalNumber: item.Product?.MainOriginalNumber || '',
+      price: metrics.discountedPriceEur,
+      qty: metrics.qty,
+      responsible: metrics.responsible,
+      specificationCode: metrics.specificationCode,
+      subtotalLocal: metrics.subtotalLocal,
+      totalAmount: metrics.totalEur,
+      totalEur: metrics.totalEur,
+      totalLocal: metrics.totalLocal,
+      totalWithoutDiscountsLocal: metrics.totalWithoutDiscountsLocal,
+      updatedAt: metrics.updatedAt,
+      user: item.User?.LastName || '',
+      vatAmount: metrics.vatAmount,
+      vatRateLabel: metrics.vatRateLabel,
+      vendorCode: metrics.vendorCode,
+    }
+  }) satisfies WizardCartEditRow[]
+}
+
+export function getSplitCartEditRows(
+  items: WizardSplitOrderItem[],
+  options: WizardCartEditOptions = {},
+): WizardCartEditRow[] {
+  const { isVatSale = false, useEurToUah = true } = options
+
+  return items.map((item, index) => {
+    const oneTimeDiscount = getWizardProductNumber(item.OneTimeDiscount) ?? 0
+    const metrics = computeOrderItem1CRowMetrics(item, {
+      autoDiscountOverride: oneTimeDiscount,
+      isVatSale,
+      useEurToUah,
+    })
+
+    return {
+      index,
+      amountLocal: metrics.totalLocal,
+      autoDiscount: metrics.autoDiscount,
+      basePriceLocal: metrics.basePriceLocal,
+      coefficient: metrics.coefficient,
+      comment: item.Comment || '',
+      discount: oneTimeDiscount,
+      discountedPriceEur: metrics.discountedPriceEur,
+      discountedPriceLocal: metrics.discountedPriceLocal,
+      localPrice: metrics.discountedPriceLocal,
+      manualDiscount: oneTimeDiscount,
+      measureUnit: metrics.measureUnit,
+      name: item.Product.NameUA || item.Product.Name || '',
+      oneTimeDiscount,
+      originalNumber: item.Product.MainOriginalNumber || '',
+      price: metrics.discountedPriceEur,
+      qty: metrics.qty,
+      responsible: metrics.responsible,
+      specificationCode: metrics.specificationCode,
+      subtotalLocal: metrics.subtotalLocal,
+      totalAmount: metrics.totalEur,
+      totalEur: metrics.totalEur,
+      totalLocal: metrics.totalLocal,
+      totalWithoutDiscountsLocal: metrics.totalWithoutDiscountsLocal,
+      updatedAt: metrics.updatedAt,
+      user: item.User?.LastName || '',
+      vatAmount: metrics.vatAmount,
+      vatRateLabel: metrics.vatRateLabel,
+      vendorCode: metrics.vendorCode,
+    }
+  }) satisfies WizardCartEditRow[]
 }
 
 export function getWizardCartEditTotals(rows: WizardCartEditRow[]) {
