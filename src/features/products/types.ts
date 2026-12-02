@@ -412,6 +412,7 @@ export type ProductIncomeOutcomeMovementParams = {
   from: string
   includeSiblings?: boolean
   productNetId: string
+  remainingOnly?: boolean
   to: string
 }
 

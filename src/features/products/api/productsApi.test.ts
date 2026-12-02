@@ -370,6 +370,26 @@ describe('products API upload contracts', () => {
   })
 })
 
+describe('product receipts with stock', () => {
+  beforeEach(() => {
+    apiRequestMock.mockReset()
+  })
+
+  it('asks the server for receipts that still hold stock only when that choice is made', async () => {
+    apiRequestMock.mockResolvedValue({ Body: [] })
+
+    await getProductIncomeMovements({ from: '2026-08-01', productNetId: 'product-1', to: '2026-08-18', remainingOnly: true })
+    await getProductIncomeMovements({ from: '2026-08-01', productNetId: 'product-1', to: '2026-08-18' })
+
+    expect(apiRequestMock.mock.calls[0]?.[1]?.query).toEqual({
+      from: '2026-08-01', productNetId: 'product-1', to: '2026-08-18', remainingOnly: true,
+    })
+    expect(apiRequestMock.mock.calls[1]?.[1]?.query).toEqual({
+      from: '2026-08-01', productNetId: 'product-1', to: '2026-08-18',
+    })
+  })
+})
+
 describe('product placement durable mutation', () => {
   const ownerA = '11111111-1111-4111-8111-111111111111'
   const ownerB = '22222222-2222-4222-8222-222222222222'

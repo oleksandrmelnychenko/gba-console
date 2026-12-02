@@ -3,6 +3,7 @@ import {
   Button,
   Checkbox,
   Group,
+  SegmentedControl,
   Stack,
   Text,
 } from '@mantine/core'
@@ -90,6 +91,12 @@ const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
 })
 
 type InlineMovementDirection = 'income' | 'outcome'
+type IncomeScope = 'all' | 'remaining'
+
+const incomeScopeOptions: { label: string; value: IncomeScope }[] = [
+  { label: 'Всі', value: 'all' },
+  { label: 'З залишками', value: 'remaining' },
+]
 type InlineMovementRow = ProductIncomeMovement | ProductOutcomeMovement
 type InlineMovementState = {
   document: ProductMovementExportDocument | null
@@ -366,8 +373,10 @@ export function ProductInlineMovementsTab({
     rows: [],
   })
   const [siblingScope, setSiblingScope] = useState<ProductSiblingScope>('card')
+  const [incomeScope, setIncomeScope] = useState<IncomeScope>('all')
   const hasSiblings = hasProductSiblingCards(siblingCards)
   const includeSiblings = hasSiblings && siblingScope === 'all'
+  const remainingOnly = direction === 'income' && incomeScope === 'remaining'
   const labels = inlineMovementLabels[direction]
   const canExportMovements = hasPermission(PRODUCT_MOVEMENT_EXPORT_PERMISSION)
   const filterError = getMovementDateRangeError(dateFrom, dateTo, t)
@@ -376,7 +385,7 @@ export function ProductInlineMovementsTab({
   useEffect(() => {
     dispatch({ type: 'export-clear' })
     return () => { exportRequestRef.current += 1 }
-  }, [dateFrom, dateTo, direction, includeSiblings, productNetUid])
+  }, [dateFrom, dateTo, direction, includeSiblings, productNetUid, remainingOnly])
 
   useEffect(() => {
     if (!productNetUid || filterError) {
@@ -397,6 +406,7 @@ export function ProductInlineMovementsTab({
           productNetId: netUid,
           to: dateTo,
           ...(includeSiblings ? { includeSiblings: true } : {}),
+          ...(remainingOnly ? { remainingOnly: true } : {}),
         }
         const onCoverage = (coverage: PhysicalCoverage[], exceptions: PhysicalQuantityException[] = []) => { if (!cancelled) { setPhysicalCoverage(coverage); setPhysicalExceptions(exceptions) } }
         const nextRows = direction === 'income'
@@ -424,10 +434,10 @@ export function ProductInlineMovementsTab({
     return () => {
       cancelled = true
     }
-  }, [dateFrom, dateTo, direction, filterError, includeSiblings, productNetUid, reloadKey, t])
+  }, [dateFrom, dateTo, direction, filterError, includeSiblings, productNetUid, reloadKey, remainingOnly, t])
 
   async function exportRows() {
-    if (!canExportMovements || !productNetUid || state.isExporting || includeSiblings || filterError) {
+    if (!canExportMovements || !productNetUid || state.isExporting || includeSiblings || remainingOnly || filterError) {
       return
     }
 
@@ -460,8 +470,19 @@ export function ProductInlineMovementsTab({
     <Stack className="product-inline-movements product-inline-table-frame" gap={0}>
       <Group className="app-filter-bar product-movement-toolbar" align="end" gap={8} wrap="nowrap">
         <ToolbarDateRangeFilter from={dateFrom} to={dateTo} fromLabel={t('З')} toLabel={t('По')}
-          min="1900-01-01" max="9999-12-30" required
+          min="1900-01-01" max="9999-12-30" required disabled={remainingOnly}
           onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
+        {direction === 'income' ? (
+          <div className="app-filter-field">
+            <span className="app-filter-label" id="product-inline-income-scope-label">{t('Відбір')}</span>
+            <SegmentedControl
+              aria-labelledby="product-inline-income-scope-label"
+              data={incomeScopeOptions.map((option) => ({ ...option, label: t(option.label) }))}
+              value={incomeScope}
+              onChange={(value) => setIncomeScope(value === 'remaining' ? 'remaining' : 'all')}
+            />
+          </div>
+        ) : null}
         {hasSiblings ? (
           <ProductSiblingScopeControl id={`product-inline-${direction}-sibling-scope`} value={siblingScope} onChange={setSiblingScope} />
         ) : null}
@@ -473,7 +494,7 @@ export function ProductInlineMovementsTab({
           <PermissionGate permissionKey={PRODUCT_MOVEMENT_EXPORT_PERMISSION}>
             <Button color="gray" variant="default" size="sm"
               className="product-movement-toolbar__button"
-              disabled={!productNetUid || includeSiblings || Boolean(filterError)}
+              disabled={!productNetUid || includeSiblings || remainingOnly || Boolean(filterError)}
               leftSection={<PdfIcon size={20} />}
               loading={state.isExporting}
               onClick={() => void exportRows()}

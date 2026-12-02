@@ -138,6 +138,34 @@ describe('ProductsPage income price columns', () => {
     expect(getProductIncomeMovementsMock).toHaveBeenCalledWith(expect.objectContaining({ from: '2025-01-01' }), expect.any(Function))
   })
 
+  it('lists only receipts that still hold stock, old ones included, when «З залишками» is chosen', async () => {
+    await openIncomeTab()
+    getProductIncomeMovementsMock.mockClear()
+    getProductIncomeMovementsMock.mockResolvedValueOnce([{ ...incomeMovement, IncomeToStorageNumber: 'IHR2021000000581', RemainingQty: 2 }])
+
+    const toolbar = document.querySelector('.product-movement-toolbar') as HTMLElement
+    expect(within(toolbar).getByText('Відбір')).toBeTruthy()
+    fireEvent.click(within(toolbar).getByText('З залишками'))
+
+    await screen.findByText('IHR2021000000581')
+    expect(getProductIncomeMovementsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ productNetId: product.NetUid, remainingOnly: true }), expect.any(Function))
+    expect(within(toolbar).getByRole('button', { name: /^Період:/, hidden: true }).hasAttribute('disabled')).toBe(true)
+
+    getProductIncomeMovementsMock.mockClear()
+    fireEvent.click(within(toolbar).getByText('Всі'))
+    await waitFor(() => expect(getProductIncomeMovementsMock).toHaveBeenCalled())
+    expect(getProductIncomeMovementsMock.mock.calls.at(-1)?.[0]).not.toHaveProperty('remainingOnly')
+  })
+
+  it('keeps the «Всі / З залишками» choice off the outcome tab', async () => {
+    await openIncomeTab()
+    fireEvent.click(screen.getByRole('button', { name: 'Розхід' }))
+    await waitFor(() => expect(getProductOutcomeMovements).toHaveBeenCalled())
+    const toolbar = document.querySelector('.product-movement-toolbar') as HTMLElement
+    expect(within(toolbar).queryByText('З залишками')).toBeNull()
+  })
+
   it('replaces the English and mixed-language headings with Ukrainian terms', async () => {
     await openIncomeTab()
 

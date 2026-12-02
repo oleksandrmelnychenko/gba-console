@@ -459,6 +459,7 @@ export async function getProductIncomeMovements(
       productNetId: params.productNetId,
       to: params.to,
       ...(params.includeSiblings ? { includeSiblings: true } : {}),
+      ...(params.remainingOnly ? { remainingOnly: true } : {}),
     },
     errorMessages: {
       default: 'Не вдалося завантажити прихід товару',
