@@ -18,7 +18,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, Save } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -109,7 +110,9 @@ export function IncomeCashflowUserFormPage() {
 function IncomeCashflowUserFormPageContent() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay(INCOME_CASHFLOWS_PATH)
   const createPermission = getIncomeCreatePermissionByOperationType(
     IncomePaymentOperationType.ReturnFromColleague,
   )
@@ -475,7 +478,10 @@ function IncomeCashflowUserFormPageContent() {
         color: 'green',
         message: t('Повернення від колеги створено'),
       })
-      navigate(INCOME_CASHFLOWS_PATH, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(location, INCOME_CASHFLOWS_PATH).to, {
+        replace: true,
+        state: { mutated: true },
+      })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося створити повернення від колеги'))
     } finally {
@@ -489,7 +495,7 @@ function IncomeCashflowUserFormPageContent() {
       opened
       size={960}
       title={<span style={{ fontFamily: 'var(--font-mono)' }}>{t('Повернення від колеги')}</span>}
-      onClose={() => navigate(INCOME_CASHFLOWS_PATH)}
+      onClose={closeOverlay}
     >
       <form className="income-cashflow-user-form" id="income-cashflow-user-form" onSubmit={handleSubmit}>
         <Stack gap="md">
@@ -678,7 +684,7 @@ function IncomeCashflowUserFormPageContent() {
         </Stack>
       </form>
       <AppModalFooter>
-        <Button color="gray" variant="default" onClick={() => navigate(INCOME_CASHFLOWS_PATH)}>{t('Скасувати')}</Button>
+        <Button color="gray" variant="default" onClick={closeOverlay}>{t('Скасувати')}</Button>
 
         <Button
           color={CREATE_ACTION_COLOR}

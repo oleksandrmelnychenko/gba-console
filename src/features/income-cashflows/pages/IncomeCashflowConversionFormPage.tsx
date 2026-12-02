@@ -19,7 +19,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, Save } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -119,7 +120,9 @@ export function IncomeCashflowConversionFormPage() {
 function IncomeCashflowConversionFormPageContent() {
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay(INCOME_CASHFLOWS_PATH)
   const [searchParams] = useSearchParams()
   const registerType = parseRegisterType(searchParams.get('type'))
   const isBankIncome = registerType === PaymentRegisterType.Bank
@@ -348,7 +351,10 @@ function IncomeCashflowConversionFormPageContent() {
   }
 
   function handleModeChanged(value: string) {
-    navigate(`${INCOME_CASHFLOWS_PATH}/new/conversion?type=${value}`, { replace: true })
+    navigate(`${INCOME_CASHFLOWS_PATH}/new/conversion?type=${value}`, {
+      replace: true,
+      state: location.state,
+    })
   }
 
   function handleOrganizationChanged(value: string | null) {
@@ -578,7 +584,10 @@ function IncomeCashflowConversionFormPageContent() {
         color: 'green',
         message: t('Прибутковий ордер створено'),
       })
-      navigate(INCOME_CASHFLOWS_PATH, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(location, INCOME_CASHFLOWS_PATH).to, {
+        replace: true,
+        state: { mutated: true },
+      })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося створити прибутковий ордер'))
     } finally {
@@ -608,7 +617,7 @@ function IncomeCashflowConversionFormPageContent() {
           </div>
         </Group>
       )}
-      onClose={() => navigate(INCOME_CASHFLOWS_PATH)}
+      onClose={closeOverlay}
     >
       <form className="income-cashflow-conversion-form" id="income-cashflow-conversion-form" onSubmit={handleSubmit}>
         <Stack gap="md">
@@ -824,7 +833,7 @@ function IncomeCashflowConversionFormPageContent() {
         </Stack>
       </form>
       <AppModalFooter>
-        <Button color="gray" variant="default" onClick={() => navigate(INCOME_CASHFLOWS_PATH)}>{t('Скасувати')}</Button>
+        <Button color="gray" variant="default" onClick={closeOverlay}>{t('Скасувати')}</Button>
 
         <Button
           color={CREATE_ACTION_COLOR}

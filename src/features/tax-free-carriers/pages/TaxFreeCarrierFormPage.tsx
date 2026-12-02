@@ -14,7 +14,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { Car, CircleAlert, IdCard, Plus, Save, SquarePen, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -36,7 +37,9 @@ type CarrierFormState = {
 
 export function TaxFreeCarrierFormPage() {
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay(CARRIERS_PATH)
   const { can, isLoading: permissionsLoading } = usePermissions()
   const { id } = useParams<{ id?: string }>()
   const isEditMode = Boolean(id)
@@ -122,7 +125,7 @@ export function TaxFreeCarrierFormPage() {
       return
     }
 
-    navigate(CARRIERS_PATH, { replace: true })
+    closeOverlay()
   }
 
   function addCar(car: TaxFreeCarrierCar) {
@@ -187,7 +190,10 @@ export function TaxFreeCarrierFormPage() {
         message: isEditMode ? t('Перевізника оновлено') : t('Перевізника створено'),
       })
       void savedCarrier
-      navigate(CARRIERS_PATH, { replace: true, state: { refresh: Date.now() } })
+      navigate(getOverlayReturnTarget(location, CARRIERS_PATH).to, {
+        replace: true,
+        state: { refresh: Date.now() },
+      })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося зберегти перевізника'))
     } finally {

@@ -25,7 +25,8 @@ import {
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Plus, Save } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { SearchableSelect } from '../../../shared/ui/SearchableSelect'
@@ -198,7 +199,9 @@ function IncomeCashflowClientFormPageContent() {
   const runActionOnce = useSingleFlight()
   const { t } = useI18n()
   const { hasPermission } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay(INCOME_CASHFLOWS_PATH)
   const [searchParams] = useSearchParams()
   const registerType = parseRegisterType(searchParams.get('type'))
   const operationType = parseOperationType(searchParams.get('operationType'))
@@ -614,7 +617,10 @@ function IncomeCashflowClientFormPageContent() {
     payerOptionSubmitGuard.clear()
     counterpartySelectionRequestGuard.invalidate()
     setResolvingCounterparty(false)
-    navigate(`${INCOME_CASHFLOWS_PATH}/new/client?type=${value}&operationType=${operationType}`, { replace: true })
+    navigate(`${INCOME_CASHFLOWS_PATH}/new/client?type=${value}&operationType=${operationType}`, {
+      replace: true,
+      state: location.state,
+    })
   }
 
   function handleOperationChanged(value: string) {
@@ -622,7 +628,10 @@ function IncomeCashflowClientFormPageContent() {
     payerOptionSubmitGuard.clear()
     counterpartySelectionRequestGuard.invalidate()
     setResolvingCounterparty(false)
-    navigate(`${INCOME_CASHFLOWS_PATH}/new/client?type=${registerType}&operationType=${value}`, { replace: true })
+    navigate(`${INCOME_CASHFLOWS_PATH}/new/client?type=${registerType}&operationType=${value}`, {
+      replace: true,
+      state: location.state,
+    })
   }
 
   function handleSearchTypeChanged(value: string) {
@@ -1167,7 +1176,10 @@ function IncomeCashflowClientFormPageContent() {
         color: 'green',
         message: t('Прибутковий ордер створено'),
       })
-      navigate(INCOME_CASHFLOWS_PATH, { replace: true, state: { mutated: true } })
+      navigate(getOverlayReturnTarget(location, INCOME_CASHFLOWS_PATH).to, {
+        replace: true,
+        state: { mutated: true },
+      })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Не вдалося створити прибутковий ордер'))
     } finally {
@@ -1199,7 +1211,7 @@ function IncomeCashflowClientFormPageContent() {
             />
           </Group>
         }
-        onClose={() => navigate(INCOME_CASHFLOWS_PATH)}
+        onClose={closeOverlay}
         footer={
           <Button
             color={CREATE_ACTION_COLOR}

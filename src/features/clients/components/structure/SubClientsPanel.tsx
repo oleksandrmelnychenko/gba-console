@@ -2,6 +2,7 @@ import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { CircleAlert, Plus, User, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../../shared/routing/overlayNavigation'
 import { useValueState } from '../../../../shared/hooks/useValueState'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { CREATE_ACTION_COLOR } from '../../../../shared/ui/page-header-actions/PageHeaderActions'
@@ -107,10 +108,12 @@ export function SubClientsPanel({
   const openSubClient = useCallback(
     (subClientNetId?: string) => {
       if (canOpenDetails && subClientNetId) {
-        navigate(`/clients/edit/${subClientNetId}`)
+        navigate(`/clients/edit/${subClientNetId}`, {
+          state: buildOverlayNavigationState(location),
+        })
       }
     },
-    [canOpenDetails, navigate],
+    [canOpenDetails, location, navigate],
   )
 
   function openNewUser() {

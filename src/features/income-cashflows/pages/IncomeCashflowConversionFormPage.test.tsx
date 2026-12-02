@@ -1,7 +1,7 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
@@ -149,5 +149,64 @@ describe('IncomeCashflowConversionFormPage', () => {
     expect(createdPayload.PaymentCurrencyRegister).toEqual(usdRegister.PaymentCurrencyRegisters[0])
     expect(createdPayload.ExchangeRate).toBe(1.08)
     expect(createdPayload.ExchangeRate).not.toBe(45.5)
+  })
+
+  it('preserves backgroundLocation across mode switches and returns to it on cancel', async () => {
+    const backgroundLocation = {
+      pathname: '/accounting/income-cashflows',
+      search: '?type=bank',
+      hash: '',
+      state: null,
+      key: 'bg',
+    }
+
+    function LocationMirror() {
+      const location = useLocation()
+      const hasBg = Boolean((location.state as { backgroundLocation?: unknown } | null)?.backgroundLocation)
+      return (
+        <>
+          <span data-testid="location-full">{`${location.pathname}${location.search}`}</span>
+          <span data-testid="location-has-bg">{String(hasBg)}</span>
+        </>
+      )
+    }
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/accounting/income-cashflows/new/conversion',
+            search: '?type=2',
+            state: { backgroundLocation },
+          },
+        ]}
+      >
+        <MantineProvider>
+          <I18nProvider>
+            <IncomeCashflowConversionFormPage />
+            <LocationMirror />
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() =>
+      expect((screen.getByRole('radio', { name: 'Каса' }) as HTMLInputElement).disabled).toBe(false),
+    )
+
+    fireEvent.click(screen.getByText('Каса'))
+    expect(screen.getByTestId('location-full').textContent).toBe('/accounting/income-cashflows/new/conversion?type=0')
+    expect(screen.getByTestId('location-has-bg').textContent).toBe('true')
+
+    await waitFor(() =>
+      expect((screen.getByRole('radio', { name: 'Банк' }) as HTMLInputElement).disabled).toBe(false),
+    )
+
+    fireEvent.click(screen.getByText('Банк'))
+    expect(screen.getByTestId('location-full').textContent).toBe('/accounting/income-cashflows/new/conversion?type=2')
+    expect(screen.getByTestId('location-has-bg').textContent).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Скасувати' }))
+    expect(screen.getByTestId('location-full').textContent).toBe('/accounting/income-cashflows?type=bank')
   })
 })

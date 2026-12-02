@@ -21,7 +21,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { CircleAlert, Link as LinkIcon, RefreshCw, Search, ShoppingCart } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { buildOverlayNavigationState } from '../../../shared/routing/overlayNavigation'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -76,6 +77,7 @@ export function MyClientsPanel({ onContact, onTasks, revision = 0 }: { onContact
   const { can } = usePermissions()
   const canRecordContact = can(PermissionKeys.SalesCockpit.Task.AddNote)
   const { t } = useI18n()
+  const location = useLocation()
   const navigate = useNavigate()
   const [response, setResponse] = useValueState<CockpitClientsResponse | null>(null)
   const [segment, setSegment] = useState<CockpitClientSegment>('all')
@@ -141,7 +143,9 @@ export function MyClientsPanel({ onContact, onTasks, revision = 0 }: { onContact
             <Anchor
               fw={600}
               size="sm"
-              onClick={() => navigate(`/clients/edit/${client.client_net_uid}`)}
+              onClick={() => navigate(`/clients/edit/${client.client_net_uid}`, {
+                state: buildOverlayNavigationState(location),
+              })}
             >
               {client.name || client.full_name || `#${client.client_id}`}
             </Anchor>
@@ -244,7 +248,7 @@ export function MyClientsPanel({ onContact, onTasks, revision = 0 }: { onContact
         width: 72 + (onContact ? 32 : 0) + (onTasks ? 32 : 0),
       },
     ],
-    [navigate, t, canRecordContact, onContact, onTasks],
+    [location, navigate, t, canRecordContact, onContact, onTasks],
   )
 
   return (

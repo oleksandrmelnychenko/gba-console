@@ -14,6 +14,7 @@ import { CircleAlert, Save } from 'lucide-react'
 import { type FormEvent, useEffect } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { createOrganizationClient, getCurrencies } from '../api/organizationClientsApi'
 import { OrganizationClientAgreementsPanel } from '../components/OrganizationClientAgreementsPanel'
@@ -57,6 +58,7 @@ function OrganizationClientNewPageContent({ canCreate }: { canCreate: boolean })
   const location = useLocation()
   const routeState = location.state as OrganizationClientNewRouteState | null
   const returnPath = routeState?.returnPath || '/organization-clients'
+  const closeOverlay = useCloseOverlay(returnPath)
   const [client, setClient] = useValueState<OrganizationClient>(() => createEmptyOrganizationClient())
   const [currencies, setCurrencies] = useValueState<Currency[]>([])
   const [error, setError] = useValueState<string | null>(null)
@@ -124,7 +126,7 @@ function OrganizationClientNewPageContent({ canCreate }: { canCreate: boolean })
       return
     }
 
-    navigate(returnPath)
+    closeOverlay()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

@@ -21,6 +21,7 @@ import type { ComponentType } from 'react'
 import { type FormEvent, lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget } from '../../../shared/routing/overlayNavigation'
 import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useAuth } from '../../auth/useAuth'
@@ -1185,7 +1186,9 @@ export function ClientEditPage() {
         color: 'green',
         message: t('Картку видалено'),
       })
-      navigate(returnPath || (getClientType(client) === CLIENT_TYPE_PROVIDER ? '/suppliers' : '/clients'), { replace: true })
+      const fallback = returnPath || (getClientType(client) === CLIENT_TYPE_PROVIDER ? '/suppliers' : '/clients')
+      const returnTarget = getOverlayReturnTarget(location, fallback)
+      navigate(returnTarget.to, { replace: true })
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : t('Не вдалося видалити картку'))
     } finally {
@@ -1199,7 +1202,8 @@ export function ClientEditPage() {
       return
     }
 
-    navigate(returnPath, { replace: true })
+    const returnTarget = getOverlayReturnTarget(location, returnPath)
+    navigate(returnTarget.to, { replace: true, state: returnTarget.state })
   }
 
   return (

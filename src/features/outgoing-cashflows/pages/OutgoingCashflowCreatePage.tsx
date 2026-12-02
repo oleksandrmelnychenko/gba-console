@@ -7,6 +7,7 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { AppModal } from '../../../shared/ui/AppModal'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { PermissionGate } from '../../auth/components/PermissionGate'
@@ -54,6 +55,7 @@ function OutgoingCashflowCreatePageContent() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
+  const closeOverlay = useCloseOverlay(OUTGOING_CASHFLOWS_PATH)
   const [searchParams] = useSearchParams()
   const [paymentGroupTitle, setPaymentGroupTitle] = useState(
     () =>
@@ -102,7 +104,7 @@ function OutgoingCashflowCreatePageContent() {
 
   function handleBackToSelector() {
     setPaymentGroupTitle('')
-    navigate(OUTGOING_CASHFLOW_NEW_PATH, { replace: true })
+    navigate(OUTGOING_CASHFLOW_NEW_PATH, { replace: true, state: location.state })
   }
 
   function handleCreated() {
@@ -110,7 +112,10 @@ function OutgoingCashflowCreatePageContent() {
       color: 'green',
       message: t('Створення нового видаткового ордера'),
     })
-    navigate(OUTGOING_CASHFLOWS_PATH, { replace: true, state: { mutated: true } })
+    navigate(getOverlayReturnTarget(location, OUTGOING_CASHFLOWS_PATH).to, {
+      replace: true,
+      state: { mutated: true },
+    })
   }
 
   function renderActiveForm(nextMode: OutgoingCreateMode) {
@@ -137,7 +142,7 @@ function OutgoingCashflowCreatePageContent() {
       opened
       size={960}
       title={<span style={{ fontFamily: 'var(--font-mono)' }}>{drawerTitle}</span>}
-      onClose={() => navigate(OUTGOING_CASHFLOWS_PATH)}
+      onClose={closeOverlay}
     >
       <Stack gap="md">
         {activeMode ? renderActiveForm(activeMode) : <OutgoingCreateModeSelector onNavigate={handleNavigate} />}

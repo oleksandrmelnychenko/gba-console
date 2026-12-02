@@ -13298,13 +13298,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d756fed07d91",
+          "candidateId": "EPC-4182d58bc4b0",
           "distance": 43,
           "evidenceType": "current_action",
           "file": "src/features/clients/components/structure/SubClientsPanel.tsx",
           "handler": "{openNewUser}",
           "humanLabel": "Новий користувач",
-          "line": 159,
+          "line": 162,
           "permissionKeys": [],
           "score": 11
         }
@@ -13312,7 +13312,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/components/structure/SubClientsPanel.tsx",
-        "line": 116,
+        "line": 119,
         "alternatives": [
           "src/features/clients/pages/ClientEditPage.tsx"
         ]
@@ -13811,7 +13811,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/clients/edit/:netid/:step/:productNetId",
           "humanLabel": "/clients/edit/:netid/:step/:productNetId",
-          "line": 248,
+          "line": 249,
           "permissionKeys": [
             "counterparties.clients.page.view"
           ],
@@ -13821,7 +13821,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 248,
+        "line": 249,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13858,7 +13858,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/clients/edit/:netid/:step",
           "humanLabel": "/clients/edit/:netid/:step",
-          "line": 248,
+          "line": 249,
           "permissionKeys": [
             "counterparties.clients.page.view"
           ],
@@ -13868,7 +13868,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 248,
+        "line": 249,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13905,7 +13905,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/clients/edit/:netid",
           "humanLabel": "/clients/edit/:netid",
-          "line": 248,
+          "line": 249,
           "permissionKeys": [
             "counterparties.clients.page.view"
           ],
@@ -13915,7 +13915,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 248,
+        "line": 249,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13952,7 +13952,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/suppliers/edit/:netid/:step/:productNetId",
           "humanLabel": "/suppliers/edit/:netid/:step/:productNetId",
-          "line": 248,
+          "line": 249,
           "permissionKeys": [
             "counterparties.suppliers.page.view"
           ],
@@ -13962,7 +13962,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 248,
+        "line": 249,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13999,7 +13999,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/suppliers/edit/:netid/:step",
           "humanLabel": "/suppliers/edit/:netid/:step",
-          "line": 248,
+          "line": 249,
           "permissionKeys": [
             "counterparties.suppliers.page.view"
           ],
@@ -14009,7 +14009,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 248,
+        "line": 249,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14046,7 +14046,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/suppliers/edit/:netid",
           "humanLabel": "/suppliers/edit/:netid",
-          "line": 248,
+          "line": 249,
           "permissionKeys": [
             "counterparties.suppliers.page.view"
           ],
@@ -14056,7 +14056,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 248,
+        "line": 249,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14101,13 +14101,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-bad411bcc391",
-          "distance": 189,
+          "candidateId": "EPC-736b9c0e7ac9",
+          "distance": 192,
           "evidenceType": "current_action",
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "{handleSubmit}",
           "humanLabel": null,
-          "line": 1267,
+          "line": 1271,
           "permissionKeys": [
             "counterparties.clients.client.create",
             "counterparties.clients.client.edit",
@@ -14126,7 +14126,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1078,
+        "line": 1079,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14168,7 +14168,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "set_client_type_role",
           "humanLabel": "Без видимого тексту",
-          "line": 695,
+          "line": 696,
           "permissionKeys": [
             "counterparties.clients.client_type.change"
           ],
@@ -14179,7 +14179,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 695,
+        "line": 696,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14215,7 +14215,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1244,
+        "line": 1248,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14251,7 +14251,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1327,
+        "line": 1331,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14285,13 +14285,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e314f61d3389",
+          "candidateId": "EPC-d1b6cb190295",
           "distance": 20,
           "evidenceType": "current_action",
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "{() => onGoToStep(item.value)}",
           "humanLabel": null,
-          "line": 1825,
+          "line": 1829,
           "permissionKeys": [],
           "score": 13
         }
@@ -14299,7 +14299,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1845,
+        "line": 1849,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14335,7 +14335,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1197,
+        "line": 1200,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14377,7 +14377,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "on_confirm",
           "humanLabel": "Без видимого тексту",
-          "line": 1336,
+          "line": 1340,
           "permissionKeys": [
             "counterparties.clients.client.delete"
           ],
@@ -14388,7 +14388,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1336,
+        "line": 1340,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22117,7 +22117,7 @@
           "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
           "handler": "route:/accounting/income-cashflows/new/client",
           "humanLabel": "/accounting/income-cashflows/new/client",
-          "line": 182,
+          "line": 183,
           "permissionKeys": [
             "accounting.income_cashflows.page.view"
           ],
@@ -22127,7 +22127,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
-        "line": 182,
+        "line": 183,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22164,7 +22164,7 @@
           "file": "src/features/income-cashflows/pages/IncomeCashflowConversionFormPage.tsx",
           "handler": "route:/accounting/income-cashflows/new/conversion",
           "humanLabel": "/accounting/income-cashflows/new/conversion",
-          "line": 103,
+          "line": 104,
           "permissionKeys": [
             "accounting.income_cashflows.page.view"
           ],
@@ -22174,7 +22174,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowConversionFormPage.tsx",
-        "line": 103,
+        "line": 104,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22258,7 +22258,7 @@
           "file": "src/features/income-cashflows/pages/IncomeCashflowUserFormPage.tsx",
           "handler": "route:/accounting/income-cashflows/new/user",
           "humanLabel": "/accounting/income-cashflows/new/user",
-          "line": 93,
+          "line": 94,
           "permissionKeys": [
             "accounting.income_cashflows.page.view"
           ],
@@ -22268,7 +22268,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowUserFormPage.tsx",
-        "line": 93,
+        "line": 94,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22311,7 +22311,7 @@
           "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
           "handler": "eur_uah",
           "humanLabel": "→ · EUR · UAH",
-          "line": 182,
+          "line": 183,
           "permissionKeys": [
             "accounting.income_cashflows.client_payment.create",
             "accounting.income_cashflows.counterparty_income.create",
@@ -22324,7 +22324,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
-        "line": 182,
+        "line": 183,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22359,13 +22359,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-4f3f80977f0d",
+          "candidateId": "EPC-0d90b4a19185",
           "distance": 7,
           "evidenceType": "current_action",
           "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
           "handler": "{() => void handleCreateMovement()}",
           "humanLabel": "Створити статтю",
-          "line": 1431,
+          "line": 1443,
           "permissionKeys": [
             "accounting.cashflow_articles.article.create"
           ],
@@ -22375,7 +22375,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
-        "line": 1438,
+        "line": 1450,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22410,13 +22410,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b8c8071f5308",
-          "distance": 100,
+          "candidateId": "EPC-94bc815ddde8",
+          "distance": 103,
           "evidenceType": "current_action",
           "file": "src/features/income-cashflows/pages/IncomeCashflowConversionFormPage.tsx",
           "handler": "{handleSubmit}",
           "humanLabel": null,
-          "line": 613,
+          "line": 622,
           "permissionKeys": [],
           "score": 12
         }
@@ -22424,7 +22424,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowConversionFormPage.tsx",
-        "line": 513,
+        "line": 519,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22459,13 +22459,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b5249d2734ad",
+          "candidateId": "EPC-bebb79d9af52",
           "distance": 7,
           "evidenceType": "current_action",
           "file": "src/features/income-cashflows/pages/IncomeCashflowConversionFormPage.tsx",
           "handler": "{() => void handleCreateMovement()}",
           "humanLabel": "Створити статтю",
-          "line": 770,
+          "line": 779,
           "permissionKeys": [
             "accounting.cashflow_articles.article.create"
           ],
@@ -22475,7 +22475,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowConversionFormPage.tsx",
-        "line": 777,
+        "line": 786,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -23244,13 +23244,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d1aba65c00e5",
-          "distance": 71,
+          "candidateId": "EPC-e3b6fa227dab",
+          "distance": 74,
           "evidenceType": "current_action",
           "file": "src/features/income-cashflows/pages/IncomeCashflowUserFormPage.tsx",
           "handler": "{handleSubmit}",
           "humanLabel": null,
-          "line": 494,
+          "line": 500,
           "permissionKeys": [],
           "score": 12
         }
@@ -23258,7 +23258,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowUserFormPage.tsx",
-        "line": 423,
+        "line": 426,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -23293,13 +23293,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-63595aa4cb84",
+          "candidateId": "EPC-b4c51cc63fa5",
           "distance": 7,
           "evidenceType": "current_action",
           "file": "src/features/income-cashflows/pages/IncomeCashflowUserFormPage.tsx",
           "handler": "{() => void handleCreateMovement()}",
           "humanLabel": "Створити статтю",
-          "line": 632,
+          "line": 638,
           "permissionKeys": [
             "accounting.cashflow_articles.article.create"
           ],
@@ -23309,7 +23309,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowUserFormPage.tsx",
-        "line": 639,
+        "line": 645,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -26784,7 +26784,7 @@
           "file": "src/features/organization-clients/pages/OrganizationClientNewPage.tsx",
           "handler": "route:/organization-clients/new",
           "humanLabel": "/organization-clients/new",
-          "line": 35,
+          "line": 36,
           "permissionKeys": [
             "counterparties.buyer_organizations.page.view"
           ],
@@ -26794,7 +26794,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/organization-clients/pages/OrganizationClientNewPage.tsx",
-        "line": 35,
+        "line": 36,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -26825,13 +26825,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-7311ae41f260",
+          "candidateId": "EPC-c31620d63a30",
           "distance": 70,
           "evidenceType": "current_action",
           "file": "src/features/organization-clients/pages/OrganizationClientNewPage.tsx",
           "handler": "{handleSubmit}",
           "humanLabel": null,
-          "line": 200,
+          "line": 202,
           "permissionKeys": [],
           "score": 12
         }
@@ -26839,7 +26839,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/organization-clients/pages/OrganizationClientNewPage.tsx",
-        "line": 130,
+        "line": 132,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -28634,7 +28634,7 @@
           "file": "src/features/outgoing-cashflows/pages/OutgoingCashflowCreatePage.tsx",
           "handler": "route:/accounting/outgoing-cashflow/new",
           "humanLabel": "/accounting/outgoing-cashflow/new",
-          "line": 31,
+          "line": 32,
           "permissionKeys": [
             "accounting.outgoing_cashflows.page.view"
           ],
@@ -28644,7 +28644,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/outgoing-cashflows/pages/OutgoingCashflowCreatePage.tsx",
-        "line": 31,
+        "line": 32,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -28681,7 +28681,7 @@
           "file": "src/features/outgoing-cashflows/pages/OutgoingCashflowCreatePage.tsx",
           "handler": "route:/accounting/outgoing-cashflow/new/simple",
           "humanLabel": "/accounting/outgoing-cashflow/new/simple",
-          "line": 31,
+          "line": 32,
           "permissionKeys": [
             "accounting.outgoing_cashflows.page.view"
           ],
@@ -28691,7 +28691,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/outgoing-cashflows/pages/OutgoingCashflowCreatePage.tsx",
-        "line": 31,
+        "line": 32,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -28728,7 +28728,7 @@
           "file": "src/features/outgoing-cashflows/pages/OutgoingCashflowCreatePage.tsx",
           "handler": "route:/accounting/outgoing-cashflow/new/group",
           "humanLabel": "/accounting/outgoing-cashflow/new/group",
-          "line": 31,
+          "line": 32,
           "permissionKeys": [
             "accounting.outgoing_cashflows.page.view"
           ],
@@ -28738,7 +28738,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/outgoing-cashflows/pages/OutgoingCashflowCreatePage.tsx",
-        "line": 31,
+        "line": 32,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -51121,13 +51121,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-222b2fa9dbfe",
+          "candidateId": "EPC-f244ea58ee4e",
           "distance": 3,
           "evidenceType": "current_action",
           "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
-          "handler": "{() => navigate(`/clients/edit/${client.client_net_uid}`)}",
+          "handler": "{() => navigate(`/clients/edit/${client.client_net_uid}`, { state: buildOverlayNavigationState(location), })}",
           "humanLabel": null,
-          "line": 141,
+          "line": 143,
           "permissionKeys": [],
           "score": 37
         }
@@ -51135,7 +51135,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
-        "line": 144,
+        "line": 146,
         "alternatives": []
       }
     },
@@ -51164,13 +51164,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ebcf1991a6d6",
+          "candidateId": "EPC-10c69d295701",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
           "handler": "{() => setReloadKey((key) => key + 1)}",
           "humanLabel": "Оновити",
-          "line": 277,
+          "line": 281,
           "permissionKeys": [],
           "score": 18
         }
@@ -51178,7 +51178,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
-        "line": 281,
+        "line": 285,
         "alternatives": []
       }
     },
@@ -51209,13 +51209,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-c7ba1fd9e91b",
+          "candidateId": "EPC-9cc8add4b062",
           "distance": 69,
           "evidenceType": "current_action",
           "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
           "handler": "{handleOpenSaleWizard}",
           "humanLabel": null,
-          "line": 531,
+          "line": 535,
           "permissionKeys": [
             "sales.ukraine.sale.create"
           ],
@@ -51225,7 +51225,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
-        "line": 462,
+        "line": 466,
         "alternatives": []
       }
     },
@@ -51256,13 +51256,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-23599b845859",
+          "candidateId": "EPC-a447d184f638",
           "distance": 107,
           "evidenceType": "current_action",
           "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
           "handler": "{handleCreateOffer}",
           "humanLabel": null,
-          "line": 546,
+          "line": 550,
           "permissionKeys": [
             "sales.ukraine.offer.create"
           ],
@@ -51272,7 +51272,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
-        "line": 439,
+        "line": 443,
         "alternatives": []
       }
     },
@@ -51303,13 +51303,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-3b65413185f0",
+          "candidateId": "EPC-c90deb7307e9",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
           "handler": "{() => handleExcludeProduct(product, index)}",
           "humanLabel": "Не пропонувати цей товар клієнту",
-          "line": 630,
+          "line": 634,
           "permissionKeys": [
             "counterparties.clients.recommendations.exclude_product"
           ],
@@ -51319,7 +51319,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-cockpit/components/MyClientsPanel.tsx",
-        "line": 634,
+        "line": 638,
         "alternatives": []
       }
     },
@@ -68248,7 +68248,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 37,
+        "line": 38,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68279,7 +68279,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 37,
+        "line": 38,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68313,13 +68313,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a8f7ead9e514",
-          "distance": 51,
+          "candidateId": "EPC-66ae1db467a7",
+          "distance": 54,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
           "handler": "{handleSubmit}",
           "humanLabel": null,
-          "line": 218,
+          "line": 224,
           "permissionKeys": [],
           "score": 12
         }
@@ -68327,7 +68327,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 167,
+        "line": 170,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68360,7 +68360,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 128,
+        "line": 131,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68391,13 +68391,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-105b41cfbcd8",
-          "distance": 120,
+          "candidateId": "EPC-9467e44b7bd7",
+          "distance": 123,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
           "handler": "{submitPassport}",
           "humanLabel": null,
-          "line": 272,
+          "line": 278,
           "permissionKeys": [],
           "score": 14
         }
@@ -68405,7 +68405,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 152,
+        "line": 155,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68438,7 +68438,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 128,
+        "line": 131,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68469,13 +68469,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-573193ef1edf",
+          "candidateId": "EPC-c1e7f92b0eb8",
           "distance": 46,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
           "handler": "{() => onEdit(index)}",
           "humanLabel": "Редагування Паспорту",
-          "line": 340,
+          "line": 346,
           "permissionKeys": [],
           "score": 9
         }
@@ -68483,7 +68483,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 294,
+        "line": 300,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68514,13 +68514,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-8bf17e1e7035",
+          "candidateId": "EPC-a4b10d76194d",
           "distance": 56,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
           "handler": "{() => onRemove(index)}",
           "humanLabel": "Видалити",
-          "line": 351,
+          "line": 357,
           "permissionKeys": [],
           "score": 11
         }
@@ -68528,7 +68528,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 295,
+        "line": 301,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68561,7 +68561,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 128,
+        "line": 131,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68592,13 +68592,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-8bf17e1e7035",
+          "candidateId": "EPC-a4b10d76194d",
           "distance": 56,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
           "handler": "{() => onRemove(index)}",
           "humanLabel": "Видалити",
-          "line": 351,
+          "line": 357,
           "permissionKeys": [],
           "score": 11
         }
@@ -68606,7 +68606,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-carriers/pages/TaxFreeCarrierFormPage.tsx",
-        "line": 295,
+        "line": 301,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -76592,13 +76592,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-7022a2b010e6",
+          "candidateId": "EPC-cae80cc7e85e",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_ALL)}",
           "humanLabel": "Усі",
-          "line": 79,
+          "line": 86,
           "permissionKeys": [],
           "score": 27
         }
@@ -76606,7 +76606,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 83,
+        "line": 90,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76637,13 +76637,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-62aac7091fcf",
+          "candidateId": "EPC-a7410ba7014e",
           "distance": 18,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_AUTO)}",
           "humanLabel": "Підбір",
-          "line": 89,
+          "line": 96,
           "permissionKeys": [],
           "score": 28
         }
@@ -76651,7 +76651,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 71,
+        "line": 78,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76914,13 +76914,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a3a019506750",
+          "candidateId": "EPC-9eb8f662e5f1",
           "distance": 60,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{resetListFilters}",
           "humanLabel": "Скинути",
-          "line": 344,
+          "line": 351,
           "permissionKeys": [],
           "score": 16
         }
@@ -76928,7 +76928,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 284,
+        "line": 291,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76961,7 +76961,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 112,
+        "line": 119,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76992,13 +76992,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-7022a2b010e6",
-          "distance": 61,
+          "candidateId": "EPC-cae80cc7e85e",
+          "distance": 68,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_ALL)}",
           "humanLabel": "Усі",
-          "line": 79,
+          "line": 86,
           "permissionKeys": [],
           "score": 8
         }
