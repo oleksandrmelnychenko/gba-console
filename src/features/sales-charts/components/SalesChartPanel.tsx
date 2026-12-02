@@ -10,10 +10,12 @@ type SalesChartMetric = {
 export function SalesChartPanel({
   title,
   metrics = [],
+  actions,
   children,
 }: {
   title: string
   metrics?: SalesChartMetric[]
+  actions?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -22,16 +24,19 @@ export function SalesChartPanel({
         <Text className="app-section-title" component="h2" fw={600} size="sm">
           {title}
         </Text>
-        {metrics.length > 0 && (
-          <dl className="sales-chart-metrics">
-            {metrics.map((metric) => (
-              <div className="sales-chart-metric" key={metric.label}>
-                <dt>{metric.label}</dt>
-                <dd className={metric.money ? 'app-money' : undefined}>{metric.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <div className="sales-chart-panel__tools">
+          {metrics.length > 0 && (
+            <dl className="sales-chart-metrics">
+              {metrics.map((metric) => (
+                <div className="sales-chart-metric" key={metric.label}>
+                  <dt>{metric.label}</dt>
+                  <dd className={metric.money ? 'app-money' : undefined}>{metric.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {actions}
+        </div>
       </div>
       {children}
     </section>

@@ -18,6 +18,7 @@ import {
 import { DebtorDetailDrawer } from '../components/DebtorDetailDrawer'
 import { DownloadDocumentModal } from '../components/DownloadDocumentModal'
 import { DebtAgingInfo } from '../components/DebtAgingInfo'
+import { SalesDebtorsAnalyticsDeck } from '../components/SalesDebtorsAnalyticsDeck'
 import { getAgingDateLabel, getKnownAgingDays, getKnownOverdueEuro, hasIncompleteAging } from '../model/debtorAging'
 import {
   EURO_CURRENCY_CODE,
@@ -341,6 +342,12 @@ export function SalesDebtorsPage() {
             {error}
           </Alert>
         )}
+
+        <SalesDebtorsAnalyticsDeck
+          debtors={debtors}
+          isLoading={isLoading}
+          onSelectDebtor={setSelectedDebtor}
+        />
 
         <div className="sales-debtors-page__table console-table-body">
           <DataTable

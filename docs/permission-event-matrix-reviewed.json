@@ -28,9 +28,9 @@
       "review_override": 156
     },
     "coveredWithoutBindingEvidence": 0,
-    "currentProductionActions": 2107,
+    "currentProductionActions": 2108,
     "currentPermissionBoundActions": 354,
-    "currentUnboundActions": 1753
+    "currentUnboundActions": 1754
   },
   "invariants": {
     "allInputRecordsClassified": true,
@@ -3184,7 +3184,7 @@
           "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
           "handler": "route:/products/assortment",
           "humanLabel": "/products/assortment",
-          "line": 366,
+          "line": 365,
           "permissionKeys": [
             "products.assortment_analytics.page.view"
           ],
@@ -3194,7 +3194,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 366,
+        "line": 365,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3225,7 +3225,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 543,
+        "line": 542,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3254,13 +3254,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a6a4f50ed0cc",
+          "candidateId": "EPC-74be8faf2ad7",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
           "handler": "{() => onPick(item.row.product_id)}",
           "humanLabel": null,
-          "line": 935,
+          "line": 933,
           "permissionKeys": [],
           "score": 18
         }
@@ -3268,7 +3268,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 935,
+        "line": 933,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -3299,13 +3299,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e2786b0bd01f",
+          "candidateId": "EPC-617e5ded1b13",
           "distance": 22,
           "evidenceType": "current_action",
           "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
           "handler": "{(row) => onPick(row.product_id)}",
           "humanLabel": null,
-          "line": 1047,
+          "line": 1045,
           "permissionKeys": [],
           "score": 14
         }
@@ -3313,7 +3313,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/assortment/pages/AssortmentDashboardPage.tsx",
-        "line": 1069,
+        "line": 1067,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -4799,13 +4799,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e1bd4c8054f8",
+          "candidateId": "EPC-0a74902e4be3",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
           "handler": "{() => void saveProfile()}",
           "humanLabel": "Зберегти",
-          "line": 1010,
+          "line": 1013,
           "permissionKeys": [
             "orders.purchase_cockpit.producer_profile.edit"
           ],
@@ -4815,7 +4815,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
-        "line": 1010,
+        "line": 1013,
         "alternatives": []
       }
     },
@@ -4848,13 +4848,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-116232c27d9f",
-          "distance": 833,
+          "candidateId": "EPC-16fa6f8fa658",
+          "distance": 844,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
           "handler": "{openConfirm}",
           "humanLabel": "Створити замовлення постачальнику",
-          "line": 1063,
+          "line": 1074,
           "permissionKeys": [
             "orders.purchase_cockpit.draft_order.create"
           ],
@@ -4895,13 +4895,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9be29c484ac5",
-          "distance": 880,
+          "candidateId": "EPC-750d18341322",
+          "distance": 891,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
           "handler": "{closeConfirm}",
           "humanLabel": "Скасувати",
-          "line": 1110,
+          "line": 1121,
           "permissionKeys": [],
           "score": 12
         }
@@ -4942,13 +4942,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-184cdb353e5f",
+          "candidateId": "EPC-484d437f1e1c",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
           "handler": "{() => void submitCockpitDraftOrder()}",
           "humanLabel": "Створити",
-          "line": 1113,
+          "line": 1124,
           "permissionKeys": [],
           "score": 23
         }
@@ -4956,7 +4956,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
-        "line": 1118,
+        "line": 1129,
         "alternatives": []
       }
     },
@@ -5045,7 +5045,7 @@
           "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
           "handler": "on_dismiss",
           "humanLabel": "Без видимого тексту",
-          "line": 500,
+          "line": 504,
           "permissionKeys": [
             "orders.purchase_cockpit.feedback.submit"
           ],
@@ -5056,7 +5056,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/BuyerCockpitTab.tsx",
-        "line": 500,
+        "line": 504,
         "alternatives": []
       }
     },
@@ -5329,7 +5329,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 189,
+        "line": 197,
         "alternatives": []
       }
     },
@@ -5362,7 +5362,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 238,
+        "line": 246,
         "alternatives": []
       }
     },
@@ -5393,13 +5393,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-810bc52421ac",
-          "distance": 441,
+          "candidateId": "EPC-f540e670c4ff",
+          "distance": 445,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{persistSession}",
           "humanLabel": "Зберегти поточний стан",
-          "line": 715,
+          "line": 727,
           "permissionKeys": [],
           "score": 14
         }
@@ -5407,7 +5407,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 274,
+        "line": 282,
         "alternatives": []
       }
     },
@@ -5440,7 +5440,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 189,
+        "line": 197,
         "alternatives": []
       }
     },
@@ -5471,13 +5471,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d6042d0d4348",
-          "distance": 534,
+          "candidateId": "EPC-b813f3122dee",
+          "distance": 538,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{(event) => { event.stopPropagation() deleteSession(session.id) }}",
           "humanLabel": "Видалити сесію",
-          "line": 723,
+          "line": 735,
           "permissionKeys": [],
           "score": 20
         }
@@ -5485,7 +5485,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 189,
+        "line": 197,
         "alternatives": []
       }
     },
@@ -5524,7 +5524,7 @@
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "void_export_rows_to_xlsx_visible_rows_lens_t_order_qty_for",
           "humanLabel": "Без видимого тексту",
-          "line": 756,
+          "line": 768,
           "permissionKeys": [
             "orders.purchase_cockpit.document.export"
           ],
@@ -5535,7 +5535,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 756,
+        "line": 768,
         "alternatives": []
       }
     },
@@ -5568,7 +5568,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 189,
+        "line": 197,
         "alternatives": []
       }
     },
@@ -5599,13 +5599,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-81d2c527b717",
+          "candidateId": "EPC-e7142fe45fe1",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{() => setAnalyticsOpen((open) => !open)}",
           "humanLabel": "Аналітика",
-          "line": 819,
+          "line": 831,
           "permissionKeys": [],
           "score": 24
         }
@@ -5613,7 +5613,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 824,
+        "line": 836,
         "alternatives": []
       }
     },
@@ -5644,13 +5644,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-35ca1a9c4780",
+          "candidateId": "EPC-b333f476f32b",
           "distance": 6,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{() => setBasket(new Map<string, BasketLine>())}",
           "humanLabel": "Очистити кошик",
-          "line": 865,
+          "line": 877,
           "permissionKeys": [],
           "score": 31
         }
@@ -5658,7 +5658,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 871,
+        "line": 883,
         "alternatives": []
       }
     },
@@ -5689,13 +5689,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e2f733601659",
+          "candidateId": "EPC-7ba4e0b87276",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{() => setBasketQty(lineKey, 0)}",
           "humanLabel": null,
-          "line": 958,
+          "line": 985,
           "permissionKeys": [],
           "score": 19
         }
@@ -5703,7 +5703,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 963,
+        "line": 990,
         "alternatives": []
       }
     },
@@ -5736,13 +5736,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e7ba262c1f6d",
+          "candidateId": "EPC-122ed4b950a6",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{() => void createDraft(group.producerId, group.lines)}",
           "humanLabel": "Створити чернетку",
-          "line": 978,
+          "line": 1005,
           "permissionKeys": [
             "orders.purchase_cockpit.draft_order.create"
           ],
@@ -5752,7 +5752,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 982,
+        "line": 1009,
         "alternatives": []
       }
     },
@@ -5783,13 +5783,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-564838b4c833",
+          "candidateId": "EPC-15be8c0d5d84",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
           "handler": "{() => onAddToBasket(row, orderQtyFor(row))}",
           "humanLabel": null,
-          "line": 1260,
+          "line": 1287,
           "permissionKeys": [],
           "score": 23
         }
@@ -5797,7 +5797,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/components/ProcurementConstructor.tsx",
-        "line": 1264,
+        "line": 1291,
         "alternatives": []
       }
     },
@@ -5865,7 +5865,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/basket-supply-ukraine-order",
           "humanLabel": "/basket-supply-ukraine-order",
-          "line": 155,
+          "line": 154,
           "permissionKeys": [
             "orders.supply_cart.page.view"
           ],
@@ -5875,7 +5875,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -5912,7 +5912,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/basket-supply-ukraine-order/*",
           "humanLabel": "/basket-supply-ukraine-order/*",
-          "line": 155,
+          "line": 154,
           "permissionKeys": [
             "orders.supply_cart.page.view"
           ],
@@ -5922,7 +5922,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -5959,7 +5959,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/recommendations",
           "humanLabel": "/recommendations",
-          "line": 155,
+          "line": 154,
           "permissionKeys": [
             "orders.purchase_cockpit.page.view"
           ],
@@ -5969,7 +5969,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6006,7 +6006,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/sales",
           "humanLabel": "/sales",
-          "line": 155,
+          "line": 154,
           "permissionKeys": [
             "orders.supply_sales.page.view"
           ],
@@ -6016,7 +6016,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6049,13 +6049,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-cce5656d1b05",
+          "candidateId": "EPC-e42100b7de90",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => changeTab(tab.value)}",
           "humanLabel": null,
-          "line": 217,
+          "line": 216,
           "permissionKeys": [],
           "score": 17
         }
@@ -6063,7 +6063,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 222,
+        "line": 221,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6098,13 +6098,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-dc3f2d0f0023",
+          "candidateId": "EPC-2cffdfff02ec",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setCreateModalOpen(true)}",
           "humanLabel": null,
-          "line": 763,
+          "line": 761,
           "permissionKeys": [
             "orders.supply_cart.document.assemble"
           ],
@@ -6114,7 +6114,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 763,
+        "line": 761,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6147,13 +6147,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-2f6fb19e3643",
+          "candidateId": "EPC-069d75770ae9",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setFilters({ availability: 'all', priority: 'all', search: '' })}",
           "humanLabel": "Скинути",
-          "line": 811,
+          "line": 809,
           "permissionKeys": [],
           "score": 42
         }
@@ -6161,7 +6161,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 815,
+        "line": 813,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6196,7 +6196,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 277,
+        "line": 275,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6231,13 +6231,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ac198c83dd26",
+          "candidateId": "EPC-5f986a0fd92f",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => openUploadModal('load')}",
           "humanLabel": "Завантажити в корзину",
-          "line": 820,
+          "line": 818,
           "permissionKeys": [
             "orders.supply_cart.file.import"
           ],
@@ -6247,7 +6247,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 820,
+        "line": 818,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6282,13 +6282,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b161e0fd1ca5",
+          "candidateId": "EPC-258197cb9a17",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => openUploadModal('preview')}",
           "humanLabel": "Вибрати для експорту",
-          "line": 823,
+          "line": 821,
           "permissionKeys": [
             "orders.supply_cart.file.import"
           ],
@@ -6298,7 +6298,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 823,
+        "line": 821,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6333,7 +6333,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6368,7 +6368,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6403,13 +6403,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-60385388f7c6",
+          "candidateId": "EPC-7dadeb92e07f",
           "distance": 449,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{submitUpload}",
           "humanLabel": null,
-          "line": 930,
+          "line": 928,
           "permissionKeys": [
             "orders.supply_cart.file.import"
           ],
@@ -6419,7 +6419,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 481,
+        "line": 479,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6452,13 +6452,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e9b392266da6",
+          "candidateId": "EPC-bba6398949f2",
           "distance": 283,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{closeCreateModal}",
           "humanLabel": "Скасувати",
-          "line": 974,
+          "line": 972,
           "permissionKeys": [],
           "score": 16
         }
@@ -6466,7 +6466,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 691,
+        "line": 689,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6501,13 +6501,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-977f19e194e9",
+          "candidateId": "EPC-e89f4216c215",
           "distance": 331,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{createDocument}",
           "humanLabel": null,
-          "line": 977,
+          "line": 975,
           "permissionKeys": [],
           "score": 14
         }
@@ -6515,7 +6515,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 646,
+        "line": 644,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6548,13 +6548,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-189ab0777b6d",
+          "candidateId": "EPC-83b4c911f714",
           "distance": 361,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setReserveItem(null)}",
           "humanLabel": "Скасувати",
-          "line": 996,
+          "line": 994,
           "permissionKeys": [],
           "score": 18
         }
@@ -6562,7 +6562,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 635,
+        "line": 633,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6597,13 +6597,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-7a1108743d3c",
+          "candidateId": "EPC-2b17b82bcae0",
           "distance": 396,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{saveReserveQty}",
           "humanLabel": "Зберегти",
-          "line": 999,
+          "line": 997,
           "permissionKeys": [],
           "score": 14
         }
@@ -6611,7 +6611,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 603,
+        "line": 601,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6644,13 +6644,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9be09e732346",
+          "candidateId": "EPC-5cbbbb29d1c8",
           "distance": 143,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути",
-          "line": 1380,
+          "line": 1378,
           "permissionKeys": [],
           "score": 12
         }
@@ -6658,7 +6658,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1237,
+        "line": 1235,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6693,7 +6693,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 277,
+        "line": 275,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6728,13 +6728,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-89d258162243",
+          "candidateId": "EPC-5a64d8c35405",
           "distance": 393,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{moveSelectedSalesRight}",
           "humanLabel": "Додати до підбірки",
-          "line": 1430,
+          "line": 1428,
           "permissionKeys": [],
           "score": 12
         }
@@ -6742,7 +6742,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1037,
+        "line": 1035,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6777,7 +6777,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6812,7 +6812,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6845,13 +6845,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-89d258162243",
+          "candidateId": "EPC-5a64d8c35405",
           "distance": 393,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{moveSelectedSalesRight}",
           "humanLabel": "Додати до підбірки",
-          "line": 1430,
+          "line": 1428,
           "permissionKeys": [],
           "score": 12
         }
@@ -6859,7 +6859,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1037,
+        "line": 1035,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6894,13 +6894,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-dc3f2d0f0023",
+          "candidateId": "EPC-2cffdfff02ec",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setCreateModalOpen(true)}",
           "humanLabel": null,
-          "line": 763,
+          "line": 761,
           "permissionKeys": [
             "orders.supply_cart.document.assemble"
           ],
@@ -6910,7 +6910,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 763,
+        "line": 761,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6943,13 +6943,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e9b392266da6",
+          "candidateId": "EPC-bba6398949f2",
           "distance": 283,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{closeCreateModal}",
           "humanLabel": "Скасувати",
-          "line": 974,
+          "line": 972,
           "permissionKeys": [],
           "score": 16
         }
@@ -6957,7 +6957,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 691,
+        "line": 689,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6992,13 +6992,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ad52ad4a061d",
+          "candidateId": "EPC-eb6e20e54996",
           "distance": 203,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{createSalesDocument}",
           "humanLabel": null,
-          "line": 1505,
+          "line": 1503,
           "permissionKeys": [],
           "score": 19
         }
@@ -7006,7 +7006,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1302,
+        "line": 1300,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7041,7 +7041,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1611,
+        "line": 1609,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7076,13 +7076,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-237f360ff0c7",
-          "distance": 1251,
+          "candidateId": "EPC-83066965f4db",
+          "distance": 1250,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{canOpenSale ? openSale : undefined}",
           "humanLabel": null,
-          "line": 1406,
+          "line": 1404,
           "permissionKeys": [
             "orders.supply_sales.sale.open"
           ],
@@ -7092,7 +7092,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7127,7 +7127,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1611,
+        "line": 1609,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7162,13 +7162,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-eca6c5722530",
-          "distance": 1615,
+          "candidateId": "EPC-d42825de071e",
+          "distance": 1614,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{(event) => { event.stopPropagation() openReserveModal(item) }}",
           "humanLabel": "Резерв",
-          "line": 1770,
+          "line": 1768,
           "permissionKeys": [
             "orders.supply_cart.item.edit_reservation"
           ],
@@ -7178,7 +7178,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 155,
+        "line": 154,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7213,7 +7213,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1611,
+        "line": 1609,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7248,7 +7248,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1611,
+        "line": 1609,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -52579,7 +52579,7 @@
           "file": "src/features/sales-geography/pages/SalesGeographyPage.tsx",
           "handler": "route:/sales/geography",
           "humanLabel": "/sales/geography",
-          "line": 26,
+          "line": 27,
           "permissionKeys": [
             "sales.geography.page.view"
           ],
@@ -52589,7 +52589,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-geography/pages/SalesGeographyPage.tsx",
-        "line": 26,
+        "line": 27,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -52620,7 +52620,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/sales-geography/pages/SalesGeographyPage.tsx",
-        "line": 26,
+        "line": 27,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]

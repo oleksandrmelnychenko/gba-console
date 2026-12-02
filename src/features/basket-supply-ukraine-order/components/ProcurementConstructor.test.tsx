@@ -230,7 +230,10 @@ describe('ProcurementConstructor', () => {
 
     const basketRail = screen.getByRole('dialog', { name: 'Кошик замовлень' })
     expect(basketRail).not.toBeNull()
-    const producerNames = within(basketRail as HTMLElement).getAllByText(/Lemforder|Meyle/)
+    expect(basketRail.querySelector('.procure-cockpit__basket-chart')).not.toBeNull()
+    const basketBody = basketRail.querySelector('.procure-cockpit__basket-body')
+    expect(basketBody).not.toBeNull()
+    const producerNames = within(basketBody as HTMLElement).getAllByText(/Lemforder|Meyle/)
     expect(producerNames.map((node) => node.textContent)).toEqual(['Lemforder', 'Meyle'])
 
     const collapseMeyle = screen.getByRole('button', { name: 'Згорнути Meyle' })

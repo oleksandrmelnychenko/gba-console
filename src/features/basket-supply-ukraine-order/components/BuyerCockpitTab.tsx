@@ -25,7 +25,6 @@ import { Check, CircleAlert, RefreshCw, School, Settings, TriangleAlert } from '
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
-import { AiFeatureBadge } from '../../../shared/ai/AiFeatureBadge'
 import { AiHistoryLineageNote } from '../../../shared/ai/AiHistoryLineageNote'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { summarizeDraftCost, unpricedLinesNote } from '../procurementTotals'
@@ -57,6 +56,7 @@ import { ProcurementWorkspaceState } from './ProcurementWorkspaceState'
 import { ProcurementProductCell } from './ProcurementProductCell'
 import { describeLeadTimeBasis, formatProcurementQuantity } from '../procurementQuantityFormat'
 import { ProcurementOrderTermMarkers } from './ProcurementOrderTermMarkers'
+import { BuyerPlanChartsDeck } from './BuyerPlanChartsDeck'
 
 type TermsSaveStatus = 'idle' | 'saving' | 'saved'
 
@@ -157,7 +157,7 @@ const URGENCY_RANK: Record<ProcurementUrgency, number> = {
 }
 
 const LEAD_TIME_SOURCE_LABEL: Record<string, string> = {
-  empirical: 'емпіричний',
+  empirical: 'за історією',
   geo: 'за геогр.',
   override: 'вручну',
   default: 'за замовч.',
@@ -386,6 +386,10 @@ function BuyerCockpitTabContent() {
   const draftCost = useMemo(
     () => summarizeDraftCost(orderableItems, (item) => getDraftQty(draftQty, item)),
     [orderableItems, draftQty],
+  )
+  const getItemDraftQty = useCallback(
+    (item: ReorderSuggestion) => getDraftQty(draftQty, item),
+    [draftQty],
   )
   const draftUnpricedNote = unpricedLinesNote(draftCost.unpricedCount, t)
 
@@ -935,7 +939,6 @@ function BuyerCockpitTabContent() {
                   <Text className="app-section-title" component="h2" fw={600} size="sm">
                     {plan.producer_name || `#${plan.producer_id ?? ''}`}
                   </Text>
-                  <AiFeatureBadge tooltip={t('AI-помічник закупівельника')} />
                 </Group>
                 <Group gap="xs">
                   <Text c="dimmed" size="sm">
@@ -1042,6 +1045,14 @@ function BuyerCockpitTabContent() {
             </SimpleGrid>
           </Stack>
         </Card>
+      )}
+
+      {hasSelection && hasPlan && plan && sortedItems.length > 0 && (
+        <BuyerPlanChartsDeck
+          getQty={getItemDraftQty}
+          orderableItems={orderableItems}
+          plan={plan}
+        />
       )}
 
       {hasSelection && hasPlan && (

@@ -1086,3 +1086,24 @@
   border-top: 1px solid var(--mantine-color-gray-2);
   min-width: 0;
 }
+
+.buyer-plan-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.buyer-plan-chart-card {
+  min-width: 0;
+}
+
+.buyer-plan-chart-head {
+  min-height: 36px;
+}
+
+@media (max-width: 1200px) {
+  .buyer-plan-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}

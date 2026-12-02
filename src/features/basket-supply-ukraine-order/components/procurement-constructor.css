@@ -512,3 +512,9 @@
     border-top: 1px solid var(--mantine-color-gray-2);
   }
 }
+
+.procure-cockpit__basket-chart {
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+  min-width: 0;
+  padding: 8px 12px;
+}

@@ -19,7 +19,6 @@ import {
 import { CircleAlert, MapPin, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
-import { AiFeatureBadge } from '../../../shared/ai/AiFeatureBadge'
 import { AiHistoryLineageNote } from '../../../shared/ai/AiHistoryLineageNote'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
@@ -660,7 +659,6 @@ function AssortmentHeader({
         <div className="assort-dash__summary">
           <Group gap="xs" wrap="nowrap">
             <Text className="app-section-title assort-dash__title">{t('Аналітика асортименту')}</Text>
-            <AiFeatureBadge tooltip={t('AI-сервіс рейтингу асортименту')} />
           </Group>
           <Text className="assort-dash__subtitle">
             {totalSkus == null ? t('Стан запасів') : <><b>{formatInt(totalSkus)}</b> {t(deskPlural(totalSkus, ['товарна позиція', 'товарні позиції', 'товарних позицій']))}</>}

@@ -1,8 +1,8 @@
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
-import { LineChart } from '@mantine/charts'
+import { BarChart, LineChart } from '@mantine/charts'
 import { MONEY_AXIS_TICK } from '../../../shared/ui/charts/chartTheme'
 import { ChartLoading } from '../../../shared/ui/charts/ChartState'
-import { Button, Alert, Select, Stack } from '@mantine/core'
+import { Button, Alert, SegmentedControl, Select, Stack } from '@mantine/core'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatLocalDate } from '../../../shared/date/dateTime'
@@ -14,6 +14,7 @@ import { getSalesByClient, searchSalesClients } from '../api/salesChartsApi'
 import type { SalesChartsClientOption, SalesChartsClientPoint } from '../types'
 import { SalesChartsPeriodType } from '../types'
 import { formatMoney } from '../money'
+import { summarizeClientSalesPoints } from '../utils/salesChartsAnalytics'
 import { SalesChartEmpty, SalesChartPanel } from './SalesChartPanel'
 
 const PERIOD_OPTIONS = [
@@ -35,6 +36,7 @@ export function SalesByClientChart() {
   const [points, setPoints] = useValueState<SalesChartsClientPoint[]>([])
   const [isLoading, setIsLoading] = useValueState(false)
   const [error, setError] = useValueState<string | null>(null)
+  const [chartMode, setChartMode] = useState<'line' | 'bar'>('line')
   const [clientOptionSubmitGuard] = useState(createAutocompleteOptionSubmitGuard)
 
   useEffect(() => {
@@ -124,6 +126,7 @@ export function SalesByClientChart() {
   const autocompleteData = useMemo(() => clientOptions.map((option) => option.value), [clientOptions])
 
   const periodFormatter = useMemo(() => createPeriodFormatter(typePeriod), [typePeriod])
+  const clientSummary = useMemo(() => summarizeClientSalesPoints(points), [points])
 
   const resetFilters = () => {
     setFrom(today)
@@ -182,9 +185,23 @@ export function SalesByClientChart() {
           <SalesChartPanel
             title={t('Динаміка продажів клієнта')}
             metrics={netId && !isLoading && points.length > 0 ? [
-              { label: t('Продажі, EUR'), value: formatMoney(points.reduce((sum, point) => sum + point.amount, 0)), money: true },
+              { label: t('Продажі, EUR'), value: formatMoney(clientSummary.total), money: true },
+              { label: t('Середнє / період'), value: formatMoney(clientSummary.average), money: true },
+              { label: t('Максимум'), value: formatMoney(clientSummary.peak), money: true },
               { label: t('Періодів у звіті'), value: points.length },
             ] : []}
+            actions={netId && !isLoading && points.length > 0 ? (
+              <SegmentedControl
+                aria-label={t('Тип графіка продажів клієнта')}
+                data={[
+                  { label: t('Лінія'), value: 'line' },
+                  { label: t('Стовпчики'), value: 'bar' },
+                ]}
+                size="xs"
+                value={chartMode}
+                onChange={(value) => setChartMode(value === 'bar' ? 'bar' : 'line')}
+              />
+            ) : null}
           >
             {!netId ? (
               <SalesChartEmpty
@@ -200,18 +217,33 @@ export function SalesByClientChart() {
               />
             ) : (
               <div className="sales-chart-plot">
-                <LineChart
-                  classNames={{ tooltipItemData: 'app-money' }}
-                  curveType="linear"
-                  data={points}
-                  dataKey="name"
-                  h={280}
-                  series={[{ color: 'orange.6', label: t('Сума продажу в євро'), name: 'amount' }]}
-                  tickLine="none"
-                  valueFormatter={formatMoney}
-                  xAxisProps={{ tickFormatter: periodFormatter }}
-                  yAxisProps={{ tick: MONEY_AXIS_TICK }}
-                />
+                {chartMode === 'bar' ? (
+                  <BarChart
+                    classNames={{ tooltipItemData: 'app-money' }}
+                    data={points}
+                    dataKey="name"
+                    h={280}
+                    maxBarWidth={40}
+                    series={[{ color: 'orange.6', label: t('Сума продажу в євро'), name: 'amount' }]}
+                    tickLine="none"
+                    valueFormatter={formatMoney}
+                    xAxisProps={{ tickFormatter: periodFormatter }}
+                    yAxisProps={{ tick: MONEY_AXIS_TICK }}
+                  />
+                ) : (
+                  <LineChart
+                    classNames={{ tooltipItemData: 'app-money' }}
+                    curveType="linear"
+                    data={points}
+                    dataKey="name"
+                    h={280}
+                    series={[{ color: 'orange.6', label: t('Сума продажу в євро'), name: 'amount' }]}
+                    tickLine="none"
+                    valueFormatter={formatMoney}
+                    xAxisProps={{ tickFormatter: periodFormatter }}
+                    yAxisProps={{ tick: MONEY_AXIS_TICK }}
+                  />
+                )}
               </div>
             )}
           </SalesChartPanel>

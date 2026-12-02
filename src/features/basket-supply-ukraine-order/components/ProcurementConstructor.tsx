@@ -7,8 +7,17 @@ import type { ProcurementCostContext } from '../procurementCostTypes'
 import { exactDisplayedLineAmount } from '../procurementDecimals'
 import { ProcurementCartFreshnessNote } from './ProcurementCartFreshnessNote'
 import { ProcurementCostBadge } from './ProcurementCostProof'
-import { BarChart, DonutChart } from '@mantine/charts'
-import { MONEY_AXIS_TICK } from '../../../shared/ui/charts/chartTheme'
+import {
+  AgingBars,
+  HorizontalRankBars,
+  MetricDonutCard,
+} from '../../../shared/ui/charts'
+import {
+  buildBasketProducerBars,
+  buildConstructorCoverBuckets,
+  buildConstructorProducerBars,
+  buildConstructorUrgencySlices,
+} from '../procurementConstructorCharts'
 import {
   ActionIcon,
   Alert,
@@ -37,7 +46,6 @@ import {
   Save,
   Search,
   ShoppingCart,
-  Sparkles,
   Trash2,
 } from 'lucide-react'
 import {
@@ -551,6 +559,10 @@ function ProcurementConstructorContent() {
     () => basketByProducer.reduce((count, group) => count + group.unpricedCount, 0),
     [basketByProducer],
   )
+  const basketProducerBars = useMemo(
+    () => buildBasketProducerBars(basketByProducer),
+    [basketByProducer],
+  )
 
   async function createDraft(producerId: number, lines: BasketLine[]) {
     return runActionOnce('createDraft', async () => {
@@ -786,7 +798,7 @@ function ProcurementConstructorContent() {
               className="app-filter-primary-action procure-cockpit-bar__submit"
               color={CREATE_ACTION_COLOR}
               disabled={urgentRowsToAdd.length === 0}
-              leftSection={<Sparkles size={15} />}
+              leftSection={<ShoppingCart size={15} />}
               onClick={addAllCritical}
             >
               {t('Термінові в кошик')} · {qty.format(urgentRowsToAdd.length)}
@@ -836,7 +848,7 @@ function ProcurementConstructorContent() {
 
         <Collapse expanded={isAnalyticsOpen && Boolean(hasPlanData)}>
           <div className="procure-cockpit__charts">
-            <OverviewCharts overview={overview} t={t} />
+            <OverviewCharts overview={overview} rows={visibleRows} t={t} />
           </div>
         </Collapse>
 
@@ -895,6 +907,21 @@ function ProcurementConstructorContent() {
                 )}
               </div>
             </div>
+            {basketProducerBars.length > 0 && (
+              <div className="procure-cockpit__basket-chart">
+                <Text className="app-section-title" fw={600} mb={8} size="xs">
+                  {t('Розподіл кошика за виробниками (EUR)')}
+                </Text>
+                <HorizontalRankBars
+                  data={basketProducerBars}
+                  emptyLabel={t('Немає оцінених позицій')}
+                  height={Math.max(112, basketProducerBars.length * 32 + 24)}
+                  money
+                  valueFormatter={(value) => `${amount.format(value)}\u00a0EUR`}
+                  yAxisWidth={128}
+                />
+              </div>
+            )}
             <div className="procure-cockpit__basket-body">
               <Stack gap={8}>
                 {basketByProducer.map((group) => (
@@ -1410,53 +1437,55 @@ function computeOverview(rows: ReorderSuggestion[]): Overview {
   }
 }
 
-function OverviewCharts({ overview, t }: { overview: Overview; t: (key: string) => string }) {
+function OverviewCharts({ overview, rows, t }: { overview: Overview; rows: ReorderSuggestion[]; t: (key: string) => string }) {
+  const urgencySlices = useMemo(
+    () => buildConstructorUrgencySlices(rows).map((slice) => ({ ...slice, name: t(slice.name) })),
+    [rows, t],
+  )
+  const producerBars = useMemo(() => buildConstructorProducerBars(rows), [rows])
+  const coverBuckets = useMemo(() => buildConstructorCoverBuckets(rows), [rows])
+  const coverSeries = useMemo(() => [{ name: 'count', label: t('Позицій'), color: 'blue.6' }], [t])
+
   return (
     <SimpleGrid cols={{ base: 1, md: 3 }} spacing={8}>
       <Card padding="sm" radius="md" withBorder>
-        <Text c="dimmed" mb={8} size="xs">
+        <Text className="app-section-title" component="h3" fw={600} mb={8} size="xs">
           {t('Терміновість позицій')}
         </Text>
-        {overview.urgencyDonut.length > 0 ? (
-          <Group justify="center">
-            <DonutChart
-              chartLabel={String(overview.count)}
-              data={overview.urgencyDonut}
-              size={140}
-              thickness={20}
-              withTooltip
-            />
-          </Group>
-        ) : null}
-      </Card>
-
-      <Card padding="sm" radius="md" withBorder>
-        <Text c="dimmed" mb={8} size="xs">
-          {t('Відомі оцінки, EUR без ПДВ · топ виробників')}
-        </Text>
-        <BarChart
-          classNames={{ tooltipItemData: 'app-money' }}
-          data={overview.producerValue}
-          dataKey="producer"
-          h={150}
-          series={[{ color: 'orange.6', name: 'value', label: t('EUR') }]}
-          tickLine="none"
-          valueFormatter={(value) => amount.format(value)}
-          withXAxis={false}
-          yAxisProps={{ tick: MONEY_AXIS_TICK }}
+        <MetricDonutCard
+          chartLabel={qty.format(overview.count)}
+          data={urgencySlices}
+          emptyLabel={t('Дані відсутні')}
+          size={148}
+          valueFormatter={(value) => qty.format(value)}
         />
       </Card>
 
       <Card padding="sm" radius="md" withBorder>
-        <Text c="dimmed" mb={8} size="xs">
-          {t('Розподіл днів покриття')}
+        <Text className="app-section-title" component="h3" fw={600} mb={8} size="xs">
+          {t('Топ виробників за відомою оцінкою (EUR без ПДВ)')}
         </Text>
-        <BarChart
-          data={overview.coverHist}
-          dataKey="bucket"
-          h={150}
-          series={[{ color: 'blue.5', name: 'count', label: t('Позицій') }]}
-          tickLine="y"
+        <HorizontalRankBars
+          data={producerBars}
+          emptyLabel={t('Підтверджених оцінок немає')}
+          height={188}
+          money
+          valueFormatter={(value) => `${amount.format(value)}\u00a0EUR`}
+          yAxisWidth={128}
+        />
+      </Card>
+
+      <Card padding="sm" radius="md" withBorder>
+        <Text className="app-section-title" component="h3" fw={600} mb={8} size="xs">
+          {t('Розподіл запасу (днів покриття)')}
+        </Text>
+        <AgingBars
+          bucketKey="bucket"
+          data={coverBuckets}
+          emptyLabel={t('Дані відсутні')}
+          height={188}
+          series={coverSeries}
+          valueFormatter={(value) => qty.format(value)}
         />
       </Card>
     </SimpleGrid>

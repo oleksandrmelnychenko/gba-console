@@ -1,14 +1,16 @@
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
-import { Button, Alert, Select, Stack, Text } from '@mantine/core'
+import { Button, Alert, Card, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { HorizontalRankBars, MetricDonutCard } from '../../../shared/ui/charts'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { getSalesByProductTop } from '../api/salesChartsApi'
 import { formatMoney } from '../money'
+import { buildManagerShareSlices, buildTopNxProductBars } from '../utils/salesChartsAnalytics'
 import { ManagerSalesChart } from './ManagerSalesChart'
 import type { SalesByProductTopReport, SalesChartsTopNXRow } from '../types'
 import { SalesChartsTopType } from '../types'
@@ -31,6 +33,7 @@ export function ManagerSalesByTopNXView() {
   const [report, setReport] = useValueState<SalesByProductTopReport>({ Managers: [], Products: [] })
   const [isLoading, setIsLoading] = useValueState(false)
   const [error, setError] = useValueState<string | null>(null)
+  const [secondaryView, setSecondaryView] = useState<'products' | 'share'>('products')
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -108,6 +111,26 @@ export function ManagerSalesByTopNXView() {
       })),
     [report.Managers],
   )
+  const topProducts = useMemo(() => buildTopNxProductBars(report, 10), [report])
+  const managerShare = useMemo(
+    () =>
+      buildManagerShareSlices(
+        report.Managers.map((manager) => ({
+          key: manager.NetId,
+          name: manager.ManagerName || `#${manager.NetId}`,
+          total: manager.TotalManagerSold || 0,
+        })),
+      ),
+    [report.Managers],
+  )
+  const translatedShareSlices = useMemo(
+    () =>
+      managerShare.slices.map((slice) => ({
+        ...slice,
+        name: slice.key === 'other-managers' ? t(slice.name) : slice.name,
+      })),
+    [managerShare.slices, t],
+  )
 
   const resetFilters = () => {
     setFrom(today)
@@ -145,12 +168,53 @@ export function ManagerSalesByTopNXView() {
         )}
 
         {!error && (
-          <ManagerSalesChart
-            data={chartData}
-            detailCount={report.Products.length}
-            detailLabel={t('Товарів у звіті')}
-            isLoading={isLoading}
-          />
+          <div className="sales-charts-visual-deck">
+            <ManagerSalesChart
+              data={chartData}
+              detailCount={report.Products.length}
+              detailLabel={t('Товарів у звіті')}
+              isLoading={isLoading}
+            />
+            <Card className="sales-chart-panel sales-chart-secondary-panel" padding={0} radius="md" withBorder>
+              <div className="sales-chart-panel__heading">
+                <Text className="app-section-title" component="h2" fw={600} size="sm">
+                  {secondaryView === 'products' ? t('Топ товарів за продажами') : t('Частка менеджерів')}
+                </Text>
+                <SegmentedControl
+                  aria-label={t('Режим додаткової аналітики')}
+                  data={[
+                    { label: t('Топ товарів'), value: 'products' },
+                    { label: t('Частка менеджерів'), value: 'share' },
+                  ]}
+                  size="xs"
+                  value={secondaryView}
+                  onChange={(value) => setSecondaryView(value === 'share' ? 'share' : 'products')}
+                />
+              </div>
+              <div className="sales-chart-secondary-panel__body">
+                {secondaryView === 'products' ? (
+                  <HorizontalRankBars
+                    data={topProducts}
+                    emptyLabel={t('Товарів з продажами немає')}
+                    height={220}
+                    isLoading={isLoading}
+                    money
+                    valueFormatter={formatMoney}
+                    yAxisWidth={124}
+                  />
+                ) : (
+                  <MetricDonutCard
+                    chartLabel={managerShare.topSharePercent !== null ? `${managerShare.topSharePercent}%` : '—'}
+                    data={translatedShareSlices}
+                    emptyLabel={t('Дані відсутні')}
+                    isLoading={isLoading}
+                    size={160}
+                    valueFormatter={formatMoney}
+                  />
+                )}
+              </div>
+            </Card>
+          </div>
         )}
 
         <section className="sales-chart-table-section">

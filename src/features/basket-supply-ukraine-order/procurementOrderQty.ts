@@ -34,7 +34,7 @@ export function buildReorderExplanation(item: ReorderSuggestion, t: Translate): 
   }
 
   if (sentences.length === 0) {
-    return t('AI зіставив прогноз попиту, залишки, точку дозамовлення і правила закупівлі')
+    return t('Розраховано за прогнозом попиту, залишками, точкою дозамовлення і правилами закупівлі')
   }
 
   return `${sentences.join('; ')}.`

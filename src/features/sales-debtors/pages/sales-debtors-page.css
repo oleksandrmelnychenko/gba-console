@@ -9,7 +9,46 @@
 .sales-debtors-page__table {
   display: flex;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 260px;
+}
+
+.sales-debtors-page .sales-dashboard-tab-content {
+  overflow: auto;
+}
+
+.sales-debtors-analytics {
+  background: var(--mantine-color-gray-0);
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.sales-debtors-analytics__bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.sales-debtors-analytics__grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.sales-debtors-analytics__card {
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .sales-debtors-analytics__grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .sales-debtors-command-bar.app-filter-bar {

@@ -29,7 +29,6 @@ import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { usePermissions } from '../../auth/usePermissions'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import { AiFeatureBadge } from '../../../shared/ai/AiFeatureBadge'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
@@ -163,7 +162,7 @@ export function BasketSupplyUkraineOrderPage() {
   const canViewPurchaseCockpit = can(PermissionKeys.SystemPages.PurchaseCockpit.View)
   const canViewSupplyDashboard = can(PermissionKeys.SystemPages.SupplyDashboard.View)
   const canViewSales = can(PermissionKeys.SystemPages.SupplySales.View)
-  const tabs: Array<{ ai?: boolean; icon: LucideIcon; label: string; value: BasketSupplyWorkflowTab }> = [
+  const tabs: Array<{ icon: LucideIcon; label: string; value: BasketSupplyWorkflowTab }> = [
     ...(canViewSales ? [{ value: 'sales' as const, icon: FileSpreadsheet, label: t('Фактура') }] : []),
     ...(canViewCart ? [
       { value: 'cart' as const, icon: Truck, label: t('Переміщення на Україну') },
@@ -172,10 +171,10 @@ export function BasketSupplyUkraineOrderPage() {
       { value: 'cockpit' as const, icon: ClipboardList, label: t('Конструктор закупівель') },
     ] : []),
     ...(canViewSupplyDashboard ? [
-      { value: 'dashboard' as const, icon: LayoutDashboard, label: t('Дашборд'), ai: true },
+      { value: 'dashboard' as const, icon: LayoutDashboard, label: t('Дашборд') },
     ] : []),
     ...(canViewBudgetCart ? [
-      { value: 'budget-cart' as const, icon: Wallet, label: t('Закупівля під бюджет'), ai: true },
+      { value: 'budget-cart' as const, icon: Wallet, label: t('Закупівля під бюджет') },
     ] : []),
   ]
 
@@ -223,7 +222,6 @@ export function BasketSupplyUkraineOrderPage() {
             >
               <tab.icon size={16} strokeWidth={1.8} aria-hidden="true" />
               {tab.label}
-              {tab.ai && <AiFeatureBadge compact tooltip={t('AI-сервіс закупівель')} />}
             </button>
           ))}
         </div>
@@ -789,7 +787,7 @@ function BasketCartWorkflow() {
                   { label: t('Високий'), value: '2' },
                   { label: t('TIR'), value: '3' },
                 ]}
-                label={t('Приорітет')}
+                label={t('Пріоритет')}
                 value={filters.priority}
                 onChange={(value) => setFilters((current) => ({ ...current, priority: (value || 'all') as CartFilterState['priority'] }))}
               />

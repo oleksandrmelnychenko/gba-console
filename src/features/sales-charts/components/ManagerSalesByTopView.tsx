@@ -1,14 +1,16 @@
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
-import { Button, Alert, Select, Stack, Text } from '@mantine/core'
+import { Button, Alert, Card, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { HorizontalRankBars, MetricDonutCard } from '../../../shared/ui/charts'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { getSalesByManagersAndTop, getSalesManagers, getSalesOrganizations } from '../api/salesChartsApi'
 import { formatMoney } from '../money'
+import { buildTopCategoryBarsAndSlices } from '../utils/salesChartsAnalytics'
 import { ManagerSalesChart } from './ManagerSalesChart'
 import type {
   SalesByManagersAndTopReport,
@@ -35,6 +37,7 @@ export function ManagerSalesByTopView() {
   const [report, setReport] = useValueState<SalesByManagersAndTopReport>(EMPTY_REPORT)
   const [isLoading, setIsLoading] = useValueState(false)
   const [error, setError] = useValueState<string | null>(null)
+  const [secondaryView, setSecondaryView] = useState<'bars' | 'share'>('bars')
   const [tableToolbarSlot, setTableToolbarSlot] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -161,6 +164,15 @@ export function ManagerSalesByTopView() {
       })),
     [report.SalesByManagerAndProductTop],
   )
+  const categoryAnalytics = useMemo(() => buildTopCategoryBarsAndSlices(report, 10), [report])
+  const translatedCategorySlices = useMemo(
+    () =>
+      categoryAnalytics.slices.map((slice) => ({
+        ...slice,
+        name: slice.key === 'other-categories' ? t(slice.name) : slice.name,
+      })),
+    [categoryAnalytics.slices, t],
+  )
 
   const resetFilters = () => {
     setFrom(today)
@@ -211,12 +223,53 @@ export function ManagerSalesByTopView() {
         )}
 
         {!error && (
-          <ManagerSalesChart
-            data={chartData}
-            detailCount={columnKeys.length}
-            detailLabel={t('Категорій у звіті')}
-            isLoading={isLoading}
-          />
+          <div className="sales-charts-visual-deck">
+            <ManagerSalesChart
+              data={chartData}
+              detailCount={columnKeys.length}
+              detailLabel={t('Категорій у звіті')}
+              isLoading={isLoading}
+            />
+            <Card className="sales-chart-panel sales-chart-secondary-panel" padding={0} radius="md" withBorder>
+              <div className="sales-chart-panel__heading">
+                <Text className="app-section-title" component="h2" fw={600} size="sm">
+                  {secondaryView === 'bars' ? t('Продажі за категоріями') : t('Структура категорій')}
+                </Text>
+                <SegmentedControl
+                  aria-label={t('Режим аналітики категорій')}
+                  data={[
+                    { label: t('Категорії'), value: 'bars' },
+                    { label: t('Частка'), value: 'share' },
+                  ]}
+                  size="xs"
+                  value={secondaryView}
+                  onChange={(value) => setSecondaryView(value === 'share' ? 'share' : 'bars')}
+                />
+              </div>
+              <div className="sales-chart-secondary-panel__body">
+                {secondaryView === 'bars' ? (
+                  <HorizontalRankBars
+                    data={categoryAnalytics.bars}
+                    emptyLabel={t('Дані за категоріями відсутні')}
+                    height={220}
+                    isLoading={isLoading}
+                    money
+                    valueFormatter={formatMoney}
+                    yAxisWidth={128}
+                  />
+                ) : (
+                  <MetricDonutCard
+                    chartLabel={String(categoryAnalytics.slices.length)}
+                    data={translatedCategorySlices}
+                    emptyLabel={t('Дані за категоріями відсутні')}
+                    isLoading={isLoading}
+                    size={160}
+                    valueFormatter={formatMoney}
+                  />
+                )}
+              </div>
+            </Card>
+          </div>
         )}
 
         <section className="sales-chart-table-section">

@@ -505,7 +505,7 @@ function ProcureDashboardTabContent() {
           {detailItem.evidence ? <Stack gap={4}>
             <Text size="sm">{detailItem.evidence.reason}</Text>
             <Text size="sm">{t('Доступно')}: {qtyFormatter.format(detailItem.evidence.available)} · {t('У резерві')}: {qtyFormatter.format(detailItem.evidence.reserved)} · {t('В дорозі')}: {qtyFormatter.format(detailItem.evidence.on_order)} · {t('Доступно з урахуванням замовлень')}: {qtyFormatter.format(topItemPosition(detailItem))} · {t('Бракує до точки')}: {qtyFormatter.format(topItemShortage(detailItem))}</Text>
-            <Text size="sm">{t('Прогноз')}: {qtyFormatter.format(detailItem.evidence.forecast_units)} / {detailItem.evidence.forecast_horizon_days} {t('днів')} · {t('Метод')}: {detailItem.evidence.forecast_method}</Text>
+            <Text size="sm">{t('Прогноз')}: {qtyFormatter.format(detailItem.evidence.forecast_units)} / {detailItem.evidence.forecast_horizon_days} {t('днів')} · {t('Метод')}: {formatForecastMethod(detailItem.evidence.forecast_method, t)}</Text>
             <Text size="sm">{t('Вартість позиції')}: {detailItem.evidence.line_cost_eur == null ? t('невідома') : `${qtyFormatter.format(detailItem.evidence.line_cost_eur)} ${t('EUR без ПДВ')}`}. {detailItem.evidence.budget_eligible ? t('Джерело вартості підтверджене для розрахунку бюджету.') : t('Вартість не підтверджена для розрахунку бюджету; потрібна перевірка закупівельником.')}</Text>
           </Stack> : <Text size="sm" c="dimmed">{t('Детальні джерела запасу, прогнозу та вартості для цього зрізу недоступні.')}</Text>}
           {detailSeries ? <DemandChart series={detailSeries} t={t} /> : <div className="procurement-dashboard__empty">{t('Прогнозу для цього товару немає')}</div>}
@@ -548,6 +548,28 @@ function enrichDemandSeries(charts: ProcurementCharts | null): ProcurementDemand
     return { ...series, image_url: series.image_url || product?.image_url, oe_number: series.oe_number || product?.oe_number,
       product_name: series.product_name || product?.product_name, vendor_code: series.vendor_code || product?.vendor_code }
   })
+}
+
+function formatForecastMethod(method: string | null | undefined, t: (value: string) => string): string {
+  switch ((method ?? '').toLowerCase()) {
+    case 'croston':
+      return t('Переривчастий попит')
+    case 'sba':
+      return t('Скоригований переривчастий попит')
+    case 'tsb':
+      return t('Згасаючий попит')
+    case 'naive':
+      return t('Базовий (за останнім періодом)')
+    case 'moving_average':
+      return t('Ковзне середнє')
+    case 'ses':
+    case 'ets':
+      return t('Експоненційне згладжування')
+    case 'seasonal':
+      return t('Сезонний попит')
+    default:
+      return t('Статистичний прогноз')
+  }
 }
 
 function normalizeTopN(value: number | ''): number {

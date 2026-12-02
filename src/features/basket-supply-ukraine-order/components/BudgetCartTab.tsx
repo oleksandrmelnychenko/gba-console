@@ -307,7 +307,7 @@ function BudgetCartTabContent() {
 
       {!hasRequested && !error && (
         <ProcurementWorkspaceState
-          description={t('Вкажіть ліміт закупівлі та запустіть розрахунок. AI розподілить бюджет між позиціями з найбільшою потребою.')}
+          description={t('Вкажіть ліміт закупівлі та запустіть розрахунок, щоб розподілити бюджет між позиціями з найбільшою потребою.')}
           facts={[
             {
               label: t('Поточний бюджет'),
@@ -336,7 +336,7 @@ function BudgetCartTabContent() {
       {hasPlan && plan && !isEmpty && (
         <>
           <AiHistoryLineageNote lineage={plan} />
-          <ProcurementCostSnapshot context={plan} />
+          <ProcurementCostSnapshot compact context={plan} />
           <BudgetCartSummary
             financials={financials}
             plan={plan}

@@ -296,3 +296,28 @@
 .sales-geography-amount small { color: var(--mantine-color-gray-6); font-size: 11px; font-weight: 400; }
 .sales-geography-map-note { color: var(--mantine-color-gray-6); padding: 4px 12px 8px; }
 .sales-geography-metric dd { overflow-wrap: anywhere; }
+
+.sales-geography-charts-grid {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.sales-geography-chart-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sales-geography-chart-body {
+  padding: 12px;
+}
+
+@media (max-width: 1100px) {
+  .sales-geography-charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -233,7 +233,7 @@ function buildColumns(
     },
     {
       id: 'signals',
-      header: t('AI-сигнали'),
+      header: t('Підстави та умови'),
       width: 270,
       minWidth: 220,
       enableSorting: false,
@@ -279,7 +279,7 @@ function SignalsCell({ item }: { item: ReorderSuggestion }) {
         </Badge>
       ))}
     </Group>
-    <details><summary>{t('Джерело вартості')}</summary><ProcurementCostProof item={item} /></details>
+    <details><summary>{t('Джерело вартості')}</summary><ProcurementCostProof compact item={item} /></details>
     </Stack>
   )
 }

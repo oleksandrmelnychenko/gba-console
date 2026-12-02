@@ -185,3 +185,28 @@
 .sales-chart-card .app-filter-bar .sales-chart-filter-row > .sales-chart-filter-control { flex: 0 1 200px; width: 200px; min-width: 0; }
 .sales-chart-card .sales-chart-filter-row > .sales-chart-filter-actions,
 .sales-chart-card .sales-chart-table-toolbar-slot { margin-left: 0; flex: 0 0 auto; }
+
+.sales-chart-panel__tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.sales-charts-visual-deck {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.sales-chart-secondary-panel__body {
+  padding: 12px;
+}
+
+@media (max-width: 1180px) {
+  .sales-charts-visual-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -10,6 +10,7 @@ import { getSalesGeography } from '../api/salesGeographyApi'
 import { BubbleLegend } from '../components/BubbleLegend'
 import { GeographyAmount } from '../components/GeographyAmount'
 import { GeographyContext } from '../components/GeographyContext'
+import { SalesGeographyChartsDeck } from '../components/SalesGeographyChartsDeck'
 import { UkraineBubbleMap } from '../components/UkraineBubbleMap'
 import { splitGeographyRegions, formatGeographyMoney } from '../data/salesGeographyPresentation'
 import type { GeographyMetric, GeographyRegion, SalesGeographySummary } from '../types'
@@ -265,6 +266,13 @@ export function SalesGeographyPage() {
             )}
           </Card>
         </div>
+        {ready && regions.length > 0 && (
+          <SalesGeographyChartsDeck
+            isPartial={summary.TotalEur === null}
+            metric={metric}
+            regions={regions}
+          />
+        )}
       </div>
     </Stack>
   )
