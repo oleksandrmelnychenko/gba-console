@@ -58,12 +58,19 @@ const SHIPMENTS_TABS_CREATE = [SHIPMENTS_TAB_ALL, SHIPMENTS_TAB_AUTO] as const
 export function ShipmentsTab({ createRequest = 0, permissions }: ShipmentsTabProps) {
   const { t } = useI18n()
   const validTabs = permissions.canCreate ? SHIPMENTS_TABS_CREATE : SHIPMENTS_TABS_VIEW
-  const defaultTab = createRequest > 0 && permissions.canCreate ? SHIPMENTS_TAB_AUTO : SHIPMENTS_TAB_ALL
+  const [lastActiveTab, setLastActiveTab] = useState<string>(() =>
+    createRequest > 0 && permissions.canCreate ? SHIPMENTS_TAB_AUTO : SHIPMENTS_TAB_ALL,
+  )
+  const defaultTab = validTabs.find((tab) => tab === lastActiveTab) ?? SHIPMENTS_TAB_ALL
   const [activeTab, setActiveTab] = useUrlTabState({
     param: 'subtab',
     validValues: validTabs,
     defaultValue: defaultTab,
   })
+
+  if (activeTab !== lastActiveTab) {
+    setLastActiveTab(activeTab)
+  }
   const prevCreateRequestRef = useRef(createRequest)
 
   useEffect(() => {

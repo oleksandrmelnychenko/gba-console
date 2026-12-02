@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import {
@@ -227,24 +228,51 @@ describe('ShipmentsTab «Підбір» queued auto-selection', () => {
       transporterNetId: secondTransporterNetId,
     })
   })
+  it('keeps «Усі» after the page clears the sub-tab instead of firing create/auto again', async () => {
+    renderShipmentsTab()
+    await waitFor(() => expect(getAutoShipmentListMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Усі' }))
+    await waitFor(() => expect(getAllShipmentListsMock).toHaveBeenCalled())
+    getAutoShipmentListMock.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'clear-subtab' }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(screen.getByRole('button', { name: 'Усі' }).getAttribute('aria-pressed')).toBe('true')
+    expect(getAutoShipmentListMock).not.toHaveBeenCalled()
+  })
 })
+
+function ClearSubtabButton() {
+  const navigate = useNavigate()
+
+  return (
+    <button type="button" onClick={() => navigate({ search: '?tab=editing' }, { replace: true })}>
+      clear-subtab
+    </button>
+  )
+}
 
 function renderShipmentsTab() {
   return render(
-    <MantineProvider env="test">
-      <I18nProvider>
-        <ShipmentsTab
-          createRequest={1}
-          permissions={{
-            canCarryOut: true,
-            canCreate: true,
-            canEdit: true,
-            canPrintInvoice: true,
-            canPrintShipment: true,
-          }}
-        />
-      </I18nProvider>
-    </MantineProvider>,
+    <MemoryRouter>
+      <ClearSubtabButton />
+      <MantineProvider env="test">
+        <I18nProvider>
+          <ShipmentsTab
+            createRequest={1}
+            permissions={{
+              canCarryOut: true,
+              canCreate: true,
+              canEdit: true,
+              canPrintInvoice: true,
+              canPrintShipment: true,
+            }}
+          />
+        </I18nProvider>
+      </MantineProvider>
+    </MemoryRouter>,
   )
 }
 
