@@ -4,13 +4,12 @@ import {
   Box,
   Button,
   Group,
-  SegmentedControl,
   Skeleton,
   Stack,
   Text,
 } from '@mantine/core'
-import { Building2, CircleAlert, Warehouse } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { CircleAlert } from 'lucide-react'
+import { useMemo } from 'react'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { useProductSourcePrices } from '../useProductSourcePrices'
 import {
@@ -25,8 +24,6 @@ import type {
 } from '../types'
 import { formatAmount, formatPrice } from '../utils'
 
-type PriceViewMode = 'amg' | 'fenix'
-
 export function ProductPriceSourcePanel({
   effectivePrices,
   productNetId,
@@ -37,7 +34,6 @@ export function ProductPriceSourcePanel({
   refreshKey?: number
 }) {
   const { t } = useI18n()
-  const [viewMode, setViewMode] = useState<PriceViewMode>('amg')
   const { comparison: currentComparison, error, isLoading, retry } = useProductSourcePrices(productNetId, refreshKey)
 
   // Keep the established GBA price-type order while showing only source data.
@@ -46,23 +42,6 @@ export function ProductPriceSourcePanel({
 
   return (
     <Stack gap={8}>
-      <Group gap={8} wrap="nowrap">
-        <SegmentedControl
-          aria-label={t('Джерело цін')}
-          className="product-price-source-control"
-          data={[
-            { label: <span className="product-price-source-label"><Building2 size={14} aria-hidden /><span>AMG</span></span>, value: 'amg' },
-            { label: <span className="product-price-source-label"><Warehouse size={14} aria-hidden /><span>{t('Контех')}</span></span>, value: 'fenix' },
-          ]}
-          fullWidth
-          color="brand"
-          size="xs"
-          value={viewMode}
-          onChange={(value) => setViewMode(value as PriceViewMode)}
-        />
-
-      </Group>
-
       <div className="product-price-source-pane">
         {isLoading && !currentComparison && !error ? (
           <Stack gap={8} py={4}>
@@ -87,9 +66,9 @@ export function ProductPriceSourcePanel({
           <SourcePricesView
             currencyCode={currentComparison?.LocalCurrencyCode || 'UAH'}
             effectiveOrder={effectiveOrder}
-            label={viewMode === 'amg' ? 'AMG' : t('Контех')}
-            otherLabel={viewMode === 'amg' ? t('Контех') : 'AMG'}
-            source={viewMode === 'amg' ? currentComparison?.Amg : currentComparison?.Fenix}
+            label={t('Контех')}
+            otherLabel="AMG"
+            source={currentComparison?.Fenix}
           />
         )}
       </div>

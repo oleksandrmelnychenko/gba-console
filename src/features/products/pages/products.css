@@ -429,17 +429,6 @@
   max-width: 100%;
 }
 
-.product-price-source-control {
-  flex: 1;
-  min-width: 0;
-}
-
-.product-price-source-control .mantine-SegmentedControl-label {
-  font-size: 11px;
-  padding-inline: 8px;
-  white-space: nowrap;
-}
-
 .product-price-source-list {
   min-width: 0;
 }
@@ -1396,12 +1385,6 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--mantine-color-gray-2);
 }
-.products-page .product-price-source-control {
-  background: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-gray-2);
-  padding: 4px;
-}
-
 .product-inline-stock-bar .product-stock-bar .mantine-Text-root {
   color: var(--mantine-color-gray-9) !important;
 }
@@ -1412,27 +1395,6 @@
 .product-inline-info-block .app-table-chip {
   max-width: 100%;
   width: fit-content;
-}
-
-.product-price-source-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-.products-page .product-price-source-control .mantine-SegmentedControl-label {
-  padding: 2px 8px;
-  line-height: 18px;
-  color: var(--mantine-color-gray-9);
-}
-.products-page .product-price-source-control .mantine-SegmentedControl-label[data-active] {
-  color: white;
-}
-.products-page .product-price-source-control .mantine-SegmentedControl-indicator {
-  background: var(--brand-orange);
-  box-shadow: none;
 }
 
 .product-edit-fields {
@@ -1517,23 +1479,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.product-price-source-control .product-price-source-label {
-  display: flex;
-  height: 18px;
-}
-
-.products-page .product-price-source-control .mantine-SegmentedControl-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 8px;
-  line-height: 1;
-}
-.products-page .product-price-source-control {
-  padding: 2px;
-}
-
 .products-page .product-assortment-primary-actions {
   display: flex;
   justify-content: flex-end;

@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 describe('ProductPriceSourcePanel', () => {
-  it('shows only the AMG and Контех tabs and opens on AMG', async () => {
+  it('shows only the Контех prices without a source switch', async () => {
     getProductSourcePriceComparison.mockResolvedValue({
       Amg: {
         IsAvailable: true,
@@ -41,52 +41,43 @@ describe('ProductPriceSourcePanel', () => {
         expect.any(AbortSignal),
       )
     })
-    expect(await view.findByText('1,75')).toBeTruthy()
-    expect(view.getByRole('radio', { name: 'AMG' })).toBeTruthy()
-    expect(view.getByRole('radio', { name: 'Контех' })).toBeTruthy()
-    expect(view.queryByRole('radio', { name: 'Порівняти' })).toBeNull()
-  })
-
-  it('switches between the AMG and Контех sources', async () => {
-    getProductSourcePriceComparison.mockResolvedValue({
-      Amg: {
-        IsAvailable: true,
-        IsLinked: true,
-        Prices: [{ PriceEur: 1.4, PricingName: 'ЦО2' }],
-      },
-      Fenix: {
-        IsAvailable: true,
-        IsLinked: true,
-        Prices: [{ PriceEur: 1.54, PricingName: 'ЦО2' }],
-      },
-      LocalCurrencyCode: 'UAH',
-      ProductNetId: 'product-source-panel-2',
-    })
-
-    const view = renderPanel('product-source-panel-2')
-
-    expect(await view.findByText('1,40')).toBeTruthy()
-    fireEvent.click(view.getByRole('radio', { name: 'Контех' }))
-    expect(await view.findByText('1,54')).toBeTruthy()
+    expect(await view.findByText('2,00')).toBeTruthy()
+    expect(view.queryByText('1,75')).toBeNull()
+    expect(view.queryByRole('radio')).toBeNull()
+    expect(view.queryByRole('radiogroup')).toBeNull()
+    expect(view.queryByText('AMG')).toBeNull()
   })
 
   it('loads fresh prices when the page refresh generation changes', async () => {
     const productNetId = 'product-source-panel-refresh'
     getProductSourcePriceComparison.mockResolvedValue({
       ProductNetId: productNetId,
-      Amg: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 10, PricingName: 'ЦО2' }] },
-      Fenix: { IsAvailable: true, IsLinked: true, Prices: [] },
+      Amg: { IsAvailable: true, IsLinked: true, Prices: [] },
+      Fenix: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 10, PricingName: 'ЦО2' }] },
     })
     const firstView = renderPanel(productNetId)
     await firstView.findByText('10,00')
     firstView.unmount()
     getProductSourcePriceComparison.mockResolvedValue({
       ProductNetId: productNetId,
-      Amg: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 12, PricingName: 'ЦО2' }] },
-      Fenix: { IsAvailable: true, IsLinked: true, Prices: [] },
+      Amg: { IsAvailable: true, IsLinked: true, Prices: [] },
+      Fenix: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 12, PricingName: 'ЦО2' }] },
     })
     const refreshedView = renderPanel(productNetId, 1)
     await refreshedView.findByText('12,00')
+    expect(getProductSourcePriceComparison).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes in place when the refresh generation changes', async () => {
+    const id = 'source-refresh-in-place'
+    const comparison = { ProductNetId: id, Amg: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 1, PricingName: 'ЦР' }] },
+      Fenix: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 2, PricingName: 'ЦР' }] } }
+    getProductSourcePriceComparison.mockResolvedValueOnce(comparison)
+    const view = renderPanel(id)
+    await view.findByText('2,00')
+    getProductSourcePriceComparison.mockResolvedValueOnce({ ...comparison, Fenix: { ...comparison.Fenix, Prices: [{ PriceEur: 3, PricingName: 'ЦР' }] } })
+    view.rerender(panel(id, 1))
+    await view.findByText('3,00')
     expect(getProductSourcePriceComparison).toHaveBeenCalledTimes(2)
   })
 
@@ -101,35 +92,14 @@ describe('ProductPriceSourcePanel', () => {
     fireEvent.click(retry)
     expect(getProductSourcePriceComparison).toHaveBeenCalledTimes(2)
     expect(view.getByRole('alert').textContent).toContain('Source offline')
-    await act(async () => finish({ ProductNetId: 'source-retry-ui', Amg: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 18, PricingName: 'ЦР' }] } }))
+    await act(async () => finish({ ProductNetId: 'source-retry-ui', Fenix: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 18, PricingName: 'ЦР' }] } }))
     expect(view.getByText('18,00')).toBeTruthy()
     expect(view.queryByRole('alert')).toBeNull()
   })
 
-  it('refreshes in place while retaining the selected source tab', async () => {
-    const id = 'source-tab-refresh'
-    const comparison = { ProductNetId: id, Amg: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 1, PricingName: 'ЦР' }] },
-      Fenix: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 2, PricingName: 'ЦР' }] } }
-    getProductSourcePriceComparison.mockResolvedValueOnce(comparison)
-    const view = renderPanel(id)
-    await view.findByText('1,00')
-    fireEvent.click(view.getByRole('radio', { name: 'Контех' }))
-    expect(view.getByText('2,00')).toBeTruthy()
-    getProductSourcePriceComparison.mockResolvedValueOnce({ ...comparison, Fenix: { ...comparison.Fenix, Prices: [{ PriceEur: 3, PricingName: 'ЦР' }] } })
-    view.rerender(panel(id, 1))
-    await view.findByText('3,00')
-    expect((view.getByRole('radio', { name: 'Контех' }) as HTMLInputElement).checked).toBe(true)
-    expect(getProductSourcePriceComparison).toHaveBeenCalledTimes(2)
-  })
-
-  it('omits sync timestamps for both price sources', async () => {
+  it('omits the sync timestamp', async () => {
     getProductSourcePriceComparison.mockResolvedValue({
-      Amg: {
-        IsAvailable: true,
-        IsLinked: true,
-        Prices: [{ PriceEur: 1.4, PricingName: 'ЦО2' }],
-        SyncedAtUtc: '2026-10-19T12:04:43.9337367',
-      },
+      Amg: { IsAvailable: true, IsLinked: true, Prices: [], SyncedAtUtc: '2026-10-19T12:04:43.9337367' },
       Fenix: {
         IsAvailable: true,
         IsLinked: true,
@@ -142,30 +112,14 @@ describe('ProductPriceSourcePanel', () => {
 
     const view = renderPanel('product-source-panel-synced')
 
-    await view.findByText('1,40')
-    expect(view.queryByText(/Дані синку від/)).toBeNull()
-    fireEvent.click(view.getByRole('radio', { name: 'Контех' }))
     await view.findByText('1,54')
-    expect(view.queryByText(/Дані синку від/)).toBeNull()
-  })
-
-  it('omits the sync line when the source has no sync time', async () => {
-    getProductSourcePriceComparison.mockResolvedValue({
-      Amg: { IsAvailable: true, IsLinked: true, Prices: [{ PriceEur: 2, PricingName: 'ЦО2' }] },
-      Fenix: { IsAvailable: true, IsLinked: true, Prices: [] },
-      LocalCurrencyCode: 'UAH',
-      ProductNetId: 'product-source-panel-unsynced',
-    })
-
-    const view = renderPanel('product-source-panel-unsynced')
-
-    await view.findByText('2,00')
     expect(view.queryByText(/Дані синку від/)).toBeNull()
   })
 
   it('orders prices as base/VAT pairs following the effective price order', async () => {
     getProductSourcePriceComparison.mockResolvedValue({
-      Amg: {
+      Amg: { IsAvailable: true, IsLinked: true, Prices: [] },
+      Fenix: {
         IsAvailable: true,
         IsLinked: true,
         Prices: [
@@ -177,7 +131,6 @@ describe('ProductPriceSourcePanel', () => {
           { PriceEur: 4, PricingName: 'ЦО1 (НДС)' },
         ],
       },
-      Fenix: { IsAvailable: true, IsLinked: true, Prices: [] },
       LocalCurrencyCode: 'UAH',
       ProductNetId: 'product-source-panel-3',
     })
@@ -198,9 +151,10 @@ describe('ProductPriceSourcePanel', () => {
     ])
   })
 
-  it('shows a GBA product its own prices instead of the unlinked notice', async () => {
+  it('shows a GBA product its own Контех prices instead of the unlinked notice', async () => {
     getProductSourcePriceComparison.mockResolvedValue({
-      Amg: {
+      Amg: { IsAvailable: true, IsLinked: true, IsNative: true, Prices: [{ Owner: 'gba', PriceEur: 5, PricingName: 'ЦО2' }] },
+      Fenix: {
         IsAvailable: true,
         IsLinked: true,
         IsNative: true,
@@ -209,7 +163,6 @@ describe('ProductPriceSourcePanel', () => {
           { FromOtherWorld: true, Owner: '1c', PriceEur: 9, PricingName: 'ЦО1' },
         ],
       },
-      Fenix: { IsAvailable: true, IsLinked: true, IsNative: true, Prices: [] },
       LocalCurrencyCode: 'UAH',
       ProductNetId: 'product-source-panel-native',
     })
@@ -217,12 +170,24 @@ describe('ProductPriceSourcePanel', () => {
     const view = renderPanel('product-source-panel-native')
 
     expect(await view.findByText('7,00')).toBeTruthy()
+    expect(view.queryByText('5,00')).toBeNull()
     expect(view.queryByText('Товар не прив’язаний до джерела')).toBeNull()
     expect(view.getByText('GBA')).toBeTruthy()
     expect(view.getByText('1С')).toBeTruthy()
-    expect(view.getByText('з Контех')).toBeTruthy()
-    fireEvent.click(view.getByRole('radio', { name: 'Контех' }))
+    expect(view.getByText('з AMG')).toBeTruthy()
+  })
+
+  it('says a GBA product has no Контех prices yet', async () => {
+    getProductSourcePriceComparison.mockResolvedValue({
+      Amg: { IsAvailable: true, IsLinked: true, IsNative: true, Prices: [{ Owner: 'gba', PriceEur: 7, PricingName: 'ЦР' }] },
+      Fenix: { IsAvailable: true, IsLinked: true, IsNative: true, Prices: [] },
+      ProductNetId: 'product-source-panel-native-empty',
+    })
+
+    const view = renderPanel('product-source-panel-native-empty')
+
     expect(await view.findByText('Ціни ще не задано')).toBeTruthy()
+    expect(view.queryByText('7,00')).toBeNull()
   })
 
   it('keeps the unlinked notice for an older server without native sets', async () => {
