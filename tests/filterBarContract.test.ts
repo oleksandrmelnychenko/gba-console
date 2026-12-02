@@ -40,6 +40,7 @@ describe('filter-bar CSS contract', () => {
       'min-height',
       `${SHARED_BAR_SCOPE}:not(:has(.mantine-InputWrapper-label, .app-filter-label, .sales-filter-label))`,
     )
+    const compactBarRule = findRule(root, 'min-height', '.app-filter-bar.app-filter-bar--compact')
 
     // 8px padding × 2 + label + gap + control + 1px bottom border = 69px.
     expect(declarations(tokenRule)['--app-filter-bar-height'].replace(/\s+/g, ' ')).toBe(
@@ -68,6 +69,9 @@ describe('filter-bar CSS contract', () => {
     })
     expect(declarations(labelFreeBarRule)).toMatchObject({
       'min-height': 'calc(2 * var(--app-space-2) + var(--app-control-height) + 1px)',
+    })
+    expect(declarations(compactBarRule)).toMatchObject({
+      'min-height': 'calc(2 * var(--app-space-2) + var(--app-control-height))',
     })
   })
 

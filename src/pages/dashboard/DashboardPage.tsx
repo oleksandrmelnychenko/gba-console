@@ -193,7 +193,7 @@ export function DashboardPage() {
       </PageHeaderTitle>
       {(catalog.canSwitchWorkspace || showsSharedPeriod) && (
       <Card className="app-filter-card role-dashboard-toolbar-card" withBorder radius="md" padding={0}>
-        <Group className="app-filter-bar role-dashboard-toolbar" wrap="nowrap">
+        <Group className="app-filter-bar app-filter-bar--compact role-dashboard-toolbar" wrap="nowrap">
           {catalog.canSwitchWorkspace && (
             <div className="role-dashboard-selector-group">
               <span aria-hidden="true" className="role-dashboard-icon-badge">

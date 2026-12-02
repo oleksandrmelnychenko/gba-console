@@ -658,7 +658,7 @@ function SuppliersPageView({ model }: { model: ReturnType<typeof useSuppliersPag
   return (
     <Stack className="suppliers-page console-table-page" gap={8}>
       <div className="console-table-shell suppliers-card">
-        <div className="app-filter-bar suppliers-filter-bar">
+        <div className="app-filter-bar app-filter-bar--compact suppliers-filter-bar">
           <SuppliersFilterToolbar
             activeFilter={activeFilter}
             hasNext={hasNext}

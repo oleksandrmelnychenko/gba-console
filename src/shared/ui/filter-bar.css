@@ -449,6 +449,10 @@
   min-height: calc(2 * var(--app-space-2) + var(--app-control-height) + 1px);
 }
 
+.app-filter-bar.app-filter-bar--compact {
+  min-height: calc(2 * var(--app-space-2) + var(--app-control-height));
+}
+
 /* Query the available panel width, including narrow drawers on wide displays. */
 .console-content,
 .app-data-card,
