@@ -1,6 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../shared/i18n/I18nProvider'
 import { DashboardPage } from './DashboardPage'
@@ -33,6 +33,11 @@ vi.mock('../../features/role-dashboards/components/RoleDashboardWorkspace', () =
   },
 }))
 
+function LocationSearchMirror() {
+  const location = useLocation()
+  return <div data-testid="location-search">{location.search}</div>
+}
+
 describe('DashboardPage period controls', () => {
   afterEach(() => {
     workspaceSpy.mockClear()
@@ -49,6 +54,7 @@ describe('DashboardPage period controls', () => {
         <MantineProvider env="test">
           <I18nProvider>
             <DashboardPage />
+            <LocationSearchMirror />
           </I18nProvider>
         </MantineProvider>
       </MemoryRouter>,
@@ -69,6 +75,7 @@ describe('DashboardPage period controls', () => {
     await waitFor(() => {
       expect(screen.getByTestId('workspace-period').textContent).toBe('2026-11-02..2026-11-03')
     })
+    expect(screen.getByTestId('location-search').textContent).toBe('?from=2026-11-02&to=2026-11-02')
 
     // Open again, click a single calendar day (1), and click Застосувати.
     fireEvent.click(screen.getByRole('button', { name: /^Період:/ }))
@@ -79,6 +86,56 @@ describe('DashboardPage period controls', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('workspace-period').textContent).toBe('2026-11-01..2026-11-02')
+    })
+    expect(screen.getByTestId('location-search').textContent).toBe('?from=2026-11-01&to=2026-11-01')
+  })
+
+  it('initializes preset and custom range from URL query parameters and syncs changes back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-10T10:00:00Z'))
+
+    const firstRender = render(
+      <MemoryRouter initialEntries={['/dashboard?preset=7d']}>
+        <MantineProvider env="test">
+          <I18nProvider>
+            <DashboardPage />
+            <LocationSearchMirror />
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-period').textContent).toBe('2026-11-04..2026-11-11')
+    })
+
+    fireEvent.click(screen.getByText('30 днів'))
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-period').textContent).toBe('2026-10-12..2026-11-11')
+      expect(screen.getByTestId('location-search').textContent).toBe('?preset=30d')
+    })
+
+    fireEvent.click(screen.getByText('Місяць'))
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-period').textContent).toBe('2026-11-01..2026-11-11')
+      expect(screen.getByTestId('location-search').textContent).toBe('')
+    })
+
+    firstRender.unmount()
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard?from=2026-10-05&to=2026-10-12']}>
+        <MantineProvider env="test">
+          <I18nProvider>
+            <DashboardPage />
+            <LocationSearchMirror />
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-period').textContent).toBe('2026-10-05..2026-10-13')
     })
   })
 })

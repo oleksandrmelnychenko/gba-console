@@ -17,18 +17,22 @@ import {
 import '../../features/role-dashboards/role-dashboards.css'
 
 type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'custom'
+type SelectablePeriodPreset = Exclude<PeriodPreset, 'custom'>
 
 const LAST_GBA_WORKSPACE_KEY = 'gba_console_last_dashboard_workspace'
+const VALID_PRESETS: readonly SelectablePeriodPreset[] = ['today', '7d', '30d', 'month']
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function DashboardPage() {
   const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const [catalog, setCatalog] = useState<DashboardWorkspaceCatalog | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [from, setFrom] = useState(() => firstDayOfMonth(formatKyivBusinessDate()))
-  const [to, setTo] = useState(() => formatKyivBusinessDate())
   const [today, setToday] = useState(() => formatKyivBusinessDate())
-  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('month')
+  const [initialPeriod] = useState(() => parseInitialPeriod(searchParams, today))
+  const [from, setFrom] = useState(initialPeriod.from)
+  const [to, setTo] = useState(initialPeriod.to)
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(initialPeriod.periodPreset)
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -111,21 +115,29 @@ export function DashboardPage() {
   }
 
   function applyPeriodPreset(value: string) {
-    const preset = value as Exclude<PeriodPreset, 'custom'>
-    const nextTo = refreshToday()
-    let nextFrom = nextTo
-
-    if (preset === '7d') {
-      nextFrom = addDays(nextTo, -6)
-    } else if (preset === '30d') {
-      nextFrom = addDays(nextTo, -29)
-    } else if (preset === 'month') {
-      nextFrom = firstDayOfMonth(nextTo)
+    if (!isSelectablePeriodPreset(value)) {
+      return
     }
 
-    setFrom(nextFrom)
-    setTo(nextTo)
-    setPeriodPreset(preset)
+    const nextTo = refreshToday()
+    const range = computePresetRange(value, nextTo)
+
+    setFrom(range.from)
+    setTo(range.to)
+    setPeriodPreset(value)
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('from')
+      next.delete('to')
+
+      if (value === 'month') {
+        next.delete('preset')
+      } else {
+        next.set('preset', value)
+      }
+
+      return next
+    }, { replace: true })
   }
 
   function applyCustomPeriod(range: { from: string; to: string }) {
@@ -140,6 +152,13 @@ export function DashboardPage() {
     setFrom(nextFrom)
     setTo(nextTo)
     setPeriodPreset('custom')
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('preset')
+      next.set('from', nextFrom)
+      next.set('to', nextTo)
+      return next
+    }, { replace: true })
   }
 
   if (error) {
@@ -252,6 +271,62 @@ function readLastWorkspace(): string | null {
     return localStorage.getItem(LAST_GBA_WORKSPACE_KEY)
   } catch {
     return null
+  }
+}
+
+function isSelectablePeriodPreset(value: string | null): value is SelectablePeriodPreset {
+  return Boolean(value && VALID_PRESETS.includes(value as SelectablePeriodPreset))
+}
+
+function computePresetRange(preset: SelectablePeriodPreset, baseDate: string): { from: string; to: string } {
+  if (preset === '7d') {
+    return { from: addDays(baseDate, -6), to: baseDate }
+  }
+
+  if (preset === '30d') {
+    return { from: addDays(baseDate, -29), to: baseDate }
+  }
+
+  if (preset === 'month') {
+    return { from: firstDayOfMonth(baseDate), to: baseDate }
+  }
+
+  return { from: baseDate, to: baseDate }
+}
+
+function parseInitialPeriod(
+  searchParams: URLSearchParams,
+  today: string,
+): { from: string; to: string; periodPreset: PeriodPreset } {
+  const presetParam = searchParams.get('preset')
+
+  if (isSelectablePeriodPreset(presetParam)) {
+    return {
+      ...computePresetRange(presetParam, today),
+      periodPreset: presetParam,
+    }
+  }
+
+  const fromParam = searchParams.get('from')
+  const toParam = searchParams.get('to')
+
+  if (
+    fromParam &&
+    toParam &&
+    ISO_DATE_PATTERN.test(fromParam) &&
+    ISO_DATE_PATTERN.test(toParam) &&
+    fromParam <= toParam
+  ) {
+    return {
+      from: fromParam,
+      to: toParam,
+      periodPreset: 'custom',
+    }
+  }
+
+  return {
+    ...computePresetRange('month', today),
+    periodPreset: 'month',
   }
 }
 

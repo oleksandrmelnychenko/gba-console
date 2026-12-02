@@ -13,7 +13,8 @@ import {
 import { CircleAlert, FileDown, RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { getAccountingCashFlowClosingBalance } from '../../accounting-cash-flow/cashFlowTotals'
 import { CashFlowDetailContent } from '../../accounting-cash-flow/components/CashFlowDetailContent'
 import {
@@ -116,7 +117,7 @@ export function SupplierOrganizationCashFlowPage() {
 function SupplierOrganizationCashFlowPageContent() {
   const { t } = useI18n()
   const { can } = usePermissions()
-  const navigate = useNavigate()
+  const closeOverlay = useCloseOverlay('/accounting/supplier-organizations')
   const { id } = useParams()
   const canExport = can(PermissionKeys.SupplierOrganizations.Settlements.Export)
   const [organization, setOrganization] = useValueState<SupplyOrganization | null>(null)
@@ -358,7 +359,7 @@ function SupplierOrganizationCashFlowPageContent() {
       position="right"
       size="wide"
       title={t('Взаєморозрахунки')}
-      onClose={() => navigate('/accounting/supplier-organizations')}
+      onClose={closeOverlay}
     >
     <Stack className="supplier-cash-flow-page" gap="sm">
       <div className="app-filter-bar supplier-cash-flow-filter-bar">

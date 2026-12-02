@@ -1,8 +1,9 @@
 import { Alert, Badge, Box, Button, Group, Select, Stack, Text } from '@mantine/core'
 import { CircleAlert, List, ListFilter, Plus, RotateCcw, SquarePen } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useReducer, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import {
   TransporterIcon,
   TransporterNameWithIcon,
@@ -51,11 +52,26 @@ type ShipmentsTabProps = {
   permissions: WarehouseShipmentPermissions
 }
 
+const SHIPMENTS_TABS_VIEW = [SHIPMENTS_TAB_ALL] as const
+const SHIPMENTS_TABS_CREATE = [SHIPMENTS_TAB_ALL, SHIPMENTS_TAB_AUTO] as const
+
 export function ShipmentsTab({ createRequest = 0, permissions }: ShipmentsTabProps) {
   const { t } = useI18n()
-  const [activeTab, setActiveTab] = useState<string | null>(() =>
-    createRequest > 0 && permissions.canCreate ? SHIPMENTS_TAB_AUTO : SHIPMENTS_TAB_ALL,
-  )
+  const validTabs = permissions.canCreate ? SHIPMENTS_TABS_CREATE : SHIPMENTS_TABS_VIEW
+  const defaultTab = createRequest > 0 && permissions.canCreate ? SHIPMENTS_TAB_AUTO : SHIPMENTS_TAB_ALL
+  const [activeTab, setActiveTab] = useUrlTabState({
+    param: 'subtab',
+    validValues: validTabs,
+    defaultValue: defaultTab,
+  })
+  const prevCreateRequestRef = useRef(createRequest)
+
+  useEffect(() => {
+    if (createRequest > prevCreateRequestRef.current && permissions.canCreate) {
+      setActiveTab(SHIPMENTS_TAB_AUTO)
+    }
+    prevCreateRequestRef.current = createRequest
+  }, [createRequest, permissions.canCreate, setActiveTab])
 
   return (
     <Stack className="warehouse-ukraine-tab" gap={0}>

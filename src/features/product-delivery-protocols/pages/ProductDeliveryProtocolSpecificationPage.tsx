@@ -13,8 +13,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { Banknote, Calculator, ChartNoAxesCombined, CircleAlert, Euro, FileInput, Layers, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getOverlayReturnTarget, useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { formatLocalDate, formatLocalInputDateTime } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -201,6 +201,7 @@ function useSpecificationModel(netId: string | undefined) {
     packingList,
   } = packingListState
 
+  const location = useLocation()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -764,7 +765,11 @@ function useSpecificationModel(netId: string | undefined) {
     try {
       await mergeSupplyInvoices(netId, selectedMergeNetIds)
       notifications.show({ color: 'green', message: t("Інвойси успішно об'єднані") })
-      navigate('/product-delivery-protocols')
+      const returnTarget = getOverlayReturnTarget(location, '/product-delivery-protocols')
+      navigate(returnTarget.to, {
+        replace: true,
+        state: { mutated: true },
+      })
     } catch (mergeError) {
       notifications.show({
         color: 'red',

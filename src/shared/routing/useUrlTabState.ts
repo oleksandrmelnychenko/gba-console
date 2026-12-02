@@ -3,12 +3,14 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { getBackgroundLocation } from './overlayNavigation'
 
 export type UseUrlTabStateOptions<T extends string> = {
+  clearParams?: readonly string[]
+  defaultValue: T
   param?: string
   validValues: readonly T[]
-  defaultValue: T
 }
 
 export function useUrlTabState<T extends string>({
+  clearParams,
   param = 'tab',
   validValues,
   defaultValue,
@@ -40,6 +42,9 @@ export function useUrlTabState<T extends string>({
       }
 
       params.set(param, next)
+      clearParams?.forEach((key) => {
+        params.delete(key)
+      })
       const nextSearch = params.toString()
 
       navigate(
@@ -51,7 +56,7 @@ export function useUrlTabState<T extends string>({
         { replace: true, state: location.state },
       )
     },
-    [location.hash, location.pathname, location.search, location.state, navigate, param, validValues],
+    [clearParams, location.hash, location.pathname, location.search, location.state, navigate, param, validValues],
   )
 
   return [activeTab, setActiveTab]

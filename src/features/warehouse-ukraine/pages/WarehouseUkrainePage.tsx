@@ -48,6 +48,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   sales: FileText, shipments: Truck, orders: ClipboardList, editing: FilePenLine,
   'invoice-register': Files, verification: ClipboardCheck,
 }
+const CLEAR_SUBTAB_PARAMS = ['subtab'] as const
 
 type WarehouseUkraineTab = {
   value: string
@@ -137,6 +138,7 @@ function WarehouseUkrainePageContent() {
   const visibleTabValues = useMemo(() => visibleTabs.map((tab) => tab.value), [visibleTabs])
   const defaultTab = visibleTabs[0]?.value ?? ''
   const [activeTab, setActiveTab] = useUrlTabState({
+    clearParams: CLEAR_SUBTAB_PARAMS,
     validValues: visibleTabValues,
     defaultValue: defaultTab,
   })

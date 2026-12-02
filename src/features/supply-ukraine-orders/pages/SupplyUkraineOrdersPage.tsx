@@ -91,35 +91,35 @@ const ORDERS_TABLE_DEFAULT_LAYOUT: DataTableDefaultLayout = {
   columnOrder: ['order', 'netPrice', 'vatAmount', 'grossPrice', 'qty', 'additionalPercent', 'organization', 'responsible', 'isPlaced', 'kind'],
   columnSizing: {
     additionalPercent: 96,
-    grossPrice: 126,
+    grossPrice: 148,
     isPlaced: 96,
     kind: 112,
-    netPrice: 126,
+    netPrice: 148,
     order: 540,
     organization: 260,
     qty: 86,
     responsible: 158,
-    vatAmount: 110,
+    vatAmount: 136,
   },
   columnVisibility: {
     additionalPercent: false,
     responsible: false,
   },
   density: 'compact',
-}
+} satisfies DataTableDefaultLayout
 const ORDER_INVOICES_TABLE_DEFAULT_LAYOUT: DataTableDefaultLayout = {
   columnOrder: ['invoice', 'invoiceDate', 'qty', 'netPrice', 'vatAmount', 'grossPrice', 'isPlaced'],
   columnSizing: {
-    grossPrice: 132,
+    grossPrice: 148,
     invoice: 360,
     invoiceDate: 154,
     isPlaced: 132,
-    netPrice: 132,
+    netPrice: 148,
     qty: 110,
-    vatAmount: 120,
+    vatAmount: 136,
   },
   density: 'compact',
-}
+} satisfies DataTableDefaultLayout
 
 const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
   dateStyle: 'short',
@@ -1008,7 +1008,7 @@ function SupplyUkraineOrdersRoster({
       getRowId={getSupplyOrderRosterRowId}
       height="100%"
       isLoading={isLoading}
-      layoutVersion="supply-ukraine-orders-table-3"
+      layoutVersion="supply-ukraine-orders-table-4"
       loadingText={loadingText}
       minWidth={ORDERS_TABLE_MIN_WIDTH}
       renderExpandedRow={(row) => row.directOrder ? <SupplyOrderInvoicesExpand order={row.directOrder} supplier={row.supplier} /> : null}
@@ -1195,7 +1195,7 @@ function SupplyOrderInvoicesExpand({ order, supplier }: { order: DirectSupplyOrd
         defaultLayout={ORDER_INVOICES_TABLE_DEFAULT_LAYOUT}
         emptyText={t('Інвойсів не знайдено')}
         getRowId={getSupplyOrderRosterRowId}
-        layoutVersion="supply-order-invoices-table-3"
+        layoutVersion="supply-order-invoices-table-4"
         minWidth={ORDER_INVOICES_TABLE_MIN_WIDTH}
         showDensityToggle={false}
         showToolbar={false}

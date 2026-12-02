@@ -80,4 +80,39 @@ describe('useUrlTabState', () => {
 
     expect(screen.getByTestId('active-tab').textContent).toBe('orders')
   })
+
+  it('clears specified dependent query parameters when switching tabs', () => {
+    const CLEAR_PARAMS = ['subtab'] as const
+
+    function ClearableTabs() {
+      const [tab, setTab] = useUrlTabState({
+        clearParams: CLEAR_PARAMS,
+        defaultValue: 'sales',
+        validValues: VALID_TABS,
+      })
+      const location = useLocation()
+
+      return (
+        <div>
+          <span data-testid="active-tab">{tab}</span>
+          <span data-testid="location-search">{location.search}</span>
+          {VALID_TABS.map((value) => (
+            <button key={value} type="button" onClick={() => setTab(value)}>
+              {value}
+            </button>
+          ))}
+        </div>
+      )
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/warehouse/ukraine?tab=orders&subtab=auto&keep=1']}>
+        <ClearableTabs />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'verification' }))
+    expect(screen.getByTestId('active-tab').textContent).toBe('verification')
+    expect(screen.getByTestId('location-search').textContent).toBe('?tab=verification&keep=1')
+  })
 })

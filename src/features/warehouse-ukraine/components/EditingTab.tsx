@@ -4,6 +4,7 @@ import { Box, Group, Stack } from '@mantine/core'
 import { useCallback, useEffect, useReducer } from 'react'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
+import { useUrlTabState } from '../../../shared/routing/useUrlTabState'
 import {
   approveEditingAct,
   approveEditingCarrier,
@@ -16,6 +17,7 @@ import { EditingList } from './EditingList'
 
 const ACT_TAB = 'act'
 const CARRIER_TAB = 'carrier'
+const EDITING_TABS = [ACT_TAB, CARRIER_TAB] as const
 
 export function EditingTab({ canProcess, onCountChanged }: { canProcess: boolean; onCountChanged?: () => void }) {
   const { t } = useI18n()
@@ -30,7 +32,11 @@ export function EditingTab({ canProcess, onCountChanged }: { canProcess: boolean
   const handleListLoaded = useCallback(() => {
     reloadCounts()
   }, [])
-  const [activeTab, setActiveTab] = useValueState(ACT_TAB)
+  const [activeTab, setActiveTab] = useUrlTabState({
+    param: 'subtab',
+    validValues: EDITING_TABS,
+    defaultValue: ACT_TAB,
+  })
 
   useEffect(() => {
     let cancelled = false

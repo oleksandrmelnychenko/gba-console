@@ -35760,7 +35760,7 @@
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "route:/product-delivery-protocols/:id/specifications",
           "humanLabel": "/product-delivery-protocols/:id/specifications",
-          "line": 897,
+          "line": 902,
           "permissionKeys": [
             "orders.product_delivery_protocols.page.view"
           ],
@@ -35770,7 +35770,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 897,
+        "line": 902,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36797,7 +36797,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 897,
+        "line": 902,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36832,7 +36832,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 897,
+        "line": 902,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36865,13 +36865,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ba4eb9a68570",
+          "candidateId": "EPC-68c670f13319",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{() => model.setUploadOpen(true)}",
           "humanLabel": "Завантаження митних кодів",
-          "line": 1021,
+          "line": 1026,
           "permissionKeys": [],
           "score": 22
         }
@@ -36879,7 +36879,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1026,
+        "line": 1031,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36914,13 +36914,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-c3dd15392d43",
+          "candidateId": "EPC-14804f885148",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{model.openDocuments}",
           "humanLabel": null,
-          "line": 1032,
+          "line": 1037,
           "permissionKeys": [],
           "score": 18
         }
@@ -36928,7 +36928,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1037,
+        "line": 1042,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36963,13 +36963,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-caefff65b759",
+          "candidateId": "EPC-04a07ae7e5f5",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{model.openMerge}",
           "humanLabel": "Об'єднати інвойси?",
-          "line": 1043,
+          "line": 1048,
           "permissionKeys": [],
           "score": 14
         }
@@ -36977,7 +36977,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1048,
+        "line": 1053,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -37012,13 +37012,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-4affd5494c42",
+          "candidateId": "EPC-5363810d14b6",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{model.openDownload}",
           "humanLabel": "Друк",
-          "line": 1054,
+          "line": 1059,
           "permissionKeys": [],
           "score": 17
         }
@@ -37026,7 +37026,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1059,
+        "line": 1064,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -37061,13 +37061,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-54ae6feb67d9",
+          "candidateId": "EPC-2189497316cf",
           "distance": 8,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{model.submitUpload}",
           "humanLabel": null,
-          "line": 1229,
+          "line": 1234,
           "permissionKeys": [],
           "score": 17
         }
@@ -37075,7 +37075,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1237,
+        "line": 1242,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -37110,7 +37110,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1277,
+        "line": 1282,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -37143,13 +37143,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-4f92205a67e4",
+          "candidateId": "EPC-d0219de35545",
           "distance": 7,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{model.cancelCloseDocuments}",
           "humanLabel": "Залишитися",
-          "line": 1314,
+          "line": 1319,
           "permissionKeys": [],
           "score": 25
         }
@@ -37157,7 +37157,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1307,
+        "line": 1312,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -37190,13 +37190,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-bbe72c6473d8",
+          "candidateId": "EPC-18e9c94eff35",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
           "handler": "{model.closeDocumentsDraft}",
           "humanLabel": "Закрити без збереження",
-          "line": 1317,
+          "line": 1322,
           "permissionKeys": [],
           "score": 24
         }
@@ -37204,7 +37204,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolSpecificationPage.tsx",
-        "line": 1317,
+        "line": 1322,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -39101,7 +39101,7 @@
           "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
           "handler": "route:/orders/ukraine/:id/product-income",
           "humanLabel": "/orders/ukraine/:id/product-income",
-          "line": 21,
+          "line": 22,
           "permissionKeys": [
             "orders.ukraine.placement.open_product_placement"
           ],
@@ -39111,7 +39111,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
-        "line": 21,
+        "line": 22,
         "alternatives": []
       }
     },
@@ -39146,7 +39146,7 @@
           "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
           "handler": "route:/supply-orders/product-placement/:id",
           "humanLabel": "/supply-orders/product-placement/:id",
-          "line": 50,
+          "line": 51,
           "permissionKeys": [
             "warehouse_accounting.income_documents.document.open_details"
           ],
@@ -39156,7 +39156,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
-        "line": 50,
+        "line": 51,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -39188,13 +39188,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6253a87b844e",
+          "candidateId": "EPC-164530d19d09",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
           "handler": "{() => void handleExport()}",
           "humanLabel": "Експорт",
-          "line": 259,
+          "line": 246,
           "permissionKeys": [],
           "score": 12
         }
@@ -39202,7 +39202,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
-        "line": 259,
+        "line": 246,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -39232,13 +39232,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6788d18e5efe",
+          "candidateId": "EPC-074a1a68ff87",
           "distance": 176,
           "evidenceType": "current_action",
           "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
           "handler": "{() => onOpenPlacementDetails(row)}",
           "humanLabel": "Місця зберігання",
-          "line": 498,
+          "line": 485,
           "permissionKeys": [],
           "score": 23
         }
@@ -39246,7 +39246,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-income-documents/pages/SupplyOrderProductPlacementPage.tsx",
-        "line": 322,
+        "line": 309,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -60494,7 +60494,7 @@
           "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
           "handler": "route:/accounting/supplier-organizations/cash-flow/:id",
           "humanLabel": "/accounting/supplier-organizations/cash-flow/:id",
-          "line": 94,
+          "line": 95,
           "permissionKeys": [
             "services.supplier_organizations.page.view"
           ],
@@ -60504,7 +60504,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
-        "line": 94,
+        "line": 95,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -60538,13 +60538,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-646c3e0b7b28",
+          "candidateId": "EPC-6a1432c14007",
           "distance": 297,
           "evidenceType": "current_action",
           "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
           "handler": "{() => { setDownloadDocument(null) setExportModalOpen(true) }}",
           "humanLabel": "Друк PDF",
-          "line": 391,
+          "line": 392,
           "permissionKeys": [
             "services.supplier_organizations.settlements.export"
           ],
@@ -60554,7 +60554,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
-        "line": 94,
+        "line": 95,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -60594,7 +60594,7 @@
           "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
           "handler": "void_load_organization_void_load_cash_flow",
           "humanLabel": "Без видимого тексту",
-          "line": 94,
+          "line": 95,
           "permissionKeys": [
             "services.supplier_organizations.settlements.open"
           ],
@@ -60605,7 +60605,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
-        "line": 94,
+        "line": 95,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -60639,13 +60639,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9bbf76bfa667",
+          "candidateId": "EPC-5f3d29335972",
           "distance": 20,
           "evidenceType": "current_action",
           "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
           "handler": "{(row) => setSelectedRow(row)}",
           "humanLabel": null,
-          "line": 447,
+          "line": 448,
           "permissionKeys": [],
           "score": 20
         }
@@ -60653,7 +60653,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/supplier-organizations/pages/SupplierOrganizationCashFlowPage.tsx",
-        "line": 467,
+        "line": 468,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -75477,13 +75477,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-67d970b6f787",
+          "candidateId": "EPC-36c7e3b47d61",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/EditingTab.tsx",
           "handler": "{() => setActiveTab(ACT_TAB)}",
           "humanLabel": null,
-          "line": 64,
+          "line": 70,
           "permissionKeys": [],
           "score": 18
         }
@@ -75491,7 +75491,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/EditingTab.tsx",
-        "line": 68,
+        "line": 74,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -75522,13 +75522,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-88bc642c0733",
+          "candidateId": "EPC-f53d82e06216",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/EditingTab.tsx",
           "handler": "{() => setActiveTab(CARRIER_TAB)}",
           "humanLabel": null,
-          "line": 76,
+          "line": 82,
           "permissionKeys": [],
           "score": 22
         }
@@ -75536,7 +75536,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/EditingTab.tsx",
-        "line": 80,
+        "line": 86,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76592,13 +76592,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-eea69ace303b",
+          "candidateId": "EPC-7022a2b010e6",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_ALL)}",
           "humanLabel": "Усі",
-          "line": 63,
+          "line": 79,
           "permissionKeys": [],
           "score": 27
         }
@@ -76606,7 +76606,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 67,
+        "line": 83,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76637,13 +76637,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-1771bd0f5ae0",
-          "distance": 4,
+          "candidateId": "EPC-62aac7091fcf",
+          "distance": 18,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_AUTO)}",
           "humanLabel": "Підбір",
-          "line": 73,
+          "line": 89,
           "permissionKeys": [],
           "score": 28
         }
@@ -76651,7 +76651,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 77,
+        "line": 71,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76684,7 +76684,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76717,7 +76717,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76750,7 +76750,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76789,7 +76789,7 @@
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "model_print_shipments",
           "humanLabel": "Без видимого тексту",
-          "line": 54,
+          "line": 58,
           "permissionKeys": [
             "warehouses.ukraine.shipment.print"
           ],
@@ -76800,7 +76800,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76833,7 +76833,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76872,7 +76872,7 @@
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "model_carry_out",
           "humanLabel": "Без видимого тексту",
-          "line": 54,
+          "line": 58,
           "permissionKeys": [
             "warehouses.ukraine.shipment.carry_out"
           ],
@@ -76883,7 +76883,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76914,13 +76914,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-edc6b8fc61e5",
+          "candidateId": "EPC-a3a019506750",
           "distance": 60,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{resetListFilters}",
           "humanLabel": "Скинути",
-          "line": 328,
+          "line": 344,
           "permissionKeys": [],
           "score": 16
         }
@@ -76928,7 +76928,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 268,
+        "line": 284,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76961,7 +76961,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 96,
+        "line": 112,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -76992,13 +76992,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-eea69ace303b",
-          "distance": 46,
+          "candidateId": "EPC-7022a2b010e6",
+          "distance": 61,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "{() => setActiveTab(SHIPMENTS_TAB_ALL)}",
           "humanLabel": "Усі",
-          "line": 63,
+          "line": 79,
           "permissionKeys": [],
           "score": 8
         }
@@ -77006,7 +77006,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 17,
+        "line": 18,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77039,7 +77039,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77078,7 +77078,7 @@
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "save_selected_shipment",
           "humanLabel": "Без видимого тексту",
-          "line": 54,
+          "line": 58,
           "permissionKeys": [
             "warehouses.ukraine.shipment.edit"
           ],
@@ -77089,7 +77089,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77122,7 +77122,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77161,7 +77161,7 @@
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "print_selected_shipment",
           "humanLabel": "Без видимого тексту",
-          "line": 54,
+          "line": 58,
           "permissionKeys": [
             "warehouses.ukraine.shipment.print"
           ],
@@ -77172,7 +77172,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77205,7 +77205,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77238,7 +77238,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77271,7 +77271,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77310,7 +77310,7 @@
           "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
           "handler": "sale_const_sale_key_get_shipment_sale_key_sale_if_sale_key_draft",
           "humanLabel": "Без видимого тексту",
-          "line": 54,
+          "line": 58,
           "permissionKeys": [
             "warehouses.ukraine.shipments.open"
           ],
@@ -77321,7 +77321,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77354,7 +77354,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77387,7 +77387,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77420,7 +77420,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77453,7 +77453,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77486,7 +77486,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77519,7 +77519,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77552,7 +77552,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77585,7 +77585,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77618,7 +77618,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77651,7 +77651,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77684,7 +77684,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77717,7 +77717,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/components/ShipmentsTab.tsx",
-        "line": 54,
+        "line": 58,
         "alternatives": [
           "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx"
         ]
@@ -77754,7 +77754,7 @@
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "route:/orders/ukraine/placement/:id",
           "humanLabel": "/orders/ukraine/placement/:id",
-          "line": 674,
+          "line": 656,
           "permissionKeys": [
             "orders.ukraine_orders.page.view"
           ],
@@ -77764,7 +77764,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 674,
+        "line": 656,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -77801,7 +77801,7 @@
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx",
           "handler": "route:/warehouse/ukraine",
           "humanLabel": "/warehouse/ukraine",
-          "line": 59,
+          "line": 60,
           "permissionKeys": [
             "warehouses.ukraine.page.view"
           ],
@@ -77811,7 +77811,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx",
-        "line": 59,
+        "line": 60,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -77848,7 +77848,7 @@
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "route:/warehouse/ukraine/orders/:id/placements",
           "humanLabel": "/warehouse/ukraine/orders/:id/placements",
-          "line": 674,
+          "line": 656,
           "permissionKeys": [
             "warehouses.ukraine.page.view"
           ],
@@ -77858,7 +77858,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 674,
+        "line": 656,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -77889,13 +77889,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-1f8a7fc924d2",
+          "candidateId": "EPC-49bc081269a3",
           "distance": 6,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{() => model.handleMoveRemnants(column)}",
           "humanLabel": "Перемістити залишки",
-          "line": 869,
+          "line": 851,
           "permissionKeys": [],
           "score": 29
         }
@@ -77903,7 +77903,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 875,
+        "line": 857,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -77936,7 +77936,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 887,
+        "line": 869,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -77967,13 +77967,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-563489598f02",
+          "candidateId": "EPC-cee32d49f1bf",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{() => model.handleOpenPlacements(gridRow, key, row)}",
           "humanLabel": "Оприходування",
-          "line": 913,
+          "line": 895,
           "permissionKeys": [],
           "score": 38
         }
@@ -77981,7 +77981,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 917,
+        "line": 899,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78014,13 +78014,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-52aa300cd06c",
+          "candidateId": "EPC-572f35b5219d",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{model.reloadFromServer}",
           "humanLabel": "Скасувати",
-          "line": 951,
+          "line": 933,
           "permissionKeys": [
             "orders.ukraine.placement.save"
           ],
@@ -78030,7 +78030,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 956,
+        "line": 938,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78063,13 +78063,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-41da4061e33e",
+          "candidateId": "EPC-9f9fa15d60f7",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{model.handleSave}",
           "humanLabel": "Зберегти",
-          "line": 961,
+          "line": 943,
           "permissionKeys": [
             "orders.ukraine.placement.save"
           ],
@@ -78079,7 +78079,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 966,
+        "line": 948,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78110,13 +78110,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e1518d405dcd",
+          "candidateId": "EPC-e8b8093ddc36",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{() => model.setColumnModalOpen(true)}",
           "humanLabel": "Додати колонку",
-          "line": 1022,
+          "line": 1004,
           "permissionKeys": [],
           "score": 27
         }
@@ -78124,7 +78124,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1026,
+        "line": 1008,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78157,13 +78157,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-dc8a960dae4c",
+          "candidateId": "EPC-4af3d2f4d2d7",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{() => model.setUnorderedOpen(true)}",
           "humanLabel": "Інший товар / більша кількість",
-          "line": 1032,
+          "line": 1014,
           "permissionKeys": [
             "orders.ukraine.placement.create_reconciliation"
           ],
@@ -78173,7 +78173,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1037,
+        "line": 1019,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78206,7 +78206,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1065,
+        "line": 1047,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78239,7 +78239,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1076,
+        "line": 1058,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78272,7 +78272,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1081,
+        "line": 1063,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78305,7 +78305,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1157,
+        "line": 1139,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78338,13 +78338,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-f93d125ccf2f",
+          "candidateId": "EPC-f037e746fd5a",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{model.confirmRemoveColumn}",
           "humanLabel": "Видалити",
-          "line": 1171,
+          "line": 1153,
           "permissionKeys": [],
           "score": 24
         }
@@ -78352,7 +78352,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1176,
+        "line": 1158,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78383,13 +78383,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-fc804b821b24",
+          "candidateId": "EPC-6b5ebf64e35b",
           "distance": 9,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{() => model.setConfirmPlacement(null)}",
           "humanLabel": "Скасувати",
-          "line": 1195,
+          "line": 1177,
           "permissionKeys": [],
           "score": 28
         }
@@ -78397,7 +78397,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1186,
+        "line": 1168,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78431,13 +78431,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-21abc411a4aa",
+          "candidateId": "EPC-40311a9376f7",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
           "handler": "{() => model.placeOrder(Boolean(model.confirmPlacement?.isFullPlaced))}",
           "humanLabel": "Підтвердити",
-          "line": 1204,
+          "line": 1186,
           "permissionKeys": [],
           "score": 43
         }
@@ -78445,7 +78445,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkraineOrderPlacementsPage.tsx",
-        "line": 1209,
+        "line": 1191,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78476,13 +78476,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6098755ceb1d",
+          "candidateId": "EPC-3e23991ea297",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx",
           "handler": "{() => setActiveTab(tab.value)}",
           "humanLabel": null,
-          "line": 235,
+          "line": 237,
           "permissionKeys": [],
           "score": 20
         }
@@ -78490,7 +78490,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/warehouse-ukraine/pages/WarehouseUkrainePage.tsx",
-        "line": 240,
+        "line": 242,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -78527,7 +78527,7 @@
           "file": "src/pages/dashboard/DashboardPage.tsx",
           "handler": "route:/dashboard",
           "humanLabel": "/dashboard",
-          "line": 23,
+          "line": 26,
           "permissionKeys": [
             "dashboard.overview.page.view"
           ],
@@ -78537,7 +78537,7 @@
       "source": {
         "status": "resolved",
         "file": "src/pages/dashboard/DashboardPage.tsx",
-        "line": 23,
+        "line": 26,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]

@@ -355,7 +355,7 @@ function SupplierOrganizationsPageContent() {
         onClose={() => setSelectedOrganization(null)}
         onOpenCashFlow={(organization) => {
           setSelectedOrganization(null)
-          navigate(`/accounting/supplier-organizations/cash-flow/${organization.NetUid}`)
+          openOrganizationSheet(`/accounting/supplier-organizations/cash-flow/${organization.NetUid}`)
         }}
         onOpenEdit={(organization) => {
           setSelectedOrganization(null)

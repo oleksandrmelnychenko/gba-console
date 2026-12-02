@@ -4,7 +4,8 @@ import { ActionIcon, Alert, Badge, Button, Card, Group, NumberInput, Select, Sta
 import { notifications } from '@mantine/notifications'
 import { BetweenVerticalEnd, CircleAlert, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useAuth } from '../../auth/useAuth'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { formatLocalDate } from '../../../shared/date/dateTime'
@@ -170,29 +171,14 @@ type DrawerState = {
   columnId: string
 }
 
-type PlacementLocationState = {
-  backgroundLocation?: {
-    hash: string
-    pathname: string
-    search: string
-    state: unknown
-  }
-}
-
 function useOrderPlacementsModel() {
   const { t } = useI18n()
-  const navigate = useNavigate()
   const location = useLocation()
   const { id } = useParams<{ id: string }>()
-  const routeState = location.state as PlacementLocationState | null
-  const backgroundLocation = routeState?.backgroundLocation
   const fallbackReturnPath = location.pathname.startsWith('/warehouse/ukraine/orders/')
     ? '/warehouse/ukraine'
     : '/orders/ukraine/all'
-  const returnPath = backgroundLocation
-    ? `${backgroundLocation.pathname}${backgroundLocation.search}${backgroundLocation.hash}`
-    : fallbackReturnPath
-  const returnState = backgroundLocation?.state
+  const closeSheet = useCloseOverlay(fallbackReturnPath)
 
   const [order, setOrder] = useValueState<PlacementSupplyOrder | null>(null)
   const [storages, setStorages] = useValueState<PlacementStorage[]>([])
@@ -262,10 +248,6 @@ function useOrderPlacementsModel() {
 
     setReloadKey((key) => key + 1)
   }, [isBusy, setReloadKey])
-
-  const closeSheet = useCallback(() => {
-    navigate(returnPath, { state: returnState })
-  }, [navigate, returnPath, returnState])
 
   const selectedStorage = useMemo(
     () => storages.find((storage) => storage.NetUid === selectedStorageId) || null,

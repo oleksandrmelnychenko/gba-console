@@ -4,7 +4,8 @@ import { TableChip, type TableChipTone } from '../../../shared/ui/TableChip'
 import { Alert, Badge, Button, Card, Group, Stack, Text } from '@mantine/core'
 import { CircleAlert } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
-import { useLocation, useNavigate, useParams, type Location } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useCloseOverlay } from '../../../shared/routing/overlayNavigation'
 import { useValueState } from '../../../shared/hooks/useValueState'
 import { useI18n } from '../../../shared/i18n/useI18n'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
@@ -110,22 +111,8 @@ function SupplyOrderProductPlacementContent({
   title: string
 }) {
   const { t } = useI18n()
-  const navigate = useNavigate()
-  const location = useLocation()
   const { id } = useParams<{ id: string }>()
-  const backgroundLocation = (location.state as { backgroundLocation?: Location } | null)?.backgroundLocation
-  const returnPath = backgroundLocation
-    ? `${backgroundLocation.pathname}${backgroundLocation.search}${backgroundLocation.hash}`
-    : null
-  const returnState = backgroundLocation?.state
-
-  function handleClose() {
-    if (returnPath) {
-      navigate(returnPath, { state: returnState })
-    } else {
-      navigate(-1)
-    }
-  }
+  const handleClose = useCloseOverlay('/orders/ukraine/all')
   const [income, setIncome] = useValueState<ProductIncomeInfo | null>(null)
   const [isLoading, setLoading] = useValueState(false)
   const [error, setError] = useValueState<string | null>(null)

@@ -53,9 +53,9 @@
   max-width: 100%;
 }
 
-.supply-ukraine-orders-search-input { width: 220px; }
-.supply-ukraine-orders-currency-filter { width: 108px; }
-.supply-ukraine-orders-type-filter { width: 140px; }
+.supply-ukraine-orders-search-input { width: 176px; }
+.supply-ukraine-orders-currency-filter { width: 92px; }
+.supply-ukraine-orders-type-filter { width: 132px; }
 
 .supply-ukraine-orders-filter-bar .supply-ukraine-orders-filter-actions {
   flex: 0 0 auto;
@@ -594,15 +594,13 @@
 }
 
 .supply-order-money-cell {
+  align-items: center;
+  display: inline-flex;
+  flex-direction: row;
+  gap: 4px;
+  justify-content: flex-end;
   min-width: 0;
-}
-
-.supply-order-money-cell {
-  display: block;
-}
-
-.supply-order-money-cell {
-  text-align: right;
+  white-space: nowrap;
 }
 
 .supply-order-metric-cell {
@@ -622,16 +620,19 @@
 /* Numbers (money, quantities) in mono per the pattern — instantly scannable. */
 .supply-order-money-amount {
   color: var(--mantine-color-gray-8);
-  display: block;
+  display: inline;
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
   line-height: var(--app-table-line-height);
+  white-space: nowrap;
 }
 
 .supply-order-money-currency {
-  display: block;
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
   margin-top: 0;
 }
 
