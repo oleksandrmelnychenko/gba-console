@@ -4,33 +4,33 @@
     "inputRecords": 1902,
     "classifiedRecords": 1902,
     "dispositionCounts": {
-      "technical_ui": 816,
-      "covered_existing": 660,
-      "duplicate_occurrence": 358,
+      "technical_ui": 815,
+      "covered_existing": 649,
+      "duplicate_occurrence": 356,
       "stale_or_aggregated": 16,
-      "needs_human_review": 48,
+      "needs_human_review": 62,
       "business_candidate": 4
     },
-    "reviewCandidates": 52,
-    "technicalExcluded": 816,
-    "duplicatesExcluded": 358,
-    "duplicateOccurrencesTotal": 429,
+    "reviewCandidates": 66,
+    "technicalExcluded": 815,
+    "duplicatesExcluded": 356,
+    "duplicateOccurrencesTotal": 427,
     "technicalDuplicateOverlap": 71,
     "sourceResolved": 1877,
     "sourceUnresolved": 25,
-    "currentActionResolved": 960,
-    "currentActionUnresolved": 942,
-    "bindingEvidenceResolved": 1274,
-    "bindingEvidenceUnresolved": 628,
+    "currentActionResolved": 905,
+    "currentActionUnresolved": 997,
+    "bindingEvidenceResolved": 1237,
+    "bindingEvidenceUnresolved": 665,
     "bindingEvidenceCounts": {
       "page_route_binding": 155,
-      "current_action": 961,
-      "review_override": 165
+      "current_action": 906,
+      "review_override": 183
     },
     "coveredWithoutBindingEvidence": 0,
     "currentProductionActions": 2107,
-    "currentPermissionBoundActions": 324,
-    "currentUnboundActions": 1783
+    "currentPermissionBoundActions": 315,
+    "currentUnboundActions": 1792
   },
   "invariants": {
     "allInputRecordsClassified": true,
@@ -5824,7 +5824,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/basket-supply-ukraine-order",
           "humanLabel": "/basket-supply-ukraine-order",
-          "line": 160,
+          "line": 117,
           "permissionKeys": [
             "orders.supply_cart.page.view"
           ],
@@ -5834,7 +5834,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -5871,7 +5871,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/basket-supply-ukraine-order/*",
           "humanLabel": "/basket-supply-ukraine-order/*",
-          "line": 160,
+          "line": 117,
           "permissionKeys": [
             "orders.supply_cart.page.view"
           ],
@@ -5881,7 +5881,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -5918,7 +5918,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/recommendations",
           "humanLabel": "/recommendations",
-          "line": 160,
+          "line": 117,
           "permissionKeys": [
             "orders.purchase_cockpit.page.view"
           ],
@@ -5928,7 +5928,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -5965,7 +5965,7 @@
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "route:/sales",
           "humanLabel": "/sales",
-          "line": 160,
+          "line": 117,
           "permissionKeys": [
             "orders.supply_sales.page.view"
           ],
@@ -5975,7 +5975,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6008,13 +6008,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-05c7937a0f71",
+          "candidateId": "EPC-84aee460473f",
           "distance": 5,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => changeTab(tab.value)}",
           "humanLabel": null,
-          "line": 222,
+          "line": 179,
           "permissionKeys": [],
           "score": 17
         }
@@ -6022,7 +6022,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 227,
+        "line": 184,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6057,13 +6057,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6a4d7368f4a0",
+          "candidateId": "EPC-7424196538a5",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setCreateModalOpen(true)}",
           "humanLabel": null,
-          "line": 784,
+          "line": 741,
           "permissionKeys": [
             "orders.supply_cart.document.assemble"
           ],
@@ -6073,7 +6073,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 784,
+        "line": 741,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6106,13 +6106,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-ae805d752216",
+          "candidateId": "EPC-a1b62ac53e70",
           "distance": 4,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setFilters({ availability: 'all', priority: 'all', search: '' })}",
           "humanLabel": "Скинути",
-          "line": 832,
+          "line": 789,
           "permissionKeys": [],
           "score": 42
         }
@@ -6120,7 +6120,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 836,
+        "line": 793,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6155,7 +6155,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 298,
+        "line": 255,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6190,13 +6190,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-876551374f2f",
+          "candidateId": "EPC-3c627ca9cd11",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => openUploadModal('load')}",
           "humanLabel": "Завантажити в корзину",
-          "line": 841,
+          "line": 798,
           "permissionKeys": [
             "orders.supply_cart.file.import"
           ],
@@ -6206,7 +6206,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 841,
+        "line": 798,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6241,13 +6241,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a9cd27c76b54",
+          "candidateId": "EPC-50a242c204c8",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => openUploadModal('preview')}",
           "humanLabel": "Вибрати для експорту",
-          "line": 844,
+          "line": 801,
           "permissionKeys": [
             "orders.supply_cart.file.import"
           ],
@@ -6257,7 +6257,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 844,
+        "line": 801,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6292,7 +6292,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6327,7 +6327,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6362,13 +6362,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-18b6451fe3c7",
+          "candidateId": "EPC-be3523f77002",
           "distance": 449,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{submitUpload}",
           "humanLabel": null,
-          "line": 951,
+          "line": 908,
           "permissionKeys": [
             "orders.supply_cart.file.import"
           ],
@@ -6378,7 +6378,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 502,
+        "line": 459,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6411,13 +6411,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-94d4dc78b520",
+          "candidateId": "EPC-fa9e733bcf13",
           "distance": 283,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{closeCreateModal}",
           "humanLabel": "Скасувати",
-          "line": 995,
+          "line": 952,
           "permissionKeys": [],
           "score": 16
         }
@@ -6425,7 +6425,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 712,
+        "line": 669,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6460,13 +6460,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-341ec5c9f324",
+          "candidateId": "EPC-c74dd362211a",
           "distance": 331,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{createDocument}",
           "humanLabel": null,
-          "line": 998,
+          "line": 955,
           "permissionKeys": [],
           "score": 14
         }
@@ -6474,7 +6474,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 667,
+        "line": 624,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6507,13 +6507,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e2076d6cc94e",
+          "candidateId": "EPC-465107540ab5",
           "distance": 361,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setReserveItem(null)}",
           "humanLabel": "Скасувати",
-          "line": 1017,
+          "line": 974,
           "permissionKeys": [],
           "score": 18
         }
@@ -6521,7 +6521,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 656,
+        "line": 613,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6556,13 +6556,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-150b4f8dd29e",
+          "candidateId": "EPC-50ddfc5cc9d4",
           "distance": 396,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{saveReserveQty}",
           "humanLabel": "Зберегти",
-          "line": 1020,
+          "line": 977,
           "permissionKeys": [],
           "score": 14
         }
@@ -6570,7 +6570,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 624,
+        "line": 581,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6601,23 +6601,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-cd5006d308a7",
-          "distance": 143,
-          "evidenceType": "current_action",
-          "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-          "handler": "{resetFilters}",
-          "humanLabel": "Скинути",
-          "line": 1414,
-          "permissionKeys": [],
-          "score": 12
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1271,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6652,7 +6640,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 298,
+        "line": 255,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6687,21 +6675,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-71ca7cc0e8db",
-          "distance": 393,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00157",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-          "handler": "{moveSelectedSalesRight}",
-          "humanLabel": "Додати до підбірки",
-          "line": 1464,
-          "permissionKeys": [],
-          "score": 12
+          "handler": "set_selected_sale",
+          "humanLabel": "Без видимого тексту",
+          "line": 117,
+          "permissionKeys": [
+            "orders.supply_sales.sale.open"
+          ],
+          "reviewReason": "Opening the already-loaded sale composition from a row is independently guarded by sale.open.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1071,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6736,7 +6727,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6771,7 +6762,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6802,23 +6793,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-71ca7cc0e8db",
-          "distance": 393,
-          "evidenceType": "current_action",
-          "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-          "handler": "{moveSelectedSalesRight}",
-          "humanLabel": "Додати до підбірки",
-          "line": 1464,
-          "permissionKeys": [],
-          "score": 12
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1071,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6853,13 +6832,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-6a4d7368f4a0",
+          "candidateId": "EPC-7424196538a5",
           "distance": 0,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{() => setCreateModalOpen(true)}",
           "humanLabel": null,
-          "line": 784,
+          "line": 741,
           "permissionKeys": [
             "orders.supply_cart.document.assemble"
           ],
@@ -6869,7 +6848,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 784,
+        "line": 741,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6902,13 +6881,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-94d4dc78b520",
+          "candidateId": "EPC-fa9e733bcf13",
           "distance": 283,
           "evidenceType": "current_action",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
           "handler": "{closeCreateModal}",
           "humanLabel": "Скасувати",
-          "line": 995,
+          "line": 952,
           "permissionKeys": [],
           "score": 16
         }
@@ -6916,7 +6895,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 712,
+        "line": 669,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -6951,21 +6930,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d2afeef2200d",
-          "distance": 203,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00163",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-          "handler": "{createSalesDocument}",
-          "humanLabel": null,
-          "line": 1539,
-          "permissionKeys": [],
-          "score": 19
+          "handler": "create_sales_document",
+          "humanLabel": "Без видимого тексту",
+          "line": 117,
+          "permissionKeys": [
+            "orders.supply_cart.document.assemble"
+          ],
+          "reviewReason": "Sales and cart selections converge on the same TaxFree/SAD document-assembly capability; reference reads, control visibility, modal state, final submit, and backend façades share the existing permission.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1336,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7000,7 +6982,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1645,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7029,29 +7011,13 @@
       "dispositionReason": "The row action opens the same sale drawer through the same guarded handler as the row click.",
       "duplicateOf": "PE-00157",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "orders.supply_sales.sale.open"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-3b49c82e8123",
-          "distance": 1280,
-          "evidenceType": "current_action",
-          "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-          "handler": "{canOpenSale ? openSale : undefined}",
-          "humanLabel": null,
-          "line": 1440,
-          "permissionKeys": [
-            "orders.supply_sales.sale.open"
-          ],
-          "score": 8
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7086,7 +7052,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1645,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7115,29 +7081,13 @@
       "dispositionReason": "The reserve row action opens the editor for the same reservation capability whose final save is independently guarded.",
       "duplicateOf": "PE-00154",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "orders.supply_cart.item.edit_reservation"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-d9aad2f1af9f",
-          "distance": 1644,
-          "evidenceType": "current_action",
-          "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-          "handler": "{(event) => { event.stopPropagation() openReserveModal(item) }}",
-          "humanLabel": "Резерв",
-          "line": 1804,
-          "permissionKeys": [
-            "orders.supply_cart.item.edit_reservation"
-          ],
-          "score": 20
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 160,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7172,7 +7122,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1645,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -7207,7 +7157,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/basket-supply-ukraine-order/pages/BasketSupplyUkraineOrderPage.tsx",
-        "line": 1645,
+        "line": 117,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -9347,7 +9297,7 @@
         "file": "src/features/clients/components/ecommerce/EcommercePanel.tsx",
         "line": 97,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -9996,7 +9946,7 @@
         "file": "src/features/clients/components/perfect-client/PerfectClientPanel.tsx",
         "line": 301,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -10051,7 +10001,7 @@
         "file": "src/features/clients/components/perfect-client/PerfectClientPanel.tsx",
         "line": 152,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -10089,7 +10039,7 @@
         "file": "src/features/clients/components/perfect-client/PerfectClientPanel.tsx",
         "line": 383,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11310,7 +11260,7 @@
         "file": "src/features/clients/components/pricing/PricingPanel.tsx",
         "line": 237,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx",
+          "src/features/clients/components/ClientEditStepContent.tsx",
           "src/features/client-resources/pages/ClientResourcesPricingPanel.tsx"
         ]
       }
@@ -11361,7 +11311,7 @@
         "file": "src/features/clients/components/pricing/PricingPanel.tsx",
         "line": 592,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx",
+          "src/features/clients/components/ClientEditStepContent.tsx",
           "src/features/client-resources/pages/ClientResourcesPricingPanel.tsx"
         ]
       }
@@ -11417,7 +11367,7 @@
         "file": "src/features/clients/components/pricing/PricingPanel.tsx",
         "line": 69,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx",
+          "src/features/clients/components/ClientEditStepContent.tsx",
           "src/features/client-resources/pages/ClientResourcesPricingPanel.tsx"
         ]
       }
@@ -11722,7 +11672,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 103,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11774,7 +11724,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 117,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11810,7 +11760,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 49,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11863,7 +11813,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 49,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11899,7 +11849,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 49,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11935,7 +11885,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 180,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -11971,7 +11921,7 @@
         "file": "src/features/clients/components/recommendations/RecommendationsPanel.tsx",
         "line": 243,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12007,7 +11957,7 @@
         "file": "src/features/clients/components/sales/SalesPanel.tsx",
         "line": 126,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12043,7 +11993,7 @@
         "file": "src/features/clients/components/sales/SalesPanel.tsx",
         "line": 126,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12079,7 +12029,7 @@
         "file": "src/features/clients/components/sales/SalesPanel.tsx",
         "line": 126,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12132,7 +12082,7 @@
         "file": "src/features/clients/components/sales/SalesPanel.tsx",
         "line": 332,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12184,7 +12134,7 @@
         "file": "src/features/clients/components/sales/SalesPanel.tsx",
         "line": 470,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12236,7 +12186,7 @@
         "file": "src/features/clients/components/sales/SalesPanel.tsx",
         "line": 331,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12280,7 +12230,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 169,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12329,7 +12279,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12361,7 +12311,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12393,7 +12343,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12425,7 +12375,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12457,7 +12407,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12489,7 +12439,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12521,7 +12471,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12553,7 +12503,7 @@
         "file": "src/features/clients/components/structure/ClientCommercialStructureView.tsx",
         "line": 41,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditSections.tsx"
         ]
       }
     },
@@ -12634,7 +12584,7 @@
         "file": "src/features/clients/components/structure/ClientStructurePanel.tsx",
         "line": 227,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -12686,7 +12636,7 @@
         "file": "src/features/clients/components/structure/ClientStructurePanel.tsx",
         "line": 186,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -13273,7 +13223,7 @@
         "file": "src/features/clients/components/structure/SubClientsPanel.tsx",
         "line": 119,
         "alternatives": [
-          "src/features/clients/pages/ClientEditPage.tsx"
+          "src/features/clients/components/ClientEditStepContent.tsx"
         ]
       }
     },
@@ -13770,7 +13720,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/clients/edit/:netid/:step/:productNetId",
           "humanLabel": "/clients/edit/:netid/:step/:productNetId",
-          "line": 249,
+          "line": 88,
           "permissionKeys": [
             "counterparties.clients.page.view"
           ],
@@ -13780,7 +13730,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 249,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13817,7 +13767,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/clients/edit/:netid/:step",
           "humanLabel": "/clients/edit/:netid/:step",
-          "line": 249,
+          "line": 88,
           "permissionKeys": [
             "counterparties.clients.page.view"
           ],
@@ -13827,7 +13777,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 249,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13864,7 +13814,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/clients/edit/:netid",
           "humanLabel": "/clients/edit/:netid",
-          "line": 249,
+          "line": 88,
           "permissionKeys": [
             "counterparties.clients.page.view"
           ],
@@ -13874,7 +13824,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 249,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13911,7 +13861,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/suppliers/edit/:netid/:step/:productNetId",
           "humanLabel": "/suppliers/edit/:netid/:step/:productNetId",
-          "line": 249,
+          "line": 88,
           "permissionKeys": [
             "counterparties.suppliers.page.view"
           ],
@@ -13921,7 +13871,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 249,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -13958,7 +13908,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/suppliers/edit/:netid/:step",
           "humanLabel": "/suppliers/edit/:netid/:step",
-          "line": 249,
+          "line": 88,
           "permissionKeys": [
             "counterparties.suppliers.page.view"
           ],
@@ -13968,7 +13918,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 249,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14005,7 +13955,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "route:/suppliers/edit/:netid",
           "humanLabel": "/suppliers/edit/:netid",
-          "line": 249,
+          "line": 88,
           "permissionKeys": [
             "counterparties.suppliers.page.view"
           ],
@@ -14015,7 +13965,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 249,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14060,13 +14010,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-736b9c0e7ac9",
+          "candidateId": "EPC-588a2a1d5355",
           "distance": 192,
           "evidenceType": "current_action",
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "{handleSubmit}",
           "humanLabel": null,
-          "line": 1271,
+          "line": 1110,
           "permissionKeys": [
             "counterparties.clients.client.create",
             "counterparties.clients.client.edit",
@@ -14085,7 +14035,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1079,
+        "line": 918,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14127,7 +14077,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "set_client_type_role",
           "humanLabel": "Без видимого тексту",
-          "line": 696,
+          "line": 535,
           "permissionKeys": [
             "counterparties.clients.client_type.change"
           ],
@@ -14138,7 +14088,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 696,
+        "line": 535,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14174,7 +14124,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1248,
+        "line": 1087,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14210,7 +14160,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1331,
+        "line": 1170,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14242,23 +14192,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-d1b6cb190295",
-          "distance": 20,
-          "evidenceType": "current_action",
-          "file": "src/features/clients/pages/ClientEditPage.tsx",
-          "handler": "{() => onGoToStep(item.value)}",
-          "humanLabel": null,
-          "line": 1829,
-          "permissionKeys": [],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1849,
+        "line": 88,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14294,7 +14232,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1200,
+        "line": 1039,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -14336,7 +14274,7 @@
           "file": "src/features/clients/pages/ClientEditPage.tsx",
           "handler": "on_confirm",
           "humanLabel": "Без видимого тексту",
-          "line": 1340,
+          "line": 1179,
           "permissionKeys": [
             "counterparties.clients.client.delete"
           ],
@@ -14347,7 +14285,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/clients/pages/ClientEditPage.tsx",
-        "line": 1340,
+        "line": 1179,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22076,7 +22014,7 @@
           "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
           "handler": "route:/accounting/income-cashflows/new/client",
           "humanLabel": "/accounting/income-cashflows/new/client",
-          "line": 183,
+          "line": 39,
           "permissionKeys": [
             "accounting.income_cashflows.page.view"
           ],
@@ -22086,7 +22024,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
-        "line": 183,
+        "line": 39,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22270,7 +22208,7 @@
           "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
           "handler": "eur_uah",
           "humanLabel": "→ · EUR · UAH",
-          "line": 183,
+          "line": 39,
           "permissionKeys": [
             "accounting.income_cashflows.client_payment.create",
             "accounting.income_cashflows.counterparty_income.create",
@@ -22283,7 +22221,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
-        "line": 183,
+        "line": 39,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -22318,23 +22256,21 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-0d90b4a19185",
+          "candidateId": "EPC-60e25e04103d",
           "distance": 7,
           "evidenceType": "current_action",
           "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
           "handler": "{() => void handleCreateMovement()}",
           "humanLabel": "Створити статтю",
-          "line": 1443,
-          "permissionKeys": [
-            "accounting.cashflow_articles.article.create"
-          ],
+          "line": 365,
+          "permissionKeys": [],
           "score": 20
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/income-cashflows/pages/IncomeCashflowClientFormPage.tsx",
-        "line": 1450,
+        "line": 372,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35642,7 +35578,7 @@
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
           "handler": "route:/product-delivery-protocols/:id/product-income",
           "humanLabel": "/product-delivery-protocols/:id/product-income",
-          "line": 1488,
+          "line": 28,
           "permissionKeys": [
             "orders.product_delivery_protocols.page.view"
           ],
@@ -35652,7 +35588,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1488,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35687,21 +35623,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-f9be25508498",
-          "distance": 6,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00838",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => model.handleMoveRemnants(column)}",
-          "humanLabel": "Перемістити залишки",
-          "line": 1415,
-          "permissionKeys": [],
-          "score": 29
+          "handler": "model_handle_move_remnants_column",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.edit_placement"
+          ],
+          "reviewReason": "Moving remaining quantities only edits the placement draft and is owned by the single placement-edit capability.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1421,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35736,7 +35675,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1435,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35771,21 +35710,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e1ad8721714f",
-          "distance": 6,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00840",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => canOpen && model.handleOpenPlacements(gridRow, key, row)}",
-          "humanLabel": null,
-          "line": 1457,
-          "permissionKeys": [],
-          "score": 45
+          "handler": "can_open_model_handle_open_placements_grid_row_key_row",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.edit_placement"
+          ],
+          "reviewReason": "The placement drawer and its final row mutation share one independently guarded placement-edit boundary.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1463,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35816,23 +35758,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-a5405be2a822",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{model.reloadFromServer}",
-          "humanLabel": "Скасувати",
-          "line": 1978,
-          "permissionKeys": [],
-          "score": 21
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1978,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35867,21 +35797,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d4eaa2c57f1c",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00842",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{model.handleSave}",
-          "humanLabel": "Зберегти",
-          "line": 1983,
-          "permissionKeys": [],
-          "score": 15
+          "handler": "model_handle_save",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.edit_placement"
+          ],
+          "reviewReason": "Saving the packing-list placement draft rechecks placement.edit and uses the protected placement facade.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1987,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35922,7 +35855,7 @@
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
           "handler": "void_model_handle_download_pz_document",
           "humanLabel": "Без видимого тексту",
-          "line": 1488,
+          "line": 28,
           "permissionKeys": [
             "orders.delivery_protocol.product_income.download_document"
           ],
@@ -35933,7 +35866,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1488,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -35968,21 +35901,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9e1462c2763b",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00844",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => void model.handleAllReadyToPlace()}",
-          "humanLabel": "Всі готові до розміщення",
-          "line": 1862,
-          "permissionKeys": [],
-          "score": 19
+          "handler": "void_model_handle_all_ready_to_place",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.update_readiness"
+          ],
+          "reviewReason": "Marking every item ready is a distinct server mutation with an independent readiness permission.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1866,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36017,21 +35953,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a27b61019676",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00845",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => model.setColumnModalOpen(true)}",
-          "humanLabel": "Додати",
-          "line": 1872,
-          "permissionKeys": [],
-          "score": 27
+          "handler": "model_set_column_modal_open_true",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.edit_placement"
+          ],
+          "reviewReason": "Opening and submitting the add-column modal are two steps of the same placement-edit capability, not separate permissions.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1876,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36066,21 +36005,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-633070f24f58",
-          "distance": 5,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00846",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => void model.handleProductIncome()}",
-          "humanLabel": "Оприходувати",
-          "line": 1882,
-          "permissionKeys": [],
-          "score": 24
+          "handler": "void_model_handle_product_income",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.capitalize"
+          ],
+          "reviewReason": "Product capitalization has an independent UI guard, final handler recheck, and dedicated server policy.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1887,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36111,23 +36053,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-28a8d7c9cf98",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => model.setConfirmCarryOut(true)}",
-          "humanLabel": "Провести",
-          "line": 1893,
-          "permissionKeys": [],
-          "score": 27
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 1897,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36162,7 +36092,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 2065,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36197,21 +36127,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d8666d8ce0ce",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00849",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{model.confirmRemoveColumn}",
-          "humanLabel": "Видалити",
-          "line": 2073,
-          "permissionKeys": [],
-          "score": 24
+          "handler": "model_confirm_remove_column",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.edit_placement"
+          ],
+          "reviewReason": "Final column removal mutates the packing-list placement through the same placement-edit boundary.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 2077,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36242,23 +36175,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-c9b6f5ae9acb",
-          "distance": 5,
-          "evidenceType": "current_action",
-          "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => model.setConfirmCarryOut(false)}",
-          "humanLabel": "Скасувати",
-          "line": 2094,
-          "permissionKeys": [],
-          "score": 28
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 2089,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36293,21 +36214,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-b2c821933adb",
-          "distance": 3,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-00851",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{() => void model.handleCarryOut()}",
-          "humanLabel": "Провести",
-          "line": 2097,
-          "permissionKeys": [],
-          "score": 19
+          "handler": "void_model_handle_carry_out",
+          "humanLabel": "Без видимого тексту",
+          "line": 28,
+          "permissionKeys": [
+            "orders.delivery_protocol.product_income.post"
+          ],
+          "reviewReason": "Posting is distinct from capitalization and is guarded by its own UI, handler, and server policy.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 2100,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36332,29 +36256,17 @@
       "proposedPermission": "orders.orders_ukraine_all_edit_item_product_income.model_cancel_discard_changes.command_delete",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "technical_ui",
-      "dispositionReason": "current_source_confirms_local_cancel_or_refresh_control",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-ad555f3c5668",
-          "distance": 7,
-          "evidenceType": "current_action",
-          "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{model.cancelDiscardChanges}",
-          "humanLabel": "Залишитися",
-          "line": 2119,
-          "permissionKeys": [],
-          "score": 25
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 2112,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -36385,23 +36297,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-d8f88bfca739",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-          "handler": "{model.confirmDiscardChanges}",
-          "humanLabel": "Продовжити без збереження",
-          "line": 2122,
-          "permissionKeys": [],
-          "score": 26
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/product-delivery-protocols/pages/ProductDeliveryProtocolIncomePage.tsx",
-        "line": 2122,
+        "line": 28,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43166,7 +43066,7 @@
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "route:/products",
           "humanLabel": "/products",
-          "line": 169,
+          "line": 63,
           "permissionKeys": [
             "products.assortment.page.view"
           ],
@@ -43176,7 +43076,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43207,7 +43107,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43238,23 +43138,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d45e3d7e59c6",
-          "distance": 139,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01017",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{onOpenInformationalData}",
-          "humanLabel": "Контроль складських даних",
-          "line": 968,
+          "handler": "on_open_informational_data",
+          "humanLabel": "Без видимого тексту",
+          "line": 723,
           "permissionKeys": [
             "products.assortment.movement.open"
           ],
-          "score": 21
+          "reviewReason": "Warehouse-data control is a movement read and now mounts and loads through the existing movement.open boundary.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 829,
+        "line": 723,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43285,7 +43186,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 586,
+        "line": 480,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43316,7 +43217,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 828,
+        "line": 722,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43343,23 +43244,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-383fc23e171a",
-          "distance": 485,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onSelect(product)}",
-          "humanLabel": null,
-          "line": 1105,
-          "permissionKeys": [],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 620,
+        "line": 514,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43390,7 +43279,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43417,23 +43306,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-383fc23e171a",
-          "distance": 485,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onSelect(product)}",
-          "humanLabel": null,
-          "line": 1105,
-          "permissionKeys": [],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 620,
+        "line": 514,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43454,29 +43331,17 @@
       "proposedPermission": "products.products.on_select_product.button_click",
       "securityLevel": "low",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "duplicate_occurrence",
-      "dispositionReason": "same_normalized_action_as:PE-01020",
-      "duplicateOf": "PE-01020",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
+      "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-383fc23e171a",
-          "distance": 485,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onSelect(product)}",
-          "humanLabel": null,
-          "line": 1105,
-          "permissionKeys": [],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 620,
+        "line": 514,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43507,7 +43372,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 881,
+        "line": 775,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43534,23 +43399,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-f785bd49d5c9",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => mainImage?.ImageUrl ? setPreviewImageUrl(mainImage.ImageUrl || null) : onOpenPanel('images')}",
-          "humanLabel": null,
-          "line": 1210,
-          "permissionKeys": [],
-          "score": 52
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1214,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43581,7 +43434,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1235,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43612,23 +43465,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-fd8b82617df1",
-          "distance": 7,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01027",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('analytics')}",
-          "humanLabel": "AI-аналітика товару",
-          "line": 1371,
+          "handler": "on_open_panel_analytics",
+          "humanLabel": "Без видимого тексту",
+          "line": 63,
           "permissionKeys": [
             "products.assortment_analytics.page.view"
           ],
-          "score": 18
+          "reviewReason": "The inline analytics opener reuses the same existing analytics page right and protected controller as the detail toolbar.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1378,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43659,23 +43513,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-90fb02551d02",
+          "candidateId": "review:PE-01028",
           "distance": 0,
-          "evidenceType": "current_action",
+          "evidenceType": "review_override",
           "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('storage-history')}",
-          "humanLabel": "Історія місця зберігання",
-          "line": 1394,
+          "handler": "on_open_panel_storage_history",
+          "humanLabel": "Без видимого тексту",
+          "line": 63,
           "permissionKeys": [
             "products.assortment.storage_history.open"
           ],
-          "score": 23
+          "reviewReason": "The inline history opener uses the same storage-history read boundary and dedicated façade.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1394,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43702,23 +43557,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-57e194b2d78c",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('specification')}",
-          "humanLabel": "Специфікація",
-          "line": 1396,
-          "permissionKeys": [],
-          "score": 22
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1396,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43739,29 +43582,17 @@
       "proposedPermission": "products.products.on_open_panel_images.modal_open",
       "securityLevel": "low",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "duplicate_occurrence",
-      "dispositionReason": "same_normalized_action_as:PE-01025",
-      "duplicateOf": "PE-01025",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
+      "duplicateOf": null,
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-f785bd49d5c9",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => mainImage?.ImageUrl ? setPreviewImageUrl(mainImage.ImageUrl || null) : onOpenPanel('images')}",
-          "humanLabel": null,
-          "line": 1210,
-          "permissionKeys": [],
-          "score": 15
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1214,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43782,33 +43613,17 @@
       "proposedPermission": "products.products.on_open_panel_remains.modal_open",
       "securityLevel": "low",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.consignment_balances.open",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.consignment_balances.open"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-840d1bf8fbc8",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('remains')}",
-          "humanLabel": "Залишки по партіям",
-          "line": 1399,
-          "permissionKeys": [
-            "products.assortment.consignment_balances.open"
-          ],
-          "score": 16
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1399,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43829,33 +43644,17 @@
       "proposedPermission": "products.products.on_open_panel_edit.modal_open",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.product.edit",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.product.edit"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-24f4f9de05fa",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('edit')}",
-          "humanLabel": "Редагувати",
-          "line": 1384,
-          "permissionKeys": [
-            "products.assortment.product.edit"
-          ],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1384,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43876,33 +43675,17 @@
       "proposedPermission": "products.products.on_open_panel_movement.modal_open",
       "securityLevel": "low",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.movement.open",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.movement.open"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-c0aa4e04dc58",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('movement')}",
-          "humanLabel": "Рух товару",
-          "line": 1402,
-          "permissionKeys": [
-            "products.assortment.movement.open"
-          ],
-          "score": 17
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1402,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43923,33 +43706,17 @@
       "proposedPermission": "products.products.on_open_panel_writeoff.modal_open",
       "securityLevel": "low",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.write_off_rules.open",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.write_off_rules.open"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-9c02a55b79d6",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => onOpenPanel('writeoff')}",
-          "humanLabel": "Правила списання",
-          "line": 1405,
-          "permissionKeys": [
-            "products.assortment.write_off_rules.open"
-          ],
-          "score": 17
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1405,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -43976,23 +43743,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-43af4d52ac31",
-          "distance": 5,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => setActiveTab(tab.value)}",
-          "humanLabel": null,
-          "line": 1478,
-          "permissionKeys": [],
-          "score": 20
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1483,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44023,7 +43778,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44054,7 +43809,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44075,33 +43830,17 @@
       "proposedPermission": "products.products.save_original_number.command_submit",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.product.edit",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.product.edit"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-b6359b61aaa1",
-          "distance": 169,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{saveOriginalNumber}",
-          "humanLabel": null,
-          "line": 1817,
-          "permissionKeys": [
-            "products.assortment.product.edit"
-          ],
-          "score": 18
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1648,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44126,29 +43865,13 @@
       "dispositionReason": "local_filter_or_form_state_only",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.product.edit"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-a21b308cae0a",
-          "distance": 234,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{resetForm}",
-          "humanLabel": "Скинути",
-          "line": 1827,
-          "permissionKeys": [
-            "products.assortment.product.edit"
-          ],
-          "score": 9
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1593,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44175,23 +43898,11 @@
       "businessActionId": null,
       "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-c216bc8cd098",
-          "distance": 263,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{selectOriginalNumber}",
-          "humanLabel": null,
-          "line": 1849,
-          "permissionKeys": [],
-          "score": 20
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1586,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44222,7 +43933,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44259,7 +43970,7 @@
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "row_if_row_product_net_uid_on_select_product_row_product",
           "humanLabel": "Без видимого тексту",
-          "line": 169,
+          "line": 63,
           "permissionKeys": [
             "products.assortment.page.view"
           ],
@@ -44270,7 +43981,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44291,33 +44002,17 @@
       "proposedPermission": "products.products.set_product_upload_opened_true.command_submit",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.document.upload",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.document.upload"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-c191dc32e69b",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => setProductUploadOpened(true)}",
-          "humanLabel": "Товари",
-          "line": 1896,
-          "permissionKeys": [
-            "products.assortment.document.upload"
-          ],
-          "score": 26
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1896,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44338,33 +44033,17 @@
       "proposedPermission": "products.products.set_upload_type_analogues.command_submit",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.document.upload",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.document.upload"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-d3bcd91d476d",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => setUploadType('analogues')}",
-          "humanLabel": "Аналоги",
-          "line": 1899,
-          "permissionKeys": [
-            "products.assortment.document.upload"
-          ],
-          "score": 22
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1899,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44385,33 +44064,17 @@
       "proposedPermission": "products.products.set_upload_type_components.command_submit",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.document.upload",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.document.upload"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-fe920e65b17e",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => setUploadType('components')}",
-          "humanLabel": "Комплектуючі",
-          "line": 1902,
-          "permissionKeys": [
-            "products.assortment.document.upload"
-          ],
-          "score": 23
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1902,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44432,33 +44095,17 @@
       "proposedPermission": "products.products.set_upload_type_original_numbers.command_submit",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.document.upload",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.document.upload"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-cac46dc494e3",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => setUploadType('originalNumbers')}",
-          "humanLabel": "Оригінальні номери",
-          "line": 1905,
-          "permissionKeys": [
-            "products.assortment.document.upload"
-          ],
-          "score": 28
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1905,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44479,33 +44126,17 @@
       "proposedPermission": "products.products.set_storage_upload_opened_true.command_submit",
       "securityLevel": "high",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.document.upload",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.document.upload"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-6a297b8925c0",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{() => setStorageUploadOpened(true)}",
-          "humanLabel": null,
-          "line": 1908,
-          "permissionKeys": [
-            "products.assortment.document.upload"
-          ],
-          "score": 26
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1908,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44542,7 +44173,7 @@
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "void_upload_file",
           "humanLabel": "Без видимого тексту",
-          "line": 169,
+          "line": 63,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44553,7 +44184,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44584,7 +44215,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1977,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44615,7 +44246,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44646,7 +44277,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44677,7 +44308,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44708,7 +44339,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1977,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44745,7 +44376,7 @@
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "void_submit_upload",
           "humanLabel": "Без видимого тексту",
-          "line": 169,
+          "line": 63,
           "permissionKeys": [
             "products.assortment.document.upload"
           ],
@@ -44756,7 +44387,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44777,33 +44408,17 @@
       "proposedPermission": "products.products.open_modal.modal_open",
       "securityLevel": "low",
       "rawStatus": "Candidate existing key in component; binding review required",
-      "disposition": "covered_existing",
-      "dispositionReason": "existing_page_permission:products.assortment.document.upload",
+      "disposition": "needs_human_review",
+      "dispositionReason": "raw_audit_claims_existing_binding_but_does_not_name_the_key",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "products.assortment.document.upload"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-94bfc265ed04",
-          "distance": 11,
-          "evidenceType": "current_action",
-          "file": "src/features/products/pages/ProductsPage.tsx",
-          "handler": "{openModal}",
-          "humanLabel": null,
-          "line": 1984,
-          "permissionKeys": [
-            "products.assortment.document.upload"
-          ],
-          "score": 9
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1973,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44834,7 +44449,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 1977,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44865,7 +44480,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44896,7 +44511,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 212,
+        "line": 106,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -44933,7 +44548,7 @@
           "file": "src/features/products/pages/ProductsPage.tsx",
           "handler": "void_export_rows",
           "humanLabel": "Без видимого тексту",
-          "line": 169,
+          "line": 63,
           "permissionKeys": [
             "products.assortment.movement.export"
           ],
@@ -44944,7 +44559,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/products/pages/ProductsPage.tsx",
-        "line": 169,
+        "line": 63,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -45131,9 +44746,9 @@
         "line": 493,
         "alternatives": [
           "src/features/reports/pages/ReportHistoryPage.tsx",
+          "src/features/basket-supply-ukraine-order/components/BasketSalesWorkflowTab.tsx",
           "src/features/incomplete-sales-online-shop/pages/IncompleteSalesOnlineShopPage.tsx",
-          "src/features/resales/pages/ResalesListPage.tsx",
-          "src/features/sales-charts/components/ManagerSalesByTopNXView.tsx"
+          "src/features/resales/pages/ResalesListPage.tsx"
         ]
       }
     },
@@ -68763,7 +68378,7 @@
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
           "handler": "route:/tax-free/all",
           "humanLabel": "/tax-free/all",
-          "line": 592,
+          "line": 508,
           "permissionKeys": [
             "warehouse_accounting.tax_free_documents.page.view"
           ],
@@ -68773,7 +68388,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 592,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68802,13 +68417,13 @@
       "classificationSource": "automatic",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-e102e22adb42",
+          "candidateId": "EPC-e4b304a79009",
           "distance": 293,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
           "handler": "{resetFilters}",
           "humanLabel": "Скинути",
-          "line": 702,
+          "line": 618,
           "permissionKeys": [],
           "score": 12
         }
@@ -68816,7 +68431,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 409,
+        "line": 325,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68847,13 +68462,13 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-d9d54e320d47",
+          "candidateId": "EPC-b732caddf2ef",
           "distance": 140,
           "evidenceType": "current_action",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
           "handler": "{canOpenDetails ? (row) => void openDocument(row.document) : undefined}",
           "humanLabel": null,
-          "line": 732,
+          "line": 648,
           "permissionKeys": [
             "warehouse_accounting.tax_free_documents.document.open_details"
           ],
@@ -68863,7 +68478,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 592,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68894,7 +68509,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 254,
+        "line": 170,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68919,29 +68534,13 @@
       "dispositionReason": "local_form_selection_only",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.accounting.create_income"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-9ca285453551",
-          "distance": 11,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onSelect('income')}",
-          "humanLabel": "Прибутковий касовий ордер",
-          "line": 842,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.accounting.create_income"
-          ],
-          "score": 12
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 853,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -68966,29 +68565,13 @@
       "dispositionReason": "local_form_selection_only",
       "duplicateOf": null,
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.accounting.create_outcome"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "automatic",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-e33042f8109f",
-          "distance": 11,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onSelect('outcome')}",
-          "humanLabel": "Видатковий касовий ордер",
-          "line": 857,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.accounting.create_outcome"
-          ],
-          "score": 13
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 868,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69013,29 +68596,13 @@
       "dispositionReason": "The explicit details action opens the same protected document drawer as row activation.",
       "duplicateOf": "PE-01615",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.document.open_details"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-30d2a351d40c",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onOpenCarrier(row.document)}",
-          "humanLabel": "Переглянути перевізника",
-          "line": 977,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.document.open_details"
-          ],
-          "score": 22
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 977,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69060,31 +68627,13 @@
       "dispositionReason": "This status trigger opens the same independently guarded status workflow as the canonical status action.",
       "duplicateOf": "PE-01629",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.document.open_details",
-        "warehouse_accounting.tax_free_documents.status.change"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-e3ee22d19644",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onOpenStatus(row.document)}",
-          "humanLabel": "Панель статусів",
-          "line": 1004,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.document.open_details",
-            "warehouse_accounting.tax_free_documents.status.change"
-          ],
-          "score": 21
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 1008,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69116,21 +68665,25 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-a3234264d77d",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01621",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onOpenAccounting(row.document)}",
-          "humanLabel": null,
-          "line": 1023,
-          "permissionKeys": [],
-          "score": 25
+          "handler": "on_open_accounting_row_document",
+          "humanLabel": "Без видимого тексту",
+          "line": 508,
+          "permissionKeys": [
+            "warehouse_accounting.tax_free_documents.accounting.create_income",
+            "warehouse_accounting.tax_free_documents.accounting.create_outcome"
+          ],
+          "reviewReason": "The accounting action is visible only when at least one exact order right exists, and the chooser exposes only the assigned income/outcome capability.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 1027,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69155,29 +68708,13 @@
       "dispositionReason": "This print trigger reaches the same final permission-rechecked print handler as the canonical print action.",
       "duplicateOf": "PE-01631",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.document.print"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-349ce629a244",
-          "distance": 4,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onOpenPreview(row.document)}",
-          "humanLabel": "Попередній перегляд друку",
-          "line": 1045,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.document.print"
-          ],
-          "score": 22
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 1049,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69208,21 +68745,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-7858f95ca753",
-          "distance": 4,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01623",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onOpenDownload(row.document)}",
-          "humanLabel": "Завантажити документи",
-          "line": 1064,
-          "permissionKeys": [],
-          "score": 23
+          "handler": "on_open_download_row_document",
+          "humanLabel": "Без видимого тексту",
+          "line": 508,
+          "permissionKeys": [
+            "warehouse_accounting.tax_free_documents.document.export"
+          ],
+          "reviewReason": "Document download is independently guarded and calls the export-scoped server façade.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 1068,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69247,29 +68787,13 @@
       "dispositionReason": "This details trigger reuses the same protected document hydration and drawer capability.",
       "duplicateOf": "PE-01615",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.document.open_details"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-9cfa2166ea2c",
-          "distance": 0,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onOpenView(row.document)}",
-          "humanLabel": "Деталі",
-          "line": 1079,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.document.open_details"
-          ],
-          "score": 19
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 1079,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69300,7 +68824,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 761,
+        "line": 677,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69325,31 +68849,13 @@
       "dispositionReason": "The drawer print control invokes the same permission-rechecked print boundary as the registry print action.",
       "duplicateOf": "PE-01631",
       "businessActionId": null,
-      "canonicalPermissionKeys": [
-        "warehouse_accounting.tax_free_documents.document.edit",
-        "warehouse_accounting.tax_free_documents.document.print"
-      ],
+      "canonicalPermissionKeys": [],
       "classificationSource": "manual_override",
-      "bindingEvidence": [
-        {
-          "candidateId": "EPC-3f7bd57d06e7",
-          "distance": 479,
-          "evidenceType": "current_action",
-          "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onPreview(document)}",
-          "humanLabel": "Друк",
-          "line": 1241,
-          "permissionKeys": [
-            "warehouse_accounting.tax_free_documents.document.edit",
-            "warehouse_accounting.tax_free_documents.document.print"
-          ],
-          "score": 15
-        }
-      ],
+      "bindingEvidence": [],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 762,
+        "line": 678,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69380,7 +68886,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 592,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69411,21 +68917,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-63d1fa1b5a34",
-          "distance": 874,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01628",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{(event) => { event.preventDefault() handleSave() }}",
-          "humanLabel": null,
-          "line": 1466,
-          "permissionKeys": [],
-          "score": 24
+          "handler": "event_event_prevent_default_handle_save",
+          "humanLabel": "Без видимого тексту",
+          "line": 508,
+          "permissionKeys": [
+            "warehouse_accounting.tax_free_documents.document.edit"
+          ],
+          "reviewReason": "Saving document fields rechecks the edit right and calls the dedicated edit façade; it cannot mutate status.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 592,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69456,21 +68965,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-63d1fa1b5a34",
-          "distance": 874,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01629",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{(event) => { event.preventDefault() handleSave() }}",
-          "humanLabel": null,
-          "line": 1466,
-          "permissionKeys": [],
-          "score": 24
+          "handler": "event_event_prevent_default_handle_save",
+          "humanLabel": "Без видимого тексту",
+          "line": 508,
+          "permissionKeys": [
+            "warehouse_accounting.tax_free_documents.status.change"
+          ],
+          "reviewReason": "Saving status is a separate business mutation with its own permission and server façade, not a duplicate of document editing.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 592,
+        "line": 508,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69501,7 +69013,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 761,
+        "line": 677,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69532,21 +69044,24 @@
       "classificationSource": "manual_override",
       "bindingEvidence": [
         {
-          "candidateId": "EPC-9eaba36bef2f",
-          "distance": 1201,
-          "evidenceType": "current_action",
+          "candidateId": "review:PE-01631",
+          "distance": 0,
+          "evidenceType": "review_override",
           "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-          "handler": "{() => onPrint(document)}",
-          "humanLabel": "Друк",
-          "line": 1679,
-          "permissionKeys": [],
-          "score": 13
+          "handler": "on_print_document",
+          "humanLabel": "Без видимого тексту",
+          "line": 394,
+          "permissionKeys": [
+            "warehouse_accounting.tax_free_documents.document.print"
+          ],
+          "reviewReason": "Final print is independently permission-rechecked before invoking the Tax Free printer workflow.",
+          "score": 0
         }
       ],
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 478,
+        "line": 394,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -69577,7 +69092,7 @@
       "source": {
         "status": "resolved",
         "file": "src/features/tax-free-documents/pages/TaxFreeDocumentsPage.tsx",
-        "line": 702,
+        "line": 618,
         "alternatives": [
           "src/app/routes/lazyConsolePages.tsx"
         ]
@@ -83527,11 +83042,25 @@
     "PE-00359",
     "PE-00360",
     "PE-00695",
+    "PE-00852",
     "PE-00888",
     "PE-00996",
+    "PE-01023",
+    "PE-01030",
+    "PE-01031",
+    "PE-01032",
+    "PE-01033",
+    "PE-01034",
     "PE-01036",
     "PE-01037",
+    "PE-01038",
     "PE-01041",
+    "PE-01043",
+    "PE-01044",
+    "PE-01045",
+    "PE-01046",
+    "PE-01047",
+    "PE-01055",
     "PE-01081",
     "PE-01247",
     "PE-01494",
