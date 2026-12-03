@@ -120,12 +120,26 @@ export type EcommerceImageSearchRealtimeNotification = {
 }
 
 type RealtimeListener<TPayload> = (payload: TPayload) => void
+type SubscriberCountListener = (eventName: RealtimeEventName, count: number) => void
 
 class RealtimeEventBus {
   private readonly listeners = new Map<RealtimeEventName, Set<RealtimeListener<unknown>>>()
+  private readonly subscriberCountListeners = new Set<SubscriberCountListener>()
 
   emit<TEvent extends RealtimeEventName>(eventName: TEvent, payload: RealtimeEventPayloads[TEvent]): void {
     this.listeners.get(eventName)?.forEach((listener) => listener(payload))
+  }
+
+  getSubscriberCount(eventName: RealtimeEventName): number {
+    return this.listeners.get(eventName)?.size ?? 0
+  }
+
+  onSubscriberCountChange(listener: SubscriberCountListener): () => void {
+    this.subscriberCountListeners.add(listener)
+
+    return () => {
+      this.subscriberCountListeners.delete(listener)
+    }
   }
 
   subscribe<TEvent extends RealtimeEventName>(
@@ -133,16 +147,29 @@ class RealtimeEventBus {
     listener: RealtimeListener<RealtimeEventPayloads[TEvent]>,
   ): () => void {
     const listeners = this.listeners.get(eventName) ?? new Set<RealtimeListener<unknown>>()
+    const sizeBefore = listeners.size
     listeners.add(listener as RealtimeListener<unknown>)
     this.listeners.set(eventName, listeners)
 
+    if (listeners.size !== sizeBefore) {
+      this.notifySubscriberCountChange(eventName, listeners.size)
+    }
+
     return () => {
-      listeners.delete(listener as RealtimeListener<unknown>)
+      if (!listeners.delete(listener as RealtimeListener<unknown>)) {
+        return
+      }
 
       if (listeners.size === 0) {
         this.listeners.delete(eventName)
       }
+
+      this.notifySubscriberCountChange(eventName, listeners.size)
     }
+  }
+
+  private notifySubscriberCountChange(eventName: RealtimeEventName, count: number): void {
+    this.subscriberCountListeners.forEach((listener) => listener(eventName, count))
   }
 }
 

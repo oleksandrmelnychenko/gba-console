@@ -26,6 +26,7 @@ import { applyDataSyncNotification } from './dataSyncProgressStore'
 import { DATA_SYNC_ERROR_NOTIFICATION_ID, getDataSyncToastAction } from './dataSyncNotificationToast'
 import { reconcileDataSyncProgressWithServer, useDataSyncProgressWatchdog } from './dataSyncStatusReconciler'
 import { manageConnections } from './hubConnectionManager'
+import { manageLazyHubs } from './lazyHubManager'
 import { createEcommerceOrderNotification } from '../notification-center/ecommerceOrderNotification'
 import { createEcommerceInterestNotification } from '../notification-center/ecommerceInterestNotification'
 import { createEcommerceImageSearchNotification } from '../notification-center/ecommerceImageSearchNotification'
@@ -67,9 +68,6 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
     const connections = [
       createProductReservationConnection(userKey, t),
       createSupplyOrdersConnection(t),
-      createExchangeRatesConnection(),
-      createResaleConnection(),
-      createSalesCockpitConnection(),
       dataSyncConnection,
     ]
     const stopManagedConnections = manageConnections(connections, () => disposed, (connection) => {
@@ -77,6 +75,28 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
         void reconcileDataSyncProgressWithServer()
       }
     })
+    const stopLazyHubs = manageLazyHubs(
+      [
+        {
+          events: [
+            realtimeEvents.exchangeRateUpdated,
+            realtimeEvents.crossExchangeRateUpdated,
+            realtimeEvents.govExchangeRateUpdated,
+            realtimeEvents.govCrossExchangeRateUpdated,
+          ],
+          createConnection: createExchangeRatesConnection,
+        },
+        {
+          events: [realtimeEvents.resaleAvailabilitiesUpdated],
+          createConnection: createResaleConnection,
+        },
+        {
+          events: [realtimeEvents.salesCockpitTasksChanged],
+          createConnection: createSalesCockpitConnection,
+        },
+      ],
+      () => disposed,
+    )
 
     if (canViewDataSyncErrors) {
       void reconcileDataSyncProgressWithServer()
@@ -84,6 +104,7 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
 
     return () => {
       disposed = true
+      stopLazyHubs()
       stopManagedConnections()
     }
   }, [canViewDataSyncErrors, isAuthenticated, isLoading, t, userKey])
