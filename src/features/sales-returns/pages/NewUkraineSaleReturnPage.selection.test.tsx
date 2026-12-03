@@ -121,3 +121,30 @@ it('reviews compatible invoices and sends the selected client, item identities, 
     })],
   ]))
 })
+
+it('shows the dedicated sortable Дата column in the general returns table', async () => {
+  api.mockImplementation(async (path) => {
+    if (path === '/sales/returns/all/filtered') {
+      return [
+        {
+          Id: 10,
+          NetUid: 'return-10',
+          Number: 'ПВ-00010',
+          FromDate: '2026-10-27T11:23:36Z',
+          TotalAmountLocal: 250,
+          Client: { NetUid: 'client-1', FullName: 'ТОВ Тест' },
+          ClientAgreement: { Agreement: { Name: 'Основний договір', Organization: { Name: 'ТОВ АМГ КОНКОРД' } } },
+          Storage: storage,
+          SaleReturnItems: [],
+        },
+      ]
+    }
+    return []
+  })
+  render(<MemoryRouter><MantineProvider><I18nProvider><NewUkraineSaleReturnPage /></I18nProvider></MantineProvider></MemoryRouter>)
+  expect(await screen.findByText('ПВ-00010')).toBeTruthy()
+  const table = screen.getByText('ПВ-00010').closest('table')!
+  expect(Array.from(table.querySelectorAll('thead th')).some((th) => th.textContent?.includes('Дата'))).toBe(true)
+  const row = screen.getByText('ПВ-00010').closest('tr')!
+  expect(row.textContent).toContain('27.10.2026')
+})

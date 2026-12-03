@@ -170,6 +170,7 @@ export type SalesReturnDocument = {
 export type SalesReturnBatch = {
   AccountingGrossPrice?: number
   Currency?: string
+  CustomsDeclarationDate?: Date | string
   GrossPrice?: number
   IncomeInvoiceDate?: Date | string
   IncomeInvoiceNumber?: string

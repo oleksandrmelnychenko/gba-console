@@ -246,7 +246,7 @@ describe('product movement drawer audit regressions', () => {
 
   it('uses the saved widths and pinned order when the movement drawer is reopened', async () => {
     writeDataTableLayout('product-movement', {
-      version: 'product-movement-2',
+      version: 'product-movement-3',
       columnPinning: { left: ['incomeNumber', 'number'], right: ['document'] },
       columnSizing: { incomeNumber: 210, number: 180 },
       columnVisibility: { sourceDocumentVat: false },

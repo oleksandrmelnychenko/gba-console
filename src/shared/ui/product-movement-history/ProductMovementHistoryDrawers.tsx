@@ -512,7 +512,7 @@ function ProductMovementPanel({
             )
           }
           isLoading={isLoading}
-          layoutVersion="product-movement-history-shared-1"
+          layoutVersion="product-movement-history-shared-2"
           loadingText={t('Завантаження руху товару')}
           maxHeight="calc(100vh - 390px)"
           minWidth={1640}

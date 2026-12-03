@@ -594,3 +594,18 @@ it.each(['Прихід', 'Розхід'] as const)('keeps unconfirmed batch visi
   const warning = await screen.findByText('Партію не підтверджено')
   expect(warning.closest('[role="alert"]')?.textContent).toContain('ВО-00041')
 })
+
+it('renders Дата МД column from CustomsDeclarationDate in Прихід', async () => {
+  getProductIncomeMovementsMock.mockResolvedValueOnce([{
+    ...incomeMovement,
+    IncomeToStorageNumber: 'К0000000433',
+    IncomeToStorageDate: '2026-11-03T11:23:36Z',
+    CustomsDeclarationDate: '2026-10-27T11:23:36Z',
+  }])
+  await openIncomeTab()
+  await screen.findByText('К0000000433')
+  const table = screen.getByText('К0000000433').closest('table')!
+  expect(Array.from(table.querySelectorAll('thead th')).some((th) => th.textContent?.includes('Дата МД'))).toBe(true)
+  const row = screen.getByText('К0000000433').closest('tr')!
+  expect(row.textContent).toContain('27.10.2026')
+})

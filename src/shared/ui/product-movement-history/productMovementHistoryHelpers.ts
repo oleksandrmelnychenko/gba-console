@@ -65,6 +65,7 @@ export type ProductIncomeMovement = Omit<EntityFields, 'Id' | 'NetUid'> &
     AccountingEurUnitPrice?: number
     AccountingGrossPrice?: number
     Currency?: string
+    CustomsDeclarationDate?: Date | string
     ExchangeRate?: number
     FromInvoiceDate?: Date | string
     FromInvoiceNumber?: string | number

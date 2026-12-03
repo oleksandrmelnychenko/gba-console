@@ -396,8 +396,8 @@ export function NewUkraineSaleReturnPage() {
             getRowId={(saleReturn, index) => saleReturn.NetUid || String(saleReturn.Id || index)}
             height="100%"
             isLoading={isLoading}
-            layoutVersion="sales-return-new-returns-2"
-            minWidth={1260}
+            layoutVersion="sales-return-new-returns-3"
+            minWidth={1360}
             showLayoutControls
             tableId="sales-return-new-returns"
             toolbarPortalTarget={tableToolbarSlot}
@@ -473,6 +473,18 @@ function useReturnColumns({
         cell: (saleReturn) => <ReturnDocumentCell saleReturn={saleReturn} />,
         width: 170,
         minWidth: 150,
+      },
+      {
+        id: 'date',
+        header: t('Дата'),
+        accessor: (saleReturn) => saleReturn.FromDate ?? '',
+        cell: (saleReturn) => (
+          <span className="new-sale-return-muted-line is-mono" title={formatDateTime(saleReturn.FromDate)}>
+            {formatDateTime(saleReturn.FromDate)}
+          </span>
+        ),
+        width: 150,
+        minWidth: 135,
       },
       {
         id: 'client',
@@ -579,7 +591,6 @@ function ReturnActionsCell({
 function ReturnDocumentCell({ saleReturn }: { saleReturn: SalesReturn }) {
   const { t } = useI18n()
   const number = displayValue(saleReturn.Number)
-  const date = formatDateTime(saleReturn.FromDate)
 
   return (
     <div className="new-sale-return-document-cell">
@@ -591,9 +602,6 @@ function ReturnDocumentCell({ saleReturn }: { saleReturn: SalesReturn }) {
               {t('Скасовано')}
             </span>
           ) : null}
-        </span>
-        <span className="new-sale-return-muted-line is-mono" title={date}>
-          {date}
         </span>
       </span>
     </div>

@@ -1078,7 +1078,7 @@ export function ProductIncomeMovementPanel({
           getRowCanExpand={(row) => row.Branches.length > 1}
           getRowId={(row) => row.TreeKey}
           isLoading={isLoading}
-          layoutVersion="product-income-movement-history-shared-2"
+          layoutVersion="product-income-movement-history-shared-3"
           loadingText={t('Завантаження приходу товару')}
           maxHeight="calc(100vh - 320px)"
           minWidth={1780}
@@ -1409,6 +1409,14 @@ function useProductIncomeMovementColumns(): DataTableColumn<ProductIncomeMovemen
             minWidth: 140,
             accessor: (row) => row.IncomeInvoiceDate,
             cell: (row) => formatDateTime(row.IncomeInvoiceDate),
+          },
+          {
+            id: 'customsDeclarationDate',
+            header: t('Дата МД'),
+            width: 140,
+            minWidth: 120,
+            accessor: (row) => row.CustomsDeclarationDate,
+            cell: (row) => formatDateTime(row.CustomsDeclarationDate),
           },
           {
             id: 'currency',

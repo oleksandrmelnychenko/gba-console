@@ -725,7 +725,7 @@ function CurrentProductMovementPanel({ product, siblingCards }: { product: Produ
             getRowId={(row, index) => getProductSiblingRowKey(row.Card, getProductMovementRowKey(row, `${row.DocumentNumber || 'movement'}-${index}`))}
             height="100%"
             isLoading={isLoading}
-            layoutVersion="product-movement-2"
+            layoutVersion="product-movement-3"
             loadingText={t('Завантаження руху товару')}
             minWidth={1640}
             showLayoutControls

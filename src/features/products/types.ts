@@ -327,6 +327,7 @@ export type ProductIncomeMovement = Omit<EntityFields, 'Id' | 'NetUid'> & Produc
   AccountingGrossPrice?: number
   Card?: ProductSiblingCardRef | null
   Currency?: string
+  CustomsDeclarationDate?: Date | string
   ExchangeRate?: number
   FromInvoiceDate?: Date | string
   FromInvoiceNumber?: string | number

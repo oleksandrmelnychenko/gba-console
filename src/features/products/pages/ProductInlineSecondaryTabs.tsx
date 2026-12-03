@@ -618,6 +618,13 @@ function ProductIncomeMovementsGrid({
         cell: (row) => renderMovementDate(row.IncomeInvoiceDate),
       },
       {
+        id: 'customsDeclarationDate',
+        header: t('Дата МД'),
+        width: 140,
+        accessor: (row) => row.CustomsDeclarationDate,
+        cell: (row) => renderMovementDate(row.CustomsDeclarationDate),
+      },
+      {
         id: 'currency',
         header: t('Валюта'),
         width: 92,
@@ -763,7 +770,7 @@ function ProductIncomeMovementsGrid({
       emptyText={emptyText}
       getRowId={getIncomeMovementGridRowId}
       isLoading={isLoading}
-      layoutVersion="product-income-movements-1"
+      layoutVersion="product-income-movements-2"
       maxHeight={360}
       minWidth={2500}
       showDensityToggle={false}

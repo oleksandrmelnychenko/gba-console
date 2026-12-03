@@ -29,7 +29,7 @@ export const DETAIL_ITEMS_TABLE_LAYOUT = {
 
 export const RETURNS_TABLE_LAYOUT = {
   columnPinning: {
-    left: ['number', 'client'],
+    left: ['number', 'date'],
     // Pin the amount together with the actions — otherwise «Сума» slid under
     // the pinned actions on horizontal scroll and its tail was cut off.
     right: ['total', 'actions'],
