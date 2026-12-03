@@ -1,8 +1,3 @@
-import { reuseSaleSnapshot, reuseSaleSnapshots } from '../saleSnapshot'
-import { getEurToUahNote } from '../eurToUahNote'
-import { useBusyState } from '../../../shared/hooks/useBusyState'
-import { saleAgreementLabel, saleAgreementTitle } from '../../../shared/saleAgreementLabel'
-import { TableChip } from '../../../shared/ui/TableChip'
 import {
   ActionIcon,
   Alert,
@@ -18,93 +13,85 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
 import { ArrowLeftRight, Check, ChevronDown, CircleAlert, ClipboardList, FileText, Globe, History, Lock, LockOpen, Pencil, Plus, Printer, Receipt, RotateCcw, Search, Tag, TriangleAlert, Truck, X } from 'lucide-react'
 import {
   Fragment,
   lazy,
   memo,
   Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
   useMemo,
-  useReducer,
-  useRef,
-  useState,
+  type CSSProperties,
 } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
-import { formatLocalDate } from '../../../shared/date/dateTime'
-import { useValueState } from '../../../shared/hooks/useValueState'
-import {
-  formatUrlCsvParam,
-  readInitialUrlSearchParams,
-  readUrlBooleanParam,
-  readUrlCsvParam,
-  readUrlDateParam,
-  readUrlEnumParam,
-  readUrlPositiveIntParam,
-  useUrlQuerySync,
-} from '../../../shared/routing/useUrlQuerySync'
+import { formatUrlCsvParam, useUrlQuerySync } from '../../../shared/routing/useUrlQuerySync'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
-import { DEFAULT_PAGINATOR_PAGE_SIZE } from '../../../shared/ui/paginator/paginatorPageSize'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
+import { TableChip } from '../../../shared/ui/TableChip'
+import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
 import { TransporterIcon } from '../../../shared/transporter-icons/TransporterIcon'
-import { translate } from '../../../shared/i18n/translate'
 import { useI18n } from '../../../shared/i18n/useI18n'
-import { realtimeEvents, useRealtimeEvent } from '../../../shared/realtime/events'
 import { AppDrawer } from '../../../shared/ui/AppDrawer'
 import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
-import {
-  confirmSalesUkraineSaleAuditHistory,
-  getSalesUkraineSaleAudit,
-  getSalesUkraineSaleAuditInvoiceDocument,
-  getSalesUkraineSaleAuditShiftedDocument,
-} from '../../../shared/sale-audit/saleAuditApi'
-import type { SaleAuditStatistic } from '../../../shared/sale-audit/saleAuditTypes'
+import { saleAgreementLabel, saleAgreementTitle } from '../../../shared/saleAgreementLabel'
 import './sales-grid.css'
 import './sale-detail-sheet.css'
 import { Can } from '../../auth/components/Can'
 import { usePermissions } from '../../auth/usePermissions'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import {
-  acceptSaleForPacking,
-  addSalesUkraineConsignmentNoteSetting,
-  getSalesUkraine,
-  getSalesUkraineConsignmentNoteSettings,
   getSalesUkraineDeliveryDetails,
   getSalesUkraineEditDetails,
-  getSalesUkraineSaleDetails,
-  getSalesUkraineOrganizations,
-  printSalesUkraineConsignmentNoteDocument,
-  removeSalesUkraineConsignmentNoteSetting,
-  unlockSale,
-  updateSalesUkraineConsignmentNoteSetting,
 } from '../api/salesUkraineApi'
+import { getEurToUahNote } from '../eurToUahNote'
 import { getSaleDiscountSummary } from '../saleDiscounts'
-import {
-  getSaleLifecycleStatusKey,
-  getStatusTypeKey,
-  isDiscountEditableSaleLifecycle,
-  isDiscountPercentageEditableSaleLifecycle,
-  isPackingAcceptanceSaleLifecycle,
-  isStatusType,
-} from '../saleStatus'
-import { useGridColumnResize } from './useGridColumnResize'
-import type { CSSProperties } from 'react'
-import { findSaleOrderItemByIdentity } from '../components/saleDiscountPayload'
+import { isDiscountPercentageEditableSaleLifecycle } from '../saleStatus'
 import { SalesClientSearch } from '../components/SalesClientSearch'
-import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
-import { usePersistentSaleJsonMutationRunner } from '../usePersistentSaleJsonMutation'
+import { SaleSummaryDrawer } from '../components/SaleSummaryDrawer'
+import { useSalesUkrainePageController } from '../hooks/useSalesUkrainePageController'
 import type {
-  SalesUkraineFilters,
   SalesUkraineOrderItem,
-  SalesUkraineOrganizationOption,
   SalesUkraineSale,
   SalesUkraineStatusFilter,
   SalesUkraineUserFilter,
 } from '../types'
+import {
+  displayValue,
+  formatAmount,
+  formatCompactPercent,
+  formatDate,
+  formatTime,
+  getBaseDiscountTooltip,
+  getNumber,
+  getOrderItemCount,
+  getPaymentStatusColor,
+  getPaymentStatusLabel,
+  getRetailClientLine,
+  getRetailPaymentSuffix,
+  getSaleActionAvailability,
+  getSaleClientDisplayName,
+  getSaleCurrencyCode,
+  getSaleDate,
+  getSaleStatusKey,
+  getSaleStatusLabel,
+  getSaleStatusPillClass,
+  getSaleTransporterName,
+  getSaleUserName,
+  getSecondaryAmount,
+  getSecondaryAmountCode,
+  getTransporterImageUrl,
+  hasAvailableSaleActions,
+  isNewOrPackagingStatus,
+  isNonVatEurAgreement,
+  isSameSale,
+  replaceSaleInList,
+  SALES_FILTER_COMBOBOX_PROPS,
+  SALES_FILTER_SCROLL_AREA_PROPS,
+  SALES_GRID_HEAD_LABELS,
+  SALES_PAGE_SIZE_OPTIONS,
+  SALES_UKRAINE_AUDIT_DOCUMENT_API,
+  SALES_UKRAINE_CONSIGNMENT_NOTE_API,
+  type SaleRowActionsMenuState,
+} from '../utils/salesUkrainePageHelpers'
 
 const LazyConsignmentNoteSettingsDrawer = lazy(() =>
   import('../components/ConsignmentNoteSettingsDrawer').then((module) => ({ default: module.ConsignmentNoteSettingsDrawer })),
@@ -130,160 +117,6 @@ const LazySaleEditDrawer = lazy(() =>
 const LazySaleExpandContent = lazy(() =>
   import('../components/SaleExpandContent').then((module) => ({ default: module.SaleExpandContent })),
 )
-
-const SALES_UKRAINE_AUDIT_DOCUMENT_API = {
-  confirm: confirmSalesUkraineSaleAuditHistory,
-  getInvoice: getSalesUkraineSaleAuditInvoiceDocument,
-  getShifted: getSalesUkraineSaleAuditShiftedDocument,
-}
-
-const SALES_UKRAINE_CONSIGNMENT_NOTE_API = {
-  add: addSalesUkraineConsignmentNoteSetting,
-  getAll: getSalesUkraineConsignmentNoteSettings,
-  print: printSalesUkraineConsignmentNoteDocument,
-  remove: removeSalesUkraineConsignmentNoteSetting,
-  update: updateSalesUkraineConsignmentNoteSetting,
-}
-
-// Column order matches the `.sales-grid-head` / `.sales-grid-row` cells 1:1.
-// Fluid by default (minmax + fr) so the grid fills the width; each column can be
-// dragged to a fixed px width via its header handle (useGridColumnResize).
-// Data columns are sized to their content so the client column (1fr) absorbs
-// all remaining width and shows the full name. Any column can still be dragged.
-const SALES_GRID_DEFAULT_COLUMNS = [
-  'minmax(280px, 1fr)',
-  '120px',
-  '118px',
-  '90px',
-  '54px',
-  '78px',
-  '118px',
-  '104px',
-  '150px',
-]
-
-const SALES_GRID_HEAD_LABELS = [
-  'Продаж / клієнт',
-  'Сума',
-  'Дод. сума',
-  'ПДВ',
-  'Поз.',
-  'Знижка',
-  'Перевізник',
-  'Документи',
-  'Статус',
-]
-
-const SALES_PAGE_SIZE_OPTIONS = ['20', '40', '60', '100']
-
-type FloatingMenuAnchor = {
-  left: number
-  top: number
-}
-
-type SaleDocumentsMenuState = {
-  anchor: FloatingMenuAnchor
-  opened: boolean
-  sale: SalesUkraineSale
-}
-
-type SaleRowActionsMenuState = {
-  anchor: FloatingMenuAnchor
-  sale: SalesUkraineSale
-}
-
-type FilterDraft = {
-  clientId: string
-  forEcommerce: boolean
-  from: string
-  onlyMine: boolean
-  organisationIds: string[]
-  status: SalesUkraineStatusFilter
-  to: string
-  value: string
-}
-
-type ConfirmState = {
-  color?: string
-  confirmLabel: string
-  message: string
-  onConfirm: () => Promise<void>
-  title: string
-}
-
-const STATUS_VALUES = [
-  'all',
-  'New',
-  'Packaging',
-  'InvoiceChanged',
-  'TransporterChanged',
-  'OrderClosed',
-] as const
-
-const STATUS_OPTIONS: Array<{ label: string; value: SalesUkraineStatusFilter }> = [
-  { value: 'all', label: 'Усі' },
-  { value: 'New', label: 'Нові' },
-  { value: 'Packaging', label: 'Пакування' },
-  { value: 'InvoiceChanged', label: 'Змінено рахунок' },
-  { value: 'TransporterChanged', label: 'Змінено перевізника' },
-  { value: 'OrderClosed', label: 'Закриті' },
-]
-
-const STATUS_COLORS: Record<string, string> = {
-  Await: 'yellow',
-  InvoiceChanged: 'blue',
-  New: 'orange', // Рахунок
-  OrderClosed: 'gray',
-  Packaged: 'green', // Накладна
-  Packaging: 'green', // Накладна
-  Received: 'teal',
-  Shipping: 'cyan',
-  TransporterChanged: 'blue',
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  Await: 'Очікування',
-  InvoiceChanged: 'Редаговані накладні',
-  New: 'Рахунок',
-  OrderClosed: 'Закриті рахунки',
-  Packaged: 'Накладна',
-  Packaging: 'Накладна',
-  Received: 'Отримано',
-  Shipping: 'Відправлено',
-  TransporterChanged: 'Історія змін перевізника',
-}
-
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  0: 'Неоплачено',
-  1: 'Оплачено',
-  2: 'Оплачено',
-  3: 'Оплачено частково',
-  4: 'Повернення',
-}
-
-const amountFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-})
-const compactPercentFormatter = new Intl.NumberFormat('uk-UA', {
-  maximumFractionDigits: 2,
-})
-
-const SALES_FILTER_COMBOBOX_PROPS = {
-  classNames: {
-    dropdown: 'sales-filter-dropdown',
-    option: 'sales-filter-dropdown-option',
-    options: 'sales-filter-dropdown-options',
-  },
-  position: 'bottom-start' as const,
-  width: 'max-content',
-}
-
-const SALES_FILTER_SCROLL_AREA_PROPS = {
-  offsetScrollbars: false as const,
-}
-
-import { SaleSummaryDrawer } from '../components/SaleSummaryDrawer'
 
 export { SaleSummaryDrawer }
 
@@ -313,13 +146,7 @@ export function SalesUkrainePage() {
 
 function SalesUkrainePageContent() {
   const { t } = useI18n()
-  const location = useLocation()
-  const [searchParams] = useSearchParams()
-  const [initialSearchParams] = useState(() => readInitialUrlSearchParams(location))
-  const focusedSaleNetId = searchParams.get('saleNetId') || ''
   const { can } = usePermissions()
-  const runSaleUnlock = usePersistentSaleJsonMutationRunner('sale-unlock')
-  const runSaleAcceptForPacking = usePersistentSaleJsonMutationRunner('sale-accept-for-packing')
   const canExportBeforePacking = can(
     PermissionKeys.SalesUkraine.Sale.ExportBeforePacking,
   )
@@ -343,40 +170,86 @@ function SalesUkrainePageContent() {
     || can(PermissionKeys.SalesUkraine.Sale.ExportPaymentInvoice)
     || can(PermissionKeys.SalesUkraine.Sale.ExportPz)
     || can(PermissionKeys.SalesUkraine.Sale.ExportRevisionDocuments)
-  const today = useMemo(() => formatLocalDate(new Date()), [])
-  // Default the period to the last week (from = today − 7 days) instead of just today.
-  const weekAgo = useMemo(() => {
-    const date = new Date()
-    date.setDate(date.getDate() - 7)
-
-    return formatLocalDate(date)
-  }, [])
-  const initialDraft = useMemo<FilterDraft>(
-    () => ({
-      clientId: '',
-      forEcommerce: false,
-      from: weekAgo,
-      onlyMine: false,
-      organisationIds: [],
-      status: 'all',
-      to: today,
-      value: '',
-    }),
-    [today, weekAgo],
-  )
-  const [urlInitialDraft] = useState<FilterDraft>(() => ({
-    clientId: initialSearchParams.get('client') || '',
-    forEcommerce: readUrlBooleanParam(initialSearchParams, 'ecom', false),
-    from: readUrlDateParam(initialSearchParams, 'from', weekAgo),
-    onlyMine: readUrlBooleanParam(initialSearchParams, 'onlyMine', false),
-    organisationIds: readUrlCsvParam(initialSearchParams, 'orgs'),
-    status: readUrlEnumParam(initialSearchParams, 'status', STATUS_VALUES, 'all'),
-    to: readUrlDateParam(initialSearchParams, 'to', today),
-    value: initialSearchParams.get('q') || '',
-  }))
-  const [filterDraft, setFilterDraft] = useValueState<FilterDraft>(urlInitialDraft)
-  const [activeDraft, setActiveDraft] = useValueState<FilterDraft>(urlInitialDraft)
-  const [page, setPage] = useValueState(() => readUrlPositiveIntParam(initialSearchParams, 'page', 1))
+  const {
+    activeDraft,
+    applyFilters,
+    applySearchValue,
+    auditError,
+    auditLoading,
+    auditSale,
+    auditStatistic,
+    closeAudit,
+    closeSelectedSale,
+    confirmState,
+    consignmentSale,
+    detailsSale,
+    discountTarget,
+    documentsMenuState,
+    editShiftSale,
+    error,
+    expandedKeys,
+    filterDraft,
+    filteredOrganizationOptions,
+    gridColumnsTemplate,
+    handleDocumentsMenuClose,
+    handleRowActionsMenuClose,
+    handleRowItemDiscount,
+    handleRowOpenActions,
+    handleRowOpenAudit,
+    handleRowOpenConsignment,
+    handleRowOpenDetails,
+    handleRowOpenDiscount,
+    handleRowOpenDocuments,
+    handleRowOpenEditShift,
+    handleRowOpenEditor,
+    handleRowOpenSale,
+    handleRowToggleExpand,
+    handleRowUnlock,
+    handleRowWillNotShip,
+    isConfirming,
+    isLoading,
+    isNewSaleOpen,
+    managerSelectData,
+    organisationQuery,
+    organisationSummary,
+    page,
+    pageSize,
+    reload,
+    resetFilters,
+    resetGridColumn,
+    rowActionsMenuState,
+    runConfirm,
+    sales,
+    selectedSale,
+    setConfirmState,
+    setConsignmentSale,
+    setDetailsSale,
+    setDiscountTarget,
+    setEditShiftSale,
+    setNewSaleOpen,
+    setOrganisationQuery,
+    setPage,
+    setPageSize,
+    setSales,
+    setSelectedSale,
+    setWizardEditSale,
+    startGridColumnResize,
+    statusSelectData,
+    today,
+    totalPages,
+    weekAgo,
+    wizardEditSale,
+  } = useSalesUkrainePageController({
+    canEditSale,
+    canExportSaleDocuments,
+    canOpenContextMenu,
+    canOpenDeliveryDetails,
+    canOpenSale,
+    canPrintConsignmentNote,
+    canUnlock,
+    canViewAudit,
+    canWillNotShip,
+  })
 
   useUrlQuerySync({
     from: activeDraft.from !== weekAgo ? activeDraft.from : null,
@@ -389,732 +262,6 @@ function SalesUkrainePageContent() {
     ecom: activeDraft.forEcommerce ? '1' : null,
     page: page > 1 ? String(page) : null,
   })
-  const [pageSize, setPageSize] = useValueState(DEFAULT_PAGINATOR_PAGE_SIZE)
-  const [sales, setSales] = useValueState<SalesUkraineSale[]>([])
-  const {
-    resetColumn: resetGridColumn,
-    startResize: startGridColumnResize,
-    template: gridColumnsTemplate,
-  } = useGridColumnResize(SALES_GRID_DEFAULT_COLUMNS, 'sales-ukraine-grid-columns')
-  const [selectedSale, setSelectedSale] = useValueState<SalesUkraineSale | null>(null)
-  const [error, setError] = useValueState<string | null>(null)
-  const [isLoading, setLoading] = useValueState(true)
-  const [organizations, setOrganizations] = useValueState<SalesUkraineOrganizationOption[]>([])
-  const [organisationQuery, setOrganisationQuery] = useState('')
-  const [confirmState, setConfirmState] = useValueState<ConfirmState | null>(null)
-  const [isConfirming, setConfirming, tryStartConfirming] = useBusyState()
-  const [discountTarget, setDiscountTarget] = useValueState<{
-    orderItem?: SalesUkraineOrderItem
-    sale: SalesUkraineSale
-  } | null>(null)
-  const [detailsSale, setDetailsSale] = useValueState<SalesUkraineSale | null>(null)
-  const [consignmentSale, setConsignmentSale] = useValueState<SalesUkraineSale | null>(null)
-  const [wizardEditSale, setWizardEditSale] = useValueState<SalesUkraineSale | null>(null)
-  const [editShiftSale, setEditShiftSale] = useValueState<SalesUkraineSale | null>(null)
-  const [auditSale, setAuditSale] = useValueState<SalesUkraineSale | null>(null)
-  const [auditStatistic, setAuditStatistic] = useValueState<SaleAuditStatistic | null>(null)
-  const [auditLoading, setAuditLoading] = useValueState(false)
-  const [auditError, setAuditError] = useValueState<string | null>(null)
-  const auditRequestRef = useRef(0)
-  const focusedSaleRequestRef = useRef(0)
-  const dismissedFocusedSaleNetIdRef = useRef('')
-  const [isNewSaleOpen, setNewSaleOpen] = useValueState(false)
-  const [expandedKeys, setExpandedKeys] = useValueState<Set<string>>(() => new Set())
-  const [documentsMenuState, setDocumentsMenuState] = useState<SaleDocumentsMenuState | null>(null)
-  const [rowActionsMenuState, setRowActionsMenuState] = useState<SaleRowActionsMenuState | null>(null)
-  const [reloadKey, reload] = useReducer((key: number) => key + 1, 0)
-
-  const offset = (page - 1) * pageSize
-  const totalRows = getTotalRows(sales)
-  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize))
-
-  const activeFilters = useMemo<SalesUkraineFilters>(
-    () => ({
-      clientId: activeDraft.clientId,
-      forEcommerce: activeDraft.forEcommerce,
-      from: activeDraft.from,
-      limit: pageSize,
-      offset,
-      organisationIds: activeDraft.organisationIds.reduce<number[]>((acc, id) => {
-        const parsed = Number(id)
-
-        if (Number.isFinite(parsed)) {
-          acc.push(parsed)
-        }
-
-        return acc
-      }, []),
-      status: activeDraft.status,
-      to: activeDraft.to,
-      type: activeDraft.onlyMine ? 'Self' : 'All',
-      value: activeDraft.value,
-    }),
-    [activeDraft, offset, pageSize],
-  )
-
-  const closeSelectedSale = useCallback(() => {
-    if (focusedSaleNetId && selectedSale?.NetUid === focusedSaleNetId) {
-      dismissedFocusedSaleNetIdRef.current = focusedSaleNetId
-    }
-
-    focusedSaleRequestRef.current += 1
-    setSelectedSale(null)
-  }, [focusedSaleNetId, selectedSale?.NetUid, setSelectedSale])
-
-  const openAudit = useCallback(
-    (sale: SalesUkraineSale) => {
-      if (!canViewAudit) {
-        return
-      }
-
-      setAuditSale(sale)
-      setAuditStatistic(null)
-      setAuditError(null)
-
-      if (!sale.NetUid) {
-        return
-      }
-
-      setAuditLoading(true)
-      const requestId = auditRequestRef.current + 1
-      auditRequestRef.current = requestId
-
-      void (async () => {
-        try {
-          const statistic = await getSalesUkraineSaleAudit(sale.NetUid as string)
-
-          if (auditRequestRef.current === requestId) {
-            setAuditStatistic(statistic)
-          }
-        } catch (auditFetchError) {
-          if (auditRequestRef.current === requestId) {
-            setAuditError(
-              auditFetchError instanceof Error ? auditFetchError.message : t('Не вдалося завантажити дані'),
-            )
-          }
-        } finally {
-          if (auditRequestRef.current === requestId) {
-            setAuditLoading(false)
-          }
-        }
-      })()
-    },
-    [canViewAudit, setAuditSale, setAuditStatistic, setAuditError, setAuditLoading, t],
-  )
-
-  function closeAudit() {
-    auditRequestRef.current += 1
-    setAuditSale(null)
-    setAuditStatistic(null)
-    setAuditError(null)
-    setAuditLoading(false)
-  }
-
-  const realtimeReloadRef = useRef<number | null>(null)
-  const backgroundReloadRef = useRef(false)
-  const salesRef = useRef<SalesUkraineSale[]>(sales)
-  const expandedKeysRef = useRef<Set<string>>(expandedKeys)
-  // Debounces the search-text commit (the fetch trigger) — see applySearchValue.
-  const searchCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => () => {
-    if (searchCommitTimerRef.current) {
-      clearTimeout(searchCommitTimerRef.current)
-    }
-  }, [])
-
-  const statusSelectData = useMemo(() => STATUS_OPTIONS.map((option) => ({ ...option, label: t(option.label) })), [t])
-  const managerSelectData = useMemo(
-    () => [
-      { value: 'All', label: t('Усі менеджери') },
-      { value: 'Self', label: t('Тільки мої') },
-    ],
-    [t],
-  )
-
-  useEffect(() => {
-    salesRef.current = sales
-  }, [sales])
-
-  useEffect(() => {
-    expandedKeysRef.current = expandedKeys
-  }, [expandedKeys])
-
-  const ensureSaleDetails = useCallback(
-    async (
-      sale: SalesUkraineSale,
-      options?: {
-        force?: boolean
-        load?: typeof getSalesUkraineSaleDetails
-      },
-    ): Promise<SalesUkraineSale | null> => {
-      // force: hydrate even when HasDetails isn't strictly false. Writes that post
-      // the whole sale back (e.g. IsAcceptedToPacking) must run on a fresh, fully
-      // hydrated record — a stale in-memory row without Order.OrderPackages wipes
-      // them server-side on /sales/update (bug #13).
-      if (!options?.force && !needsSaleDetails(sale)) {
-        return sale
-      }
-
-      if (!sale.NetUid) {
-        return sale
-      }
-
-      try {
-        const loaded = await (options?.load ?? getSalesUkraineSaleDetails)(sale.NetUid)
-
-        if (!loaded) {
-          // Return null (not the un-hydrated sale) so callers' guards fire —
-          // posting an un-hydrated sale to /sales/update wipes Order packages.
-          return null
-        }
-
-        const next = { ...loaded, TotalRowsQty: sale.TotalRowsQty }
-
-        setSales((current) => replaceSaleInList(current, next))
-
-        return next
-      } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити продаж'))
-
-        return null
-      }
-    },
-    [setError, setSales, t],
-  )
-
-  const openSaleSheet = useCallback(
-    async (sale: SalesUkraineSale) => {
-      if (!canOpenSale) {
-        return
-      }
-
-      const next = await ensureSaleDetails(sale)
-
-      if (next) {
-        setSelectedSale(next)
-      }
-    },
-    [canOpenSale, ensureSaleDetails, setSelectedSale],
-  )
-
-  const openSaleDetails = useCallback(
-    async (sale: SalesUkraineSale) => {
-      if (!canOpenDeliveryDetails) {
-        return
-      }
-
-      const next = await ensureSaleDetails(sale, {
-        force: true,
-        load: getSalesUkraineDeliveryDetails,
-      })
-
-      if (next) {
-        setDetailsSale(next)
-      }
-    },
-    [canOpenDeliveryDetails, ensureSaleDetails, setDetailsSale],
-  )
-
-  const openSaleDiscount = useCallback(
-    async (sale: SalesUkraineSale, orderItem?: SalesUkraineOrderItem) => {
-      if (!canEditSale) {
-        return
-      }
-
-      const next = await ensureSaleDetails(sale, { force: true })
-
-      if (next) {
-        const freshOrderItem = orderItem ? findSaleOrderItemByIdentity(next, orderItem) : null
-
-        if (orderItem && !freshOrderItem) {
-          notifications.show({ color: 'red', message: t('Позиція продажу вже змінилася. Оновіть список') })
-
-          return
-        }
-
-        setDiscountTarget({ orderItem: freshOrderItem ?? undefined, sale: next })
-      }
-    },
-    [canEditSale, ensureSaleDetails, setDiscountTarget, t],
-  )
-
-  const toggleSaleExpand = useCallback(
-    async (key: string, sale: SalesUkraineSale) => {
-      if (expandedKeys.has(key)) {
-        setExpandedKeys((current) => {
-          const next = new Set(current)
-          next.delete(key)
-
-          return next
-        })
-
-        return
-      }
-
-      const nextSale = await ensureSaleDetails(sale)
-
-      if (!nextSale) {
-        return
-      }
-
-      setExpandedKeys((current) => {
-        const next = new Set(current)
-        next.add(key)
-
-        return next
-      })
-    },
-    [ensureSaleDetails, expandedKeys, setExpandedKeys],
-  )
-
-  const requestUnlock = useCallback(
-    (sale: SalesUkraineSale) => {
-      if (!canUnlock) {
-        return
-      }
-
-      const netId = sale.NetUid
-
-      if (!netId) {
-        return
-      }
-
-      setConfirmState({
-        color: 'red',
-        confirmLabel: t('Розблокувати'),
-        message: t('Розблокувати рахунок?'),
-        title: t('Розблокування'),
-        onConfirm: async () => {
-          const attempt = await runSaleUnlock(
-            `sale-unlock:${netId.toLowerCase()}`,
-            { NetUid: netId },
-            (_payload, operation) => unlockSale(netId, operation),
-          )
-
-          if (!attempt.completed) {
-            throw attempt.error
-          }
-
-          setSales((current) => current.map((currentSale) => {
-            if (!isSameSale(currentSale, sale)) {
-              return currentSale
-            }
-
-            const unlockedSale = attempt.result && isSameSale(sale, attempt.result)
-              ? attempt.result
-              : null
-
-            return {
-              ...currentSale,
-              ...(unlockedSale ?? {}),
-              IsAcceptedToPacking: true,
-              IsLocked: false,
-              TotalRowsQty: currentSale.TotalRowsQty,
-            }
-          }))
-
-          notifications.show({ color: 'green', message: t('Продаж розблоковано') })
-        },
-      })
-    },
-    [canUnlock, runSaleUnlock, setConfirmState, setSales, t],
-  )
-
-  const requestWillNotShip = useCallback(
-    (sale: SalesUkraineSale) => {
-      if (!canWillNotShip) {
-        return
-      }
-
-      const netId = sale.NetUid
-
-      if (!netId) {
-        return
-      }
-
-      setConfirmState({
-        confirmLabel: t('Підтвердити'),
-        message: t('Розблокувати продаж для відвантаження?'),
-        title: t('Підтвердження відвантаження'),
-        onConfirm: async () => {
-          const attempt = await runSaleAcceptForPacking(
-            `sale-accept-for-packing:${netId.toLowerCase()}`,
-            { NetUid: netId },
-            (_payload, operation) => acceptSaleForPacking(netId, operation),
-          )
-
-          if (!attempt.completed) {
-            throw attempt.error
-          }
-
-          setSales((current) => current.map((currentSale) => {
-            if (!isSameSale(currentSale, sale)) {
-              return currentSale
-            }
-
-            const acceptedSale = attempt.result && isSameSale(sale, attempt.result)
-              ? attempt.result
-              : null
-
-            return {
-              ...currentSale,
-              ...(acceptedSale ?? {}),
-              IsAcceptedToPacking: true,
-              TotalRowsQty: currentSale.TotalRowsQty,
-            }
-          }))
-
-          notifications.show({ color: 'green', message: t('Збережено') })
-        },
-      })
-    },
-    [canWillNotShip, runSaleAcceptForPacking, setConfirmState, setSales, t],
-  )
-
-  const handleRowOpenDocuments = useCallback((sale: SalesUkraineSale, target: HTMLElement) => {
-    if (!canExportSaleDocuments) {
-      return
-    }
-
-    setDocumentsMenuState({
-      anchor: getFloatingMenuAnchor(target),
-      opened: true,
-      sale,
-    })
-  }, [canExportSaleDocuments])
-
-  const handleDocumentsMenuClose = useCallback(() => {
-    setDocumentsMenuState((current) => (current ? { ...current, opened: false } : null))
-  }, [])
-
-  const handleRowOpenActions = useCallback((sale: SalesUkraineSale, target: HTMLElement) => {
-    if (!canOpenContextMenu) {
-      return
-    }
-
-    setRowActionsMenuState({ anchor: getFloatingMenuAnchor(target), sale })
-  }, [canOpenContextMenu])
-
-  const handleRowOpenEditor = useCallback((sale: SalesUkraineSale) => {
-    if (canEditSale) {
-      setWizardEditSale(sale)
-    }
-  }, [canEditSale, setWizardEditSale])
-
-  const handleRowOpenEditShift = useCallback((sale: SalesUkraineSale) => {
-    if (canEditSale) {
-      setEditShiftSale(sale)
-    }
-  }, [canEditSale, setEditShiftSale])
-
-  const handleRowOpenConsignment = useCallback((sale: SalesUkraineSale) => {
-    if (canPrintConsignmentNote) {
-      setConsignmentSale(sale)
-    }
-  }, [canPrintConsignmentNote, setConsignmentSale])
-
-  const handleRowActionsMenuClose = useCallback(() => {
-    setRowActionsMenuState(null)
-  }, [])
-
-  // Identity-stable row handlers: SaleGridRow is React.memo'd, so its callback
-  // props must never change identity. The real handlers capture fresh state each
-  // render — route the calls through a ref.
-  const rowHandlersRef = useRef({
-    openAudit,
-    openSaleDetails,
-    openSaleDiscount,
-    openSaleSheet,
-    requestUnlock,
-    requestWillNotShip,
-    toggleSaleExpand,
-  })
-
-  useLayoutEffect(() => {
-    rowHandlersRef.current = {
-      openAudit,
-      openSaleDetails,
-      openSaleDiscount,
-      openSaleSheet,
-      requestUnlock,
-      requestWillNotShip,
-      toggleSaleExpand,
-    }
-  }, [openAudit, openSaleDetails, openSaleDiscount, openSaleSheet, requestUnlock, requestWillNotShip, toggleSaleExpand])
-
-  const handleRowToggleExpand = useCallback((key: string, sale: SalesUkraineSale) => {
-    void rowHandlersRef.current.toggleSaleExpand(key, sale)
-  }, [])
-  const handleRowOpenSale = useCallback((sale: SalesUkraineSale) => {
-    void rowHandlersRef.current.openSaleSheet(sale)
-  }, [])
-  const handleRowOpenDetails = useCallback((sale: SalesUkraineSale) => {
-    void rowHandlersRef.current.openSaleDetails(sale)
-  }, [])
-  const handleRowOpenDiscount = useCallback((sale: SalesUkraineSale) => {
-    void rowHandlersRef.current.openSaleDiscount(sale)
-  }, [])
-  const handleRowOpenAudit = useCallback((sale: SalesUkraineSale) => {
-    rowHandlersRef.current.openAudit(sale)
-  }, [])
-  const handleRowUnlock = useCallback((sale: SalesUkraineSale) => {
-    rowHandlersRef.current.requestUnlock(sale)
-  }, [])
-  const handleRowWillNotShip = useCallback((sale: SalesUkraineSale) => {
-    rowHandlersRef.current.requestWillNotShip(sale)
-  }, [])
-  const handleRowItemDiscount = useCallback((sale: SalesUkraineSale, orderItem?: SalesUkraineOrderItem) => {
-    void rowHandlersRef.current.openSaleDiscount(sale, orderItem)
-  }, [])
-
-  useEffect(() => {
-    if (
-      !canOpenSale ||
-      !focusedSaleNetId ||
-      dismissedFocusedSaleNetIdRef.current === focusedSaleNetId ||
-      selectedSale?.NetUid === focusedSaleNetId
-    ) {
-      return
-    }
-
-    const currentSale = salesRef.current.find((sale) => sale.NetUid === focusedSaleNetId)
-
-    if (currentSale) {
-      void openSaleSheet(currentSale)
-      return
-    }
-
-    const requestId = focusedSaleRequestRef.current + 1
-    focusedSaleRequestRef.current = requestId
-
-    void getSalesUkraineSaleDetails(focusedSaleNetId)
-      .then((sale) => {
-        if (focusedSaleRequestRef.current === requestId && sale) {
-          setSelectedSale(sale)
-        }
-      })
-      .catch((focusedSaleError: unknown) => {
-        if (focusedSaleRequestRef.current === requestId) {
-          setError(focusedSaleError instanceof Error ? focusedSaleError.message : t('Не вдалося завантажити продаж'))
-        }
-      })
-  }, [canOpenSale, focusedSaleNetId, openSaleSheet, sales, selectedSale?.NetUid, setError, setSelectedSale, t])
-
-  const scheduleRealtimeReload = useCallback(() => {
-    if (realtimeReloadRef.current !== null) {
-      window.clearTimeout(realtimeReloadRef.current)
-    }
-
-    realtimeReloadRef.current = window.setTimeout(() => {
-      realtimeReloadRef.current = null
-      backgroundReloadRef.current = true
-      reload()
-    }, 800)
-  }, [reload])
-
-  useEffect(
-    () => () => {
-      if (realtimeReloadRef.current !== null) {
-        window.clearTimeout(realtimeReloadRef.current)
-      }
-    },
-    [],
-  )
-
-  const handleRealtimeSaleAdded = useCallback(
-    (payload: unknown) => {
-      const sale = resolveRealtimeSale(payload)
-      const number = sale?.SaleNumber?.Value
-
-      if (typeof number === 'string' && number.trim().startsWith('P')) {
-        return
-      }
-
-      scheduleRealtimeReload()
-    },
-    [scheduleRealtimeReload],
-  )
-
-  const handleRealtimeSaleUpdated = useCallback(
-    (payload: unknown) => {
-      const sale = resolveRealtimeSale(payload)
-      const netId = sale?.NetUid
-
-      if (!netId || salesRef.current.some((current) => current.NetUid === netId)) {
-        scheduleRealtimeReload()
-      }
-    },
-    [scheduleRealtimeReload],
-  )
-
-  useRealtimeEvent(realtimeEvents.saleAdded, handleRealtimeSaleAdded)
-  useRealtimeEvent(realtimeEvents.saleUpdated, handleRealtimeSaleUpdated)
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadOrganizations() {
-      try {
-        const next = await getSalesUkraineOrganizations()
-
-        if (!cancelled) {
-          setOrganizations(next)
-        }
-      } catch {
-        if (!cancelled) {
-          setOrganizations([])
-        }
-      }
-    }
-
-    void loadOrganizations()
-
-    return () => {
-      cancelled = true
-    }
-  }, [setOrganizations])
-
-  useEffect(() => {
-    let cancelled = false
-    const controller = new AbortController()
-
-    async function loadSales() {
-      const isBackgroundReload = backgroundReloadRef.current
-      backgroundReloadRef.current = false
-
-      if (!isBackgroundReload) {
-        setLoading(true)
-        setError(null)
-      }
-
-      try {
-        const next = await getSalesUkraine(activeFilters, controller.signal)
-
-        if (!cancelled) {
-          const { sales: mergedSales, rehydrate } = mergeExpandedSaleDetails(next, salesRef.current, expandedKeysRef.current)
-
-          setSales(current => reuseSaleSnapshots(current, mergedSales))
-
-          for (const netUid of rehydrate) {
-            void getSalesUkraineSaleDetails(netUid).then((fresh) => {
-              if (fresh && !cancelled) {
-                setSales((current) => replaceSaleInList(current, fresh))
-              }
-            })
-          }
-
-          if (isBackgroundReload) {
-            setError(null)
-          }
-        }
-      } catch (loadError) {
-        if (!cancelled && !isBackgroundReload) {
-          setSales([])
-          setError(loadError instanceof Error ? loadError.message : t('Не вдалося завантажити продажі'))
-        }
-      } finally {
-        // A realtime reload can supersede a foreground post-create reload after
-        // it has activated the grid blocker. The latest request must always
-        // release that shared state, even when the request itself was silent.
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void loadSales()
-
-    return () => {
-      cancelled = true
-      // Abort the in-flight request — typing used to leave N concurrent
-      // requests racing (only their state writes were guarded).
-      controller.abort()
-    }
-  }, [activeFilters, reloadKey, setError, setLoading, setSales, t])
-
-  function clearSearchCommitTimer() {
-    if (searchCommitTimerRef.current) {
-      clearTimeout(searchCommitTimerRef.current)
-      searchCommitTimerRef.current = null
-    }
-  }
-
-  function applyFilters(nextDraft: FilterDraft) {
-    clearSearchCommitTimer()
-    setPage(1)
-    setFilterDraft(nextDraft)
-    setActiveDraft({ ...nextDraft, value: nextDraft.value.trim() })
-  }
-
-  // Search text: the draft (input value) updates per keystroke, but the commit
-  // that triggers the fetch waits for a typing pause — typing «motor» used to
-  // fire 5 un-aborted requests and swap the grid to a skeleton each time.
-  function applySearchValue(value: string) {
-    const nextDraft = { ...filterDraft, value }
-
-    setFilterDraft(nextDraft)
-    clearSearchCommitTimer()
-    searchCommitTimerRef.current = setTimeout(() => {
-      searchCommitTimerRef.current = null
-      setPage(1)
-      setActiveDraft({ ...nextDraft, value: value.trim() })
-    }, 300)
-  }
-
-  function resetFilters() {
-    clearSearchCommitTimer()
-    setPage(1)
-    setFilterDraft(initialDraft)
-    setActiveDraft(initialDraft)
-  }
-
-  async function runConfirm() {
-    if (!confirmState) {
-      return
-    }
-
-    if (!tryStartConfirming()) {
-      return
-    }
-
-    try {
-      await confirmState.onConfirm()
-      setConfirmState(null)
-    } catch (error) {
-      notifications.show({ color: 'red', message: error instanceof Error ? error.message : t('Не вдалося виконати дію') })
-    } finally {
-      setConfirming(false)
-    }
-  }
-
-  const organizationOptions = useMemo(
-    () =>
-      organizations.reduce<Array<{ label: string; value: string }>>((acc, organization) => {
-        if (typeof organization.Id === 'number' && organization.Name) {
-          acc.push({ label: organization.Name || '', value: String(organization.Id) })
-        }
-
-        return acc
-      }, []),
-    [organizations],
-  )
-  const organisationSummary = useMemo(() => {
-    if (filterDraft.organisationIds.length === 0) {
-      return t('Усі')
-    }
-
-    if (filterDraft.organisationIds.length > 1) {
-      return `${t('Обрано')} ${filterDraft.organisationIds.length}`
-    }
-
-    return organizationOptions.find((option) => option.value === filterDraft.organisationIds[0])?.label || t('Обрано')
-  }, [filterDraft.organisationIds, organizationOptions, t])
-  const filteredOrganizationOptions = useMemo(() => {
-    const query = organisationQuery.trim().toLowerCase()
-
-    return query ? organizationOptions.filter((option) => option.label.toLowerCase().includes(query)) : organizationOptions
-  }, [organisationQuery, organizationOptions])
 
   const toolbarRight = useMemo(
     () => (
@@ -2221,170 +1368,6 @@ function SaleRowActionsMenu({
   )
 }
 
-function getSaleActionAvailability(
-  sale: SalesUkraineSale,
-  {
-    canEditSale,
-    canOpenDeliveryDetails = true,
-    canPrintConsignmentNote = true,
-    canUnlock,
-    canViewAudit = true,
-    canWillNotShip,
-    canExportBeforePacking,
-  }: {
-    canEditSale: boolean
-    canOpenDeliveryDetails?: boolean
-    canPrintConsignmentNote?: boolean
-    canUnlock: boolean
-    canViewAudit?: boolean
-    canWillNotShip: boolean
-    canExportBeforePacking: boolean
-  },
-) {
-  const positions = getOrderItemCount(sale)
-  const lifecycleStatusKey = getSaleStatusKey(sale)
-  const unpaid = isUnpaidSale(sale)
-  const packingAcceptanceLifecycleEligible = isPackingAcceptanceSaleLifecycle(
-    sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name,
-  )
-  const isPackaging = lifecycleStatusKey === 'Packaging' || lifecycleStatusKey === 'Packaged'
-  const isBlockedFromPacking = !sale.IsImported && !sale.IsAcceptedToPacking
-  // A strictly NotPaid sale that has already been received hides edit-act,
-  // print, audit, and delivery actions. PartialPaid stays available.
-  const hideEditActActions = lifecycleStatusKey === 'Received' && unpaid
-  const hidePrintBlock =
-    lifecycleStatusKey !== 'New'
-    && isBlockedFromPacking
-    && !canExportBeforePacking
-  const showEdit = canEditSale && (sale.InputSaleMerges?.length ?? 0) === 0
-
-  return {
-    bangClickable: Boolean(sale.ChangedToInvoice) && canWillNotShip,
-    hideEditActActions,
-    hidePrintBlock,
-    lifecycleStatusKey,
-    positions,
-    showBang: packingAcceptanceLifecycleEligible && isBlockedFromPacking,
-    showEdit,
-    showEditShift: showEdit && positions > 0 && !hideEditActActions,
-    showOpenDeliveryDetails: canOpenDeliveryDetails && !hideEditActActions,
-    showTtn: canPrintConsignmentNote && Boolean(sale.TransporterId) && isPackaging && !hidePrintBlock,
-    showUnlock: canUnlock && Boolean(sale.IsLocked),
-    showViewAudit: canViewAudit && !hideEditActActions,
-    showWillNotShip:
-      packingAcceptanceLifecycleEligible
-      && canWillNotShip
-      && isBlockedFromPacking,
-    unpaid,
-  }
-}
-
-function hasAvailableSaleActions(
-  sale: SalesUkraineSale,
-  permissions: Parameters<typeof getSaleActionAvailability>[1],
-) {
-  const availability = getSaleActionAvailability(sale, permissions)
-
-  return availability.showEdit
-    || availability.showEditShift
-    || availability.showOpenDeliveryDetails
-    || availability.showTtn
-    || availability.showUnlock
-    || availability.showViewAudit
-    || availability.showWillNotShip
-}
-
-function getFloatingMenuAnchor(target: HTMLElement): FloatingMenuAnchor {
-  const rect = target.getBoundingClientRect()
-
-  return {
-    left: rect.right,
-    top: rect.bottom + 2,
-  }
-}
-
-function getTotalRows(sales: SalesUkraineSale[]): number {
-  for (const sale of sales) {
-    const total = getNumber(sale.TotalRowsQty)
-
-    if (total) {
-      return total
-    }
-  }
-
-  return sales.length
-}
-
-function getSaleDate(sale: SalesUkraineSale): Date | null {
-  return parseDate(sale.ChangedToInvoice || sale.Updated || sale.Created || sale.FromDate)
-}
-
-function getSaleClientName(sale: SalesUkraineSale): string {
-  const client = sale.ClientAgreement?.Client
-
-  return (
-    client?.FullName?.trim()
-    || [client?.LastName, client?.FirstName, client?.MiddleName].filter(Boolean).join(' ').trim()
-    || client?.MobileNumber?.trim()
-    || ''
-  )
-}
-
-function getSaleClientDisplayName(sale: SalesUkraineSale): string {
-  const baseName = getSaleClientName(sale)
-  const root = sale.ClientAgreement?.Client?.RootClient
-
-  if (!root) {
-    return baseName
-  }
-
-  const rootName = root.FullName?.trim() || [root.LastName, root.FirstName].filter(Boolean).join(' ').trim()
-
-  return rootName ? `${rootName} (${baseName})` : baseName
-}
-
-function getRetailClientLine(sale: SalesUkraineSale): string {
-  const retail = sale.RetailClient
-
-  if (!retail) {
-    return ''
-  }
-
-  return [retail.PhoneNumber?.trim(), retail.Name?.trim() || retail.FullName?.trim()].filter(Boolean).join(' - ')
-}
-
-function getSaleUserName(sale: SalesUkraineSale): string {
-  const user = sale.UpdateUser || sale.User
-  // Always render a consistent «Прізвище Ім'я»: the backend FullName arrives in
-  // mixed orders (sometimes Ім'я-По-батькові-Прізвище), so build it from the
-  // structured fields and drop the patronymic. FullName/Name/abbr are fallbacks
-  // only when surname+name are unavailable.
-  const surnameFirst = [user?.LastName, user?.FirstName].filter(Boolean).join(' ').trim()
-
-  return (
-    surnameFirst
-    || user?.FullName?.trim()
-    || user?.Name?.trim()
-    || user?.Abbreviation?.trim()
-    || ''
-  )
-}
-
-function getSaleStatusKey(sale: SalesUkraineSale): string {
-  return getSaleLifecycleStatusKey(sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name)
-}
-
-function resolveRealtimeSale(payload: unknown): { NetUid?: string; SaleNumber?: { Value?: string } } | null {
-  if (!payload || typeof payload !== 'object') {
-    return null
-  }
-
-  const record = payload as { Sale?: unknown }
-  const sale = record.Sale && typeof record.Sale === 'object' ? record.Sale : payload
-
-  return sale as { NetUid?: string; SaleNumber?: { Value?: string } }
-}
-
 function SaleSourceIcon({ sale }: { sale: SalesUkraineSale }) {
   const { t } = useI18n()
   const source = sale.Order?.OrderSource
@@ -2407,248 +1390,4 @@ function SaleSourceIcon({ sale }: { sale: SalesUkraineSale }) {
       </Box>
     </Tooltip>
   )
-}
-
-function getSaleStatusLabel(sale: SalesUkraineSale): string {
-  const statusKey = getSaleStatusKey(sale)
-  const label = translate(STATUS_LABELS[statusKey] || sale.BaseLifeCycleStatus?.Name || displayValue(statusKey))
-
-  return sale.IsVatSale ? `(${translate('ПДВ')}) ${label}` : label
-}
-
-function getPaymentStatusLabel(sale: SalesUkraineSale): string {
-  const key = getStatusTypeKey(sale.BaseSalePaymentStatus?.SalePaymentStatusType)
-
-  return translate(PAYMENT_STATUS_LABELS[key] || sale.BaseSalePaymentStatus?.Name || '')
-}
-
-function isUnpaidSale(sale: SalesUkraineSale): boolean {
-  return isStatusType(sale.BaseSalePaymentStatus?.SalePaymentStatusType, 0)
-}
-
-function getPaymentStatusColor(sale: SalesUkraineSale): string | undefined {
-  switch (getStatusTypeKey(sale.BaseSalePaymentStatus?.SalePaymentStatusType)) {
-    case '0':
-      return 'red'
-    case '1':
-      return 'green'
-    case '2':
-      return 'green'
-    case '3':
-      return 'orange'
-    case '4':
-      return 'blue'
-    default:
-      return undefined
-  }
-}
-
-function getSaleStatusPillClass(sale: SalesUkraineSale): string {
-  return getPillClassFromColor(STATUS_COLORS[getSaleStatusKey(sale)])
-}
-
-function getPillClassFromColor(color?: string): string {
-  switch (color) {
-    case 'green':
-    case 'teal':
-      return 'is-green'
-    case 'orange':
-      return 'is-orange'
-    case 'yellow':
-      return 'is-yellow'
-    case 'red':
-      return 'is-red'
-    case 'gray':
-      return 'is-gray'
-    default:
-      return ''
-  }
-}
-
-function getRetailPaymentSuffix(sale: SalesUkraineSale): string {
-  if (!sale.RetailClient) {
-    return ''
-  }
-
-  return sale.IsFullPayment ? ' (ПО)' : ' (ЧО)'
-}
-
-function getSaleCurrencyCode(sale: SalesUkraineSale): string {
-  return sale.ClientAgreement?.Agreement?.Currency?.Code || ''
-}
-
-function isNonVatEurAgreement(sale: SalesUkraineSale): boolean {
-  return !sale.ClientAgreement?.Agreement?.WithVATAccounting && getSaleCurrencyCode(sale) === 'EUR'
-}
-
-function getSecondaryAmount(sale: SalesUkraineSale): number | null {
-  return isNonVatEurAgreement(sale) ? getNumber(sale.TotalAmountEurToUah) : getNumber(sale.TotalAmount)
-}
-
-function getSecondaryAmountCode(sale: SalesUkraineSale): string {
-  return isNonVatEurAgreement(sale) ? 'UAH' : 'EUR'
-}
-
-function isNewOrPackagingStatus(sale: SalesUkraineSale): boolean {
-  return isDiscountEditableSaleLifecycle(sale.BaseLifeCycleStatus?.SaleLifeCycleType ?? sale.BaseLifeCycleStatus?.Name)
-}
-
-function getOrderItemCount(sale: SalesUkraineSale): number {
-  return sale.Order?.OrderItems?.length || getNumber(sale.TotalPositions) || 0
-}
-
-function needsSaleDetails(sale: SalesUkraineSale): boolean {
-  return sale.HasDetails === false
-}
-
-function replaceSaleInList(sales: SalesUkraineSale[], nextSale: SalesUkraineSale): SalesUkraineSale[] {
-  return sales.map((sale) => (isSameSale(sale, nextSale) ? reuseSaleSnapshot(sale, nextSale) : sale))
-}
-
-function mergeExpandedSaleDetails(
-  next: SalesUkraineSale[],
-  previous: SalesUkraineSale[],
-  expandedKeys: Set<string>,
-): { sales: SalesUkraineSale[]; rehydrate: string[] } {
-  const rehydrate: string[] = []
-
-  const sales = next.map((sale) => {
-    const key = String(sale.NetUid || sale.Id || '')
-
-    if (!key || !expandedKeys.has(key) || !needsSaleDetails(sale)) {
-      return sale
-    }
-
-    const prior = previous.find((item) => isSameSale(item, sale))
-
-    if (!prior || needsSaleDetails(prior)) {
-      return sale
-    }
-
-    if (sale.NetUid) {
-      rehydrate.push(sale.NetUid)
-    }
-
-    return { ...sale, HasDetails: true, Order: prior.Order }
-  })
-
-  return { rehydrate, sales }
-}
-
-function isSameSale(left: SalesUkraineSale, right: SalesUkraineSale): boolean {
-  if (left.NetUid && right.NetUid) {
-    return left.NetUid === right.NetUid
-  }
-
-  return Boolean(left.Id && right.Id && left.Id === right.Id)
-}
-
-function getSaleTransporterName(sale: SalesUkraineSale): string {
-  return (
-    sale.Transporter?.Name
-    || sale.Transporter?.Title
-    || sale.UpdateDataCarrier?.[0]?.Transporter?.Name
-    || sale.UpdateDataCarrier?.[0]?.Transporter?.Title
-    || ''
-  )
-}
-
-function getTransporterImageUrl(sale: SalesUkraineSale): string {
-  if (isSelfCheckoutTransporter(sale.Transporter) || isSelfCheckoutTransporter(sale.UpdateDataCarrier?.[0]?.Transporter)) {
-    return ''
-  }
-
-  return sale.Transporter?.ImageUrl?.trim() || sale.UpdateDataCarrier?.[0]?.Transporter?.ImageUrl?.trim() || ''
-}
-
-function isSelfCheckoutTransporter(transporter: { CssClass?: string | null } | null | undefined): boolean {
-  return transporter?.CssClass === 'self_checkout_item_class'
-}
-
-function parseDate(value: unknown): Date | null {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value
-  }
-
-  if (typeof value !== 'string' || !value) {
-    return null
-  }
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split('-').map(Number)
-    const dateOnly = new Date(year, month - 1, day)
-
-    return Number.isNaN(dateOnly.getTime()) ? null : dateOnly
-  }
-
-  const parsed = new Date(value)
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed
-}
-
-// Module-level formatters: toLocale* built a fresh Intl.DateTimeFormat per call
-// per row per render (the same pattern amountFormatter already follows).
-const rowDateFormatter = new Intl.DateTimeFormat('uk-UA')
-const rowTimeFormatter = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' })
-
-function formatDate(value: Date | null): string {
-  return value ? rowDateFormatter.format(value) : ''
-}
-
-function formatTime(value: Date | null): string {
-  return value ? rowTimeFormatter.format(value) : ''
-}
-
-function formatAmount(value: number | null): string {
-  return typeof value === 'number' ? amountFormatter.format(value) : displayValue(value)
-}
-
-function formatCompactPercent(value: number): string {
-  return `${compactPercentFormatter.format(value)}%`
-}
-
-function getBaseDiscountTooltip({
-  averageBaseDiscount,
-  partialAverageBaseDiscount,
-  partialUniformBaseDiscount,
-  t,
-}: {
-  averageBaseDiscount: number | null
-  partialAverageBaseDiscount: number | null
-  partialUniformBaseDiscount: number | null
-  t: (value: string) => string
-}): string {
-  if (partialUniformBaseDiscount != null || partialAverageBaseDiscount != null) {
-    return partialAverageBaseDiscount != null
-      ? t('Середня базова знижка для частини позицій')
-      : t('Базова знижка для частини позицій')
-  }
-
-  return averageBaseDiscount != null ? t('Середня базова знижка') : t('Базова знижка')
-}
-
-function getNumber(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : null
-  }
-
-  if (typeof value === 'string') {
-    const parsed = Number(value)
-
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  return null
-}
-
-function displayValue(value: unknown): string {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : ''
-  }
-
-  if (typeof value === 'string') {
-    return value.trim() || ''
-  }
-
-  return ''
 }
