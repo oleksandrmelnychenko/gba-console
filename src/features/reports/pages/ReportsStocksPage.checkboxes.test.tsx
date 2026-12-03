@@ -81,6 +81,7 @@ async function openMeasures() {
   const view = render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
   await findOpenedWorkbook('ВП.xls')
   openWorkbookSettingsSection('Показники')
+  await screen.findByRole('checkbox', { name: publishedMeasurements[0].Name })
   return { ...view, panel: screen.getByRole('group', { name: 'Показники' }) }
 }
 

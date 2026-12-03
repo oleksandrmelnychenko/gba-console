@@ -72,7 +72,7 @@ it('opens the regional form from the «Аналіз залишків і прод
   fireEvent.click(screen.getByRole('button', { name: 'Застосувати й показати' }))
   await waitFor(() => expect(previewStockReport).toHaveBeenCalledOnce())
   expect(vi.mocked(previewStockReport).mock.calls[0][0]).toHaveProperty('currentVparivanieAnalysis')
-  const regional = screen.getByRole('button', { name: 'Показати регіональну форму' })
+  const regional = await screen.findByRole('button', { name: 'Показати регіональну форму' })
   await waitFor(() => expect(regional).toHaveProperty('disabled', false))
   fireEvent.click(regional)
   await waitFor(() => expect(readCurrentVparivanieRegional).toHaveBeenCalledOnce())

@@ -30,7 +30,8 @@ async function openAdvanced() {
   const view = render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
   const navigation = await screen.findByRole('navigation', { name: 'Звіти' })
   fireEvent.click(await within(navigation).findByRole('button', { name: 'Відкрити Валовий прибуток' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Додаткові налаштування' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Додаткові налаштування' }))
+  await screen.findByRole('region', { name: 'TOP цілих груп' })
   return view
 }
 

@@ -24,6 +24,7 @@ async function open(profile: 'sales' | 'grossProfit') {
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Звіт по продажам' })).toHaveProperty('ariaCurrent', 'true'))
   if (profile === 'grossProfit') fireEvent.click(within(tabs).getByRole('button', { name: 'Відкрити Валовий прибуток' }))
+  await screen.findByRole('button', { name: 'Додати поле: Групування рядків' })
   changeReportPeriod({ from: '2026-10-19', to: '2026-10-27' })
   return view
 }

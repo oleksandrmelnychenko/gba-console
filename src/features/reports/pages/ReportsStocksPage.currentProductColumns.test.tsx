@@ -26,8 +26,10 @@ async function ready() {
   const view = render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Звіт по продажам' })).toHaveProperty('ariaCurrent', 'true'))
+  await screen.findByRole('region', { name: 'Групування рядків' })
   applyOrganizationProductSalesLayout()
-  fireEvent.click(screen.getByRole('button', { name: 'Додаткові налаштування' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Додаткові налаштування' }))
+  await screen.findByRole('checkbox', { name: 'Артикул' })
   return view
 }
 it('keeps ordered new notes and deepest detail across date edits and blocks a missing product row without clearing groups', async () => {
@@ -84,8 +86,8 @@ it('opens valid new-field templates on an old server for explicit repair while d
  expect(comment).toHaveProperty('checked',true)
  expect(generateButton()).toHaveProperty('disabled',true)
  fireEvent.click(screen.getByRole('button',{name:'Шаблони'}))
- const dialog=screen.getByRole('dialog',{name:'Шаблони звіту'})
- expect(within(dialog).getByRole('button',{name:'Новий шаблон'})).toHaveProperty('disabled',true)
+ const dialog=await screen.findByRole('dialog',{name:'Шаблони звіту'})
+ expect(await within(dialog).findByRole('button',{name:'Новий шаблон'})).toHaveProperty('disabled',true)
  expect(within(dialog).getByRole('button',{name:'Оновити шаблон'})).toHaveProperty('disabled',true)
  fireEvent.click(within(dialog).getByRole('button',{name:'Закрити'}))
  await act(async()=>fireEvent.submit(view.container.querySelector('form')!));expect(previewStockReport).not.toHaveBeenCalled()

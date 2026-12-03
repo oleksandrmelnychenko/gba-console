@@ -26,8 +26,10 @@ async function ready() {
   const view = render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Звіт по продажам' })).toHaveProperty('ariaCurrent', 'true'))
+  await screen.findByRole('region', { name: 'Групування рядків' })
   applyOrganizationProductSalesLayout()
-  fireEvent.click(screen.getByRole('button', { name: 'Додаткові налаштування' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Додаткові налаштування' }))
+  await screen.findByRole('checkbox', { name: 'Артикул' })
   return view
 }
 it('keeps ordered fields and deepest detail across date edits and blocks a missing product row without clearing groups', async () => {

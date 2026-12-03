@@ -24,6 +24,7 @@ it('applies alphabetic then manual measure order to preview while retaining peri
   const { container } = render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Звіт по продажам' })).toHaveProperty('ariaCurrent', 'true'))
+  await screen.findByRole('region', { name: 'Групування рядків' })
   changeReportPeriod({ from: '2026-10-18', to: '2026-10-27' })
   const rowsBefore = screen.getByRole('region', { name: 'Групування рядків' }).textContent
   const columnsBefore = screen.getByRole('region', { name: 'Групування колонок' }).textContent
@@ -52,6 +53,7 @@ it('submits both gross-profit profitability choices from the real form and keeps
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   fireEvent.click(within(tabs).getByRole('button', { name: 'Відкрити Валовий прибуток' }))
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Валовий прибуток' })).toHaveProperty('ariaCurrent', 'true'))
+  await screen.findByRole('region', { name: 'Групування рядків' })
   const rowsBefore = screen.getByRole('region', { name: 'Групування рядків' }).textContent
   const columnsBefore = screen.getByRole('region', { name: 'Групування колонок' }).textContent
   expect(screen.getByRole('checkbox', { name: 'Рентабельність без ПДВ, %' })).toHaveProperty('checked', true)

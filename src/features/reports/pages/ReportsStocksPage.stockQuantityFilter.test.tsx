@@ -22,7 +22,7 @@ beforeEach(()=>{
  vi.mocked(previewStockReport).mockResolvedValue({result:{document:{},raw:{}},preview:{Version:1,ResultSha256:'a'.repeat(64),PresentationOnly:true,Request:null,Page:{Offset:0,Limit:50,TotalVisibleRows:0,ReturnedRows:0,HasMore:false},RowSchema:[],ColumnSchema:[],Rows:[],Columns:[],Cells:[]}})
 })
 afterEach(cleanup)
-async function ready(){const view=render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage/></I18nProvider></MantineProvider>);fireEvent.click(await screen.findByRole('button',{name:'Відкрити Звіт по залишкам'}));await screen.findByRole('checkbox',{name:'Кінцевий залишок: кількість > 0'});return view}
+async function ready(){const view=render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage/></I18nProvider></MantineProvider>);fireEvent.click(await screen.findByRole('button',{name:'Відкрити Звіт по залишкам'}));await screen.findByRole('checkbox',{name:'Кінцевий залишок: кількість > 0'});await screen.findByRole('checkbox',{name:/^Кінцевий залишок: кількість$/});return view}
 it('opts in explicitly, retains dates, and blocks missing measure until repaired without clearing filter',async()=>{
  const view=await ready();const checkbox=screen.getByRole('checkbox',{name:'Кінцевий залишок: кількість > 0'});expect(checkbox).toHaveProperty('checked',false)
  fireEvent.click(checkbox);changeReportPeriod({from:'2026-09-02',to:'2026-09-04'})

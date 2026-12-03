@@ -29,6 +29,7 @@ it('opens sales and gross-profit profiles, submits one GBA request and preserves
   </PageHeaderActionsProvider></I18nProvider></MantineProvider>)
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Звіт по продажам' })).toHaveProperty('ariaCurrent', 'true'))
+  await screen.findByRole('region', { name: 'Групування рядків' })
   changeReportPeriod({ from: '2026-10-01', to: '2026-10-27' })
   await act(async () => fireEvent.submit(container.querySelector('form')!))
   await waitFor(() => expect(previewStockReport).toHaveBeenCalledOnce())

@@ -26,6 +26,8 @@ async function open(profile: 'sales' | 'grossProfit' = 'sales') {
   const tabs = await screen.findByRole('navigation', { name: 'Звіти' })
   await waitFor(() => expect(within(tabs).getByRole('button', { name: 'Відкрити Звіт по продажам' })).toHaveProperty('ariaCurrent', 'true'))
   if (profile === 'grossProfit') fireEvent.click(within(tabs).getByRole('button', { name: 'Відкрити Валовий прибуток' }))
+  await screen.findByRole('region', { name: 'Групування рядків' })
+  await screen.findByRole('checkbox', { name: 'Виводити детальні записи' })
   return view
 }
 it.each(['sales', 'grossProfit'] as const)('adds a locked deepest detail row in %s, retains current fields and dates, and removes only detail', async profile => {
@@ -46,8 +48,8 @@ it.each(['sales', 'grossProfit'] as const)('adds a locked deepest detail row in 
   fireEvent.change(screen.getByLabelText('Пошук поля'), { target: { value: 'постачальник' } })
   fireEvent.click(screen.getByRole('checkbox', { name: 'Вибрати Постачальник' }))
   fireEvent.click(screen.getByRole('button', { name: 'Додати вибрані' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Додаткові налаштування' }))
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Розмір' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Додаткові налаштування' }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Розмір' }))
   fireEvent.click(screen.getByRole('checkbox', { name: 'Артикул' }))
   changeReportPeriod({ from: '2026-10-18', to: '2026-10-27' })
   await act(async () => fireEvent.submit(view.container.querySelector('form')!))

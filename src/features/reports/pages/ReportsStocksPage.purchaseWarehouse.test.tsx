@@ -34,6 +34,7 @@ async function ready() {
   fireEvent.click(await screen.findByRole('button', { name: 'Відкрити Звіт по закупам' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Відкрити Звіт по закупам' })).toHaveProperty('ariaCurrent', 'true'))
   await screen.findByRole('button', { name: 'Додати відбір' })
+  await screen.findByRole('button', { name: 'Додати поле: Групування рядків' })
   return view
 }
 
@@ -61,7 +62,7 @@ it('restores and saves exact same-name IDs, row/column order and edited dates wi
   await screen.findByRole('button', { name: 'Видалити Склад надходження' })
   changeReportPeriod({ from: '2026-09-01', to: '2026-09-30' })
   fireEvent.click(screen.getByRole('button', { name: 'Шаблони' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Оновити шаблон' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Оновити шаблон' }))
   await waitFor(() => expect(saveServerReportTemplate).toHaveBeenCalledOnce())
   const saved = vi.mocked(saveServerReportTemplate).mock.calls[0][0].Data
   expect(saved).toMatchObject({ dataSource: 3, from: '2026-09-01', to: '2026-09-30' })
@@ -94,7 +95,7 @@ it.each([0, 1])('keeps saved single-value condition%i visible but blocks generat
   fireEvent.click(screen.getByRole('option', { name: 'В списку' }))
   expect(screen.getByRole('button', { name: 'Застосувати й показати' })).toHaveProperty('disabled', false)
   fireEvent.click(screen.getByRole('button', { name: 'Шаблони' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Оновити шаблон' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Оновити шаблон' }))
   await waitFor(() => expect(saveServerReportTemplate).toHaveBeenCalledOnce())
   const corrected = vi.mocked(saveServerReportTemplate).mock.calls[0][0].Data
   expect(corrected.selections[0]).toEqual({ ...invalid.Data.selections[0], FilterCondition: { Type: 2, Name: 'У списку' } })

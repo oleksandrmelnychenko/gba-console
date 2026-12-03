@@ -58,7 +58,7 @@ it('does not re-render the finished preview while the template name is typed', a
   const renders = vi.mocked(ReportInlinePreview).mock.calls.length
   expect(vi.mocked(ReportInlinePreview).mock.calls.at(-1)?.[0]).toEqual({ preview, embedded: true, showPageNote: true })
   fireEvent.click(screen.getByRole('button', { name: 'Шаблони' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Новий шаблон' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Новий шаблон' }))
   const name = await screen.findByRole('textbox', { name: 'Назва шаблону' })
   for (const value of ['П', 'Пр', 'Пре']) fireEvent.change(name, { target: { value } })
   expect((name as HTMLInputElement).value).toBe('Пре')
