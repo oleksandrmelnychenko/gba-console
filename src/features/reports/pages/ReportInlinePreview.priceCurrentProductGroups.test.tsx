@@ -68,9 +68,8 @@ const rawAxes = [['ProductDescription', 'Опис [123]'], ['ProductTop', 'TOP [
 it.each(rawAxes)('preserves raw source46 %s suffix in leaf and subtotal while keeping money unknowns', (identity, caption) => {
   const view = show(fixture(identity, caption))
   expect(screen.getByRole('rowheader', { name: caption })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: ' + caption })).toBeTruthy()
   expect(screen.getByRole('rowheader', { name: 'Товар' })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: Товар' })).toBeTruthy()
+  expect(screen.queryByRole('rowheader', { name: /^Підсумок:/ })).toBeNull()
   expect(view.container.querySelector('tfoot th')?.textContent).toBe('Загальний підсумок')
   for (const row of view.container.querySelectorAll('tbody tr, tfoot tr')) {
     expect(within(row as HTMLElement).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '66,00', '—', '—'])
@@ -80,12 +79,17 @@ it('retains source46 NULL and empty current attributes as separate axes without 
   const wire = fixture()
   wire.Rows[0].Values[1] = axisValue('∅', null)
   wire.Rows.push({ Ordinal: 1, SourceIndex: 1, Values: [axisValue('Товар [38242326]', '38242326', 'signedInteger'), axisValue(''), axisValue('Продаж 0003 [2132458]', '2132458', 'signedInteger')] })
+  wire.Totals.Groups.push({
+    Level: 1,
+    RowSourceIndex: 1,
+    RowCount: 1,
+    Values: wire.Totals.Groups[1].Values.map(cell => ({ ...cell, RowSourceIndex: 1 })),
+  })
   wire.Page.TotalVisibleRows = wire.Page.ReturnedRows = 2
   show(wire)
   expect(screen.getByRole('rowheader', { name: '∅' })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: ∅' })).toBeTruthy()
-  const leaves = screen.getAllByRole('row').filter(row => row.closest('tbody') && !row.classList.contains('report-inline-preview__group-total'))
-  expect(leaves.map(row => within(row).getAllByRole('rowheader')[1].textContent)).toEqual(['∅', ''])
+  const levelOneGroups = screen.getAllByRole('row').filter(row => row.classList.contains('report-inline-preview__group-total') && row.getAttribute('data-level') === '1')
+  expect(levelOneGroups.map(row => within(row).getAllByRole('rowheader')[0].textContent)).toEqual(['∅', ''])
 })
 it.each(rawAxes)('already preserves raw source46 %s column captions with NULL and empty members', (identity, caption) => {
   const wire = fixture(identity, caption)
@@ -122,7 +126,7 @@ it('keeps decorated product, customer and document captions on the legacy source
 it.each(rawAxes)('preserves audited typed raw source2 %s captions in leaf and subtotal', (identity, caption) => {
   const view = show(fixture(identity, caption, 'NativeSalesNet'))
   expect(screen.getByRole('rowheader', { name: caption })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: ' + caption })).toBeTruthy()
+  expect(screen.queryByRole('rowheader', { name: /^Підсумок:/ })).toBeNull()
   for (const row of view.container.querySelectorAll('tbody tr, tfoot tr'))
     expect(within(row as HTMLElement).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '66,00', '—', '—'])
 })
@@ -134,7 +138,6 @@ it.each(legacySource2Axes)('keeps the source2 %s legacy caption path for %s with
   const view = show(wire)
   const oldCaption = caption.replace(/ \[\d+\]$/, '')
   expect(screen.getByRole('rowheader', { name: oldCaption })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: ' + oldCaption })).toBeTruthy()
   expect(screen.queryByRole('rowheader', { name: caption })).toBeNull()
   for (const row of view.container.querySelectorAll('tbody tr, tfoot tr'))
     expect(within(row as HTMLElement).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '66,00', '—', '—'])
@@ -145,6 +148,5 @@ it.each(['missing', 'foreign'])('keeps the legacy caption path for a source46 %s
   else wire.RowSchema[1] = { ...wire.RowSchema[1], Identity: 'UnknownFutureField' }
   show(wire)
   expect(screen.getByRole('rowheader', { name: 'Опис' })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: Опис' })).toBeTruthy()
   expect(screen.queryByRole('rowheader', { name: 'Опис [123]' })).toBeNull()
 })

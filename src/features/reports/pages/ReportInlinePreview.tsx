@@ -63,7 +63,13 @@ const VIRTUALIZE_PREVIEW_ROW_THRESHOLD = 60
 const ESTIMATED_PREVIEW_ROW_HEIGHT = 34
 const PREVIEW_OVERSCAN = 16
 
-type HeaderSlot = { header: string; index: number; level?: number; article?: boolean }
+type HeaderSlot = {
+  header: string
+  index: number
+  level?: number
+  article?: boolean
+  tree?: boolean
+}
 type PreviewTotalGroup = NonNullable<NativeReportPreview['Totals']>['Groups'][number]
 type PreviewBodyItem =
   | {
@@ -78,6 +84,40 @@ type PreviewBodyItem =
       row: NativeReportPreviewAxis
       rowIndex: number
     }
+
+const HIERARCHICAL_ROW_SOURCES: ReadonlySet<string> = new Set([
+  'NativeSalesNet',
+  'NativePurchases',
+  'NativeDayOrganizationGrossProfit',
+  'NativeSupplierGrossProfit',
+  'NativeCashPeriod',
+  'NativeSettlementPeriod',
+  'NativeSalesByResponsibles',
+  'NativeCustomerGroupComparison',
+  'NativeStockPeriod',
+  'NativePriceComparison',
+  'NativeStockCurrent',
+  'NativeStockPlacements',
+  'NativeStockReservations',
+  'NativeStockLotsCurrent',
+  'NativeStockAgreementValuation',
+])
+
+const isSaleDocumentSchema = (schema: ReportCaptionAxisSchema | undefined) =>
+  schema?.Identity === 'SaleDocument' || schema?.Caption?.trim() === 'Документ продажу'
+
+const isSaleReturnDocumentSchema = (schema: ReportCaptionAxisSchema | undefined) =>
+  schema?.Identity === 'SaleReturnDocument' || schema?.Caption?.trim() === 'Повернення від клієнта'
+
+const isEmptyReturnAxisValue = (
+  value: NativeReportPreviewAxis['Values'][number] | undefined,
+  caption?: string,
+) => {
+  if (!value) return true
+  if (value.Identity?.Kind === 'null') return true
+  const raw = (caption ?? value.Caption ?? '').trim()
+  return raw === '' || raw === 'Без повернення'
+}
 
 export const ReportInlinePreview = memo(function ReportInlinePreview({
   preview,
@@ -196,12 +236,43 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
       preview.Columns.every(
         (column) => column.Values.length > 1 && column.Values[0].Caption === preview.Columns[0].Values[0].Caption,
       )
-    const documentLayout =
+    const hasCombinedSaleReturnLeaf =
+      !products &&
+      preview.RowSchema.length >= 2 &&
+      isSaleDocumentSchema(preview.RowSchema[preview.RowSchema.length - 2]) &&
+      isSaleReturnDocumentSchema(preview.RowSchema[preview.RowSchema.length - 1])
+    const leafSchemaCount = hasCombinedSaleReturnLeaf ? 2 : 1
+    const headerLevels = products ? 0 : Math.max(0, preview.RowSchema.length - leafSchemaCount)
+    const hierarchicalRows =
+      !products && HIERARCHICAL_ROW_SOURCES.has(preview.Request?.DataSource ?? '') && headerLevels > 0
+    const columnDocumentLayout =
       !products && preview.Request?.DataSource === 'NativeSalesNet' && previewReportProfile !== undefined
+    const documentLayout = !hierarchicalRows && columnDocumentLayout
     const totals = preview.Totals
     const rowPositions = new Map(preview.Rows.map((row, position) => [row.SourceIndex, position]))
     const groupTotals = new Map<number, PreviewTotalGroup[]>()
-    const totalGroups = (totals?.Groups ?? []).filter((group) => group.Level < preview.RowSchema.length - 1)
+    const rawTotalGroups = totals?.Groups ?? []
+    const totalGroups = hierarchicalRows
+      ? rawTotalGroups.length > 0
+        ? rawTotalGroups.filter((group) => group.Level < headerLevels)
+        : preview.Rows.flatMap((row, rowIndex) => {
+            const prevRow = rowIndex > 0 ? preview.Rows[rowIndex - 1] : null
+            const created: PreviewTotalGroup[] = []
+            let parentChanged = prevRow === null
+            for (let level = 0; level < headerLevels; level += 1) {
+              parentChanged =
+                parentChanged ||
+                (prevRow !== null &&
+                  (rowCaptions[rowIndex][level] !== rowCaptions[rowIndex - 1][level] ||
+                    articleText(row, level) !== articleText(prevRow, level) ||
+                    (row.Values[level]?.Identity?.Value ?? '') !== (prevRow.Values[level]?.Identity?.Value ?? '')))
+              if (parentChanged) {
+                created.push({ Level: level, RowSourceIndex: row.SourceIndex, RowCount: 1, Values: [] })
+              }
+            }
+            return created
+          })
+      : rawTotalGroups.filter((group) => group.Level < preview.RowSchema.length - 1)
     for (const group of totalGroups) {
       const anchor = documentLayout
         ? preview.Rows[Math.min(preview.Rows.length - 1, (rowPositions.get(group.RowSourceIndex) ?? 0) + group.RowCount - 1)]
@@ -213,24 +284,59 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
       groupTotals.set(anchor, next)
     }
 
+    const articleLevel = !products ? preview.RowSchema.findIndex((level) => Boolean(level.ArticleCaption)) : -1
+    const hierarchicalHeaderNames = hierarchicalRows
+      ? preview.RowSchema.slice(0, hasCombinedSaleReturnLeaf ? -1 : undefined)
+          .map((level, index) => {
+            const baseCaption = level.Caption || `Рівень ${index + 1}`
+            if (index === preview.RowSchema.length - leafSchemaCount && inlineFields.length > 0) {
+              return [baseCaption, ...inlineFields.map((field) => field.caption)].join(', ')
+            }
+            return baseCaption
+          })
+          .filter(Boolean)
+      : []
+
     const slots: HeaderSlot[] = products
       ? CURRENT_VPARIVANIE_PRODUCT_CAPTIONS.map((header, index) => ({ header, index }))
-      : [
-          ...preview.RowSchema.flatMap((level, index) => [
+      : hierarchicalRows
+        ? [
             {
-              header: [
-                level.Caption || `Рівень ${index + 1}`,
-                ...(index === preview.RowSchema.length - 1 ? inlineFields.map((field) => field.caption) : []),
-              ].join(', '),
-              index,
-              level: index,
+              header: hierarchicalHeaderNames.join(' / '),
+              index: preview.RowSchema.length - 1,
+              level: headerLevels,
+              tree: true,
             },
-            ...(level.ArticleCaption ? [{ header: level.ArticleCaption, index, level: index, article: true }] : []),
-          ]),
-          ...[...(attributes ? ['Основний менеджер покупця', 'Код по региону'] : []), ...workbookColumns.map((field) => field.caption)].map(
-            (header, extra) => ({ header, index: preview.RowSchema.length + extra }),
-          ),
-        ]
+            ...(articleLevel >= 0
+              ? [
+                  {
+                    header: preview.RowSchema[articleLevel].ArticleCaption!,
+                    index: articleLevel,
+                    level: articleLevel,
+                    article: true,
+                  },
+                ]
+              : []),
+            ...[...(attributes ? ['Основний менеджер покупця', 'Код по региону'] : []), ...workbookColumns.map((field) => field.caption)].map(
+              (header, extra) => ({ header, index: preview.RowSchema.length + extra }),
+            ),
+          ]
+        : [
+            ...preview.RowSchema.flatMap((level, index) => [
+              {
+                header: [
+                  level.Caption || `Рівень ${index + 1}`,
+                  ...(index === preview.RowSchema.length - 1 ? inlineFields.map((field) => field.caption) : []),
+                ].join(', '),
+                index,
+                level: index,
+              },
+              ...(level.ArticleCaption ? [{ header: level.ArticleCaption, index, level: index, article: true }] : []),
+            ]),
+            ...[...(attributes ? ['Основний менеджер покупця', 'Код по региону'] : []), ...workbookColumns.map((field) => field.caption)].map(
+              (header, extra) => ({ header, index: preview.RowSchema.length + extra }),
+            ),
+          ]
     const rowHeaders = slots.map((slot) => slot.header)
     const levelCount = products ? 0 : preview.RowSchema.length
     const totalledLevels = new Set(totalGroups.map((group) => group.Level))
@@ -323,10 +429,14 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     }
 
     return {
+      articleLevel,
       bodyItems,
+      columnDocumentLayout,
       columnPaths,
       compactCaptions,
-      documentLayout,
+      hasCombinedSaleReturnLeaf,
+      headerLevels,
+      hierarchicalRows,
       levelCount,
       organizationLevels,
       repeated,
@@ -347,10 +457,14 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
   ])
 
   const {
+    articleLevel,
     bodyItems,
+    columnDocumentLayout,
     columnPaths,
     compactCaptions,
-    documentLayout,
+    hasCombinedSaleReturnLeaf,
+    headerLevels,
+    hierarchicalRows,
     levelCount,
     organizationLevels,
     repeated,
@@ -416,7 +530,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
           title={quantityDescription(value, column.SourceIndex)}
           aria-description={quantityDescription(value, column.SourceIndex)}
         >
-          {documentLayout && value === undefined ? '' : valueText(value, column.SourceIndex)}
+          {columnDocumentLayout && value === undefined ? '' : valueText(value, column.SourceIndex)}
         </td>
       )
     })
@@ -436,7 +550,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     const leaf =
       tiers > 1 && path.length > 1
         ? `${
-            documentLayout
+            columnDocumentLayout
               ? documentMeasureCaption(
                   path[path.length - 2],
                   path[path.length - 1],
@@ -521,6 +635,23 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     ? Math.max(0, rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end)
     : 0
 
+  const hierarchicalLeafText = (row: NativeReportPreviewAxis, workbookRow: WorkbookRow | undefined) => {
+    if (!hasCombinedSaleReturnLeaf) {
+      return rowDimensionCaption(preview, levelCount - 1, rowCaption(row, levelCount - 1), sharedNames[levelCount - 1])
+    }
+    const saleIndex = levelCount - 2
+    const returnIndex = levelCount - 1
+    const returnVal = row.Values[returnIndex]
+    const baseCaption = isEmptyReturnAxisValue(returnVal, rowCaption(row, returnIndex))
+      ? rowDimensionCaption(preview, saleIndex, rowCaption(row, saleIndex), sharedNames[saleIndex])
+      : rowDimensionCaption(preview, returnIndex, rowCaption(row, returnIndex), sharedNames[returnIndex])
+    if (!inlineFields.length || !workbookRow) return baseCaption
+    return [
+      baseCaption,
+      ...inlineFields.map((field) => workbookAttributeText(workbookRow.values.find((v) => v.type === field.type))),
+    ].join(', ')
+  }
+
   const renderBodyItem = (
     item: PreviewBodyItem,
     virtualIndex?: number,
@@ -528,6 +659,12 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
   ) => {
     if (item.kind === 'group-total') {
       const { group, firstRow } = item
+      const groupTitle = rowDimensionCaption(
+        preview,
+        group.Level,
+        rowCaption(firstRow, group.Level),
+        sharedNames[group.Level],
+      )
       return (
         <tr
           key={item.key}
@@ -536,7 +673,47 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
           className="report-inline-preview__group-total"
           data-level={group.Level}
         >
-          {groupPathLabels ? (
+          {hierarchicalRows ? (
+            slots.map((slot, position) => {
+              const sticky = stickyRowHeader(position)
+              if (slot.tree) {
+                return (
+                  <th
+                    scope="row"
+                    key={position}
+                    data-level={group.Level}
+                    style={sticky.style}
+                    className={sticky.className}
+                  >
+                    {organizationLevels.has(group.Level) ? (
+                      <TableChip tone="product" value={groupTitle} />
+                    ) : (
+                      groupTitle
+                    )}
+                  </th>
+                )
+              }
+              if (slot.article) {
+                return (
+                  <th
+                    scope="row"
+                    key={position}
+                    style={sticky.style}
+                    className={['report-inline-preview__tree-article', sticky.className ?? '']
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {group.Level === articleLevel ? articleText(firstRow, articleLevel) : ''}
+                  </th>
+                )
+              }
+              return (
+                <th scope="row" key={position} style={sticky.style} className={sticky.className}>
+                  {''}
+                </th>
+              )
+            })
+          ) : groupPathLabels ? (
             slots.map((slot, position) => (
               <th scope="row" key={position}>
                 {slot.level !== undefined && slot.level <= group.Level
@@ -553,12 +730,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
             ))
           ) : (
             <th scope="row" colSpan={rowHeaders.length}>
-              {`Підсумок: ${rowDimensionCaption(
-                preview,
-                group.Level,
-                rowCaption(firstRow, group.Level),
-                sharedNames[group.Level],
-              )}`}
+              {`Підсумок: ${groupTitle}`}
             </th>
           )}
           {totalCells(group.Values)}
@@ -576,6 +748,31 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
       <tr key={item.key} ref={measureElement} data-index={virtualIndex}>
         {slots.map((slot, position) => {
           const index = slot.index
+          const sticky = stickyRowHeader(position)
+          if (hierarchicalRows) {
+            if (slot.tree) {
+              const leafCaption = hierarchicalLeafText(row, workbookRow)
+              return (
+                <th
+                  scope="row"
+                  key={position}
+                  data-level={headerLevels}
+                  style={sticky.style}
+                  className={['report-inline-preview__tree-leaf', sticky.className ?? ''].filter(Boolean).join(' ')}
+                >
+                  {leafCaption}
+                </th>
+              )
+            }
+            if (slot.article) {
+              const showLeafArticle = !hasCombinedSaleReturnLeaf && articleLevel === levelCount - 1
+              return (
+                <th scope="row" key={position} style={sticky.style} className={sticky.className}>
+                  {showLeafArticle ? articleText(row, articleLevel) : ''}
+                </th>
+              )
+            }
+          }
           const caption = slot.article
             ? articleText(row, index)
             : rowHeaderText({
@@ -591,9 +788,8 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
                 caption: rowCaption,
               })
           const isOrganization = !slot.article && organizationLevels.has(index)
-          const sticky = stickyRowHeader(position)
           const productGroups = !slot.article && workbookColumns[index - preview.RowSchema.length]?.type === 67
-          const isRepeated = Boolean(rowRepeated?.[index])
+          const isRepeated = !hierarchicalRows && Boolean(rowRepeated?.[index])
           return (
             <th
               scope="row"
@@ -624,7 +820,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
               }
               aria-description={quantityDescription(value, column.SourceIndex)}
             >
-              {documentLayout && value === undefined ? '' : valueText(value, column.SourceIndex)}
+              {columnDocumentLayout && value === undefined ? '' : valueText(value, column.SourceIndex)}
             </td>
           )
         })}

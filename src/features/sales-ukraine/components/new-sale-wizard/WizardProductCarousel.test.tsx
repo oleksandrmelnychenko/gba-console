@@ -29,9 +29,14 @@ function view(props: ReturnType<typeof options>) {
 }
 
 describe('product carousel presentation', () => {
-  it('picks the absolute result index above and below the centred search input', () => {
+  it('places the first search result right next to the search input and preserves result indexes', () => {
     const props = options()
-    render(view(props))
+    const { container } = render(view(props))
+    const upperRows = container.querySelectorAll('.new-sale-product-picker__upper .new-sale-product-picker-row')
+    const lowerRows = container.querySelectorAll('.new-sale-product-picker__lower .new-sale-product-picker-row')
+    expect(upperRows).toHaveLength(0)
+    expect(lowerRows).toHaveLength(products.length)
+    expect(lowerRows[0]?.textContent).toContain('CODE-0')
     fireEvent.click(screen.getByText('Product 1'))
     fireEvent.click(screen.getByText('Product 4'))
     expect(props.onPick.mock.calls).toEqual([[1], [4]])

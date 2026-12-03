@@ -35,26 +35,33 @@ function show(rows = [
   return render(<MantineProvider env="test"><I18nProvider><ReportInlinePreview preview={preview} /></I18nProvider></MantineProvider>)
 }
 
-it('prints the product name and its article in two columns right after «Товар»', () => {
+it('prints the product name in the tree column and its article in the article column', () => {
   show()
   const table = screen.getByRole('table')
-  expect(within(table).getAllByRole('columnheader').slice(0, 4).map(cell => cell.textContent))
-    .toEqual(['Склад', 'Товар', 'Артикул', 'Документ надходження'])
-  const body = within(table).getAllByRole('row').slice(1, 4)
+  expect(within(table).getAllByRole('columnheader').map(cell => cell.textContent))
+    .toEqual(['Склад / Товар / Документ надходження', 'Артикул', 'Кількість'])
+  const body = within(table).getAllByRole('row').filter(item => item.closest('tbody'))
   expect(body.map(item => within(item).getAllByRole('rowheader').map(cell => cell.textContent))).toEqual([
-    ['Автопарк Конкорд', 'Фильтр масляный двигателя', 'CE1059EX-SF', 'IHR2024000000037 від 22.02.2024'],
-    ['Автопарк Конкорд', 'Фильтр масляный двигателя', 'CS1424-SF', 'IHR2025000000207 від 20.08.2025'],
-    ['Автопарк Конкорд', 'Фильтр топливный BOSCH', '1457434294-BOSCH', '00000000042 від 14.10.2026'],
+    ['Автопарк Конкорд', ''],
+    ['Фильтр масляный двигателя', 'CE1059EX-SF'],
+    ['IHR2024000000037 від 22.02.2024', ''],
+    ['Фильтр масляный двигателя', 'CS1424-SF'],
+    ['IHR2025000000207 від 20.08.2025', ''],
+    ['Фильтр топливный BOSCH', '1457434294-BOSCH'],
+    ['00000000042 від 14.10.2026', ''],
   ])
   expect(table.textContent).not.toContain('(CE1059EX-SF)')
   expect(table.textContent).not.toMatch(/\[\d+\]/)
 })
 
-it('keeps a same-named product with another article as its own row, not a repeat', () => {
+it('keeps a same-named product with another article as its own group row', () => {
   show()
-  const [, first, second] = within(screen.getByRole('table')).getAllByRole('row')
-  expect(within(second).getAllByRole('rowheader')[1].className).not.toContain('is-repeat')
-  expect(within(first).getAllByRole('rowheader')[1].className).not.toContain('is-repeat')
+  const productGroups = within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .filter(item => item.getAttribute('data-level') === '1')
+  expect(productGroups).toHaveLength(3)
+  expect(productGroups.map(item => within(item).getAllByRole('rowheader')[1].textContent))
+    .toEqual(['CE1059EX-SF', 'CS1424-SF', '1457434294-BOSCH'])
 })
 
 it('rejects an article that is not text', () => {

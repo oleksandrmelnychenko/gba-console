@@ -1717,7 +1717,9 @@
 
 .new-sale-product-picker.is-search-mode .new-sale-product-picker__lower {
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* Search mode: the top half of the split results must never be clipped away —

@@ -57,7 +57,6 @@ import { useWizardProductDescription } from './useWizardProductDescription'
 import { PRODUCT_SEARCH_MIN_QUERY_LENGTH, useWizardProductSearch } from './useWizardProductSearch'
 import {
   WIZARD_PRODUCT_KEYBOARD_STATES,
-  getPreviousProductKeyboardState,
   getWizardKeyboardState,
   setWizardKeyboardState,
   useWizardKeyboard,
@@ -168,7 +167,7 @@ export function NewSaleProductsStep({
   const isVatSale = Boolean(sale?.IsVatSale)
   const activeProduct = active?.product ?? null
   const kbState = isProductKeyboardState(keyboard.state) ? keyboard.state : 'ProductSearch'
-  const detailKeyboardState = kbState === 'EditProductDescription' ? getPreviousProductKeyboardState() : kbState
+  const detailKeyboardState = kbState === 'EditProductDescription' ? keyboard.previousProductState : kbState
   const isActiveProductFullDetail =
     (active?.source === 'main' && detailKeyboardState === 'FullDetail') ||
     (active?.source === 'analogue' && detailKeyboardState === 'AnalogueFullDetail') ||
@@ -720,7 +719,7 @@ export function NewSaleProductsStep({
   // Ctrl+B used to remove `is-search-centered` while the interest modal was
   // opening, which made the left product carousel jump below its filter block.
   const visualProductState = kbState === 'ViewImage' || kbState === 'Interest' || kbState === 'EditProductDescription'
-    ? getPreviousProductKeyboardState()
+    ? keyboard.previousProductState
     : kbState
   const mainStatesActive = visualProductState === 'ProductSearch' || visualProductState === 'ProductSelection' || visualProductState === 'FullDetail'
   const analogueStatesActive = visualProductState === 'AnalogueSelection' || visualProductState === 'AnalogueFullDetail'

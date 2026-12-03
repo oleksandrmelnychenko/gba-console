@@ -37,10 +37,11 @@ const groupRows = (dataSource: string) => {
 }
 
 describe('supplier gross profit group rows', () => {
-  it('keep the parent group values in the parent columns like the 1C form', () => {
+  it('render hierarchical single-column tree group headers above children without Підсумок prefix', () => {
     const rows = groupRows('NativeSupplierGrossProfit')
     expect(rows.map(tableRow => within(tableRow).getAllByRole('rowheader').map(cell => cell.textContent))).toEqual([
-      ['СКЛАД -1', '', ''], ['СКЛАД -1', 'Фенікс', ''], ['СКЛАД -3', '', ''], ['СКЛАД -3', 'Фенікс', '']])
+      ['СКЛАД -1'], ['Фенікс'], ['СКЛАД -3'], ['Фенікс']])
+    expect(rows.map(tableRow => tableRow.getAttribute('data-level'))).toEqual(['0', '1', '0', '1'])
     expect(rows.some(tableRow => tableRow.textContent?.includes('Підсумок'))).toBe(false)
   })
 })

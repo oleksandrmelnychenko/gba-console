@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { splitProductSearchResults } from '../../../products/utils'
 import type { WizardSaleProduct } from './wizardSaleProduct'
 
 const SEARCH_LIFT_DEBOUNCE_MS = 260
@@ -78,8 +77,7 @@ export function useWizardProductCarousel({
         bottomOffset: focusedIndex + 1,
       }
     }
-    const split = splitProductSearchResults(visibleProducts)
-    return { ...split, bottomOffset: split.topProducts.length }
+    return { topProducts: NO_PRODUCTS, bottomProducts: visibleProducts, bottomOffset: 0 }
   }, [focused, focusedIndex, visibleProducts])
 
   return {

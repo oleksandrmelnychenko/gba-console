@@ -78,6 +78,8 @@ export type WizardKeyboardSnapshot = {
   activeStep: WizardStepIndex
   state: WizardKeyboardState
   label: string
+  previousProductState: WizardProductKeyboardState
+  stepStates: Record<WizardStepIndex, WizardKeyboardState>
 }
 
 const store: {
@@ -97,7 +99,13 @@ const listeners = new Set<() => void>()
 function buildSnapshot(): WizardKeyboardSnapshot {
   const state = store.stepStates[store.activeStep]
 
-  return { activeStep: store.activeStep, label: WIZARD_KEYBOARD_STATE_LABELS[state], state }
+  return {
+    activeStep: store.activeStep,
+    label: WIZARD_KEYBOARD_STATE_LABELS[state],
+    previousProductState: store.previousProductState,
+    state,
+    stepStates: { ...store.stepStates },
+  }
 }
 
 let snapshot: WizardKeyboardSnapshot = buildSnapshot()
@@ -212,23 +220,26 @@ export function useWizardKeyboard(step: WizardStepIndex): {
   consumeNextEscape: () => void
   goBack: () => void
   label: string
+  previousProductState: WizardProductKeyboardState
   restorePreviousProductState: () => void
   setState: (state: WizardKeyboardState) => void
   state: WizardKeyboardState
 } {
-  const activeStep = getWizardKeyboardSnapshot().activeStep
+  const currentSnapshot = useWizardKeyboardSnapshot()
+  const activeStep = currentSnapshot.activeStep
   // A mounted step owns its keyboard mode, including after the external store
   // is reset during development or restored independently of the wizard UI.
   useLayoutEffect(() => {
     initializeWizardKeyboard(step)
   }, [step, activeStep])
-  useWizardKeyboardSnapshot()
-  const state = getWizardKeyboardState(step)
+  const state = currentSnapshot.stepStates[step]
+  const previousProductState = currentSnapshot.previousProductState
 
   return {
     consumeNextEscape: consumeNextWizardEscape,
     goBack: goBackWizardKeyboardState,
     label: WIZARD_KEYBOARD_STATE_LABELS[state],
+    previousProductState,
     restorePreviousProductState: restorePreviousProductKeyboardState,
     setState: setWizardKeyboardState,
     state,

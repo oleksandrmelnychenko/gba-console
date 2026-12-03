@@ -29,12 +29,12 @@ beforeEach(() => { resetWizardKeyboard(); initializeWizardKeyboard(1) })
 afterEach(cleanup)
 
 describe('product keyboard navigation policy', () => {
-  it('enters search results around the split centre and handles empty results', () => {
+  it('enters search results at the first result next to the search input and handles empty results', () => {
     const ctx = navigation('ProductSearch')
     dispatch('ArrowDown', ctx)
     dispatch('ArrowUp', ctx)
-    expect(ctx.main.focus).toHaveBeenNthCalledWith(1, 3)
-    expect(ctx.main.focus).toHaveBeenNthCalledWith(2, 2)
+    expect(ctx.main.focus).toHaveBeenNthCalledWith(1, 0)
+    expect(ctx.main.focus).toHaveBeenNthCalledWith(2, 0)
     expect(ctx.actions.setState).toHaveBeenCalledWith('ProductSelection')
     ctx.main.count = 0
     dispatch('ArrowDown', ctx)

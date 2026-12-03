@@ -80,11 +80,12 @@ describe('product carousel controller', () => {
     expect(result.current.bottomProducts).toBe(settled.bottomProducts)
   })
 
-  it('preserves the centred split and absolute indices at both selection boundaries', () => {
+  it('places search results sequentially below the search input and preserves absolute indices at both selection boundaries', () => {
     const props = options()
     const { result, rerender } = renderHook(useWizardProductCarousel, { initialProps: props })
-    expect(result.current.topProducts).toEqual(products.slice(0, 2))
-    expect(result.current.bottomOffset).toBe(2)
+    expect(result.current.topProducts).toHaveLength(0)
+    expect(result.current.bottomProducts).toEqual(products)
+    expect(result.current.bottomOffset).toBe(0)
     rerender({ ...props, hasFocus: true, searchMode: false })
     expect(result.current.focused).toBe(products[0])
     expect(result.current.topProducts).toHaveLength(0)
@@ -94,6 +95,6 @@ describe('product carousel controller', () => {
     expect(result.current.bottomProducts).toHaveLength(0)
     rerender({ ...props, hasFocus: true, focusedIndex: 99 })
     expect(result.current.focused).toBeNull()
-    expect(result.current.bottomOffset).toBe(2)
+    expect(result.current.bottomOffset).toBe(0)
   })
 })

@@ -86,8 +86,7 @@ export function dispatchWizardProductNavigation(hotkey: WizardHotkey, context: W
       case 'ArrowDown':
       case 'ArrowUp': {
         if (!main.count) return true
-        const middle = Math.floor(main.count / 2)
-        main.focus(hotkey === 'ArrowDown' ? middle : Math.max(middle - 1, 0))
+        main.focus(0)
         actions.setState('ProductSelection')
         return true
       }

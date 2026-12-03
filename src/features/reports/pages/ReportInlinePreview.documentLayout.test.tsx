@@ -39,26 +39,28 @@ it('splits the column heading into the tiers of the exported document and keeps 
   const tiers = [...view.container.querySelectorAll('thead tr')].map(row => [...row.querySelectorAll('th')].map(heading =>
     `${heading.textContent}${heading.colSpan > 1 ? `×${heading.colSpan}` : ''}${heading.rowSpan > 1 ? `↓${heading.rowSpan}` : ''}`))
   expect(tiers).toEqual([
-    ['Організація↓3', 'Провів документ↓3', 'Баранов Віталій×4', 'Грель Христина×4'],
+    ['Організація / Провів документ↓3', 'Баранов Віталій×4', 'Грель Христина×4'],
     ['Кількість продажу', 'Вартість продажу, EUR×2', 'Націнка, %', 'Кількість продажу', 'Вартість продажу, EUR×2', 'Націнка, %'],
     ['Кількість', 'Без ПДВ', 'З ПДВ', 'Без ПДВ', 'Кількість', 'Без ПДВ', 'З ПДВ', 'Без ПДВ'],
   ])
   expect(screen.getByRole('columnheader', { name: 'Грель Христина / Вартість продажу, EUR / Продажі без ПДВ з урахуванням повернень' }).textContent).toBe('Без ПДВ')
 })
 
-it('closes each group with its subtotal after the rows and leaves absent intersections blank', () => {
+it('renders hierarchical group headers above children and leaves absent intersections blank', () => {
   show('sales')
   const body = within(screen.getByRole('table')).getAllByRole('row').filter(row => row.closest('tbody'))
-  expect(body.map(row => row.querySelector('th')?.textContent)).toEqual(['ТОВ «АМГ «КОНКОРД»', 'ТОВ «АМГ «КОНКОРД»',
-    'Підсумок: ТОВ «АМГ «КОНКОРД»', 'Фенікс', 'Підсумок: Фенікс'])
-  expect(within(body[1]).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['', '', '', '', '', '50,00', '', ''])
-  expect(within(body[2]).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['', '100,00', '', '', '', '50,00', '', ''])
+  expect(body.map(row => row.querySelector('th')?.textContent)).toEqual([
+    'ТОВ «АМГ «КОНКОРД»', 'Баранов Віталій', 'Грель Христина', 'Фенікс', 'Баранов Віталій',
+  ])
+  expect(within(body[0]).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['', '100,00', '', '', '', '50,00', '', ''])
+  expect(within(body[2]).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['', '', '', '', '', '50,00', '', ''])
 })
 
-it('keeps subtotals above the rows and full measure captions outside the sales document profile', () => {
+it('keeps hierarchical group headers above the rows and full measure captions outside the sales document profile', () => {
   const view = show()
   const body = within(screen.getByRole('table')).getAllByRole('row').filter(row => row.closest('tbody'))
-  expect(body[0].querySelector('th')?.textContent).toBe('Підсумок: ТОВ «АМГ «КОНКОРД»')
+  expect(body[0].querySelector('th')?.textContent).toBe('ТОВ «АМГ «КОНКОРД»')
+  expect(body[0].classList.contains('report-inline-preview__group-total')).toBe(true)
   expect([...view.container.querySelectorAll('thead tr:last-child th')].map(heading => heading.textContent).slice(0, 2))
     .toEqual(['Кількість з урахуванням повернень', 'Продажі без ПДВ з урахуванням повернень'])
   expect(within(body[2]).getAllByRole('cell')[0].textContent).toBe('—')

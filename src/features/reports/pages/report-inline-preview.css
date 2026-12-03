@@ -18,10 +18,18 @@
 .report-inline-preview thead tr > :first-child { z-index: 3; }
 .report-inline-preview tbody tr:not(.report-inline-preview__group-total):hover > * { background: var(--mantine-color-gray-0); }
 .report-inline-preview .report-inline-preview__group-total > * { background: var(--mantine-color-gray-0); color: var(--mantine-color-gray-9); }
-.report-inline-preview .report-inline-preview__group-total[data-level="0"] > * { background: #f1f3f5; }
-.report-inline-preview .report-inline-preview__group-total[data-level="1"] > th { padding-left: 1.5rem; }
-.report-inline-preview .report-inline-preview__group-total[data-level="2"] > th { padding-left: 2.375rem; }
-.report-inline-preview .report-inline-preview__group-total[data-level="3"] > th { padding-left: 3.25rem; }
+.report-inline-preview .report-inline-preview__group-total[data-level="0"] > * { background: #dce6f1; }
+.report-inline-preview .report-inline-preview__group-total[data-level="1"] > * { background: #edf2f8; }
+.report-inline-preview .report-inline-preview__group-total[data-level="2"] > * { background: #f5f7fa; }
+.report-inline-preview .report-inline-preview__group-total[data-level="1"] > th:first-child,
+.report-inline-preview tbody th.report-inline-preview__tree-leaf[data-level="1"] { padding-left: 1.5rem; }
+.report-inline-preview .report-inline-preview__group-total[data-level="2"] > th:first-child,
+.report-inline-preview tbody th.report-inline-preview__tree-leaf[data-level="2"] { padding-left: 2.375rem; }
+.report-inline-preview .report-inline-preview__group-total[data-level="3"] > th:first-child,
+.report-inline-preview tbody th.report-inline-preview__tree-leaf[data-level="3"] { padding-left: 3.25rem; }
+.report-inline-preview .report-inline-preview__group-total[data-level="4"] > th:first-child,
+.report-inline-preview tbody th.report-inline-preview__tree-leaf[data-level="4"] { padding-left: 4.125rem; }
+.report-inline-preview .report-inline-preview__group-total > th.report-inline-preview__tree-article { padding-left: var(--app-table-cell-px); }
 .report-inline-preview tfoot th, .report-inline-preview tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--mantine-color-gray-1); border-top: 2px solid var(--mantine-color-gray-4); border-bottom: 0; color: var(--mantine-color-gray-9); }
 /* The matrix has two header tiers. Keeping both in normal flow prevents
    overlapping sticky tiers while scrolling its dynamic customer columns. */

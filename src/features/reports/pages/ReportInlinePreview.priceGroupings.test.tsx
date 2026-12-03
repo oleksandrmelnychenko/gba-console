@@ -43,7 +43,7 @@ it.each(axes)('keeps source46 %s supplied business brackets in the leaf and subt
   const caption = 'Бізнес [2025]', key = kind === 'Text' ? '["2","10"]' : '9007199254740993'
   const view = show(fixture(identity, kind, caption, key))
   expect(screen.getByRole('rowheader', { name: caption })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: ' + caption })).toBeTruthy()
+  expect(screen.queryByRole('rowheader', { name: /^Підсумок:/ })).toBeNull()
   expect(view.preview.Rows[0].Values[0].Identity?.Value).toBe(key)
   expectMoneyAndUnknowns(view.container)
 })
@@ -72,7 +72,7 @@ it('keeps the canonical full-set identity separate from its current business cap
   const view = show(fixture('ProductGroup', 'Text', caption, key))
   expect(view.preview.Rows[0].Values[0].Identity).toEqual({ Kind: 'text', Value: key, Provenance: 'rowAxisKey' })
   expect(screen.getByRole('rowheader', { name: caption })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: ' + caption })).toBeTruthy()
+  expect(screen.queryByRole('rowheader', { name: /^Підсумок:/ })).toBeNull()
   expect(view.container.textContent).not.toContain(key)
   expectMoneyAndUnknowns(view.container)
 })
@@ -104,8 +104,8 @@ it('keeps the own-return NULL sales bucket and two own returns as distinct rows 
   for (const caption of ['Продажі', 'Повернення [9007199254740993]', 'Повернення [9223372036854775807]'])
     expect(screen.getByRole('rowheader', { name: caption })).toBeTruthy()
   expect(view.preview.Rows.map(row => row.Values[0].Identity?.Value)).toEqual([null, '9007199254740993', '9223372036854775807'])
-  expect(view.container.querySelectorAll('tbody tr')).toHaveLength(3)
-  const leaves = Array.from(view.container.querySelectorAll('tbody tr'))
+  const leaves = Array.from(view.container.querySelectorAll('tbody tr:not(.report-inline-preview__group-total)'))
+  expect(leaves).toHaveLength(3)
   expect(leaves.map(row => within(row as HTMLElement).getAllByRole('cell').map(cell => cell.textContent))).toEqual([
     ['—', '66,00', '—', '—'], ['—', '-26,00', '—', '—'], ['—', '-40,00', '—', '—']])
   expect(within(view.container.querySelector('tfoot tr') as HTMLElement).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '0,00', '—', '—'])
@@ -137,14 +137,13 @@ it('preserves the supplied source2 complete-set text caption and independent mon
   const wire = fixture();wire.Request.DataSource = 'NativeSalesNet'
   const view = show(wire)
   expect(screen.getByRole('rowheader', { name: 'A + B [2025]' })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: A + B [2025]' })).toBeTruthy()
+  expect(screen.queryByRole('rowheader', { name: /^Підсумок:/ })).toBeNull()
   expectMoneyAndUnknowns(view.container)
   view.unmount()
   // Existing generic source2 raw text remains raw when explicitly Captioned=false.
   const rawWire = fixture();rawWire.Request.DataSource = 'NativeSalesNet';rawWire.RowSchema[0].Captioned = false
   const raw = show(rawWire)
   expect(screen.getByRole('rowheader', { name: 'A + B [2025]' })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: A + B [2025]' })).toBeTruthy()
   expectMoneyAndUnknowns(raw.container)
   raw.unmount()
   // Missing semantics retain the established cleanup path rather than inferring a set contract.
@@ -152,6 +151,5 @@ it('preserves the supplied source2 complete-set text caption and independent mon
   Reflect.deleteProperty(missingWire.RowSchema[0], 'Captioned')
   const missing = show(missingWire)
   expect(screen.getByRole('rowheader', { name: 'A + B' })).toBeTruthy()
-  expect(screen.getByRole('rowheader', { name: 'Підсумок: A + B' })).toBeTruthy()
   expectMoneyAndUnknowns(missing.container)
 })

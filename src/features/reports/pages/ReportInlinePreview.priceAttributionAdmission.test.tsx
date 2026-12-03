@@ -101,7 +101,6 @@ it('admits owned source46 author/supplier metadata and reserved minus-one row/co
   const view = render(<MantineProvider env="test"><I18nProvider><ReportInlinePreview preview={preview} /></I18nProvider></MantineProvider>)
   for (const name of ['Нерозподілено', authorCaption]) {
     expect(screen.getByRole('rowheader', { name })).toBeTruthy()
-    expect(screen.getByRole('rowheader', { name: 'Підсумок: ' + name })).toBeTruthy()
   }
   for (const name of ['Нерозподілено', supplierCaption])
     expect(screen.getByRole('columnheader', { name: name + ' / ' + before.Columns[0].Values[1].Caption })).toBeTruthy()

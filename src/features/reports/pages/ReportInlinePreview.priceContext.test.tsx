@@ -38,7 +38,7 @@ function expectMoneyAndUnknowns(container: HTMLElement) {
 it('preserves a real business numeric tail on the supplied posting-user row and subtotal while all money/unknowns remain exact', () => {
   const wire=fixture(),before=structuredClone(wire),view=show(wire)
   expect(screen.getByRole('rowheader',{name:'Poster [2025]'})).toBeTruthy()
-  expect(screen.getByRole('rowheader',{name:'Підсумок: Poster [2025]'})).toBeTruthy()
+  expect(screen.queryByRole('rowheader',{name:/^Підсумок:/})).toBeNull()
   expect(view.preview.Rows[0].Values[0].Identity?.Value).toBe('9007199254740993')
   expect(view.preview.Cells).toEqual(before.Cells);expect(view.preview.Totals).toEqual(before.Totals);expect(wire).toEqual(before)
   expectMoneyAndUnknowns(view.container)
@@ -65,5 +65,5 @@ it('does not invent a posting-user name for a missing original-parent NULL bucke
 })
 it('retains existing source2 caption cleanup for the same explicit numeric posting metadata', () => {
   const wire=fixture();wire.Request.DataSource='NativeSalesNet';const view=show(wire)
-  expect(screen.getByRole('rowheader',{name:'Poster'})).toBeTruthy();expect(screen.getByRole('rowheader',{name:'Підсумок: Poster'})).toBeTruthy();expectMoneyAndUnknowns(view.container)
+  expect(screen.getByRole('rowheader',{name:'Poster'})).toBeTruthy();expect(screen.queryByRole('rowheader',{name:/^Підсумок:/})).toBeNull();expectMoneyAndUnknowns(view.container)
 })
