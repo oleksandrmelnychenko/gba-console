@@ -111,9 +111,7 @@ function computeBaseUnitPrice(discountedPrice: number, autoDiscount: number, man
     return discountedPrice
   }
 
-  const autoFactor = 1 - autoDiscount / 100
-  const manualFactor = 1 - manualDiscount / 100
-  const combinedFactor = autoFactor * manualFactor
+  const combinedFactor = 1 - (autoDiscount + manualDiscount) / 100
 
   if (combinedFactor <= 0) {
     return discountedPrice
