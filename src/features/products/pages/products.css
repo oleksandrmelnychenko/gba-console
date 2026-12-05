@@ -813,7 +813,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   display: grid;
-  grid-template-columns: 148px 148px max-content max-content;
+  grid-template-columns: max-content;
   grid-auto-columns: max-content;
   justify-content: start;
 }
