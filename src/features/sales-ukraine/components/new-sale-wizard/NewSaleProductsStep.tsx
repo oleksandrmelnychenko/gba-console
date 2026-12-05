@@ -309,6 +309,16 @@ export function NewSaleProductsStep({
     onProductAvailabilityChanged: applyVisibleProductAvailability,
     onProductAvailabilityFailure: handleVisibleProductAvailabilityFailure,
   })
+  const cartCountRef = useRef({ saleNetUid: sale?.NetUid, count: orderItems.length })
+  useEffect(() => {
+    const previous = cartCountRef.current
+    cartCountRef.current = { saleNetUid: sale?.NetUid, count: orderItems.length }
+    const sameSale = !previous.saleNetUid || previous.saleNetUid === sale?.NetUid
+    if (sameSale && orderItems.length > previous.count) {
+      inlineCartRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [orderItems.length, sale?.NetUid])
+
   const excludedCrossSellProductNetUids = useMemo(() => {
     const netUids = new Set<string>()
 
