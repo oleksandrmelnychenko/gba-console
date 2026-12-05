@@ -91,10 +91,9 @@ const WizardCartCard = memo(function WizardCartCard({ item, index, agreementNetI
             <tr><th scope="row">{pricing.Pricing?.Name?.trim() || t('База')}</th><td>{formatPrice(pricing.PriceEUR)}</td><td>—</td></tr>
             <tr><th scope="row">{t('Зі знижкою')}</th><td>{formatPrice(pricing.DiscountPriceEUR)}</td><td>—</td></tr>
             <tr><th scope="row">{t('Роздріб')}</th><td>{formatPrice(pricing.RetailPriceEUR)}</td><td>{formatPrice(pricing.RetailPriceLocal)}</td></tr>
-          </> : <tr><td colSpan={3}>
+          </> : !agreementNetId || !product?.NetUid || pricingState?.status === 'ready' ? null : <tr><td colSpan={3}>
             <Text size="xs" c="dimmed" role="status">
-              {!agreementNetId || !product?.NetUid || pricingState?.status === 'ready' ? t('Типи цін недоступні')
-                : pricingState?.status === 'error' ? t('Не вдалося завантажити типи цін') : t('Завантаження типів цін…')}
+              {pricingState?.status === 'error' ? t('Не вдалося завантажити типи цін') : t('Завантаження типів цін…')}
             </Text>
             {pricingState?.status === 'error' && <Button size="compact-xs" variant="subtle" onClick={onRetryPricing}>{t('Повторити')}</Button>}
           </td></tr>}

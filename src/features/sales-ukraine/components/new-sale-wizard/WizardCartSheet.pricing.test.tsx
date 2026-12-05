@@ -98,11 +98,14 @@ it('reports failed or missing pricing without inventing prices and supports retr
   expect(rowText(card, 'Роздріб')).toBe('Роздріб——')
 })
 
-it('reports empty pricing explicitly while retaining document values', async () => {
+it('shows no caption for empty pricing while retaining document values', async () => {
   vi.mocked(getProductCalculatedPricingsByAgreement).mockResolvedValue([])
   render(ui(agreement, true, items.slice(0, 1)))
   fireEvent.click(screen.getByLabelText('Картки'))
-  await screen.findByText('Типи цін недоступні')
+  await waitFor(() => expect(getProductCalculatedPricingsByAgreement).toHaveBeenCalled())
+  await waitFor(() => expect(screen.queryByText('Завантаження типів цін…')).toBeNull())
+  expect(screen.queryByText('Типи цін недоступні')).toBeNull()
+  expect(within(screen.getByRole('listitem')).getAllByRole('row')).toHaveLength(3)
   expect(rowText(screen.getByRole('listitem'), 'Ціна')).toBe('Ціна20,001038,00')
   expect(screen.queryByRole('rowheader', { name: 'Зі знижкою' })).toBeNull()
 })
