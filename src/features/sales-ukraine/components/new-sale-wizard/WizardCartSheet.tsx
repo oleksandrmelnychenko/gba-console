@@ -4,7 +4,7 @@ import { useMemo, useState, type RefObject } from 'react'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { TableChip } from '../../../../shared/ui/TableChip'
 import { roundMoney } from '../../saleMoney'
-import type { SalesUkraineOrderItem } from '../../types'
+import type { SalesUkraineOrderItem, SalesUkraineSale } from '../../types'
 import { getWizardCartTotals } from './wizardCartTotals'
 import { WizardShoppingCartGrid } from './WizardShoppingCartGrid'
 import { WizardCartCards } from './WizardCartCards'
@@ -22,6 +22,7 @@ export function WizardCartSheet({
   items,
   localCurrencyCode,
   overlayActive = false,
+  sale,
   totalVat,
   useEurToUah,
   onCrossSell,
@@ -37,6 +38,7 @@ export function WizardCartSheet({
   localCurrencyCode: string
   opened?: boolean
   overlayActive?: boolean
+  sale?: SalesUkraineSale | null
   totalVat?: number
   useEurToUah: boolean
   onClose?: () => void
@@ -50,7 +52,7 @@ export function WizardCartSheet({
   const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null)
   const [view, setView] = useState<'table' | 'cards'>('table')
   const { prices, retry } = useWizardCartPricing(items, agreementNetId, view === 'cards')
-  const totals = useMemo(() => getWizardCartTotals(items, useEurToUah), [items, useEurToUah])
+  const totals = useMemo(() => getWizardCartTotals(items, useEurToUah, sale), [items, useEurToUah, sale])
 
   return (
     <section

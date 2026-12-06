@@ -1054,6 +1054,7 @@ export function NewSaleProductsStep({
                   isVatSale={isVatSale}
                   items={orderItems}
                   localCurrencyCode={cartCurrencyCode}
+                  sale={sale}
                   overlayActive={Boolean(cartActionItem || qtyModal || removeRowItem || removeConfirmOpen || isActEditOpen || crossSellProduct || shiftRow || futureProduct || productCardNetId || imagePreview)}
                   totalVat={isVatSale ? totalVat : undefined}
                   useEurToUah={cartUsesUahConversion}
