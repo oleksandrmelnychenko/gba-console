@@ -139,6 +139,38 @@ describe('SalesUkrainePage event permissions', () => {
     expect(mocks.getSalesUkraine).not.toHaveBeenCalled()
   })
 
+  it('shows an 18px print indicator and its tooltip in the read-only registry', async () => {
+    grant(PermissionKeys.SalesUkraine.Sale.View)
+    mocks.getSalesUkraine.mockResolvedValue([{
+      ...sale,
+      IsPrinted: true,
+      SaleNumber: { Value: 'КДк00001789' },
+    }])
+    renderPage()
+
+    const number = await screen.findByText('КДк00001789')
+    const printer = number.closest('.sg-meta')!.querySelector('svg.lucide-printer')!
+    expect(printer.getAttribute('width')).toBe('18')
+    expect(printer.getAttribute('height')).toBe('18')
+    fireEvent.mouseEnter(printer)
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Документи надруковано')
+  })
+
+  it('omits the shipment print indicator when only the payment invoice was printed', async () => {
+    grant(PermissionKeys.SalesUkraine.Sale.View)
+    mocks.getSalesUkraine.mockResolvedValue([{
+      ...sale,
+      IsPrinted: false,
+      IsPrintedPaymentInvoice: true,
+      NetUid: 'c6479baf-913d-4e48-bfa1-3a2851e3012e',
+      SaleNumber: { Value: '00000044334' },
+    }])
+    renderPage()
+
+    const number = await screen.findByText('00000044334')
+    expect(number.closest('.sg-meta')!.querySelector('svg.lucide-printer')).toBeNull()
+  })
+
   it('shows the actual carrier logo in the sales registry and opens its delivery details', async () => {
     grant(PermissionKeys.SalesUkraine.Sale.View, PermissionKeys.SalesUkraine.Sale.OpenDeliveryDetails)
     mocks.getSalesUkraine.mockResolvedValue([actionableSale({

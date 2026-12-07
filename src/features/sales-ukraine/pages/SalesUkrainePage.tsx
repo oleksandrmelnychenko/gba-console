@@ -1082,7 +1082,7 @@ const SaleGridRow = memo(function SaleGridRow({
             )}
             {sale.IsPrinted && (
               <Tooltip label={t('Документи надруковано')}>
-                <Printer size={12} style={{ color: 'var(--mantine-color-gray-5)' }} />
+                <Printer size={18} style={{ color: 'var(--mantine-color-gray-7)', flexShrink: 0 }} />
               </Tooltip>
             )}
           </div>
