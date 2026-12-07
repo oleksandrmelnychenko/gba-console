@@ -137,7 +137,7 @@ export function PaymentDeliveryProtocolsSection({
   const [discount, setDiscount] = useValueState('')
   const [protocolKey, setProtocolKey] = useValueState<SupplyOrderUkrainePaymentDeliveryProtocolKey | null>(null)
   const [responsible, setResponsible] = useValueState<ProtocolUser | null>(null)
-  const [payToDate, setPayToDate] = useValueState<Date | null>(new Date())
+  const [payToDate, setPayToDate] = useValueState(() => toDateInput(new Date()))
   const [comment, setComment] = useValueState('')
   const [isAccounting, setAccounting] = useValueState(false)
   const [validationError, setValidationError] = useValueState<string | null>(null)
@@ -181,7 +181,7 @@ export function PaymentDeliveryProtocolsSection({
       setDiscount(initialValues.discount)
       setProtocolKey(protocolKeys[0] || null)
       setResponsible(users[0] || null)
-      setPayToDate(new Date())
+      setPayToDate(toDateInput(new Date()))
       setComment('')
       setAccounting(false)
       setValidationError(null)
@@ -265,7 +265,7 @@ export function PaymentDeliveryProtocolsSection({
           comment,
           discount,
           isAccounting,
-          payToDate,
+          payToDate: fromDateInput(payToDate),
           protocolKey,
           responsible,
           value,
@@ -373,8 +373,8 @@ export function PaymentDeliveryProtocolsSection({
               <AppDateInput w={170} maw="100%"
                 label={t('Сплатити до')}
                 type="date"
-                value={toDateInput(payToDate)}
-                onChange={(event) => setPayToDate(fromDateInput(event.currentTarget.value))}
+                value={payToDate}
+                onChange={(event) => setPayToDate(event.currentTarget.value)}
               />
               <Select w={300} maw="100%"
                 clearable
