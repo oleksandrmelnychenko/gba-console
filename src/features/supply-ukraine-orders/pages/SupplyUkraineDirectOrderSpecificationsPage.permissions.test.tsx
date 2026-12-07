@@ -10,7 +10,7 @@ import {
   getPackingListSpecificationProducts,
   uploadProductSpecificationForInvoice,
 } from '../../product-delivery-protocols/api/protocolSpecificationApi'
-import type { ProductSpecificationParseConfiguration } from '../../product-delivery-protocols/specificationTypes'
+import type { ProductSpecificationParseConfiguration, SpecificationPackingList } from '../../product-delivery-protocols/specificationTypes'
 import {
   getDirectSupplyOrderForSpecifications,
   getSupplyInvoiceItemsForSpecifications,
@@ -44,8 +44,8 @@ vi.mock('../api/supplyUkraineOrdersApi', () => ({
 }))
 
 vi.mock('../../../shared/ui/AppDrawer', () => ({
-  AppDrawer: ({ children, opened }: { children: ReactNode; opened: boolean }) =>
-    opened ? <section>{children}</section> : null,
+  AppDrawer: ({ children, footer, opened }: { children: ReactNode; footer?: ReactNode; opened: boolean }) =>
+    opened ? <section>{children}{footer}</section> : null,
 }))
 
 vi.mock('../../../shared/ui/AppModal', () => ({
@@ -57,14 +57,19 @@ vi.mock('../../../shared/ui/AppModal', () => ({
 vi.mock('../../product-delivery-protocols/components/SpecificationProductsGrid', () => ({
   SpecificationProductsGrid: ({
     isLoading,
+    packingList,
     onEditSpecification,
     onOpenProductCard,
   }: {
     isLoading?: boolean
+    packingList: SpecificationPackingList
     onEditSpecification?: (item: { NetUid: string }) => void
     onOpenProductCard?: (productNetId: string) => void
   }) => isLoading ? <section aria-busy="true" /> : (
     <section>
+      {packingList.PackingListPackageOrderItems?.map((row) => (
+        <output key={row.NetUid || row.Id}>{row.SupplyInvoiceOrderItem?.Product?.VendorCode} {row.Qty}</output>
+      ))}
       {onOpenProductCard && <button onClick={() => onOpenProductCard('product-1')}>product-card</button>}
       {onEditSpecification && <button onClick={() => onEditSpecification({ NetUid: 'item-1' })}>spec-edit</button>}
     </section>
@@ -72,7 +77,8 @@ vi.mock('../../product-delivery-protocols/components/SpecificationProductsGrid',
 }))
 
 vi.mock('../../product-delivery-protocols/components/SpecificationTotals', () => ({
-  SpecificationTotals: () => null,
+  SpecificationTotals: ({ packingList }: { packingList: { NetUid: string } }) =>
+    <output>{packingList.NetUid}</output>,
 }))
 
 vi.mock('../../product-delivery-protocols/components/UploadProductSpecificationModal', () => ({
@@ -153,11 +159,11 @@ const PACKING_LIST = {
   PackingListPackageOrderItems: [{ NetUid: 'item-1' }],
 }
 
-function renderPage() {
+function renderPage(orderId = ORDER.NetUid) {
   return render(
     <MantineProvider>
       <I18nProvider>
-        <MemoryRouter initialEntries={['/orders/ukraine/all/edit/order-1/specifications']}>
+        <MemoryRouter initialEntries={[`/orders/ukraine/all/edit/${orderId}/specifications`]}>
           <Routes>
             <Route
               path="/orders/ukraine/all/edit/:id/specifications"
@@ -231,4 +237,71 @@ describe('Supply Ukraine direct-order specification permissions', () => {
       'direct-supply-order',
     ))
   })
+})
+
+it('drops the previous invoice and products while switching and shows only the new invoice’s list', async () => {
+  allowedPermissions.clear()
+  allowedPermissions.add(PermissionKeys.OrdersUkraine.Order.OpenSpecificationCodes)
+  vi.clearAllMocks()
+  const first = { NetUid: 'invoice-101', Number: '101', PackingLists: [{ Id: 1, NetUid: 'list-1', No: '2222', InvNo: '101' }] }
+  const second = { NetUid: 'invoice-102', Number: '102', PackingLists: [{ Id: 2, NetUid: 'list-2', No: '222222', InvNo: '102' }] }
+  const empty = { NetUid: 'empty-invoice', Number: '103', PackingLists: [] }
+  let finishSecond!: (invoice: typeof second) => void
+  const pending = new Promise<typeof second>((resolve) => { finishSecond = resolve })
+  vi.mocked(getDirectSupplyOrderForSpecifications).mockResolvedValue({ ...ORDER, SupplyInvoices: [first, second, empty] })
+  vi.mocked(getSupplyInvoiceItemsForSpecifications).mockImplementation(async (id) => {
+    if (id === second.NetUid) return pending
+    return id === first.NetUid ? first : empty
+  })
+  vi.mocked(getPackingListSpecificationProducts).mockImplementation(async (id) => ({
+    ...PACKING_LIST,
+    NetUid: id,
+  }))
+  renderPage()
+  await waitFor(() => expect(getPackingListSpecificationProducts).toHaveBeenCalledWith('list-1', 'direct-supply-order'))
+  expect(await screen.findByText('list-1')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^102/ }))
+  expect(screen.queryByRole('button', { name: /^(2222|101)/, pressed: true })).toBeNull()
+  expect(screen.queryByText('list-1')).toBeNull()
+  finishSecond(second)
+  await waitFor(() => expect(getPackingListSpecificationProducts).toHaveBeenCalledWith('list-2', 'direct-supply-order'))
+  expect(screen.getByText('Пак листи інвойса № 102')).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^222222/, pressed: true })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^103/ }))
+  expect(await screen.findByText('Пак листи інвойса № 103')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^222222/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^101/ }))
+  expect(await screen.findByText('Пак листи інвойса № 101')).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^2222/, pressed: true })).toBeTruthy()
+})
+
+it('loads the three rows of DEV invoice 573694-1 from its packing list when the order header has no lists', async () => {
+  allowedPermissions.clear()
+  allowedPermissions.add(PermissionKeys.OrdersUkraine.Order.OpenSpecificationCodes)
+  vi.clearAllMocks()
+  const orderId = 'ca33d240-d435-4add-abb0-68cc22e70f08'
+  const invoice = { Id: 886216, NetUid: '3f3c4dea-f2f3-4fee-aa68-09fa66156b2e', Number: '573694-1' }
+  const list = { Id: 886231, NetUid: '239de519-e21b-4ec0-b53e-3865b575fc99', SupplyInvoiceId: invoice.Id, PlNo: invoice.Number }
+  vi.mocked(getDirectSupplyOrderForSpecifications).mockResolvedValue({
+    NetUid: orderId,
+    SupplyInvoices: [{ ...invoice, PackingLists: [] }],
+  })
+  vi.mocked(getSupplyInvoiceItemsForSpecifications).mockResolvedValue({ ...invoice, PackingLists: [list] })
+  vi.mocked(getPackingListSpecificationProducts).mockResolvedValue({
+    ...list,
+    TotalQuantity: 10,
+    PackingListPackageOrderItems: [
+      { Id: 5507586, Qty: 2, SupplyInvoiceOrderItem: { Product: { VendorCode: 'FE31397' } } },
+      { Id: 5507587, Qty: 4, SupplyInvoiceOrderItem: { Product: { VendorCode: 'F026402028-BOSCH' } } },
+      { Id: 5507588, Qty: 4, SupplyInvoiceOrderItem: { Product: { VendorCode: 'RW9626' } } },
+    ],
+  })
+  renderPage(orderId)
+  expect(await screen.findByText('FE31397 2')).toBeTruthy()
+  expect(screen.getByText('F026402028-BOSCH 4')).toBeTruthy()
+  expect(screen.getByText('RW9626 4')).toBeTruthy()
+  expect(screen.getByText('Пак листи інвойса № 573694-1')).toBeTruthy()
+  expect(getDirectSupplyOrderForSpecifications).toHaveBeenCalledWith(orderId)
+  expect(getSupplyInvoiceItemsForSpecifications).toHaveBeenCalledWith(invoice.NetUid)
+  expect(getPackingListSpecificationProducts).toHaveBeenCalledWith(list.NetUid, 'direct-supply-order')
 })

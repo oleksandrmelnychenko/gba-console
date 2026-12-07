@@ -383,9 +383,16 @@ function PackListsPanel({ model }: { model: DirectOrderInvoicesPageModel }) {
 function PackListSelector({ model }: { model: DirectOrderInvoicesPageModel }) {
   const { t } = useI18n()
 
+  const invoice = model.selectedInvoice
+  if (!invoice) return null
+
   return (
     <Group className="supply-invoice-selector-row" gap={8} wrap="wrap">
-      {(model.selectedInvoice?.PackingLists || []).map((packList) => (
+      <Text fw={600} size="sm">
+        {t('Пак листи інвойса № {number}', { number: invoice.Number || invoice.Id || invoice.NetUid })}
+      </Text>
+      <TableChip value={invoice.PackingLists?.length || 0} />
+      {(invoice.PackingLists || []).map((packList) => (
         <Group className="supply-invoice-selector-group" key={packList.NetUid || packList.Id} gap={4} wrap="nowrap">
           <Button
             aria-pressed={packList.NetUid === model.selectedPackListNetId}
@@ -397,7 +404,7 @@ function PackListSelector({ model }: { model: DirectOrderInvoicesPageModel }) {
           >
             {packList.NetUid === model.selectedPackListNetId && <span className="app-selection-surface__marker" aria-hidden="true" />}
             <span className="supply-invoice-selector-kind">{t('Пак лист')}</span>
-            <TableChip tone="document" value={packList.No || packList.InvNo || t('Пак лист')} />
+            <TableChip tone="document" value={packList.No || packList.PlNo || packList.InvNo || t('Пак лист')} />
             <span className="supply-invoice-selector-date">{formatDate(packList.FromDate)}</span>
           </Button>
           {model.canAddPackList && (
@@ -445,6 +452,8 @@ function DirectOrderInvoicesModals({ model }: { model: DirectOrderInvoicesPageMo
             canEditInvoice={model.canEditInvoice}
             invoiceEditor={model.invoiceEditor}
             invoiceUploadOpen={model.invoiceUploadOpen}
+            invoices={model.invoices}
+            initialPackListInvoiceNetId={model.activeTab === 'products' && model.invoices.length > 1 ? null : model.selectedInvoiceNetId}
             isSaving={model.isSaving}
             onCloseInvoiceEditor={() => model.setPageState({ invoiceEditor: null })}
             onCloseInvoiceUpload={() => model.setPageState({ invoiceUploadOpen: false })}
