@@ -451,7 +451,7 @@ function addPaymentProtocol<TDocument extends PaymentProtocolDocument>(
   const discount = Number(values.discount) || 0
   const key = (values.protocolKey as unknown as SupplyOrderPaymentDeliveryProtocolKey | null) || null
   const user = (values.responsible as unknown as User | null) || null
-  const payToDate = values.payToDate ? `${formatLocalDate(values.payToDate)}T00:00:00` : `${formatLocalDate(new Date())}T00:00:00`
+  const payToDate = values.payToDate?.toISOString() ?? `${formatLocalDate(new Date())}T00:00:00.000Z`
 
   const nextProtocol: SupplyOrderPaymentDeliveryProtocol = {
     Deleted: false,

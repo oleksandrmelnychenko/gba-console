@@ -299,7 +299,7 @@ export type SupplyProFormDocument = EntityFields & {
 }
 
 export type SupplyProForm = EntityFields & {
-  DateFrom?: Date | string
+  DateFrom?: Date | string | null
   InformationDeliveryProtocols?: SupplyInformationDeliveryProtocol[]
   IsSkipped?: boolean
   NetPrice?: number

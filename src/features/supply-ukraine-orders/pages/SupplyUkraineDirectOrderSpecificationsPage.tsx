@@ -300,7 +300,7 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
   }, [selectedPackListNetId, t])
 
   function selectInvoice(invoice: SupplyInvoice) {
-    if (isActionBusy) {
+    if (isActionBusy || invoice.NetUid === selectedInvoiceNetId) {
       return
     }
 
@@ -313,11 +313,15 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
     setDownloading(false)
     setSavingSpecification(false)
     setVendorCodeFilter('')
+    setSelectedInvoice(null)
+    setSelectedPackListNetId(null)
+    setPackingList(null)
+    setPackingListError(null)
     setSelectedInvoiceNetId(invoice.NetUid || null)
   }
 
   function selectPackList(packList: { NetUid?: string }) {
-    if (isActionBusy) {
+    if (isActionBusy || packList.NetUid === selectedPackListNetId) {
       return
     }
 
@@ -328,6 +332,7 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
     setDownloading(false)
     setSavingSpecification(false)
     setVendorCodeFilter('')
+    setPackingList(null)
     setSelectedPackListNetId(packList.NetUid || null)
   }
 
@@ -758,7 +763,7 @@ function useSupplyUkraineDirectOrderSpecificationsPageModel() {
     isDownloading,
     isInvoiceLoading,
     isLoading,
-    isPackingListLoading,
+    isPackingListLoading: selectedPackListNetId !== null && isPackingListLoading,
     isSavingDocuments,
     isSavingSpecification,
     isUploadOpen,
@@ -1029,15 +1034,18 @@ function InvoiceButtons({ model }: { model: DirectOrderSpecificationsPageModel }
 function PackListButtons({ model }: { model: DirectOrderSpecificationsPageModel }) {
   const { t } = useI18n()
 
-  if (!model.selectedInvoice || (model.selectedInvoice.PackingLists?.length || 0) === 0) {
+  const invoice = model.selectedInvoice
+  if (!invoice) {
     return null
   }
 
   return (
     <div className="supply-order-spec-selector">
-      <Text className="supply-order-spec-selector-title" fw={600}>{t('Пак листи')} <TableChip value={model.selectedInvoice.PackingLists?.length || 0} /></Text>
+      <Text className="supply-order-spec-selector-title" fw={600}>
+        {t('Пак листи інвойса № {number}', { number: invoice.Number || invoice.Id || invoice.NetUid })} <TableChip value={invoice.PackingLists?.length || 0} />
+      </Text>
       <Group gap="xs" wrap="wrap">
-        {(model.selectedInvoice.PackingLists || []).map((packList) => {
+        {(invoice.PackingLists || []).map((packList) => {
           const isActive = packList.NetUid === model.selectedPackListNetId
 
           return (
@@ -1052,7 +1060,7 @@ function PackListButtons({ model }: { model: DirectOrderSpecificationsPageModel 
               onClick={() => model.selectPackList(packList)}
             >
               <span className="app-selection-surface__marker" aria-hidden="true" />
-              <TableChip tone="document" value={packList.InvNo || packList.No || '-'} />
+              <TableChip tone="document" value={packList.No || packList.PlNo || packList.InvNo || '-'} />
               <span className="supply-order-spec-document-date">{formatDate(packList.FromDate)}</span>
             </Button>
           )

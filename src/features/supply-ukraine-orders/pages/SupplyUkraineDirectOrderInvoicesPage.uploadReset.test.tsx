@@ -512,3 +512,56 @@ describe.each(scenarios)('$name creation draft lifecycle', (scenario) => {
     expect(form.getByText('9992.xlsx')).toBeTruthy()
   })
 })
+
+it('uploads to the invoice chosen in the draft and reads each packing list back under its owner', async () => {
+  allowedPermissions.clear()
+  allowedPermissions.add(PermissionKeys.OrdersUkraine.Order.OpenProducts)
+  allowedPermissions.add(PermissionKeys.OrdersUkraine.PackList.Upload)
+  vi.clearAllMocks()
+  const invoices = [
+    { ...INVOICE, NetUid: 'invoice-101', Number: '101' },
+    { ...INVOICE, NetUid: 'invoice-102', Number: '102' },
+  ]
+  const lists = new Map<string, { NetUid: string; No: string }[]>()
+  vi.mocked(getDirectSupplyOrderForInvoices).mockResolvedValue({ ...ORDER, SupplyInvoices: invoices })
+  vi.mocked(getSupplyInvoiceItemsForDirectOrder).mockImplementation(async (id) => ({
+    ...invoices.find((invoice) => invoice.NetUid === id)!,
+    PackingLists: lists.get(id) || [],
+  }))
+  vi.mocked(getSupplyOrderItemsForInvoices).mockResolvedValue(ORDER_ITEMS)
+  vi.mocked(getSupplyOrderInvoiceTotalsForInvoices).mockResolvedValue({})
+  vi.mocked(uploadPackingListFile).mockImplementation(async ({ supplyInvoiceNetId, packingList }) => {
+    const saved = { NetUid: `list-${packingList.No}`, No: packingList.No! }
+    lists.set(supplyInvoiceNetId, [...lists.get(supplyInvoiceNetId) || [], saved])
+    return saved
+  })
+  const scenario = scenarios[1]
+  const page = renderPage()
+  for (const [index, number] of [[1, '222222'], [0, '2222']] as const) {
+    const form = await openForm(scenario)
+    const owner = form.getByRole('combobox', { name: /Інвойс/ }) as HTMLSelectElement
+    if (index === 1) {
+      expect(owner.value).toBe('')
+      expect((form.getByRole('button', { name: 'Створити' }) as HTMLButtonElement).disabled).toBe(true)
+    }
+    fireEvent.change(owner, { target: { value: invoices[index].NetUid } })
+    fillForm(scenario, number)
+    fireEvent.click(form.getByRole('button', { name: 'Створити' }))
+    await waitFor(() => expect(uploadPackingListFile).toHaveBeenLastCalledWith(expect.objectContaining({
+      supplyInvoiceNetId: invoices[index].NetUid,
+      packingList: expect.objectContaining({ No: number }),
+    })))
+    expect(await screen.findByText(`Пак листи інвойса № ${invoices[index].Number}`)).toBeTruthy()
+    expect(await screen.findByRole('button', { name: new RegExp(`Пак лист\\s*${number}(?![0-9])`) })).toBeTruthy()
+  }
+  page.unmount()
+  renderPage()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Пак листи' }))
+  expect(await screen.findByText('Пак листи інвойса № 101')).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Пак лист\s*2222(?![0-9])/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Пак лист\s*222222/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /Інвойс\s*102/ }))
+  expect(await screen.findByText('Пак листи інвойса № 102')).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Пак лист\s*222222/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Пак лист\s*2222(?![0-9])/ })).toBeNull()
+})

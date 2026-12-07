@@ -6,6 +6,7 @@ import {
   Divider,
   FileInput,
   Group,
+  NativeSelect,
   NumberInput,
   SegmentedControl,
   SimpleGrid,
@@ -50,6 +51,7 @@ export type InvoiceUploadForm = {
 }
 
 export type PackListUploadForm = {
+  invoiceNetId: string
   comment: string
   dateFrom: string
   file: File | null
@@ -100,6 +102,7 @@ const EMPTY_INVOICE_FORM: InvoiceUploadForm = {
 }
 
 const EMPTY_PACK_LIST_FORM: PackListUploadForm = {
+  invoiceNetId: '',
   comment: '',
   dateFrom: '',
   endRow: '',
@@ -131,6 +134,8 @@ export function DirectOrderInvoicesLazyModals({
   onSubmitPackList,
   packListEditor,
   packListUploadOpen,
+  invoices,
+  initialPackListInvoiceNetId,
 }: {
   canAddInvoice: boolean
   canAddPackList: boolean
@@ -148,6 +153,8 @@ export function DirectOrderInvoicesLazyModals({
   onSubmitPackList: (form: PackListUploadForm) => void
   packListEditor: PackListEditorState | null
   packListUploadOpen: boolean
+  invoices: SupplyInvoice[]
+  initialPackListInvoiceNetId: string | null
 }) {
   return (
     <>
@@ -161,6 +168,8 @@ export function DirectOrderInvoicesLazyModals({
       )}
       {packListUploadOpen && canAddPackList && (
         <PackListUploadModal
+          invoices={invoices}
+          initialInvoiceNetId={initialPackListInvoiceNetId}
           isSaving={isSaving}
           opened
           onClose={onClosePackListUpload}
@@ -279,11 +288,15 @@ function InvoiceUploadModal({
 }
 
 function PackListUploadModal({
+  invoices,
+  initialInvoiceNetId,
   isSaving,
   opened,
   onClose,
   onSubmit,
 }: {
+  invoices: SupplyInvoice[]
+  initialInvoiceNetId: string | null
   isSaving: boolean
   opened: boolean
   onClose: () => void
@@ -292,6 +305,7 @@ function PackListUploadModal({
   const { t } = useI18n()
   const [form, setForm] = useState<PackListUploadForm>(() => ({
     ...EMPTY_PACK_LIST_FORM,
+    invoiceNetId: initialInvoiceNetId || '',
     dateFrom: formatDateTimeInput(new Date()),
   }))
 
@@ -302,6 +316,23 @@ function PackListUploadModal({
           <Card className="app-section-card" withBorder radius="md" padding="sm">
             <Stack gap={8}>
               <Text className="app-section-title" fw={600} size="sm">{t('Документ')}</Text>
+              <NativeSelect
+                label={t('Інвойс')}
+                required
+                disabled={isSaving}
+                value={form.invoiceNetId}
+                onChange={(event) => {
+                  const invoiceNetId = event.currentTarget.value
+                  setForm((current) => ({ ...current, invoiceNetId }))
+                }}
+              >
+                <option value="" disabled>{t('Оберіть інвойс')}</option>
+                {invoices.map((invoice) => invoice.NetUid && (
+                  <option key={invoice.NetUid} value={invoice.NetUid}>
+                    {invoice.Number || invoice.Id || invoice.NetUid}
+                  </option>
+                ))}
+              </NativeSelect>
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
                 <TextInput
                   disabled={isSaving}
@@ -360,7 +391,7 @@ function PackListUploadModal({
         </div>
         <AppModalFooter>
           <Button disabled={isSaving} variant="default" onClick={onClose}>{t('Скасувати')}</Button>
-          <Button color={CREATE_ACTION_COLOR} loading={isSaving} onClick={() => onSubmit(form)}>{t('Створити')}</Button>
+          <Button color={CREATE_ACTION_COLOR} disabled={!form.invoiceNetId} loading={isSaving} onClick={() => onSubmit(form)}>{t('Створити')}</Button>
         </AppModalFooter>
       </Stack>
     </AppModal>

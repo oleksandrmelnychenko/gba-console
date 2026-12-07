@@ -459,7 +459,8 @@ export function useSupplyUkraineDirectOrderInvoicesPageModel() {
         return
       }
 
-      if (!selectedInvoice?.NetUid) {
+      const invoiceNetId = form.invoiceNetId
+      if (!invoiceNetId || !invoices.some((invoice) => invoice.NetUid === invoiceNetId)) {
         notifications.show({ color: 'red', message: t('Оберіть інвойс') })
         return
       }
@@ -496,14 +497,14 @@ export function useSupplyUkraineDirectOrderInvoicesPageModel() {
             No: form.number.trim(),
           },
           parseConfiguration,
-          supplyInvoiceNetId: selectedInvoice.NetUid,
+          supplyInvoiceNetId: invoiceNetId,
         })
 
         notifications.show({ color: 'green', message: t('Пак лист завантажено') })
         setPageState({ packListUploadOpen: false })
-        await reloadOrder(selectedInvoice.NetUid)
+        await reloadOrder(invoiceNetId)
         if (packList) {
-          mergeUploadedPackList(selectedInvoice.NetUid, packList)
+          mergeUploadedPackList(invoiceNetId, packList)
         }
       } catch (saveError) {
         notifications.show({
