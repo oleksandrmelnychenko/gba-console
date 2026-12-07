@@ -604,6 +604,24 @@ describe('NewSaleProductsStep persistent cart mutations', () => {
     })
   })
 
+  it('BUG-1682 scrolls to the cart after an add that only raises an existing row quantity', async () => {
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView })
+    try {
+      renderStep({ onCartChanged: vi.fn(async () => createSale(5)) })
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' }))
+      scrollIntoView.mockClear()
+
+      fireEvent.click(await findCartRowAction('Кросс-продажі до товару'))
+      fireEvent.click(await screen.findByRole('button', { name: 'pick same product' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'accept quantity' }))
+
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }))
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+    }
+  })
+
   it('replays a failed cart add when verification temporarily returns no cart', async () => {
     apiMocks.addOrderItem
       .mockRejectedValueOnce(new ApiError('response lost', 503, null))

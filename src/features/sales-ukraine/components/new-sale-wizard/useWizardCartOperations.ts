@@ -48,6 +48,7 @@ type WizardCartOperationsOptions = {
   clearProductPricingCache: () => void
   clearSelection: () => void
   focusSearchInput: () => void
+  onCartItemAdded?: () => void
   onFutureReservation: (product: WizardSaleProduct) => void
   onProductAvailabilityChanged: (productNetUid: string, availability: WizardProductAvailability) => void
   onProductAvailabilityFailure: (message: string) => void
@@ -68,6 +69,7 @@ export function useWizardCartOperations({
   clearProductPricingCache,
   clearSelection,
   focusSearchInput,
+  onCartItemAdded,
   onFutureReservation,
   onProductAvailabilityChanged,
   onProductAvailabilityFailure,
@@ -202,6 +204,7 @@ export function useWizardCartOperations({
 
         if (completed && isCurrentMutationContext(context)) {
           focusSearchInput()
+          onCartItemAdded?.()
         }
       } else if (modal.kind === 'edit-current') {
         if (editCart?.isSplit) {
