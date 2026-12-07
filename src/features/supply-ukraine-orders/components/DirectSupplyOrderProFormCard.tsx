@@ -16,7 +16,7 @@ import {
 import { notifications } from '@mantine/notifications'
 import { Pencil, Save, Trash2, Upload } from 'lucide-react'
 import { useEffect, useReducer } from 'react'
-import { formatLocalDate } from '../../../shared/date/dateTime'
+import { formatLocalDateTime } from '../../../shared/date/dateTime'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -41,6 +41,8 @@ const moneyFormatter = new Intl.NumberFormat('uk-UA', {
 const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'short', timeStyle: 'short' })
 
 type ProFormCardState = {
+  date: string
+  time: string
   draft: SupplyProForm
   files: File[]
   isEditing: boolean
@@ -54,8 +56,9 @@ type ProFormCardAction =
   | { type: 'removeLocalDocument', document: SupplyProFormDocument }
   | { type: 'saved', order: DirectSupplyOrder }
   | { type: 'setDraft', patch: Partial<SupplyProForm> }
+  | { type: 'setDate' | 'setTime', value: string }
   | { type: 'setSaving', value: boolean }
-  | { type: 'startEditing' }
+  | { type: 'startEditing', localDateTime: string }
   | { type: 'sync', order: DirectSupplyOrder }
 
 export function DirectSupplyOrderProFormCard({
@@ -127,14 +130,15 @@ export function DirectSupplyOrderProFormCard({
         return
       }
 
-      const validationError = validateProFormDraft(draft, t)
+      const localDateTime = `${state.date}T${state.time}`
+      const validationError = validateProFormDraft(draft, localDateTime, t)
 
       if (validationError) {
         onError(validationError)
         return
       }
 
-      const payloadProForm = toProFormPayload(draft)
+      const payloadProForm = toProFormPayload(draft, localDateTime)
 
       dispatch({ type: 'setSaving', value: true })
 
@@ -199,7 +203,10 @@ export function DirectSupplyOrderProFormCard({
               color={CREATE_ACTION_COLOR}
               leftSection={<Pencil size={16} />}
               size="xs"
-          onClick={() => dispatch({ type: 'startEditing' })}
+              onClick={() => dispatch({
+                type: 'startEditing',
+                localDateTime: toLocalMinute(hasProForm ? draft.DateFrom : new Date()),
+              })}
             >
               {hasProForm ? t('Редагувати') : t('Створити')}
             </Button>
@@ -225,13 +232,21 @@ export function DirectSupplyOrderProFormCard({
                 value={typeof draft.NetPrice === 'number' ? draft.NetPrice : ''}
                 onChange={(value) => dispatch({ type: 'setDraft', patch: { NetPrice: typeof value === 'number' ? value : Number(value) || undefined } })}
               />
-              <AppDateInput
-                label={t('Дата')}
-                required
-                type="date"
-                value={toProFormDateInput(draft.DateFrom)}
-                onChange={(event) => dispatch({ type: 'setDraft', patch: { DateFrom: event.currentTarget.value } })}
-              />
+              <SimpleGrid cols={2} spacing="xs">
+                <AppDateInput
+                  label={t('Дата')}
+                  required
+                  value={state.date}
+                  onChange={(event) => dispatch({ type: 'setDate', value: event.currentTarget.value })}
+                />
+                <TextInput
+                  label={t('Час')}
+                  required
+                  type="time"
+                  value={state.time}
+                  onChange={(event) => dispatch({ type: 'setTime', value: event.currentTarget.value })}
+                />
+              </SimpleGrid>
             </>
           ) : (
             <>
@@ -369,9 +384,15 @@ function proFormCardReducer(state: ProFormCardState, action: ProFormCardAction):
         ...state,
         isSaving: action.value,
       }
+    case 'setDate':
+      return { ...state, date: action.value }
+    case 'setTime':
+      return { ...state, time: action.value }
     case 'startEditing':
       return {
         ...state,
+        date: action.localDateTime.slice(0, 10),
+        time: action.localDateTime.slice(11),
         isEditing: true,
       }
     default:
@@ -382,6 +403,8 @@ function proFormCardReducer(state: ProFormCardState, action: ProFormCardAction):
 function createInitialProFormCardState(order: DirectSupplyOrder): ProFormCardState {
   return {
     draft: createProFormDraft(order),
+    date: '',
+    time: '',
     files: [],
     isEditing: false,
     isSaving: false,
@@ -394,7 +417,6 @@ function createProFormDraft(order: DirectSupplyOrder): SupplyProForm {
 
   return {
     ...(proForm || {}),
-    DateFrom: toProFormDateInput(proForm?.DateFrom) || formatLocalDate(new Date()),
     NetPrice: typeof proForm?.NetPrice === 'number'
       ? proForm.NetPrice
       : typeof order.NetPrice === 'number'
@@ -446,7 +468,7 @@ function mergeProFormDraftDocuments(currentDocuments: SupplyProFormDocument[], f
   return merged
 }
 
-function validateProFormDraft(proForm: SupplyProForm, t: (value: string) => string): string | null {
+function validateProFormDraft(proForm: SupplyProForm, localDateTime: string, t: (value: string) => string): string | null {
   if (!proForm.Number?.trim()) {
     return t('Вкажіть номер проформи')
   }
@@ -455,8 +477,8 @@ function validateProFormDraft(proForm: SupplyProForm, t: (value: string) => stri
     return t('Вкажіть суму проформи')
   }
 
-  if (!toProFormDateInput(proForm.DateFrom)) {
-    return t('Вкажіть дату проформи')
+  if (toLocalMinute(localDateTime) !== localDateTime) {
+    return t('Вкажіть коректну дату та час')
   }
 
   if (!(proForm.ProFormDocuments || []).some((document) => !document.Deleted)) {
@@ -466,32 +488,23 @@ function validateProFormDraft(proForm: SupplyProForm, t: (value: string) => stri
   return null
 }
 
-function toProFormPayload(proForm: SupplyProForm): SupplyProForm {
-  const date = toProFormDateInput(proForm.DateFrom)
-
+function toProFormPayload(proForm: SupplyProForm, localDateTime: string): SupplyProForm {
   return {
     ...proForm,
-    DateFrom: date ? `${date}T00:00:00` : undefined,
+    DateFrom: localDateTime === toLocalMinute(proForm.DateFrom) ? proForm.DateFrom : new Date(localDateTime).toISOString(),
     NetPrice: Number(proForm.NetPrice) || 0,
     Number: proForm.Number?.trim(),
     ProFormDocuments: proForm.ProFormDocuments || [],
   }
 }
 
-function toProFormDateInput(value?: Date | string): string {
+function toLocalMinute(value?: Date | string | null): string {
   if (!value) {
     return ''
   }
 
-  const stringValue = typeof value === 'string' ? value : value.toISOString()
-
-  if (/^\d{4}-\d{2}-\d{2}/.test(stringValue)) {
-    return stringValue.slice(0, 10)
-  }
-
   const date = value instanceof Date ? value : new Date(value)
-
-  return Number.isNaN(date.getTime()) ? '' : formatLocalDate(date)
+  return Number.isNaN(date.getTime()) ? '' : formatLocalDateTime(date).slice(0, 16)
 }
 
 function getProFormDocumentKey(document: SupplyProFormDocument, index: number): string {
@@ -528,7 +541,7 @@ function InfoBlock({ document, label, mono, value }: { document?: boolean, label
 }
 
 /* Empty values render blank (§5/§7.2) — never a dash. */
-function formatDateTime(value?: Date | string): string {
+function formatDateTime(value?: Date | string | null): string {
   if (!value) {
     return ''
   }
