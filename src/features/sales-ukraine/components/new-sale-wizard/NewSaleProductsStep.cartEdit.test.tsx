@@ -277,34 +277,60 @@ afterAll(() => {
   else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
 })
 
-describe('BUG-1682 cart reveal on add', () => {
+describe('BUG-1682 cart reveal', () => {
   afterEach(() => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
   })
 
-  it('scrolls the cart into view when an item is added, not on mount or removal', async () => {
+  const withTwoItems = (): SalesUkraineSale => {
+    const sale = createSale()
+    sale.Order!.OrderItems!.push({ ...sale.Order!.OrderItems![0], Id: 21, NetUid: 'f3a1b0a2-6a4e-4b5f-9a7c-2d1e0b9c8a71' })
+    return sale
+  }
+  const newSalePlaceholder = (): SalesUkraineSale => ({
+    ClientAgreement: { NetUid: agreementNetId },
+    NetUid: '00000000-0000-0000-0000-000000000000',
+  })
+  const view = (sale: SalesUkraineSale) => (
+    <MantineProvider theme={theme}>
+      <I18nProvider>
+        <NewSaleProductsStep agreementNetId={agreementNetId} client={null} clientNetId="06533388-32e7-40ef-9041-2501ae108248"
+          sale={sale} onBusyChange={vi.fn()} onCartChanged={vi.fn()} onPendingMutationChange={vi.fn()} />
+      </I18nProvider>
+    </MantineProvider>
+  )
+  const mockScroll = () => {
     const scrollIntoView = vi.fn()
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView })
-    const withTwoItems = (): SalesUkraineSale => {
-      const sale = createSale()
-      sale.Order!.OrderItems!.push({ ...sale.Order!.OrderItems![0], Id: 21, NetUid: 'f3a1b0a2-6a4e-4b5f-9a7c-2d1e0b9c8a71' })
-      return sale
-    }
-    const view = (sale: SalesUkraineSale) => (
-      <MantineProvider theme={theme}>
-        <I18nProvider>
-          <NewSaleProductsStep agreementNetId={agreementNetId} client={null} clientNetId="06533388-32e7-40ef-9041-2501ae108248"
-            sale={sale} onBusyChange={vi.fn()} onCartChanged={vi.fn()} onPendingMutationChange={vi.fn()} />
-        </I18nProvider>
-      </MantineProvider>
-    )
-    const { rerender } = render(view(createSale()))
+    return scrollIntoView
+  }
+
+  it('scrolls to the cart when the first item creates the new sale', async () => {
+    const scrollIntoView = mockScroll()
+    const { rerender } = render(view(newSalePlaceholder()))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
     expect(scrollIntoView).not.toHaveBeenCalled()
+    rerender(view(createSale()))
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }))
+  })
+
+  it('scrolls to the cart when the step opens with items', async () => {
+    const scrollIntoView = mockScroll()
+    render(view(createSale()))
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' }))
+  })
+
+  it('scrolls when an item is added, not on removal or quantity change', async () => {
+    const scrollIntoView = mockScroll()
+    const { rerender } = render(view(createSale()))
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+    scrollIntoView.mockClear()
     rerender(view(withTwoItems()))
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' }))
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }))
     scrollIntoView.mockClear()
     rerender(view(createSale()))
     rerender(view(createSale(5)))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
     expect(scrollIntoView).not.toHaveBeenCalled()
   })
 })

@@ -37,6 +37,7 @@ import { ProductImageViewModal } from './ProductImageViewModal'
 import { ProductSummaryCard } from './ProductSummaryCard'
 import { ShiftOrderItemModal } from './ShiftOrderItemModal'
 import { WizardCartSheet } from './WizardCartSheet'
+import { revealWizardCart } from './wizardCartReveal'
 import { WizardClientHeroHeader } from './WizardClientHeroHeader'
 import { WizardConfirmModal } from './WizardConfirmModal'
 import { WizardCrossSellModal } from './WizardCrossSellModal'
@@ -75,6 +76,7 @@ import {
   type WizardSaleProduct,
 } from './wizardSaleProduct'
 
+const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
 const CHANGE_PRODUCT_DESCRIPTION_PERMISSION = PermissionKeys.SalesUkraine.Sale.EditProductComment
 const CREATE_PREORDER_PERMISSION = PermissionKeys.SalesUkraineInterest.Preorder.Create
 const CREATE_FUTURE_RESERVATION_PERMISSION = PermissionKeys.SalesUkraine.Sale.CreateFutureReservation
@@ -153,6 +155,8 @@ export function NewSaleProductsStep({
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const inlineCartRef = useRef<HTMLElement | null>(null)
+  const [cartAddRevision, setCartAddRevision] = useState(0)
+  const handleCartItemAdded = useCallback(() => setCartAddRevision((revision) => revision + 1), [])
   const cartNetIdRef = useRef<string | undefined>(undefined)
   const onCartChangedRef = useRef(onCartChanged)
 
@@ -305,19 +309,29 @@ export function NewSaleProductsStep({
     clearProductPricingCache,
     clearSelection,
     focusSearchInput,
+    onCartItemAdded: handleCartItemAdded,
     onFutureReservation: setFutureProduct,
     onProductAvailabilityChanged: applyVisibleProductAvailability,
     onProductAvailabilityFailure: handleVisibleProductAvailabilityFailure,
   })
-  const cartCountRef = useRef({ saleNetUid: sale?.NetUid, count: orderItems.length })
+  const cartSaleKey = sale?.NetUid && sale.NetUid !== EMPTY_GUID ? sale.NetUid : null
+  const cartRevealRef = useRef<{ addRevision: number; count: number; saleKey: string | null } | null>(null)
+  const stopCartRevealRef = useRef<() => void>(() => {})
+  useEffect(() => () => stopCartRevealRef.current(), [])
   useEffect(() => {
-    const previous = cartCountRef.current
-    cartCountRef.current = { saleNetUid: sale?.NetUid, count: orderItems.length }
-    const sameSale = !previous.saleNetUid || previous.saleNetUid === sale?.NetUid
-    if (sameSale && orderItems.length > previous.count) {
-      inlineCartRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
-    }
-  }, [orderItems.length, sale?.NetUid])
+    const previous = cartRevealRef.current
+    const count = orderItems.length
+    cartRevealRef.current = { addRevision: cartAddRevision, count, saleKey: cartSaleKey }
+    if (count === 0) return
+    const opened = !previous || (previous.saleKey !== null && previous.saleKey !== cartSaleKey)
+    const added = previous !== null && (count > previous.count || cartAddRevision !== previous.addRevision)
+    if (!opened && !added) return
+    const behavior: ScrollBehavior = opened ? 'auto' : 'smooth'
+    requestAnimationFrame(() => {
+      stopCartRevealRef.current()
+      stopCartRevealRef.current = revealWizardCart(inlineCartRef.current, behavior)
+    })
+  }, [cartAddRevision, cartSaleKey, orderItems.length])
 
   const excludedCrossSellProductNetUids = useMemo(() => {
     const netUids = new Set<string>()
