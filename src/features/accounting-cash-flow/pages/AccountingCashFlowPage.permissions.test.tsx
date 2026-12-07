@@ -159,6 +159,43 @@ describe('accounting cash-flow permissions', () => {
     expect(within(card).queryByText('Прострочено')).toBeNull()
   })
 
+  it.each([
+    { label: 'no documentary overlay', documentary: false },
+    { label: 'documentary overlay without the agreement', documentary: true },
+  ])('shows a supplier agreement with zero balance as active without overdue or limit badges: $label', async ({ documentary }) => {
+    allowedPermissions.add(PermissionKeys.Clients.AccountingCashFlow.Open)
+    vi.mocked(getAccountingCashFlowCounterparty).mockResolvedValue({
+      Id: 7, NetUid: 'supplier-1',
+      ...(documentary ? { DocumentaryDebtAging: documentaryOverlayFixture() } : {}),
+      ClientAgreements: [{ AgreementId: 9, NetUid: 'agreement-1', AccountBalance: 0, Agreement: {
+        Id: 9, Name: 'Договір з постачальником', IsControlAmountDebt: true, AmountDebt: 0,
+        IsControlNumberDaysDebt: true, NumberDaysDebt: 0, ClientInDebts: [],
+      } }],
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/accounting/cash-flow/suppliers/supplier-1']}>
+        <MantineProvider>
+          <I18nProvider>
+            <Routes>
+              <Route path="/accounting/cash-flow/suppliers/:id" element={<SupplierAccountingCashFlowPage />} />
+            </Routes>
+          </I18nProvider>
+        </MantineProvider>
+      </MemoryRouter>,
+    )
+
+    const card = await screen.findByRole('button', { name: /Договір з постачальником/ })
+    expect(within(card).getByText('Активний')).toBeTruthy()
+    expect(within(card).queryByText('Прострочено')).toBeNull()
+    expect(within(card).queryByText('Перевищено ліміт')).toBeNull()
+    expect(card.classList.contains('is-overdue')).toBe(false)
+    const balanceMetric = within(card).getByText('Баланс').closest('span')
+    expect(balanceMetric).not.toBeNull()
+    expect(within(balanceMetric!).getByText('0.00')).toBeTruthy()
+    expect(balanceMetric!.classList.contains('is-danger')).toBe(false)
+  })
+
   it('does not mount the data model without accounting cash-flow access', async () => {
     renderPage()
 
