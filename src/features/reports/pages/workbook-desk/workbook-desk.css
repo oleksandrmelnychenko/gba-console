@@ -576,7 +576,7 @@
   to { transform: translateX(178%); }
 }
 
-.workbook-progress__elapsed {
+.workbook-progress__remaining {
   color: var(--desk-text);
   font-family: var(--font-mono);
   font-weight: 600;

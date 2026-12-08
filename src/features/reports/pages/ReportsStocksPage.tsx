@@ -979,6 +979,7 @@ function ReportsStocksWorkspace({ ownerId }: { ownerId: string | null }) {
             ) : null}
             <WorkbookResult
               dataSource={dataSource}
+              progressStore={jobProgressStore}
               title={runTitle}
               period={resultSummary.period}
               isLoading={isLoading}

@@ -1,12 +1,13 @@
 import { Loader } from '@mantine/core'
 import { CircleAlert, CircleCheck, Info, MonitorPlay, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useI18n } from '../../../../shared/i18n/useI18n'
 import { getDocumentHref } from '../../../../shared/url/getDocumentHref'
 import { ExcelIcon } from '../../../../shared/ui/ExcelIcon'
 import { PdfIcon } from '../../../../shared/ui/PdfIcon'
 import type { DocumentExportClick } from '../../../../shared/ui/document-export-modal/DocumentExportModal'
 import { deskDownloadName, typicalRunSeconds } from '../../data/workbookDesk'
+import type { JobProgressStore } from '../../utils/reportsStocksHelpers'
 
 type Tone = 'idle' | 'info' | 'success' | 'warning' | 'error'
 
@@ -15,6 +16,7 @@ type Props = {
   title: string
   period: string
   isLoading: boolean
+  progressStore?: JobProgressStore
   error: string | null
   emptyRun: string | null
   stale: boolean
@@ -26,7 +28,7 @@ type Props = {
   onDownload?: DocumentExportClick
 }
 
-export function WorkbookResult({ dataSource, title, period, isLoading, error, emptyRun, stale, generated, table,
+export function WorkbookResult({ dataSource, title, period, isLoading, progressStore, error, emptyRun, stale, generated, table,
   excelUrl, pdfUrl, fileBaseName, onDownload }: Props) {
   const { t } = useI18n()
   const section = useRef<HTMLElement>(null)
@@ -47,7 +49,7 @@ export function WorkbookResult({ dataSource, title, period, isLoading, error, em
       <h2 id="workbook-result-title" className="app-section-title workbook-result__title">{t('Результат')}</h2>
       {files}
     </div>
-    {isLoading ? <RunProgress dataSource={dataSource} title={title} period={period} />
+    {isLoading ? <RunProgress dataSource={dataSource} title={title} period={period} progressStore={progressStore} />
       : error ? <ResultMessage tone="error" title={t('Звіт не сформовано')} text={error} />
       : emptyRun ? <ResultMessage tone="warning" title={t('Файл звіту не сформовано')} text={emptyRun} />
       : table ? table
@@ -78,15 +80,26 @@ function ResultMessage({ tone, title, text }: { tone: Tone; title: string; text:
   </div>
 }
 
-export function RunProgress({ dataSource, title, period }: { dataSource: number; title: string; period: string }) {
+const noJobProgress = { get: () => null, subscribe: () => () => {} }
+
+export function RunProgress({ dataSource, title, period, progressStore }: Pick<Props, 'dataSource' | 'title' | 'period' | 'progressStore'>) {
   const { t } = useI18n()
-  const [seconds, setSeconds] = useState(0)
+  const store = progressStore ?? noJobProgress
+  const job = useSyncExternalStore(store.subscribe, store.get, store.get)
+  const [, typicalMaximum] = typicalRunSeconds(dataSource)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   useEffect(() => {
-    const timer = window.setInterval(() => setSeconds(value => value + 1), 1000)
+    const started = performance.now()
+    const timer = window.setInterval(() => {
+      const elapsed = Math.floor((performance.now() - started) / 1000)
+      setElapsedSeconds(elapsed)
+      if (elapsed >= typicalMaximum) window.clearInterval(timer)
+    }, 1000)
     return () => window.clearInterval(timer)
-  }, [])
-  const [, high] = typicalRunSeconds(dataSource)
-  const overdue = seconds > high
+  }, [typicalMaximum])
+  const remaining = typicalMaximum - Math.max(elapsedSeconds, job?.elapsedSeconds ?? 0)
+  const status = job?.state === 'queued' ? t('Час очікування в черзі поки невідомий.')
+    : remaining <= 0 ? t('Формування триває довше, ніж зазвичай. Час до завершення поки невідомий.') : null
   return <div className="workbook-progress">
     <div className="workbook-progress__head">
       <Loader size={18} />
@@ -95,7 +108,7 @@ export function RunProgress({ dataSource, title, period }: { dataSource: number;
     <div className="workbook-progress__bar" role="progressbar" aria-label={t('Формування звіту')}>
       <span aria-hidden="true" />
     </div>
-    <span className="workbook-progress__elapsed">{t('{seconds} с', { seconds })}</span>
-    {overdue ? <p className="workbook-progress__status" role="status">{t('Формування триває довше, ніж зазвичай…')}</p> : null}
+    {status ? <p className="workbook-progress__status" role="status">{status}</p>
+      : <span className="workbook-progress__remaining" role="timer">{t('Орієнтовно залишилося {seconds} с', { seconds: remaining })}</span>}
   </div>
 }

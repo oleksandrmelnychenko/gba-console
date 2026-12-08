@@ -23,6 +23,42 @@ beforeEach(() => {
   vi.mocked(previewStockReport).mockResolvedValue({ result: { document: {}, raw: {} }, preview: { Version: 1, ResultSha256: 'a'.repeat(64), PresentationOnly: true, Request: null, Page: { Offset: 0, Limit: 50, TotalVisibleRows: 0, ReturnedRows: 0, HasMore: false }, RowSchema: [], ColumnSchema: [], Rows: [], Columns: [], Cells: [] } })
 })
 afterEach(cleanup)
+it('counts down in the sales report result and handles queued and overdue jobs', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'performance', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(new Date('2026-12-08T10:00:00Z'))
+  try {
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => { finish = resolve })
+    const completed = vi.mocked(previewStockReport).getMockImplementation()!
+    vi.mocked(previewStockReport).mockImplementationOnce(async (...args) => {
+      await pending
+      return completed(...args)
+    })
+    render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
+    const sales = await screen.findByRole('region', { name: 'Звіт по продажам' })
+    changeReportPeriod({ from: '2025-06-01', to: '2026-12-08' })
+    fireEvent.click(within(sales).getAllByRole('button', { name: 'Сформувати' })[0])
+    const result = within(screen.getByRole('region', { name: 'Результат' }))
+    expect(result.getByText('Формуємо «Звіт по продажам» за 01.06.2025 – 08.12.2026')).toBeTruthy()
+    const [request, , options] = vi.mocked(previewStockReport).mock.calls[0]
+    expect(request).toMatchObject({ dataSource: 2, reportProfile: 'sales', from: '2025-06-01', to: '2026-12-08' })
+    expect(result.getByText('Орієнтовно залишилося 30 с')).toBeTruthy()
+    act(() => vi.advanceTimersByTime(5000))
+    expect(result.getByText('Орієнтовно залишилося 25 с')).toBeTruthy()
+    act(() => options!.onProgress!({ state: 'queued', queuePosition: 2, elapsedSeconds: 5 }))
+    expect(screen.getByText('Позиція в черзі: 2.')).toBeTruthy()
+    expect(result.getByText('Час очікування в черзі поки невідомий.')).toBeTruthy()
+    act(() => options!.onProgress!({ state: 'running', queuePosition: 0, elapsedSeconds: 86 }))
+    expect(result.getByText('Формування триває довше, ніж зазвичай. Час до завершення поки невідомий.')).toBeTruthy()
+    expect(screen.queryByText(/Минуло|86 с/)).toBeNull()
+    await act(async () => finish())
+    expect(result.queryByRole('progressbar')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Результат' }).getAttribute('aria-busy')).toBe('false')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('opens sales and gross-profit profiles, submits one GBA request and preserves the chosen structure when dates change', async () => {
   const { container } = render(<MantineProvider env="test"><I18nProvider><PageHeaderActionsProvider>
     <PageSubmenuActionsSlot /><ReportsStocksPage />

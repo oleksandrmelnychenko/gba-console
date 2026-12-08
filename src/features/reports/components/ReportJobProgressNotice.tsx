@@ -24,9 +24,6 @@ function ReportJobProgressNotice({
   onCancel: () => void
 }) {
   const { t } = useI18n()
-  const minutes = Math.floor(progress.elapsedSeconds / 60)
-  const seconds = progress.elapsedSeconds % 60
-  const elapsed = minutes > 0 ? t('{minutes} хв {seconds} с', { minutes, seconds }) : t('{seconds} с', { seconds })
   return (
     <Alert
       color="blue"
@@ -38,8 +35,8 @@ function ReportJobProgressNotice({
       <Group justify="space-between" gap="sm" wrap="nowrap">
         <Text size="sm">
           {progress.state === 'queued' && progress.queuePosition > 0
-            ? t('Позиція в черзі: {position}. Минуло {elapsed}.', { position: progress.queuePosition, elapsed })
-            : t('Великий період рахується довше. Минуло {elapsed}; результат зʼявиться тут автоматично.', { elapsed })}
+            ? t('Позиція в черзі: {position}.', { position: progress.queuePosition })
+            : t('Результат зʼявиться тут автоматично.')}
         </Text>
         <Button variant="default" size="xs" onClick={onCancel}>
           {t('Скасувати')}

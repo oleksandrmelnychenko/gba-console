@@ -51,20 +51,23 @@ it('names the blocking reason once and only while the actions are blocked', () =
   expect(document.getElementById('report-constructor-blocked-reason')).toBeNull()
 })
 
-it('shows elapsed time and a slow-run status without inventing server progress', () => {
+it('counts down to the typical duration and shows an unknown remaining time until the run finishes', () => {
   vi.useFakeTimers()
   const view = render(result({ isLoading: true }))
   const progress = screen.getByRole('progressbar', { name: 'Формування звіту' })
   expect(progress.hasAttribute('aria-valuenow')).toBe(false)
-  expect(screen.getByText('0 с')).toBeTruthy()
+  expect(screen.getByRole('timer').textContent).toBe('Орієнтовно залишилося 25 с')
   expect(screen.queryByRole('list')).toBeNull()
   act(() => { vi.advanceTimersByTime(5000) })
-  expect(screen.getByText('5 с')).toBeTruthy()
-  act(() => { vi.advanceTimersByTime(21000) })
-  expect(screen.getByRole('status').textContent).toBe('Формування триває довше, ніж зазвичай…')
+  expect(screen.getByRole('timer').textContent).toBe('Орієнтовно залишилося 20 с')
+  act(() => { vi.advanceTimersByTime(20000) })
+  expect(screen.queryByRole('timer')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('Формування триває довше, ніж зазвичай. Час до завершення поки невідомий.')
   expect(screen.getByRole('region', { name: 'Результат' }).getAttribute('aria-busy')).toBe('true')
   view.rerender(result({ generated: true }))
   expect(screen.queryByRole('progressbar')).toBeNull()
+  view.rerender(result({ isLoading: true }))
+  expect(screen.getByRole('timer').textContent).toBe('Орієнтовно залишилося 25 с')
 })
 
 it('tells the states of the result apart in words', () => {
