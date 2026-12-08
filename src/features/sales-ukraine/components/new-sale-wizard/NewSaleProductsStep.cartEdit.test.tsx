@@ -151,7 +151,7 @@ function renderStep({
   function Step() {
     const [currentSale, setCurrentSale] = useState(sale)
     return <NewSaleProductsStep
-      agreementNetId={agreementNetId}
+      agreementNetId={currentSale?.ClientAgreement?.NetUid ?? agreementNetId}
       client={null}
       clientNetId="06533388-32e7-40ef-9041-2501ae108248"
       sale={currentSale}
@@ -275,6 +275,60 @@ beforeAll(() => Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
 afterAll(() => {
   if (scrollDescriptor) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollDescriptor)
   else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+})
+
+describe('BUG-1694 returning to the products step from F2', () => {
+  it.each(['Escape', 'close button'])('reveals the inline cart after leaving the editor via %s', async (exit) => {
+    const sale = (qty: number): SalesUkraineSale => ({
+      NetUid: '7259765a-66c5-4f50-9d50-4a1c13b24152',
+      BaseLifeCycleStatus: { SaleLifeCycleType: 0 },
+      IsVatSale: true,
+      ClientAgreement: { NetUid: '1216898a-1879-47c1-8c58-aa8201b08516' },
+      Order: { OrderItems: [{
+        Id: 6895979,
+        NetUid: '56676cb8-ad0b-4760-8d42-5f786e0eb7ed',
+        Product: { Id: 39458346, NetUid: '9a61e1f1-8ea7-4f64-a4f6-c56cda96949d', VendorCode: 'RL3520AB01-SL' },
+        Qty: qty,
+      }] },
+    })
+    apiMocks.searchSaleProductsWithAvailability.mockResolvedValue([{
+      NetUid: 'c7c47f60-8428-4b85-af81-f7d31f151d5e', VendorCode: 'SEM8059', HasAnalogue: true,
+    }])
+    apiMocks.getProductAnalogues.mockResolvedValue([{
+      NetUid: '06f854ae-a014-4542-a8ff-ef087178466e', VendorCode: '15164CNT',
+    }])
+    renderStep({ sale: sale(1), onCartChanged: async () => sale(2) })
+    fireEvent.change(screen.getByPlaceholderText(/пошук/i), { target: { value: 'SEM8059' } })
+    fireEvent.click(await screen.findByText('15164CNT'))
+    const cart = screen.getByRole('region', { name: 'Кошик' })
+    const column = cart.closest<HTMLElement>('.new-sale-products-step__main-column')!
+    column.style.overflowY = 'auto'
+    Object.defineProperties(column, { clientHeight: { value: 750 }, scrollHeight: { value: 1750 } })
+    vi.spyOn(column, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 750))
+    vi.spyOn(cart, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 1000 - column.scrollTop, 1000, 350))
+    column.scrollTo = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object') column.scrollTop = options.top ?? 0
+    }
+
+    fireEvent.keyDown(document.body, { key: 'F2' })
+    const editor = await screen.findByRole('dialog', { name: 'Редагування кошика' })
+    const quantityButton = () => within(editor).getByRole('button', { name: 'Редагувати кількість · RL3520AB01-SL' })
+    expect(quantityButton().textContent).toBe('1,000')
+    if (exit === 'Escape') {
+      fireEvent.click(quantityButton())
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Кількість' }), { target: { value: '2' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+      await waitFor(() => expect(quantityButton().textContent).toBe('2,000'))
+      expect(column.scrollTop).toBe(0)
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+    } else {
+      fireEvent.click(within(editor).getByRole('button', { name: 'Закрити' }))
+    }
+
+    await waitFor(() => expect(editor.isConnected).toBe(false))
+    expect(within(cart).getByText('RL3520AB01-SL')).toBeTruthy()
+    await waitFor(() => expect(column.scrollTop).toBe(1000))
+  })
 })
 
 describe('BUG-1682 cart reveal', () => {
