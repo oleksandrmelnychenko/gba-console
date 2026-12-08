@@ -13,7 +13,8 @@ import { validateFinancialProductTimePreview } from './currentFinancialProductTi
 import { validateFinancialDocumentPreview } from './currentFinancialDocumentPreview'
 import { LEGACY_PREVIEW_COLUMNS, MAXIMUM_PREVIEW_PAGE_COLUMNS, MAXIMUM_RESULT_COLUMNS } from './reportWideColumns'
 
-export type NativeReportPreviewScalar = { Kind: string; Value: string | null; Provenance: string }
+export type ReportQuantityPart = { Unit: string | null; Amount: string }
+export type NativeReportPreviewScalar = { Kind: string; Value: string | null; Provenance: string; QuantityParts?: ReportQuantityPart[] }
 export type CurrentVparivanieProduct = { RowSourceIndex: number } & Record<typeof CURRENT_VPARIVANIE_PRODUCT_FIELDS[number], string | null>
 type CurrentVparivanieProducts = { Version: 1 | 2; ResultSha256: string; Rows: CurrentVparivanieProduct[] }
 export type NativeReportPreviewAxis = { Ordinal: number; SourceIndex: number; Values: { Caption: string; Identity?: NativeReportPreviewScalar; Article?: string }[] }
@@ -78,9 +79,14 @@ const constructorPreviewSources: ReadonlySet<unknown> = new Set(['NativeSalesNet
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const boundedInteger = (value: unknown, max: number): value is number => Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= max
+const validQuantityParts = (parts: unknown) => Array.isArray(parts) && parts.length > 0
+  && parts.every(part => record(part) && (part.Unit === null || typeof part.Unit === 'string' && part.Unit.trim() !== '')
+    && typeof part.Amount === 'string' && /^-?\d{1,29}(?:\.\d{1,28})?$/.test(part.Amount))
+  && new Set(parts.map(part => part.Unit)).size === parts.length
 const scalar = (value: unknown): value is NativeReportPreviewScalar => record(value)
   && typeof value.Kind === 'string' && typeof value.Provenance === 'string'
   && (value.Value === null || typeof value.Value === 'string')
+  && (value.QuantityParts == null || validQuantityParts(value.QuantityParts))
 
 // Match NativeReportInlineProjector: one combined list budget, including
 // filter entries and their values, and strict UTF-8 bytes for each string.

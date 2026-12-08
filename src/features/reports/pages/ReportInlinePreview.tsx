@@ -47,6 +47,7 @@ import {
 } from '../data/reportNumberPresentation'
 import { reportQuantityExplanations } from '../data/reportQuantityExplanations'
 import { columnWindowText } from '../data/reportWideColumns'
+import { salesQuantityColumns, salesQuantityValue } from '../data/salesQuantityColumns'
 import type { SalesConstructorProfile } from '../data/salesConstructorProfiles'
 import {
   settlementAttributeText,
@@ -228,6 +229,10 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     workbookRows,
   } = indexed
 
+  const columns = useMemo(
+    () => salesQuantityColumns(preview, previewReportProfile),
+    [preview, previewReportProfile],
+  )
   const layout = useMemo(() => {
     const sharedGroup =
       !products &&
@@ -341,7 +346,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     const levelCount = products ? 0 : preview.RowSchema.length
     const totalledLevels = new Set(totalGroups.map((group) => group.Level))
 
-    const columnPaths = preview.Columns.map((column) =>
+    const sourcePaths = preview.Columns.map((column) =>
       documentMeasurePath(
         preview.Request?.DataSource,
         semanticsByMeasure.get(column.SourceIndex),
@@ -352,6 +357,12 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
           .filter(Boolean),
       ).filter((caption, index, path) => index === 0 || caption !== path[index - 1]),
     )
+    const columnPaths = columns.map(({ position, unit }) => {
+      const path = sourcePaths[position]
+      if (unit === undefined) return path
+      const hasMeasureGroup = !sharedGroup && preview.ColumnSchema.at(-2)?.Identity === '$measureGroup'
+      return [...(hasMeasureGroup && path.length > 1 ? path.slice(0, -1) : path), unit ?? 'без одиниці']
+    })
     const tiers =
       products ||
       !columnPaths.some(
@@ -447,6 +458,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
   }, [
     attributes,
     columnIdentityCaption,
+    columns,
     inlineFields,
     preview,
     previewReportProfile,
@@ -510,7 +522,13 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
               semanticsByColumn.has(columnSourceIndex) &&
               value?.Kind === 'decimal' &&
               typeof value.Value === 'string'
-            ? formatReportDecimal(value.Value, semanticsByColumn.get(columnSourceIndex)!, numberPresentation)
+            ? formatReportDecimal(
+                value.Value,
+                value.Provenance === 'quantityPart'
+                  ? { ...semanticsByColumn.get(columnSourceIndex)!, defaultDecimalPlaces: 8, defaultMinimumDecimalPlaces: 0 }
+                  : semanticsByColumn.get(columnSourceIndex)!,
+                numberPresentation,
+              )
             : products && value?.Kind === 'decimal' && typeof value.Value === 'string'
               ? previewNumberText(currentVparivanieQuantityText(value.Value))
               : value?.Kind === 'decimal' && typeof value.Value === 'string'
@@ -521,11 +539,12 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     value?.Kind === 'null' ? quantityExplanations.get(column) : undefined
   const totalCells = (values: NativeReportPreviewCell[]) => {
     const byColumn = new Map(values.map((cell) => [cell.ColumnSourceIndex, cell.Value]))
-    return preview.Columns.map((column) => {
-      const value = byColumn.get(column.SourceIndex)
+    return columns.map((display) => {
+      const column = display.axis
+      const value = salesQuantityValue(byColumn.get(column.SourceIndex), display)
       return (
         <td
-          key={column.SourceIndex}
+          key={display.key}
           className={valueClass(value)}
           title={quantityDescription(value, column.SourceIndex)}
           aria-description={quantityDescription(value, column.SourceIndex)}
@@ -540,17 +559,18 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
   const wide = isPartialColumnWindow(columnWindow)
   const stickyRowHeader = (index: number) =>
     wide ? { className: 'is-sticky-row-header', style: { left: `${index * WIDE_ROW_HEADER_REM}rem` } } : {}
-  const compact = !wide && tiers === 1 && rowHeaders.length + preview.Columns.length <= 8
-  const totalColumnCount = rowHeaders.length + preview.Columns.length
+  const compact = !wide && tiers === 1 && rowHeaders.length + columns.length <= 8
+  const totalColumnCount = rowHeaders.length + columns.length
 
-  const columnHeading = (column: NativeReportPreviewAxis, position: number, rowSpan?: number) => {
+  const columnHeading = (position: number, rowSpan?: number) => {
+    const { axis: column, unit, key } = columns[position]
     const path = columnPaths[position]
     const scale = moneyScaleLabel(preview.numberPresentation, semanticsByColumn.get(column.SourceIndex))
     const full = `${path.join(' / ') || `Стовпець ${column.Ordinal + 1}`}${scale ? `, ${scale}` : ''}`
     const leaf =
       tiers > 1 && path.length > 1
         ? `${
-            columnDocumentLayout
+            columnDocumentLayout && unit === undefined
               ? documentMeasureCaption(
                   path[path.length - 2],
                   path[path.length - 1],
@@ -565,7 +585,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
       <th
         scope="col"
         className="report-inline-preview__value-heading"
-        key={column.SourceIndex}
+        key={key}
         rowSpan={rowSpan && rowSpan > 1 ? rowSpan : undefined}
         aria-label={leaf === full ? undefined : full}
         title={
@@ -585,17 +605,17 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
 
   const tierCells = (tier: number) => {
     const headings = []
-    for (let position = 0; position < preview.Columns.length; ) {
+    for (let position = 0; position < columns.length; ) {
       const path = columnPaths[position]
       const leafTier = Math.max(0, path.length - 1)
-      if (tier === leafTier) headings.push(columnHeading(preview.Columns[position], position, tiers - tier))
+      if (tier === leafTier) headings.push(columnHeading(position, tiers - tier))
       if (tier >= leafTier) {
         position += 1
         continue
       }
       let end = position
       while (
-        end + 1 < preview.Columns.length &&
+        end + 1 < columns.length &&
         columnPaths[end + 1].length - 1 > tier &&
         columnPaths[end + 1].slice(0, tier + 1).every((caption, index) => caption === path[index])
       ) {
@@ -606,7 +626,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
           scope="colgroup"
           className="report-inline-preview__group-heading"
           colSpan={end - position + 1}
-          key={`group-${tier}-${preview.Columns[position].SourceIndex}`}
+          key={`group-${tier}-${columns[position].key}`}
         >
           {path[tier]}
         </th>,
@@ -808,11 +828,12 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
             </th>
           )
         })}
-        {preview.Columns.map((column) => {
-          const value = cells.get(`${row.SourceIndex}:${column.SourceIndex}`)
+        {columns.map((display) => {
+          const column = display.axis
+          const value = salesQuantityValue(cells.get(`${row.SourceIndex}:${column.SourceIndex}`), display)
           return (
             <td
-              key={column.SourceIndex}
+              key={display.key}
               className={valueClass(value)}
               title={
                 quantityDescription(value, column.SourceIndex) ??
@@ -879,7 +900,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
                   {header}
                 </th>
               ))}
-              {tiers > 1 ? tierCells(0) : preview.Columns.map((column, position) => columnHeading(column, position))}
+              {tiers > 1 ? tierCells(0) : columns.map((_, position) => columnHeading(position))}
             </tr>
             {Array.from({ length: tiers - 1 }, (_, index) => (
               <tr key={`tier-${index + 1}`}>{tierCells(index + 1)}</tr>
