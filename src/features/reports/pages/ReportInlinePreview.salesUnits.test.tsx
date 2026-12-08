@@ -3,6 +3,11 @@ import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { normalizeNativeReportPreview, type NativeReportPreviewScalar } from '../data/nativeReportPreview'
+import type { SalesConstructorProfile } from '../data/salesConstructorProfiles'
+import customers from '../data/customerGroups.quantity-server-fixture.json'
+import purchases from '../data/purchaseWarehouse.server-fixture.json'
+import stock from '../data/stockQuantityFilter.server-fixture.json'
+import { ReportInlinePreview } from './ReportInlinePreview'
 import { ReportPreviewPages } from './ReportPreviewPages'
 
 const managers = ['Не вказано', 'Баранов Віталій']
@@ -14,7 +19,10 @@ const decimal = (Value: string) => ({ Kind: 'decimal', Value, Provenance: 'produ
 const cell = (RowSourceIndex: number, ColumnSourceIndex: number, Value: NativeReportPreviewScalar) =>
   ({ RowSourceIndex, ColumnSourceIndex, Value })
 
-function showSales(lastQuantity: NativeReportPreviewScalar = { ...decimal('2'), QuantityParts: [{ Unit: 'шт', Amount: '2' }] }) {
+function showSales(
+  lastQuantity: NativeReportPreviewScalar = { ...decimal('2'), QuantityParts: [{ Unit: 'шт', Amount: '2' }] },
+  reportProfile: SalesConstructorProfile | null = 'sales',
+) {
   const org = 'ТОВ «АМГ «КОНКОРД»'
   const first = quantity(['шт', '-49'], ['компл', '-4'], ['м', '-1'])
   const second = quantity(['шт', '117127'], ['компл', '12928'], ['л', '6594'], ['м', '5383'])
@@ -40,7 +48,7 @@ function showSales(lastQuantity: NativeReportPreviewScalar = { ...decimal('2'), 
     Totals: { State: 'materialized', Values: totals(-1), Groups: [{ Level: 0, RowSourceIndex: 0, RowCount: 3, Values: totals(0) }] },
   } })
   render(<MantineProvider env="test"><I18nProvider><ReportPreviewPages initial={preview} request={{
-    from: '2025-06-01', to: '2026-12-08', dataSource: 2, reportProfile: 'sales', selections: [],
+    from: '2025-06-01', to: '2026-12-08', dataSource: 2, reportProfile: reportProfile ?? undefined, returnsOnly: reportProfile === null, selections: [],
     sorted: {
       Row: [{ type: 4, key: '4', label: 'Організація' }, { type: 20, key: '20', label: 'Провів документ' }],
       Col: [{ type: 19, key: '19', label: 'Ввів документ' }],
@@ -86,4 +94,38 @@ it('keeps an unattributed number in the general quantity column', () => {
   const units = [...table.querySelectorAll('thead tr:last-child th')].map(th => th.textContent)
   expect(cells[units.indexOf('шт')].textContent).toBe('')
   expect(cells[units.indexOf('Кількість')].textContent).toBe('2')
+})
+
+it.each(['grossProfit', null] as const)('splits quantities for the gross profit and returns reports (profile %s)', profile => {
+  const table = showSales(quantity(['компл', '0.00000001']), profile)
+  const headers = [...table.querySelectorAll('thead tr:last-child th')].map(th => th.textContent)
+  expect(headers.filter(unit => unit === 'шт')).toHaveLength(2)
+  expect(headers.filter(unit => unit === 'компл')).toHaveLength(2)
+  const last = table.querySelector('tbody tr:last-child')!
+  expect(within(last as HTMLElement).getByText('0,00000001')).toBeTruthy()
+})
+
+it.each([
+  ['закупівлі', purchases.page0, 0],
+  ['кількість набору клієнтів', customers.response, 0],
+  ['відхилення кількості від еталона', customers.response, 1],
+  ['кінцевий залишок', stock.page0, 9],
+] as const)('splits the published measure in %s, retaining its heading and adjacent measures', (_, wire, columnIndex) => {
+  const preview = normalizeNativeReportPreview(structuredClone(wire))
+  const detail = preview.Cells.find(cell => cell.ColumnSourceIndex === columnIndex)!
+  const total = preview.Totals!.Values.find(cell => cell.ColumnSourceIndex === columnIndex)!
+  detail.Value = quantity(['шт', '10'], ['компл', '10'])
+  total.Value = quantity(['шт', '41'], ['компл', '28'])
+  const view = render(<MantineProvider env="test"><I18nProvider><ReportInlinePreview preview={preview} /></I18nProvider></MantineProvider>)
+  const table = within(view.getByRole('table'))
+  for (const unit of ['шт', 'компл']) {
+    const header = table.getByRole('columnheader', { name: new RegExp(` / ${unit}$`) })
+    expect(header.textContent).toBe(unit)
+    if (columnIndex === 1) expect(header.getAttribute('aria-label')).toContain('Відхилення кількості, абс.')
+  }
+  const amounts = (selector: string) => [...view.container.querySelectorAll(selector)].map(td => td.textContent)
+  const detailCells = amounts('tbody tr:last-child td')
+  expect(detailCells).toHaveLength(preview.Columns.length + 2)
+  expect(detailCells.slice(columnIndex, columnIndex + 3)).toEqual(['10', '10', ''])
+  expect(amounts('tfoot td').slice(columnIndex, columnIndex + 3)).toEqual(['41', '28', ''])
 })

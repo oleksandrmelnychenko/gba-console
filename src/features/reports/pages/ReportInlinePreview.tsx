@@ -47,7 +47,7 @@ import {
 } from '../data/reportNumberPresentation'
 import { reportQuantityExplanations } from '../data/reportQuantityExplanations'
 import { columnWindowText } from '../data/reportWideColumns'
-import { salesQuantityColumns, salesQuantityValue } from '../data/salesQuantityColumns'
+import { reportQuantityColumns, reportQuantityValue } from '../data/reportQuantityColumns'
 import type { SalesConstructorProfile } from '../data/salesConstructorProfiles'
 import {
   settlementAttributeText,
@@ -229,10 +229,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     workbookRows,
   } = indexed
 
-  const columns = useMemo(
-    () => salesQuantityColumns(preview, previewReportProfile),
-    [preview, previewReportProfile],
-  )
+  const columns = useMemo(() => reportQuantityColumns(preview), [preview])
   const layout = useMemo(() => {
     const sharedGroup =
       !products &&
@@ -360,7 +357,8 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     const columnPaths = columns.map(({ position, unit }) => {
       const path = sourcePaths[position]
       if (unit === undefined) return path
-      const hasMeasureGroup = !sharedGroup && preview.ColumnSchema.at(-2)?.Identity === '$measureGroup'
+      const hasMeasureGroup = columnDocumentLayout && !sharedGroup && preview.ColumnSchema.at(-2)?.Identity === '$measureGroup'
+        && path.at(-2) === preview.Columns[position].Values.at(-2)?.Caption
       return [...(hasMeasureGroup && path.length > 1 ? path.slice(0, -1) : path), unit ?? 'без одиниці']
     })
     const tiers =
@@ -518,7 +516,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
         ? quantityBreakdownText(value!.Value!)
         : blanksZero && isZeroPreviewScalar(value)
           ? ''
-          : numberPresentation &&
+          : (numberPresentation || value?.Provenance === 'quantityPart') &&
               semanticsByColumn.has(columnSourceIndex) &&
               value?.Kind === 'decimal' &&
               typeof value.Value === 'string'
@@ -527,7 +525,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
                 value.Provenance === 'quantityPart'
                   ? { ...semanticsByColumn.get(columnSourceIndex)!, defaultDecimalPlaces: 8, defaultMinimumDecimalPlaces: 0 }
                   : semanticsByColumn.get(columnSourceIndex)!,
-                numberPresentation,
+                numberPresentation ?? { version: 1, moneyScale: 1 },
               )
             : products && value?.Kind === 'decimal' && typeof value.Value === 'string'
               ? previewNumberText(currentVparivanieQuantityText(value.Value))
@@ -541,7 +539,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
     const byColumn = new Map(values.map((cell) => [cell.ColumnSourceIndex, cell.Value]))
     return columns.map((display) => {
       const column = display.axis
-      const value = salesQuantityValue(byColumn.get(column.SourceIndex), display)
+      const value = reportQuantityValue(byColumn.get(column.SourceIndex), display)
       return (
         <td
           key={display.key}
@@ -549,7 +547,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
           title={quantityDescription(value, column.SourceIndex)}
           aria-description={quantityDescription(value, column.SourceIndex)}
         >
-          {columnDocumentLayout && value === undefined ? '' : valueText(value, column.SourceIndex)}
+          {(columnDocumentLayout || display.unit !== undefined || display.unlabelled) && value === undefined ? '' : valueText(value, column.SourceIndex)}
         </td>
       )
     })
@@ -830,7 +828,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
         })}
         {columns.map((display) => {
           const column = display.axis
-          const value = salesQuantityValue(cells.get(`${row.SourceIndex}:${column.SourceIndex}`), display)
+          const value = reportQuantityValue(cells.get(`${row.SourceIndex}:${column.SourceIndex}`), display)
           return (
             <td
               key={display.key}
@@ -841,7 +839,7 @@ export const ReportInlinePreview = memo(function ReportInlinePreview({
               }
               aria-description={quantityDescription(value, column.SourceIndex)}
             >
-              {columnDocumentLayout && value === undefined ? '' : valueText(value, column.SourceIndex)}
+              {(columnDocumentLayout || display.unit !== undefined || display.unlabelled) && value === undefined ? '' : valueText(value, column.SourceIndex)}
             </td>
           )
         })}

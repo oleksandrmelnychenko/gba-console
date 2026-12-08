@@ -4,8 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { PageHeaderActionsProvider, PageSubmenuActionsSlot } from '../../../shared/ui/page-header-actions/PageHeaderActions'
 import { previewStockReport, searchDatasetReportValues } from '../api/reportsApi'
-import { getReportDatasets, getServerReportTemplates } from '../api/reportWorkspaceApi'
+import { getReportDatasets, getServerReportTemplates, parseReportDatasets } from '../api/reportWorkspaceApi'
 import { grossDataset, netDataset } from '../data/reportDatasets.test-fixtures'
+import catalogue from '../data/constructorDatasets.dev-fixture.json'
 import { customerReturnRequest } from '../data/customerReturnReport'
 import { defaultDatasetRequest } from '../data/reportDatasets'
 import { changeReportPeriod } from '../testing/reportPeriod'
@@ -23,6 +24,19 @@ beforeEach(() => {
   vi.mocked(previewStockReport).mockResolvedValue({ result: { document: {}, raw: {} }, preview: { Version: 1, ResultSha256: 'a'.repeat(64), PresentationOnly: true, Request: null, Page: { Offset: 0, Limit: 50, TotalVisibleRows: 0, ReturnedRows: 0, HasMore: false }, RowSchema: [], ColumnSchema: [], Rows: [], Columns: [], Cells: [] } })
 })
 afterEach(cleanup)
+it('opens the sales constructor from the price comparison shown first in the DEV catalogue', async () => {
+  vi.mocked(getReportDatasets).mockResolvedValue(parseReportDatasets(catalogue))
+  render(<MantineProvider env="test"><I18nProvider><ReportsStocksPage /></I18nProvider></MantineProvider>)
+  await screen.findByRole('region', { name: 'Продажі порівнянням за типами цін' })
+  expect(screen.queryByRole('region', { name: 'Звіт по продажам' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Відкрити Звіт по продажам' }))
+  const sales = within(await screen.findByRole('region', { name: 'Звіт по продажам' }))
+  expect(sales.getByRole('region', { name: 'Групування рядків' })).toBeTruthy()
+  expect(sales.getByRole('region', { name: 'Групування колонок' })).toBeTruthy()
+  expect(sales.getByText('Кількість продажу')).toBeTruthy()
+  expect(previewStockReport).not.toHaveBeenCalled()
+})
+
 it('counts down in the sales report result and handles queued and overdue jobs', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance', 'setInterval', 'clearInterval'] })
   vi.setSystemTime(new Date('2026-12-08T10:00:00Z'))
