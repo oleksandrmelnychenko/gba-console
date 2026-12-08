@@ -315,10 +315,19 @@ export function NewSaleProductsStep({
     onProductAvailabilityFailure: handleVisibleProductAvailabilityFailure,
   })
   const cartSaleKey = sale?.NetUid && sale.NetUid !== EMPTY_GUID ? sale.NetUid : null
+  const isCartEditorOpen = editCart !== null
   const cartRevealRef = useRef<{ addRevision: number; count: number; saleKey: string | null } | null>(null)
   const stopCartRevealRef = useRef<() => void>(() => {})
-  useEffect(() => () => stopCartRevealRef.current(), [])
+  useEffect(() => () => {
+    cartRevealRef.current = null
+    stopCartRevealRef.current()
+  }, [])
   useEffect(() => {
+    if (isCartEditorOpen) {
+      stopCartRevealRef.current()
+      cartRevealRef.current = null
+      return
+    }
     const previous = cartRevealRef.current
     const count = orderItems.length
     cartRevealRef.current = { addRevision: cartAddRevision, count, saleKey: cartSaleKey }
@@ -327,11 +336,12 @@ export function NewSaleProductsStep({
     const added = previous !== null && (count > previous.count || cartAddRevision !== previous.addRevision)
     if (!opened && !added) return
     const behavior: ScrollBehavior = opened ? 'auto' : 'smooth'
-    requestAnimationFrame(() => {
-      stopCartRevealRef.current()
+    stopCartRevealRef.current()
+    const frame = requestAnimationFrame(() => {
       stopCartRevealRef.current = revealWizardCart(inlineCartRef.current, behavior)
     })
-  }, [cartAddRevision, cartSaleKey, orderItems.length])
+    stopCartRevealRef.current = () => cancelAnimationFrame(frame)
+  }, [cartAddRevision, cartSaleKey, isCartEditorOpen, orderItems.length])
 
   const excludedCrossSellProductNetUids = useMemo(() => {
     const netUids = new Set<string>()
