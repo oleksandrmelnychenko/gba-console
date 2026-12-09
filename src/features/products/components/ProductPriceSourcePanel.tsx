@@ -122,15 +122,15 @@ function SourcePriceRow({ otherLabel, price }: { otherLabel: string; price: Prod
   const showDetails = price.IsCalculated || (
     typeof price.BasePriceEur === 'number' && price.BasePriceEur !== price.PriceEur
   )
-  const owner = price.Owner === 'gba' ? 'GBA' : price.Owner === '1c' ? '1С' : null
+  const isGbaPrice = price.Owner === 'gba'
 
   return (
     <Box className="product-inline-price-row">
       <Group gap="sm" wrap="nowrap">
         <Text lineClamp={1} size="sm" style={{ flex: 1, minWidth: 0 }}>{price.PricingName || '-'}</Text>
-        {owner || price.FromOtherWorld ? (
+        {isGbaPrice || price.FromOtherWorld ? (
           <Group className="product-price-source-owner" gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-            {owner ? <TableChip tone={price.Owner === 'gba' ? 'product' : 'source'} value={owner} /> : null}
+            {isGbaPrice ? <TableChip tone="product" value="GBA" /> : null}
             {price.FromOtherWorld ? <TableChip tone="warning" value={t('з {source}', { source: otherLabel })} /> : null}
           </Group>
         ) : null}
