@@ -19,10 +19,12 @@ function getHints(state: WizardKeyboardState): Hint[] {
       return [['↑ ↓', 'Попередній / наступний товар'], ['Enter', 'Вказати кількість і додати в кошик'], ['Пробіл', 'Перейти до аналогів або комплектуючих'], ['Ctrl + Enter', 'Відкрити деталі'], ['Ctrl + I', 'Збільшити фото'], ['F3', 'Відкрити / закрити кошик'], ['F2', 'Редагувати кошик'], ['Esc', 'Повернутися до пошуку']]
     case 'AnalogueSelection':
     case 'ComponentSelection':
+    case 'LinkSelection':
       return [['↑ ↓', 'Попередня / наступна позиція'], ['Enter', 'Вказати кількість і додати в кошик'], ['Ctrl + Enter', 'Відкрити деталі'], ['F3', 'Відкрити / закрити кошик'], ['F2', 'Редагувати кошик'], ['Esc', 'Повернутися до товару']]
     case 'FullDetail':
     case 'AnalogueFullDetail':
     case 'ComponentFullDetail':
+    case 'LinkFullDetail':
       return [['← →', 'Перемикати тип наявності'], ['↑ ↓', 'Переміщатися між позиціями або рядками залишків'], ['Enter', 'Вказати кількість і додати в кошик'], ['Ctrl + I', 'Збільшити фото'], ['F2', 'Редагувати кошик'], ['Esc', 'Назад до попереднього режиму']]
     case 'EditShoppingCart':
       return [['↑ ↓', 'Вибрати рядок кошика'], ['Enter', 'Редагувати вибрану позицію'], ['Пробіл', 'Перемкнути режим розділення'], ['Delete', 'Запит на видалення позиції'], ['Esc', 'Вийти з редагування кошика']]
@@ -41,7 +43,7 @@ export function WizardKeyboardHelp() {
   const keyboard = useWizardKeyboardSnapshot()
   const [opened, setOpened] = useState(false)
   const label = keyboard.label || t('Клавіатура')
-  const hasCartShortcut = ['ProductSearch', 'ProductSelection', 'AnalogueSelection', 'ComponentSelection'].includes(keyboard.state)
+  const hasCartShortcut = ['ProductSearch', 'ProductSelection', 'AnalogueSelection', 'ComponentSelection', 'LinkSelection'].includes(keyboard.state)
 
   return (
     <Popover opened={opened} onChange={setOpened} position="top-start" width={420} withinPortal shadow="md" trapFocus returnFocus closeOnEscape={false}>

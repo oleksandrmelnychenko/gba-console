@@ -14,6 +14,7 @@ export type WizardProductKeyboardContext = {
   main: ProductList
   analogue: ProductList & { parentNetUid?: string | null; escape: () => void }
   component: ProductList
+  link: ProductList
   details: {
     chipIndex: number | null
     rowIndex: number | null
@@ -101,10 +102,12 @@ export function dispatchWizardProductNavigation(hotkey: WizardHotkey, context: W
   }
 
   const kind = state === 'AnalogueSelection' || state === 'AnalogueFullDetail' ? 'analogue'
-    : state === 'ComponentSelection' || state === 'ComponentFullDetail' ? 'component' : 'main'
-  const list = kind === 'analogue' ? analogue : kind === 'component' ? component : main
-  const fullDetail = state === 'FullDetail' || state === 'AnalogueFullDetail' || state === 'ComponentFullDetail'
-  const selectionState = kind === 'main' ? 'ProductSelection' : kind === 'analogue' ? 'AnalogueSelection' : 'ComponentSelection'
+    : state === 'ComponentSelection' || state === 'ComponentFullDetail' ? 'component'
+      : state === 'LinkSelection' || state === 'LinkFullDetail' ? 'link' : 'main'
+  const list = kind === 'analogue' ? analogue : kind === 'component' ? component : kind === 'link' ? context.link : main
+  const fullDetail = state === 'FullDetail' || state === 'AnalogueFullDetail' || state === 'ComponentFullDetail' || state === 'LinkFullDetail'
+  const selectionState = kind === 'main' ? 'ProductSelection' : kind === 'analogue' ? 'AnalogueSelection'
+    : kind === 'link' ? 'LinkSelection' : 'ComponentSelection'
   const openComponentAnalogues = () => {
     if (component.product?.HasAnalogue && analogue.parentNetUid === component.product.NetUid && analogue.count > 0) {
       if (fullDetail) details.reset()
@@ -143,7 +146,7 @@ export function dispatchWizardProductNavigation(hotkey: WizardHotkey, context: W
       if (kind === 'main') actions.openMainDetail()
       else if (kind === 'analogue' || list.product) {
         details.select({ chipIndex: null, rowIndex: null })
-        actions.setState(kind === 'analogue' ? 'AnalogueFullDetail' : 'ComponentFullDetail')
+        actions.setState(kind === 'analogue' ? 'AnalogueFullDetail' : kind === 'link' ? 'LinkFullDetail' : 'ComponentFullDetail')
       }
       return true
     case 'Ctrl': {

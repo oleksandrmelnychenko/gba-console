@@ -13,7 +13,7 @@ type Options = {
   setCartSheetOpen: (opened: boolean) => void
   closeProductDetails: () => void
 }
-const SELECTION_STATES = new Set(['ProductSearch', 'ProductSelection', 'AnalogueSelection', 'ComponentSelection'])
+const SELECTION_STATES = new Set(['ProductSearch', 'ProductSelection', 'AnalogueSelection', 'ComponentSelection', 'LinkSelection'])
 
 export function useWizardProductKeyboard(options: Options) {
   const latestRef = useRef(options)

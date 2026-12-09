@@ -28,6 +28,7 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  Link2,
   Package,
   Plus,
   Save,
@@ -88,6 +89,11 @@ import { ShopImageGallery } from './ShopImageGallery'
 const LazyProductRelatedProductsTab = lazy(() =>
   import('../pages/ProductInlineSecondaryTabs').then((module) => ({
     default: module.ProductRelatedProductsTab,
+  })),
+)
+const LazyProductLinksTab = lazy(() =>
+  import('../pages/ProductInlineSecondaryTabs').then((module) => ({
+    default: module.ProductLinksTab,
   })),
 )
 const LazyProductInlineMovementsTab = lazy(() =>
@@ -441,6 +447,7 @@ const ProductInlineTabs = memo(function ProductInlineTabs({
           { value: 'numbers', icon: Hash, label: t('Оригінальні номери') },
           { value: 'analogues', icon: ArrowLeftRight, label: t('Аналоги') },
           { value: 'components', icon: Layers, label: t('Комплектуючі') },
+          { value: 'links', icon: Link2, label: t('Звʼязки') },
           ...(canViewMovement
             ? [
                 { value: 'income', icon: ArrowDownLeft, label: t('Прихід') },
@@ -504,6 +511,13 @@ const ProductInlineTabs = memo(function ProductInlineTabs({
                 onProductChanged={onProductChanged}
                 onSelectProduct={onSelectRelatedProduct}
               />
+            </Suspense>
+          </Box>
+        )}
+        {activeTab === 'links' && (
+          <Box pt="sm">
+            <Suspense fallback={null}>
+              <LazyProductLinksTab product={product} onSelectProduct={onSelectRelatedProduct} />
             </Suspense>
           </Box>
         )}

@@ -53,6 +53,7 @@ import type {
 import { useWizardCartOperations } from './useWizardCartOperations'
 import { useWizardProductKeyboard } from './useWizardProductKeyboard'
 import { useWizardProductAnalogues } from './useWizardProductAnalogues'
+import { useWizardProductLinks } from './useWizardProductLinks'
 import { useWizardProductData } from './useWizardProductData'
 import { useWizardProductDescription } from './useWizardProductDescription'
 import { PRODUCT_SEARCH_MIN_QUERY_LENGTH, useWizardProductSearch } from './useWizardProductSearch'
@@ -96,7 +97,7 @@ const SORT_MODE_OPTIONS = [
   { label: 'Код Виробника', value: '1' },
 ]
 
-type ActiveProductSource = 'main' | 'analogue' | 'component'
+type ActiveProductSource = 'main' | 'analogue' | 'component' | 'link'
 
 export function NewSaleProductsStep({
   agreementNetId,
@@ -146,6 +147,7 @@ export function NewSaleProductsStep({
   const [analogueIndex, setAnalogueIndex] = useState<number | null>(null)
   const [componentParent, setComponentParent] = useState<WizardSaleProduct | null>(null)
   const [componentIndex, setComponentIndex] = useState<number | null>(null)
+  const [linkIndex, setLinkIndex] = useState<number | null>(null)
   const [detail, setDetail] = useState<{ chipIndex: number | null; rowIndex: number | null; rowsOpen?: boolean } | null>(null)
   const [interestProduct, setInterestProduct] = useState<WizardSaleProduct | null>(null)
   const [futureProduct, setFutureProduct] = useState<WizardSaleProduct | null>(null)
@@ -175,7 +177,8 @@ export function NewSaleProductsStep({
   const isActiveProductFullDetail =
     (active?.source === 'main' && detailKeyboardState === 'FullDetail') ||
     (active?.source === 'analogue' && detailKeyboardState === 'AnalogueFullDetail') ||
-    (active?.source === 'component' && detailKeyboardState === 'ComponentFullDetail')
+    (active?.source === 'component' && detailKeyboardState === 'ComponentFullDetail') ||
+    (active?.source === 'link' && detailKeyboardState === 'LinkFullDetail')
   const {
     dataRevision,
     getProductDetailSnapshot,
@@ -201,10 +204,20 @@ export function NewSaleProductsStep({
     isAnalogueSource: active?.source === 'analogue',
     onResetFocus: resetAnalogueFocus,
   })
+  const resetLinkFocus = useCallback(() => setLinkIndex(null), [])
+  const { linkState, linkScopeKey, patchLinks, resetLinks } = useWizardProductLinks({
+    agreementNetId,
+    saleNetUid: sale?.NetUid,
+    isVatSale,
+    dataRevision,
+    parentNetUid: componentParent?.NetUid,
+    onResetFocus: resetLinkFocus,
+  })
   const clearProductPricingCache = useCallback(() => {
     invalidateProductData()
     resetAnalogues()
-  }, [invalidateProductData, resetAnalogues])
+    resetLinks()
+  }, [invalidateProductData, resetAnalogues, resetLinks])
 
   const descriptionEditor = useWizardProductDescription({
     product: activeProduct,
@@ -229,8 +242,10 @@ export function NewSaleProductsStep({
     setAnalogueIndex(null)
     setComponentParent(null)
     setComponentIndex(null)
+    resetLinks()
+    setLinkIndex(null)
     resetDetail()
-  }, [resetDetail, resetProductDetails, resetAnalogues])
+  }, [resetDetail, resetProductDetails, resetAnalogues, resetLinks])
 
   const handleSearchResults = useCallback((match: ExactWizardProductSearchMatch | null) => {
     clearActiveProductData()
@@ -394,6 +409,9 @@ export function NewSaleProductsStep({
   const mainProduct = results[mainIndex] ?? null
   const focusedAnalogue = analogueIndex !== null ? analogueState.items[analogueIndex] ?? null : null
   const focusedComponent = componentIndex !== null ? componentEntries.entries[componentIndex]?.product ?? null : null
+  const visibleLinks = componentParent?.NetUid && linkState.parentNetUid === componentParent.NetUid && linkState.scopeKey === linkScopeKey
+    ? linkState.items : []
+  const focusedLink = linkIndex !== null ? visibleLinks[linkIndex] ?? null : null
 
   useEffect(() => {
     setWizardKeyboardState('ProductSearch')
@@ -466,6 +484,7 @@ export function NewSaleProductsStep({
       patchWizardProductAvailability(product, productNetUid, availability)
 
     patchAnalogues(patchProduct)
+    patchLinks(patchProduct)
     setResults((previous) => previous.map(patchProduct))
     setActive((previous) => (previous ? { ...previous, product: patchProduct(previous.product) } : previous))
     setComponentParent((previous) => (previous ? patchProduct(previous) : previous))
@@ -496,6 +515,7 @@ export function NewSaleProductsStep({
     setComponentParent(product)
     setComponentIndex(null)
     setAnalogueIndex(null)
+    setLinkIndex(null)
   }
 
   function focusMain(index: number, options?: { keepDetail?: boolean }) {
@@ -555,6 +575,23 @@ export function NewSaleProductsStep({
     }
   }
 
+  function focusLink(index: number, options?: { keepDetail?: boolean }) {
+    const product = visibleLinks[index]
+
+    if (!product) {
+      return
+    }
+
+    setLinkIndex(index)
+    setActive({ product, source: 'link' })
+
+    if (options?.keepDetail) {
+      setDetail((previous) => ({ chipIndex: previous?.chipIndex ?? null, rowIndex: null }))
+    } else {
+      resetDetail()
+    }
+  }
+
   async function loadClientRecommendations() {
     if (await loadRecommendations()) {
       focusSearchInput()
@@ -597,6 +634,7 @@ export function NewSaleProductsStep({
 
   function applyProductPatch(updated: WizardSaleProduct) {
     patchAnalogues((item) => item.NetUid === updated.NetUid ? { ...item, Description: updated.Description } : item)
+    patchLinks((item) => item.NetUid === updated.NetUid ? { ...item, Description: updated.Description } : item)
     setActive((previous) => previous && previous.product.NetUid === updated.NetUid
       ? { ...previous, product: { ...previous.product, Description: updated.Description } } : previous)
     setResults((previous) => previous.map((item) => (item.NetUid === updated.NetUid ? { ...item, Description: updated.Description } : item)))
@@ -658,7 +696,8 @@ export function NewSaleProductsStep({
 
   function closeProductDetails() {
     resetDetail()
-    keyboard.setState(active?.source === 'analogue' ? 'AnalogueSelection' : active?.source === 'component' ? 'ComponentSelection' : 'ProductSelection')
+    keyboard.setState(active?.source === 'analogue' ? 'AnalogueSelection' : active?.source === 'component' ? 'ComponentSelection'
+      : active?.source === 'link' ? 'LinkSelection' : 'ProductSelection')
   }
 
   function escapeFromAnalogues() {
@@ -728,6 +767,7 @@ export function NewSaleProductsStep({
       analogue: { count: analogueState.items.length, index: analogueIndex, product: focusedAnalogue,
         parentNetUid: analogueState.parentNetUid, focus: focusAnalogue, escape: escapeFromAnalogues },
       component: { count: componentEntries.entries.length, index: componentIndex, product: focusedComponent, focus: focusComponent },
+      link: { count: visibleLinks.length, index: linkIndex, product: focusedLink, focus: focusLink },
       details: {
         chipIndex: detail?.chipIndex ?? null, rowIndex: detail?.rowIndex ?? null, chipCount: WIZARD_PRODUCT_AVAILABILITY_CHIPS.length,
         rowsFor: (product) => detail?.chipIndex != null
@@ -758,6 +798,7 @@ export function NewSaleProductsStep({
   const mainStatesActive = visualProductState === 'ProductSearch' || visualProductState === 'ProductSelection' || visualProductState === 'FullDetail'
   const analogueStatesActive = visualProductState === 'AnalogueSelection' || visualProductState === 'AnalogueFullDetail'
   const componentStatesActive = visualProductState === 'ComponentSelection' || visualProductState === 'ComponentFullDetail'
+  const linkStatesActive = visualProductState === 'LinkSelection' || visualProductState === 'LinkFullDetail'
   const keepMainPickerCentered = visualProductState === 'ProductSearch' || visualProductState === 'ProductSelection' || visualProductState === 'FullDetail'
   const componentProducts = useMemo(() => componentEntries.entries.map(entry => entry.product), [componentEntries])
   const setQtyByNetUid = useMemo(() => {
@@ -793,9 +834,12 @@ export function NewSaleProductsStep({
       ? focusedAnalogue
       : detailKeyboardState === 'ComponentFullDetail'
         ? focusedComponent
-        : null
+        : detailKeyboardState === 'LinkFullDetail'
+          ? focusedLink
+          : null
   const detailSource: ActiveProductSource = detailKeyboardState === 'AnalogueFullDetail' ? 'analogue'
-    : detailKeyboardState === 'ComponentFullDetail' ? 'component' : 'main'
+    : detailKeyboardState === 'ComponentFullDetail' ? 'component'
+      : detailKeyboardState === 'LinkFullDetail' ? 'link' : 'main'
   const selectedDetailChipIndex = detail?.chipIndex ?? getDefaultWizardProductChipIndex(isVatSale)
   // The summary stays unchanged while stock selection, overlays or cart state move.
   // Stable callbacks still dispatch to the current product and keyboard state.
@@ -906,10 +950,49 @@ export function NewSaleProductsStep({
       </Box>
     </Stack>
   )
+  const isLinkLoading = isSearching || Boolean(
+    componentParent?.NetUid && agreementNetId
+    && (linkState.parentNetUid !== componentParent.NetUid || linkState.scopeKey !== linkScopeKey),
+  )
+  const hasLinkRows = Boolean(selectedMainProduct && visibleLinks.length > 0)
+  const linkPanel = (
+    <Stack className="new-sale-products-step__related-panel new-sale-products-step__link-panel" gap={8}>
+      <Group className="new-sale-products-step__related-head" justify="space-between" wrap="nowrap">
+        <Text className="new-sale-products-step__related-title">{t('Звʼязки')}</Text>
+        <TableChip value={isLinkLoading ? '…' : visibleLinks.length} tone="neutral" />
+      </Group>
+      <Box aria-busy={isLinkLoading} className={`new-sale-products-step__related-scroll ${hasLinkRows || isLinkLoading ? '' : 'is-empty'}`}>
+        {isLinkLoading ? <WizardRelatedProductsSkeleton /> : hasLinkRows ? (
+          <WizardRelatedProductRows
+            active={linkStatesActive}
+            focusedIndex={linkIndex ?? -1}
+            getItemColor={getRelatedProductRowColor}
+            products={visibleLinks}
+            renderExtra={renderAnalogueMetrics}
+            onOpenCard={setProductCardNetId}
+            onOpenImage={openImage}
+            onProductInterest={canCreatePreorder && agreementNetId ? (product) => openInterest(product) : undefined}
+            onPick={(index) => {
+              focusLink(index)
+
+              if (!linkStatesActive) {
+                keyboard.setState('LinkSelection')
+              }
+
+              focusSearchInput()
+            }}
+          />
+        ) : (
+          <Box className="new-sale-products-step__related-empty">{t('Звʼязків не знайдено')}</Box>
+        )}
+      </Box>
+    </Stack>
+  )
   const relatedGridPanel = (
     <WizardRelatedProductsFrame loading={isAnalogueLoading || isComponentLoading} scopeKey={analogueScopeKey}>
       {analoguePanel}
       {componentPanel}
+      {linkPanel}
     </WizardRelatedProductsFrame>
   )
 

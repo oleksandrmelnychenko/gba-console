@@ -1045,6 +1045,19 @@ export async function deleteProductOriginalNumber(
   return normalizeArray(result) as ProductOriginalNumber[]
 }
 
+export async function getProductLinks(productNetId: string, signal?: AbortSignal): Promise<Product[]> {
+  const result = await apiRequest<unknown>('/products/assortment/links', {
+    query: { productNetId },
+    signal,
+    errorMessages: {
+      default: 'Не вдалося завантажити звʼязки',
+      network: 'Сервер звʼязків недоступний',
+    },
+  })
+
+  return normalizeProducts(result)
+}
+
 export async function removeProductAnalogue({
   analogueNetId,
   baseProductNetId,

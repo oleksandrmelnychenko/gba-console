@@ -206,6 +206,19 @@ export async function getProductAnalogues(
   return asArray<WizardSaleProduct>(result)
 }
 
+export async function getProductLinks(
+  productNetId: string,
+  clientAgreementNetId: string,
+  signal?: AbortSignal,
+): Promise<WizardSaleProduct[]> {
+  const result = await apiRequest<unknown>('/products/get/links', {
+    query: { clientAgreementNetId, productNetId },
+    ...(signal ? { signal } : {}),
+  })
+
+  return asArray<WizardSaleProduct>(result)
+}
+
 export async function getAllProductAvailabilities(
   productNetId: string,
   clientAgreementNetId: string,

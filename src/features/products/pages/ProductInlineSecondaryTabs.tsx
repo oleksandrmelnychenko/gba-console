@@ -32,6 +32,7 @@ import {
   exportProductIncomeMovementsDocument,
   exportProductOutcomeMovementsDocument,
   getProductIncomeMovements,
+  getProductLinks,
   getProductOutcomeMovements,
   removeProductAnalogue,
   removeProductComponent,
@@ -339,6 +340,144 @@ export function ProductRelatedProductsTab({
         onRowClick={(row) => {
           if (row.product.NetUid) {
             onSelectProduct(row.product)
+          }
+        }}
+      />
+    </Stack>
+  )
+}
+
+export function ProductLinksTab({
+  onSelectProduct,
+  product,
+}: {
+  onSelectProduct: (product: Partial<Product>) => void
+  product: Product
+}) {
+  const { t } = useI18n()
+  const productNetUid = product.NetUid?.trim() || ''
+  const [state, setState] = useState<{ error: string | null; netUid: string; rows: Product[] }>({
+    error: null,
+    netUid: '',
+    rows: [],
+  })
+
+  useEffect(() => {
+    if (!productNetUid) {
+      return
+    }
+
+    const controller = new AbortController()
+    getProductLinks(productNetUid, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) {
+          setState({ error: null, netUid: productNetUid, rows })
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (!controller.signal.aborted) {
+          setState({
+            error: loadError instanceof Error ? loadError.message : t('Не вдалося завантажити звʼязки'),
+            netUid: productNetUid,
+            rows: [],
+          })
+        }
+      })
+
+    return () => controller.abort()
+  }, [productNetUid, t])
+
+  const isLoading = Boolean(productNetUid) && state.netUid !== productNetUid
+  const rows = state.netUid === productNetUid ? state.rows : []
+  const error = state.netUid === productNetUid ? state.error : null
+  const linkColumns = useMemo<DataTableColumn<Product>[]>(() => [
+    {
+      id: 'code',
+      header: t('Код'),
+      minWidth: 150,
+      accessor: (row) => getProductCode(row),
+      cell: (row) => (
+        <Text fw={650} size="sm" lineClamp={1} c={row.VendorCode?.trim() ? getRelatedProductRowColor(row) : 'dimmed'}>
+          {getProductCode(row)}
+        </Text>
+      ),
+    },
+    {
+      id: 'name',
+      header: t('Назва'),
+      minWidth: 220,
+      accessor: (row) => row.NameUA || row.Name,
+      cell: (row) => (
+        <Text size="sm" lineClamp={2} c={getRelatedProductRowColor(row) ?? 'dimmed'}>
+          {displayValue(row.NameUA || row.Name)}
+        </Text>
+      ),
+    },
+    {
+      id: 'originalNumber',
+      header: t('Оригінальний номер'),
+      minWidth: 150,
+      accessor: (row) => row.MainOriginalNumber,
+      cell: (row) => (
+        <Text size="sm" fw={600} c={getRelatedProductRowColor(row)}>
+          {displayValue(row.MainOriginalNumber)}
+        </Text>
+      ),
+    },
+    {
+      id: 'packing',
+      header: t('Пакування'),
+      width: 110,
+      minWidth: 90,
+      align: 'right',
+      accessor: (row) => row.PackingStandard,
+      cell: (row) => displayValue(row.PackingStandard),
+    },
+    {
+      id: 'stockUk',
+      header: t('Склад Укр.'),
+      width: 110,
+      minWidth: 90,
+      align: 'right',
+      accessor: (row) => toNumber(row.AvailableQtyUk),
+      cell: (row) => <span className="app-money">{formatAmount(toNumber(row.AvailableQtyUk))}</span>,
+    },
+    {
+      id: 'comment',
+      header: t('Коментар'),
+      minWidth: 180,
+      accessor: (row) => row.LinkComment,
+      cell: (row) => (
+        <Text size="sm" lineClamp={2}>
+          {displayValue(row.LinkComment?.trim() || null)}
+        </Text>
+      ),
+    },
+  ], [t])
+
+  return (
+    <Stack className="product-inline-table-frame product-related-table-frame" gap={0}>
+      {error && (
+        <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
+          {error}
+        </Alert>
+      )}
+      <DataTable
+        columns={linkColumns}
+        data={rows}
+        emptyText={t('Звʼязків не знайдено')}
+        getRowId={(row, index) => row.NetUid || String(row.Id ?? index)}
+        isLoading={isLoading}
+        loadingText={t('Завантаження звʼязків')}
+        maxHeight="calc(100vh - 360px)"
+        minWidth={820}
+        showDensityToggle={false}
+        showLayoutControls
+        showToolbar={false}
+        tableId="product-related-links"
+        onRowClick={(row) => {
+          if (row.NetUid) {
+            onSelectProduct(row)
           }
         }}
       />

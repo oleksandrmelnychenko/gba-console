@@ -43,7 +43,7 @@ export type ProductSiblingCardsState = {
   cards: ProductSiblingCard[]
   productNetId: string
 }
-export type ProductInlineTab = 'numbers' | 'analogues' | 'components' | 'income' | 'outcome'
+export type ProductInlineTab = 'numbers' | 'analogues' | 'components' | 'links' | 'income' | 'outcome'
 
 export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {

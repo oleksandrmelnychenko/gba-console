@@ -10,7 +10,7 @@ function navigation(state: WizardProductKeyboardState = 'ProductSelection'): Wiz
   const list = (netId: string) => ({ count: 6, index: 2, product: { NetUid: netId }, focus: vi.fn() })
   return {
     state, isMainActive: true,
-    main: list('main'), analogue: { ...list('analogue'), parentNetUid: 'component', escape: vi.fn() }, component: list('component'),
+    main: list('main'), analogue: { ...list('analogue'), parentNetUid: 'component', escape: vi.fn() }, component: list('component'), link: list('link'),
     details: { chipCount: 7, chipIndex: 0, rowIndex: 0, rowsFor: vi.fn(() => [{ NetId: 'row-1' }, { NetId: 'row-2' }]),
       cycle: vi.fn(), navigate: vi.fn(), reset: vi.fn(), select: vi.fn(), shift: vi.fn() },
     cart: { hasSelection: true, open: vi.fn(), move: vi.fn(), edit: vi.fn(async () => {}),
@@ -24,6 +24,7 @@ const modes = [
   ['ProductSelection', 'FullDetail', 'main'],
   ['AnalogueSelection', 'AnalogueFullDetail', 'analogue'],
   ['ComponentSelection', 'ComponentFullDetail', 'component'],
+  ['LinkSelection', 'LinkFullDetail', 'link'],
 ] as const
 beforeEach(() => { resetWizardKeyboard(); initializeWizardKeyboard(1) })
 afterEach(cleanup)

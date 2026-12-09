@@ -220,6 +220,7 @@ export type Product = EntityFields & {
   Name?: string
   NameUA?: string
   Notes?: string
+  LinkComment?: string | null
   NotesUA?: string
   OrderStandard?: string
   PackingStandard?: string

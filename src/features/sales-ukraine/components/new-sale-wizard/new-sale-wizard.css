@@ -5980,3 +5980,9 @@
   text-overflow: clip;
   white-space: normal;
 }
+
+@media (min-width: 901px) {
+  .new-sale-products-step__related-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
