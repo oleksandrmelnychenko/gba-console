@@ -1,5 +1,5 @@
 import { MantineProvider } from '@mantine/core'
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { theme } from '../../../shared/theme/theme'
@@ -116,39 +116,47 @@ describe('ProductPriceSourcePanel', () => {
     expect(view.queryByText(/Дані синку від/)).toBeNull()
   })
 
-  it('orders prices as base/VAT pairs following the effective price order', async () => {
+  it('shows all six prices for 12853CNT as base/VAT pairs without 1C labels', async () => {
+    const productNetId = '86b8ed53-5b49-4992-8b53-e074815da101'
     getProductSourcePriceComparison.mockResolvedValue({
       Amg: { IsAvailable: true, IsLinked: true, Prices: [] },
       Fenix: {
         IsAvailable: true,
         IsLinked: true,
         Prices: [
-          { PriceEur: 6, PricingName: 'ЦО2 (НДС)' },
-          { PriceEur: 1, PricingName: 'ЦР' },
-          { PriceEur: 3, PricingName: 'ЦО1' },
-          { PriceEur: 2, PricingName: 'ЦР (НДС)' },
-          { PriceEur: 5, PricingName: 'ЦО2' },
-          { PriceEur: 4, PricingName: 'ЦО1 (НДС)' },
-        ],
+          { PricingName: 'ЦО2 (НДС)', PriceEur: 63.35, PriceLocal: 3151.6625 },
+          { PricingName: 'ЦР', PriceEur: 82.9885, PriceLocal: 4128.677875, ExtraChargePercent: 31 },
+          { PricingName: 'ЦО1', PriceEur: 82.355, PriceLocal: 4097.16125, ExtraChargePercent: 30 },
+          { PricingName: 'ЦР (НДС)', PriceEur: 82.9885, PriceLocal: 4128.677875, ExtraChargePercent: 31 },
+          { PricingName: 'ЦО2', PriceEur: 63.35, PriceLocal: 3151.6625 },
+          { PricingName: 'ЦО1 (НДС)', PriceEur: 82.355, PriceLocal: 4097.16125, ExtraChargePercent: 30 },
+        ].map((price) => ({ ...price, BasePriceEur: 63.35, Owner: '1c' })),
       },
       LocalCurrencyCode: 'UAH',
-      ProductNetId: 'product-source-panel-3',
+      ProductNetId: productNetId,
     })
 
-    const view = renderPanel('product-source-panel-3')
+    const view = renderPanel(productNetId)
 
     await view.findByText('ЦР')
-    const rows = Array.from(view.container.querySelectorAll('.product-inline-price-row'))
-      .map((row) => row.querySelector('p')?.textContent?.trim() || '')
-
-    expect(rows).toEqual([
-      'ЦР',
-      'ЦР (НДС)',
-      'ЦО1',
-      'ЦО1 (НДС)',
-      'ЦО2',
-      'ЦО2 (НДС)',
-    ])
+    expect(view.getByText('EUR')).toBeTruthy()
+    expect(view.getByText('UAH')).toBeTruthy()
+    const rows = Array.from(view.container.querySelectorAll<HTMLElement>('.product-inline-price-row'))
+    const expectedRows = [
+      ['ЦР', '82,99', '4 128,68', '63,35'],
+      ['ЦР (НДС)', '82,99', '4 128,68', '63,35'],
+      ['ЦО1', '82,36', '4 097,16', '63,35'],
+      ['ЦО1 (НДС)', '82,36', '4 097,16', '63,35'],
+      ['ЦО2', '63,35', '3 151,66'],
+      ['ЦО2 (НДС)', '63,35', '3 151,66'],
+    ]
+    expect(rows).toHaveLength(expectedRows.length)
+    expectedRows.forEach((values, index) => {
+      for (const value of values) expect(within(rows[index]).getByText(value)).toBeTruthy()
+    })
+    expect(view.getAllByText('+31%')).toHaveLength(2)
+    expect(view.getAllByText('+30%')).toHaveLength(2)
+    expect(view.queryAllByText(/^1[СC]$/u)).toHaveLength(0)
   })
 
   it('shows a GBA product its own Контех prices instead of the unlinked notice', async () => {
@@ -173,7 +181,7 @@ describe('ProductPriceSourcePanel', () => {
     expect(view.queryByText('5,00')).toBeNull()
     expect(view.queryByText('Товар не прив’язаний до джерела')).toBeNull()
     expect(view.getByText('GBA')).toBeTruthy()
-    expect(view.getByText('1С')).toBeTruthy()
+    expect(view.queryByText(/^1[СC]$/u)).toBeNull()
     expect(view.getByText('з AMG')).toBeTruthy()
   })
 
