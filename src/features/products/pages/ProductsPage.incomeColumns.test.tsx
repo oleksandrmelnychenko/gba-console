@@ -96,12 +96,11 @@ describe('ProductsPage income price columns', () => {
   it('shows both recorded unit weights under their own headings on receipts with stock', async () => {
     const netId = '863046c6-b98a-4050-b857-df6b3efdadde'
     getProductByNetIdMock.mockResolvedValue({ ...product, NetUid: netId, VendorCode: 'SEM9402', Weight: 9 })
-    await openIncomeTab(netId)
     getProductIncomeMovementsMock.mockResolvedValueOnce([
       { IncomeToStorageNumber: 'К0000000359', GrossWeight: 4.654280246, NetWeight: 4.235, IncomeQty: 100, RemainingQty: 74 },
       { IncomeToStorageNumber: 'PARTIAL', GrossWeight: 1.125, NetWeight: null, Weight: 1.125, RemainingQty: 1 },
     ])
-    fireEvent.click(screen.getByText('З залишками'))
+    await openIncomeTab(netId)
     const receipt = (await screen.findByText('К0000000359')).closest('tr')!
     const table = receipt.closest('table')!
     const headers = Array.from(table.querySelectorAll('thead th'))
@@ -119,6 +118,7 @@ describe('ProductsPage income price columns', () => {
   })
 
   it('shows archived source amounts separately and does not invent stock or EUR prices', async () => {
+    await openIncomeTab()
     getProductIncomeMovementsMock.mockResolvedValueOnce([{
       ...incomeMovement, IncomeToStorageNumber: 'ARCHIVE-ONLY', RemainingQty: 0, GrossWeight: 3, NetWeight: 2,
       SourceHistory: {
@@ -127,8 +127,8 @@ describe('ProductsPage income price columns', () => {
         SourceUnitPrice: 123.45, SourceAmount: 740.7, SourceCurrency: 'UAH',
       },
     }])
-    await openIncomeTab()
-    const table = screen.getByText('ARCHIVE-ONLY').closest('table')!
+    selectAllReceipts()
+    const table = (await screen.findByText('ARCHIVE-ONLY')).closest('table')!
     const headers = Array.from(table.querySelectorAll('thead th'))
     const cells = Array.from(screen.getByText('ARCHIVE-ONLY').closest('tr')!.querySelectorAll('td'))
     for (const heading of ['Залишок', 'Вага брутто', 'Вага нетто', 'Ціна нетто за одиницю, EUR', 'Сума нетто приходу, EUR', 'Управлінська собівартість приходу, EUR']) {
@@ -157,30 +157,53 @@ describe('ProductsPage income price columns', () => {
     expect(screen.queryByText('999,00')).toBeNull()
   })
 
-  it('loads the whole receipt history by default so old lots that hold stock are listed', async () => {
-    await openIncomeTab()
+  it('loads receipt history from the sync start when «Всі» is selected', async () => {
+    await openDatedMovementTab('Прихід')
 
-    expect(getProductIncomeMovementsMock).toHaveBeenCalledWith(expect.objectContaining({ from: '2025-01-01' }), expect.any(Function))
+    expect(getProductIncomeMovementsMock).toHaveBeenLastCalledWith(expect.objectContaining({ from: '2025-01-01' }), expect.any(Function))
   })
 
-  it('lists only receipts that still hold stock, old ones included, when «З залишками» is chosen', async () => {
+  it('shows an older receipt with stock on opening even when it predates the history period', async () => {
+    getProductIncomeMovementsMock.mockResolvedValueOnce([{
+      IncomeToStorageDate: '2021-08-01T10:00:00',
+      IncomeToStorageNumber: 'IHR2021000000581',
+      RemainingQty: 2,
+    }])
     await openIncomeTab()
-    getProductIncomeMovementsMock.mockClear()
-    getProductIncomeMovementsMock.mockResolvedValueOnce([{ ...incomeMovement, IncomeToStorageNumber: 'IHR2021000000581', RemainingQty: 2 }])
+    const receipt = (await screen.findByText('IHR2021000000581')).closest('tr')!
+    expect(receipt.querySelector('[data-column-id="remainingQty"]')?.textContent).toBe('2')
+    expect(getProductIncomeMovementsMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ from: '2025-01-01', remainingOnly: true }), expect.any(Function))
+  })
 
-    const toolbar = document.querySelector('.product-movement-toolbar') as HTMLElement
-    expect(within(toolbar).getByText('Відбір')).toBeTruthy()
-    fireEvent.click(within(toolbar).getByText('З залишками'))
+  it('opens 12853CNT income on «З залишками» and shows depleted receipts only after selecting «Всі»', async () => {
+    const netId = '86b8ed53-5b49-4992-8b53-e074815da101'
+    const stocked = { IncomeToStorageNumber: 'К0000000450', IncomeQty: 30, RemainingQty: 17 }
+    const depleted = { IncomeToStorageNumber: 'К0000000334', IncomeQty: 10, RemainingQty: 0 }
+    getProductByNetIdMock.mockResolvedValue({ ...product, NetUid: netId, VendorCode: '12853CNT' })
+    getProductIncomeMovementsMock.mockImplementation(async ({ remainingOnly }) => remainingOnly ? [stocked] : [stocked, depleted])
 
-    await screen.findByText('IHR2021000000581')
-    expect(getProductIncomeMovementsMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ productNetId: product.NetUid, remainingOnly: true }), expect.any(Function))
-    expect(within(toolbar).getByRole('button', { name: /^Період:/, hidden: true }).hasAttribute('disabled')).toBe(true)
+    await openIncomeTab(netId)
+    const scope = within(screen.getByRole('radiogroup', { name: 'Відбір' }))
+    expect(scope.getByRole('radio', { name: 'З залишками', checked: true })).toBeTruthy()
+    expect(getProductIncomeMovementsMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ productNetId: netId, remainingOnly: true }), expect.any(Function))
+    const receipt = (await screen.findByText(stocked.IncomeToStorageNumber)).closest('tr')!
+    expect(receipt.querySelector('[data-column-id="incomeQty"]')?.textContent).toBe('30')
+    expect(receipt.querySelector('[data-column-id="remainingQty"]')?.textContent).toBe('17')
+    expect(screen.queryByText(depleted.IncomeToStorageNumber)).toBeNull()
+    const period = screen.getByRole('button', { name: /^Період:/, hidden: true }) as HTMLButtonElement
+    expect(period.disabled).toBe(true)
 
-    getProductIncomeMovementsMock.mockClear()
-    fireEvent.click(within(toolbar).getByText('Всі'))
-    await waitFor(() => expect(getProductIncomeMovementsMock).toHaveBeenCalled())
-    expect(getProductIncomeMovementsMock.mock.calls.at(-1)?.[0]).not.toHaveProperty('remainingOnly')
+    fireEvent.click(scope.getByRole('radio', { name: 'Всі' }))
+    const depletedRow = (await screen.findByText(depleted.IncomeToStorageNumber)).closest('tr')!
+    expect(depletedRow.querySelector('[data-column-id="remainingQty"]')?.textContent).toBe('0')
+    expect(getProductIncomeMovementsMock.mock.lastCall?.[0]).not.toHaveProperty('remainingOnly')
+    expect(period.disabled).toBe(false)
+
+    fireEvent.click(scope.getByRole('radio', { name: 'З залишками' }))
+    await waitFor(() => expect(screen.queryByText(depleted.IncomeToStorageNumber)).toBeNull())
+    expect(screen.getByText(stocked.IncomeToStorageNumber)).toBeTruthy()
   })
 
   it('keeps the «Всі / З залишками» choice off the outcome tab', async () => {
@@ -461,8 +484,7 @@ describe('ProductsPage movement audit regressions', () => {
   })
 
   it.each(['Прихід', 'Розхід'] as const)('does not request or export %s with an empty or reversed date interval', async (tab) => {
-    await openIncomeTab()
-    if (tab === 'Розхід') fireEvent.click(screen.getByRole('button', { name: tab }))
+    await openDatedMovementTab(tab)
     await waitFor(() => expect(tab === 'Прихід' ? getProductIncomeMovementsMock : getProductOutcomeMovements).toHaveBeenCalled())
     const load = tab === 'Прихід' ? getProductIncomeMovementsMock : vi.mocked(getProductOutcomeMovements)
     load.mockClear()
@@ -478,8 +500,7 @@ describe('ProductsPage movement audit regressions', () => {
   })
 
   it.each(['Прихід', 'Розхід'] as const)('applies %s dates atomically, cancels drafts, and retains pre-2025 same-day history', async (tab) => {
-    await openIncomeTab()
-    if (tab === 'Розхід') fireEvent.click(screen.getByRole('button', { name: tab }))
+    await openDatedMovementTab(tab)
     const load = tab === 'Прихід' ? getProductIncomeMovementsMock : vi.mocked(getProductOutcomeMovements)
     await waitFor(() => expect(load).toHaveBeenCalled())
     const original = load.mock.calls.at(-1)![0]
@@ -515,7 +536,7 @@ describe('ProductsPage movement audit regressions', () => {
   it('discards an income export completed after its date interval changed', async () => {
     let resolveExport!: (document: { PdfDocumentURL: string }) => void
     vi.mocked(exportProductIncomeMovementsDocument).mockReturnValue(new Promise((resolve) => { resolveExport = resolve }))
-    await openIncomeTab()
+    await openDatedMovementTab('Прихід')
     fireEvent.click(screen.getByRole('button', { name: 'Друк PDF' }))
     await screen.findByRole('dialog', { name: /Друк PDF/ })
     openDatePicker()
@@ -537,10 +558,7 @@ describe('ProductsPage movement exports', () => {
       PdfDocumentURL: 'https://example.com/movement.pdf',
     })
 
-    await openIncomeTab()
-    if (tabLabel !== 'Прихід') {
-      fireEvent.click(screen.getByRole('button', { name: tabLabel }))
-    }
+    await openDatedMovementTab(tabLabel)
     fireEvent.click(screen.getByRole('button', { name: 'Друк PDF' }))
 
     const dialog = await screen.findByRole('dialog', { name: /Друк PDF/ })
@@ -557,7 +575,7 @@ describe('ProductsPage movement exports', () => {
       resolveExport = resolve
     }))
 
-    await openIncomeTab()
+    await openDatedMovementTab('Прихід')
     getProductIncomeMovementsMock.mockReturnValueOnce(new Promise((resolve) => {
       resolveRows = resolve
     }))
@@ -565,7 +583,8 @@ describe('ProductsPage movement exports', () => {
     openDatePicker()
     fireEvent.change(screen.getByLabelText('З'), { target: { value: '2026-08-01' } })
     fireEvent.click(screen.getByRole('button', { name: 'Застосувати' }))
-    await waitFor(() => expect(getProductIncomeMovementsMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(getProductIncomeMovementsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ from: '2026-08-01' }), expect.any(Function)))
     expect(within(toolbar).getByRole('button', { name: 'Колонки' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Друк PDF' }))
 
@@ -593,6 +612,17 @@ async function openIncomeTab(netId = product.NetUid!) {
   fireEvent.click(await screen.findByRole('button', { name: 'Прихід' }))
 
   await screen.findByText('Ціна нетто за одиницю, EUR')
+}
+
+function selectAllReceipts() {
+  const scope = within(screen.getByRole('radiogroup', { name: 'Відбір' }))
+  fireEvent.click(scope.getByRole('radio', { name: 'Всі' }))
+}
+
+async function openDatedMovementTab(tab: 'Прихід' | 'Розхід') {
+  await openIncomeTab()
+  if (tab === 'Прихід') selectAllReceipts()
+  else fireEvent.click(screen.getByRole('button', { name: tab }))
 }
 
 function openDatePicker() {
