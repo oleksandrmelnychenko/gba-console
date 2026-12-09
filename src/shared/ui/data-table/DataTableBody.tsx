@@ -28,7 +28,7 @@ export type DataTableExpandConfig<TData> = {
   canExpandRow: (row: TData) => boolean
   collapseLabel: string
   expandLabel: string
-  onToggleRow: (rowId: string) => void
+  setRowExpanded: (rowId: string, expanded: boolean) => void
   renderExpandedRow: (row: TData) => ReactNode
   renderExpandToggle?: (options: DataTableExpandToggleOptions) => ReactNode
 }
@@ -43,7 +43,8 @@ type DataTableBodyProps<TData> = {
   columnWidths: ReadonlyMap<string, number>
   density?: DataTableDensity
   expand?: DataTableExpandConfig<TData>
-  expandedRowIds?: ReadonlySet<string>
+  rowExpansion: ReadonlyMap<string, boolean>
+  getRowDefaultExpanded?: (row: TData) => boolean
   fillerColumnWidth: number
   fillColumnId?: string
   isLoading: boolean
@@ -214,14 +215,14 @@ function DataTableBodyRowInner<TData>({
             onClick={canExpand
               ? (event) => {
                   event.stopPropagation()
-                  expand.onToggleRow(row.id)
+                  expand.setRowExpanded(row.id, !isExpanded)
                 }
               : undefined}
           >
             {canExpand && expand.renderExpandToggle ? expand.renderExpandToggle({
               isExpanded,
               label: isExpanded ? expand.collapseLabel : expand.expandLabel,
-              onToggle: () => expand.onToggleRow(row.id),
+              onToggle: () => expand.setRowExpanded(row.id, !isExpanded),
             }) : canExpand ? (
               <ActionIcon
                 aria-expanded={isExpanded}
@@ -232,7 +233,7 @@ function DataTableBodyRowInner<TData>({
                 variant="subtle"
                 onClick={(event) => {
                   event.stopPropagation()
-                  expand.onToggleRow(row.id)
+                  expand.setRowExpanded(row.id, !isExpanded)
                 }}
               >
                 <ChevronRight
@@ -294,7 +295,8 @@ export function DataTableBody<TData>({
   columnWidths,
   density = 'compact',
   expand,
-  expandedRowIds,
+  rowExpansion,
+  getRowDefaultExpanded,
   fillerColumnWidth,
   fillColumnId,
   isLoading,
@@ -316,6 +318,8 @@ export function DataTableBody<TData>({
   const totalColumnCount =
     visibleColumnCount + (expand ? 1 : 0) + (selection ? 1 : 0) + (hasFillerColumn ? 1 : 0)
   const rows = table.getRowModel().rows
+  const isRowExpanded = (row: Row<TData>) =>
+    Boolean(expand && (rowExpansion.get(row.id) ?? getRowDefaultExpanded?.(row.original) ?? false))
   const baseRowHeight = density === 'normal' ? NORMAL_ROW_HEIGHT_ESTIMATE : COMPACT_ROW_HEIGHT_ESTIMATE
   const shouldVirtualize =
     virtualize &&
@@ -330,7 +334,7 @@ export function DataTableBody<TData>({
     enabled: shouldVirtualize,
     estimateSize: (index) => {
       const row = rows[index]
-      if (row && expand && expandedRowIds?.has(row.id)) {
+      if (row && isRowExpanded(row)) {
         return baseRowHeight + EXPANDED_ROW_EXTRA_ESTIMATE
       }
       return baseRowHeight
@@ -471,7 +475,7 @@ export function DataTableBody<TData>({
         ) : null}
         {virtualItems.map((virtualRow) => {
           const row = rows[virtualRow.index]
-          const isExpanded = Boolean(expand && expandedRowIds?.has(row.id))
+          const isExpanded = isRowExpanded(row)
           const isSelected = Boolean(selection && selectedRowIds?.has(row.id))
           const className = rowClassName?.(row.original)
 
@@ -530,7 +534,7 @@ export function DataTableBody<TData>({
             fillerColumnWidth={fillerColumnWidth}
             fillColumnId={fillColumnId}
             isEvenRow={rowIndex % 2 === 1}
-            isExpanded={Boolean(expand && expandedRowIds?.has(row.id))}
+            isExpanded={isRowExpanded(row)}
             isSelected={isSelected}
             onRowClick={onRowClick}
             pinnedLeftOffset={pinnedLeftOffset}
