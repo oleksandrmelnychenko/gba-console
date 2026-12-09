@@ -2,8 +2,9 @@ import { MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
+import { ProtectedRoute } from '../../auth/components/ProtectedRoute'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { theme } from '../../../shared/theme/theme'
 import type { SalesUkraineSale } from '../types'
@@ -14,13 +15,15 @@ const mocks = vi.hoisted(() => ({
   getSalesUkraine: vi.fn(),
   granted: new Set<string>(),
   permissionsLoading: false,
+  userNetUid: 'user-1',
 }))
 
 vi.mock('../../auth/useAuth', () => ({
   useAuth: () => ({
     hasPermission: (permission: string) => mocks.granted.has(permission),
     isPermissionsLoading: mocks.permissionsLoading,
-    user: { FirstName: 'Тест', LastName: 'Користувач', NetUid: 'user-1' },
+    isAuthenticated: true,
+    user: { FirstName: 'Тест', LastName: 'Користувач', NetUid: mocks.userNetUid },
   }),
 }))
 
@@ -108,7 +111,11 @@ function pageTree(initialEntry = '/sales/ukraine/all') {
       <Notifications />
       <I18nProvider>
         <MemoryRouter initialEntries={[initialEntry]}>
-          <SalesUkrainePage />
+          <Routes>
+            <Route element={<ProtectedRoute />}>
+              <Route path="*" element={<SalesUkrainePage />} />
+            </Route>
+          </Routes>
         </MemoryRouter>
       </I18nProvider>
     </MantineProvider>
@@ -137,6 +144,35 @@ describe('SalesUkrainePage event permissions', () => {
 
     expect(screen.getByText('Доступ заборонено')).toBeTruthy()
     expect(mocks.getSalesUkraine).not.toHaveBeenCalled()
+  })
+
+  it('keeps the custom sales grid width with its operator when accounts change', async () => {
+    grant(PermissionKeys.SalesUkraine.Sale.View)
+    const grid = () => document.querySelector<HTMLElement>('.sales-grid')!
+    const template = () => grid().style.getPropertyValue('--sales-grid-columns')
+    const view = renderPage()
+    await screen.findByText('КИЛ001')
+    const original = template()
+    const handle = grid().querySelector<HTMLElement>('.sg-col-resizer')!
+    const newWidth = handle.parentElement!.getBoundingClientRect().width + 45
+    fireEvent.pointerDown(handle, { clientX: 100 })
+    fireEvent.pointerMove(window, { clientX: 145 })
+    fireEvent.pointerUp(window)
+    const resized = template()
+    expect(resized.startsWith(`${newWidth}px `)).toBe(true)
+    try {
+      mocks.userNetUid = 'user-2'
+      view.rerender(pageTree())
+      await screen.findByText('КИЛ001')
+      expect(template()).toBe(original)
+    } finally {
+      mocks.userNetUid = 'user-1'
+    }
+    view.rerender(pageTree())
+    await screen.findByText('КИЛ001')
+    expect(template()).toBe(resized)
+    fireEvent.doubleClick(grid().querySelector('.sg-col-resizer')!)
+    expect(template()).toBe(original)
   })
 
   it('shows an 18px print indicator and its tooltip in the read-only registry', async () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useTableLayoutKey } from '../../../shared/ui/data-table/tableLayoutOwner'
 
 const MIN_COLUMN_PX = 44
 
@@ -14,10 +15,11 @@ function formatGridTemplate(defaults: string[], widths: (number | null)[]): stri
   return defaults.map((def, index) => (widths[index] != null ? `${widths[index]}px` : def)).join(' ')
 }
 
-export function useGridColumnResize(defaults: string[], storageKey: string) {
+export function useGridColumnResize(defaults: string[], tableId: string) {
+  const storageKey = useTableLayoutKey(tableId)
   const [widths, setWidths] = useState<(number | null)[]>(() => {
     try {
-      const raw = localStorage.getItem(storageKey)
+      const raw = storageKey && localStorage.getItem(storageKey)
 
       if (raw) {
         const parsed = JSON.parse(raw)
@@ -43,7 +45,7 @@ export function useGridColumnResize(defaults: string[], storageKey: string) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(widths))
+      if (storageKey) localStorage.setItem(storageKey, JSON.stringify(widths))
     } catch {
       // Ignore quota / privacy-mode errors — resizing still works in-session.
     }

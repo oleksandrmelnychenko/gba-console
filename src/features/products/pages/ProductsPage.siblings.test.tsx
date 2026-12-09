@@ -265,6 +265,12 @@ describe('ProductsPage sibling cards', () => {
     await screen.findByRole('group', { name: 'Картки артикула' })
     fireEvent.click(screen.getByRole('button', { name: tab }))
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1))
+    if (tab === 'Прихід') {
+      load.mockClear()
+      const filter = within(screen.getByRole('radiogroup', { name: 'Відбір' }))
+      fireEvent.click(filter.getByRole('radio', { name: 'Всі' }))
+      await waitFor(() => expect(load).toHaveBeenCalledTimes(1))
+    }
 
     expect(load.mock.calls[0][0]).toEqual({ from: expect.any(String), productNetId: currentNetId, to: expect.any(String) })
     expect(load.mock.calls[0][0]).not.toHaveProperty('includeSiblings')

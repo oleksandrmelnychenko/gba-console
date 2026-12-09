@@ -36,8 +36,8 @@ function getLegacyDensityStorageKey(tableId: string) {
   return `${STORAGE_PREFIX}:${tableId}:density`
 }
 
-export function readDataTableLayout(tableId: string): DataTableLayout {
-  if (typeof window === 'undefined') {
+export function readDataTableLayout(tableId: string | null): DataTableLayout {
+  if (!tableId || typeof window === 'undefined') {
     return {}
   }
 
@@ -60,7 +60,7 @@ export function readDataTableLayout(tableId: string): DataTableLayout {
   }
 }
 
-export function readCompatibleDataTableLayout(tableId: string, layoutVersion?: string): DataTableLayout {
+export function readCompatibleDataTableLayout(tableId: string | null, layoutVersion?: string): DataTableLayout {
   const storedLayout = readDataTableLayout(tableId)
 
   if (layoutVersion && storedLayout.version !== layoutVersion) {
@@ -73,8 +73,8 @@ export function readCompatibleDataTableLayout(tableId: string, layoutVersion?: s
   return storedLayout
 }
 
-export function writeDataTableLayout(tableId: string, layout: DataTableLayout) {
-  if (typeof window === 'undefined') {
+export function writeDataTableLayout(tableId: string | null, layout: DataTableLayout) {
+  if (!tableId || typeof window === 'undefined') {
     return
   }
 
@@ -87,8 +87,8 @@ export function writeDataTableLayout(tableId: string, layout: DataTableLayout) {
   )
 }
 
-export function clearDataTableLayout(tableId: string) {
-  if (typeof window === 'undefined') {
+export function clearDataTableLayout(tableId: string | null) {
+  if (!tableId || typeof window === 'undefined') {
     return
   }
 

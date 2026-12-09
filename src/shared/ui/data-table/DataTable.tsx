@@ -54,6 +54,7 @@ import {
   getManuallySizedColumnIds,
   preserveRenderedColumnResize,
 } from './dataTableSizing'
+import { useTableLayoutKey } from './tableLayoutOwner'
 import { DataTableToolbar } from './DataTableToolbar'
 import { DataTableStickyScrollbar } from './DataTableStickyScrollbar'
 import { isDataTableNumericColumn } from './dataTableNumeric'
@@ -118,9 +119,11 @@ export function DataTable<TData>({
   pagination,
   renderExpandedRow,
   getRowCanExpand,
+  getRowDefaultExpanded,
   expandColumnLabels,
   renderExpandToggle,
 }: DataTableProps<TData>) {
+  const layoutKey = useTableLayoutKey(tableId)
   const { t } = useI18n()
   const isExpandable = Boolean(renderExpandedRow)
   const isSelectable = Boolean(selection)
@@ -128,21 +131,11 @@ export function DataTable<TData>({
     () => createExpandColumnLabels(t, expandColumnLabels),
     [expandColumnLabels, t],
   )
-  const [expandedRowIds, setExpandedRowIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
+  const [rowExpansion, setRowExpansion] = useState<ReadonlyMap<string, boolean>>(
+    () => new Map(),
   )
-  const toggleExpandedRow = useCallback((rowId: string) => {
-    setExpandedRowIds((current) => {
-      const next = new Set(current)
-
-      if (next.has(rowId)) {
-        next.delete(rowId)
-      } else {
-        next.add(rowId)
-      }
-
-      return next
-    })
+  const setRowExpanded = useCallback((rowId: string, expanded: boolean) => {
+    setRowExpansion((current) => new Map(current).set(rowId, expanded))
   }, [])
   const labels = useMemo(
     () => ({ ...createDefaultLabels(t), ...labelsOverride }),
@@ -188,7 +181,7 @@ export function DataTable<TData>({
   const scrollViewportWidth = useElementClientWidth(scrollNode)
   const [layout, setLayout] = useState<NormalizedDataTableLayout>(() =>
     normalizeDataTableLayout(
-      readCompatibleDataTableLayout(tableId, normalizedLayoutVersion),
+      readCompatibleDataTableLayout(layoutKey, normalizedLayoutVersion),
       columnIds,
       effectiveDefaultLayout,
     ),
@@ -197,7 +190,7 @@ export function DataTable<TData>({
   useEffect(() => {
     setLayout((currentLayout) => {
       const nextLayout = normalizeDataTableLayout(
-        readCompatibleDataTableLayout(tableId, normalizedLayoutVersion),
+        readCompatibleDataTableLayout(layoutKey, normalizedLayoutVersion),
         columnIds,
         effectiveDefaultLayout,
       )
@@ -207,7 +200,7 @@ export function DataTable<TData>({
         : nextLayout
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [columnSignature, normalizedLayoutVersion, tableId])
+  }, [columnSignature, normalizedLayoutVersion, layoutKey])
   const normalizedLayout = useMemo(
     () => normalizeDataTableLayout(layout, columnIds, effectiveDefaultLayout),
     [columnIds, effectiveDefaultLayout, layout],
@@ -272,7 +265,7 @@ export function DataTable<TData>({
         effectiveDefaultLayout,
       )
 
-      writeDataTableLayout(tableId, { ...nextLayout, version: normalizedLayoutVersion })
+      writeDataTableLayout(layoutKey, { ...nextLayout, version: normalizedLayoutVersion })
 
       return nextLayout
     })
@@ -531,7 +524,7 @@ export function DataTable<TData>({
             canExpandRow: (row: TData) => getRowCanExpandRef.current?.(row) ?? true,
             collapseLabel: expandLabels.collapseRow,
             expandLabel: expandLabels.expandRow,
-            onToggleRow: toggleExpandedRow,
+            setRowExpanded,
             renderExpandedRow: (row: TData) => renderExpandedRowRef.current?.(row) ?? null,
             renderExpandToggle,
           }
@@ -540,7 +533,7 @@ export function DataTable<TData>({
       expandLabels.collapseRow,
       expandLabels.expandRow,
       isExpandable,
-      toggleExpandedRow,
+      setRowExpanded,
       renderExpandToggle,
     ],
   )
@@ -648,7 +641,7 @@ export function DataTable<TData>({
   }
 
   function handleResetLayout() {
-    clearDataTableLayout(tableId)
+    clearDataTableLayout(layoutKey)
     setLayout(createDefaultDataTableLayout(columnIds, effectiveDefaultLayout))
   }
 
@@ -754,7 +747,8 @@ export function DataTable<TData>({
               columnWidths={columnWidths}
               density={effectiveDensity}
               expand={expandConfig}
-              expandedRowIds={expandedRowIds}
+              rowExpansion={rowExpansion}
+              getRowDefaultExpanded={getRowDefaultExpanded}
               fillerColumnWidth={fillerColumnWidth}
               fillColumnId={fillColumnId}
               isLoading={isLoading && (!shouldFillAvailableWidth || scrollViewportWidth > 0)}
