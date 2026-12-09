@@ -1,5 +1,5 @@
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,11 +8,13 @@ import { PermissionKeys } from '../../../shared/auth/permissionKeys'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import {
   cancelIncomeCashflow,
+  getIncomeCashflowByNetId,
   getIncomeCashflowCurrencies,
   getIncomeCashflowOrganizations,
   getIncomeCashflows,
   searchIncomeCashflowRegistryPaymentRegisters,
 } from '../api/incomeCashflowsApi'
+import { allocationSummary } from '../incomePaymentAllocationTestData'
 import { IncomeCashflowsPage } from './IncomeCashflowsPage'
 
 const allowedPermissions = new Set<string>()
@@ -101,7 +103,83 @@ describe('Income cashflows canonical permission guards', () => {
     vi.mocked(getIncomeCashflowOrganizations).mockResolvedValue([])
     vi.mocked(searchIncomeCashflowRegistryPaymentRegisters).mockResolvedValue([])
     vi.mocked(getIncomeCashflows).mockResolvedValue([incomeOrder])
+    vi.mocked(getIncomeCashflowByNetId).mockResolvedValue(incomeOrder)
     vi.mocked(cancelIncomeCashflow).mockResolvedValue(incomeOrder)
+  })
+
+  it('opens the selected registry payment with the allocation totals from its details', async () => {
+    allowedPermissions.add(pagePermission)
+    allowedPermissions.add(incomePermissions.Order.OpenDetails)
+    const listed = {
+      ...incomeOrder, Number: 'К0000014603', NetUid: '207b7164-9b09-46d8-bcb0-c8faf281fae3',
+      Amount: 15000, Currency: { Code: 'UAH' }, IncomePaymentOrderSales: [], AllocationSummary: null,
+      ClientAgreement: { Id: 512781, AgreementId: 512803, Agreement: { Id: 512803, Name: 'Основной договор' } },
+    }
+    vi.mocked(getIncomeCashflows).mockResolvedValue([listed])
+    vi.mocked(getIncomeCashflowByNetId).mockResolvedValue({
+      ...listed, ClientAgreement: { ...listed.ClientAgreement, Agreement: null },
+      AllocationSummary: { ...allocationSummary(), PaymentAmount: 15000, AllocatedPaymentAmount: 0,
+        AllocatedAccountingBaseAmount: 0, UnallocatedPaymentAmount: 15000, Rows: [] },
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Відкрити рядок' }))
+
+    const drawer = within(await screen.findByRole('dialog'))
+    const residual = await drawer.findByText('Нерозподілено')
+    expect(residual.parentElement?.textContent?.replace(/\s/g, '')).toContain('15000,00UAH')
+    expect(drawer.getByText('Основной договор')).toBeTruthy()
+    expect(drawer.queryByText(/Суми розподілу не підтверджені/)).toBeNull()
+    expect(getIncomeCashflowByNetId).toHaveBeenCalledTimes(1)
+    expect(getIncomeCashflowByNetId).toHaveBeenCalledWith(listed.NetUid, expect.any(AbortSignal))
+  })
+
+  it('keeps the residual unknown when the cash order details have no links or allocation proof', async () => {
+    allowedPermissions.add(pagePermission)
+    allowedPermissions.add(incomePermissions.Order.OpenDetails)
+    const listed = { ...incomeOrder, Number: 'К0000001013', Amount: 5000, Currency: { Code: 'EUR' } }
+    vi.mocked(getIncomeCashflows).mockResolvedValue([listed])
+    vi.mocked(getIncomeCashflowByNetId).mockResolvedValue({ ...listed, IncomePaymentOrderSales: [], AllocationSummary: null })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Відкрити рядок' }))
+
+    const drawer = within(await screen.findByRole('dialog'))
+    expect(await drawer.findByText('Прив’язаних рахунків і продажів немає.')).toBeTruthy()
+    expect(drawer.getByText(/Нерозподілений залишок не визначено/)).toBeTruthy()
+    expect(drawer.queryByText('Нерозподілено')).toBeNull()
+  })
+
+  it('discards a late detail response after closing a focused order and selecting another row', async () => {
+    allowedPermissions.add(pagePermission)
+    allowedPermissions.add(incomePermissions.Order.OpenDetails)
+    const second = { ...incomeOrder, NetUid: '207b7164-9b09-46d8-bcb0-c8faf281fae3', Number: 'К0000014603' }
+    let finishFirstRequest!: (order: typeof incomeOrder) => void
+    const pending = new Promise<typeof incomeOrder>((resolve) => { finishFirstRequest = resolve })
+    vi.mocked(getIncomeCashflows).mockResolvedValue([second])
+    vi.mocked(getIncomeCashflowByNetId).mockReturnValueOnce(pending).mockResolvedValueOnce(second)
+    renderPage(`/accounting/income-cashflows?orderNetId=${incomeOrder.NetUid}`)
+
+    expect(await screen.findByText('Завантаження деталей прибуткового ордера')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }))
+    expect(vi.mocked(getIncomeCashflowByNetId).mock.calls[0][1]?.aborted).toBe(true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Відкрити рядок' }))
+    await act(async () => { finishFirstRequest(incomeOrder) })
+
+    const drawer = within(await screen.findByRole('dialog'))
+    expect(await drawer.findByText(second.Number)).toBeTruthy()
+    expect(drawer.queryByText(incomeOrder.Number)).toBeNull()
+    expect(getIncomeCashflowByNetId).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows a detail request failure without displaying amounts from the registry', async () => {
+    allowedPermissions.add(pagePermission)
+    allowedPermissions.add(incomePermissions.Order.OpenDetails)
+    vi.mocked(getIncomeCashflowByNetId).mockRejectedValueOnce(new Error('Помилка завантаження'))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Відкрити рядок' }))
+
+    const drawer = within(await screen.findByRole('dialog'))
+    expect(await drawer.findByText('Помилка завантаження')).toBeTruthy()
+    expect(drawer.queryByText('Рахунки та продажі')).toBeNull()
   })
 
   it('does not mount registry resources without page.view', () => {
