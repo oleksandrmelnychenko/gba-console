@@ -179,3 +179,30 @@ describe('fresh product placements', () => {
   })
 
 })
+
+describe('placement imported from 1C', () => {
+  const hint = 'Потрібно ще оновити розміщення після синхронізації з 1с'
+  function imported(flag: boolean): Product {
+    const value = product(74, 74)
+    const row = value.ProductAvailabilities![0].Storage!.ProductPlacements![0]
+    Object.assign(row, { StorageNumber: 'A4', RowNumber: '4', CellNumber: '1', NeedsUpdateAfterOneCSync: flag })
+    return value
+  }
+  it('marks the free quantity and the opened warehouse form with the same hint', async () => {
+    vi.mocked(getProductByNetId).mockResolvedValue(imported(true))
+    render(ui(imported(true)))
+    const mark = entry().querySelector(`[aria-label="${hint}"][title="${hint}"]`)
+    expect(mark).not.toBeNull()
+    await open()
+    const form = screen.getByRole('dialog', { name: /Місця зберігання$/ })
+    expect(form.querySelector(`[aria-label="${hint}"][title="${hint}"]`)).not.toBeNull()
+    expect(screen.getByRole('row', { name: /A4 \/ 4 \/ 1.*74/ })).toBeTruthy()
+  })
+  it('shows no hint once the placement was updated in GBA', async () => {
+    vi.mocked(getProductByNetId).mockResolvedValue(imported(false))
+    render(ui(imported(false)))
+    expect(screen.queryByLabelText(hint)).toBeNull()
+    await open()
+    expect(screen.queryByLabelText(hint)).toBeNull()
+  })
+})

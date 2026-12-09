@@ -488,6 +488,12 @@
   width: 8px;
 }
 
+.product-placement-onec-mark {
+  color: var(--mantine-color-red-6);
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
 .product-placement-popover.mantine-Popover-dropdown {
   border-color: var(--mantine-color-gray-2);
   border-radius: 12px;

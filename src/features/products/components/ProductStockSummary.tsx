@@ -57,6 +57,7 @@ type ProductPlacementGroup = {
 }
 
 const PLACEMENT_QUANTITY_TOLERANCE = 1e-9
+const ONE_C_PLACEMENT_UPDATE_HINT = 'Потрібно ще оновити розміщення після синхронізації з 1с'
 
 type PlacementAvailability = ProductAvailability & { Amount: number }
 
@@ -166,12 +167,14 @@ function ProductAvailabilityPlacementRow({
   const placements = availability.Storage?.ProductPlacements || []
   const canOpenPlacements = placements.length > 0 || Boolean(productNetId)
   const amount = Number(availability.Amount) || 0
+  const needsOneCPlacementUpdate = hasOneCPlacementToUpdate(placements)
   const content = (
     <Stack gap={0} style={{ cursor: canOpenPlacements ? 'pointer' : 'default', minWidth: 0 }}>
       <Group gap={8} align="center" wrap="nowrap">
         <Text className="app-money" size="xl" fw={700} lh={1.05}>
           {formatAmount(availability.Amount)}
         </Text>
+        {needsOneCPlacementUpdate && <OneCPlacementUpdateMark />}
         {amount > 0 && <span className="product-stock-dot" aria-hidden="true" />}
       </Group>
       <Text size="xs" c="dimmed">{t('Вільно')}</Text>
@@ -396,6 +399,7 @@ function ProductPlacementEditor({
         <Group gap={8} style={{ minWidth: 0 }}>
           <TableChip tone="storage" value={displayValue(availability.Storage?.Name)} />
           <TableChip tone="product" value={displayValue(availability.Storage?.Organization?.Name)} />
+          {hasOneCPlacementToUpdate(placements) && <OneCPlacementUpdateMark />}
         </Group>
         <Group gap="xs" wrap="nowrap">
           {!isEditing && <Button size="xs" variant="default" leftSection={<RefreshCw size={14} />} onClick={onRefresh}>{t('Оновити розміщення')}</Button>}
@@ -537,6 +541,18 @@ const ProductPlacementDraftRow = memo(function ProductPlacementDraftRow({ placem
     </Table.Tr>
   )
 })
+
+function OneCPlacementUpdateMark() {
+  return (
+    <span className="product-placement-onec-mark" role="img" aria-label={ONE_C_PLACEMENT_UPDATE_HINT} title={ONE_C_PLACEMENT_UPDATE_HINT}>
+      <CircleAlert size={16} aria-hidden="true" />
+    </span>
+  )
+}
+
+function hasOneCPlacementToUpdate(placements: ProductPlacement[]): boolean {
+  return placements.some((placement) => placement.NeedsUpdateAfterOneCSync === true)
+}
 
 function TotalQtyTile({ label, value }: { label: string; value?: number | null }) {
   const numeric = Number(value) || 0

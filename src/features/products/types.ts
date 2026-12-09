@@ -50,6 +50,7 @@ export type ProductImage = EntityFields & {
 
 export type ProductPlacement = EntityFields & {
   EditableQty?: number | null
+  NeedsUpdateAfterOneCSync?: boolean
   CellNumber?: string
   ConsignmentItem?: {
     Consignment?: {
