@@ -373,7 +373,7 @@ export function ProductInlineMovementsTab({
     rows: [],
   })
   const [siblingScope, setSiblingScope] = useState<ProductSiblingScope>('card')
-  const [incomeScope, setIncomeScope] = useState<IncomeScope>('all')
+  const [incomeScope, setIncomeScope] = useState<IncomeScope>('remaining')
   const hasSiblings = hasProductSiblingCards(siblingCards)
   const includeSiblings = hasSiblings && siblingScope === 'all'
   const remainingOnly = direction === 'income' && incomeScope === 'remaining'
