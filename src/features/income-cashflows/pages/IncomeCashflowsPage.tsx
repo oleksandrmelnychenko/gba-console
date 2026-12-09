@@ -16,7 +16,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { Banknote, ChevronDown, CircleAlert, Landmark, Plus, RotateCcw, Save, Search, Store, Users, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { formatLocalDate } from '../../../shared/date/dateTime'
 import { useValueState } from '../../../shared/hooks/useValueState'
@@ -31,12 +31,10 @@ import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn, DataTableDefaultLayout } from '../../../shared/ui/data-table/types'
 import { Paginator } from '../../../shared/ui/paginator/Paginator'
 import { TableRowAction } from '../../../shared/ui/table-row-action'
-import { calculateIncomeCashflowAdvanceReportOrder } from '../../outgoing-cashflows/api/advanceReportApi'
 import { PermissionGate } from '../../auth/components/PermissionGate'
 import { useAuth } from '../../auth/useAuth'
 import {
   cancelIncomeCashflow,
-  getIncomeCashflowByNetId,
   getIncomeCashflowClientAgreements,
   getIncomeCashflowCurrencies,
   getIncomeCashflowOrganizations,
@@ -61,13 +59,8 @@ import {
   INCOME_CASHFLOWS_REASSIGN_CLIENT_PERMISSION,
 } from '../permissions'
 import { getImportedDocumentLockReason } from '../../../shared/accounting/importedDocumentLock'
-import { IncomeCashflowDetailDrawer } from '../components/IncomeCashflowDetailDrawer'
-import {
-  getIncomeDocumentStructureOutcomeToCalculate,
-  INCOME_DOCUMENT_STRUCTURE_CALCULATION_IDLE,
-  isClientPaymentReassignable,
-  type IncomeDocumentStructureCalculationState,
-} from '../incomeDocumentStructureHelpers'
+import { IncomeCashflowRegistryDetailDrawer } from '../components/IncomeCashflowRegistryDetailDrawer'
+import { isClientPaymentReassignable } from '../incomeDocumentStructureHelpers'
 import '../../../shared/ui/console-table-page.css'
 import './income-cashflows-page.css'
 import type {
@@ -78,11 +71,10 @@ import type {
   IncomePaymentOrder,
   NamedEntity,
   Organization,
-  OutcomePaymentOrder,
   PaymentRegister,
 } from '../types'
 
-export { IncomeCashflowDetailDrawer }
+export { IncomeCashflowDetailDrawer } from '../components/IncomeCashflowDetailDrawer'
 
 const PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 350
@@ -105,12 +97,6 @@ type SelectOption = {
   label: string
   value: string
 }
-
-type IncomeDocumentStructureCalculationAction =
-  | { type: 'error'; error: string }
-  | { type: 'idle' }
-  | { type: 'loading' }
-  | { type: 'success'; calculatedOutcome: OutcomePaymentOrder | null }
 
 function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const { t } = useI18n()
@@ -138,11 +124,6 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const [page, setPage] = useValueState(1)
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [totalRowsQty, setTotalRowsQty] = useValueState<number | null>(null)
-  const [selectedRow, setSelectedRow] = useValueState<IncomeCashflowRow | null>(null)
-  const [selectedStructureCalculationState, dispatchSelectedStructureCalculation] = useReducer(
-    incomeDocumentStructureCalculationReducer,
-    INCOME_DOCUMENT_STRUCTURE_CALCULATION_IDLE,
-  )
   const [cancelRow, setCancelRow] = useValueState<IncomeCashflowRow | null>(null)
   const [isCanceling, setCanceling, tryStartCanceling] = useBusyState()
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
@@ -158,12 +139,7 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const isSearchSettling = searchValue.trim() !== normalizedSearchValue
   const dateRangeError = getDateRangeError(fromDate, toDate)
   const requestRef = useRef(0)
-  const structureCalculationRequestRef = useRef(0)
   const didInitOrganizationsRef = useRef(false)
-  const dismissedFocusedOrderNetIdRef = useRef('')
-  const [focusedOrderRequestGuard] = useState(
-    () => createLatestRequestGuard<string>(),
-  )
 
   const organizationOptions = useMemo(
     () =>
@@ -188,6 +164,11 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
     INCOME_CASHFLOWS_REASSIGN_CLIENT_PERMISSION,
   )
   const canCancel = hasPermission(INCOME_CASHFLOWS_CANCEL_PERMISSION)
+  const focusedDetail = canOpenDetails ? focusedOrderNetId : null
+  const [selection, setSelection] = useState({ focus: focusedDetail, netId: focusedDetail })
+  if (selection.focus !== focusedDetail) {
+    setSelection({ focus: focusedDetail, netId: focusedDetail })
+  }
 
   const openIncomeDetails = useCallback(
     (row: IncomeCashflowRow) => {
@@ -196,49 +177,17 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
         return
       }
 
-      const outcomeToCalculate = getIncomeDocumentStructureOutcomeToCalculate(row.income)
-      const requestId = structureCalculationRequestRef.current + 1
-      structureCalculationRequestRef.current = requestId
-
-      setSelectedRow(row)
-
-      if (!outcomeToCalculate) {
-        dispatchSelectedStructureCalculation({ type: 'idle' })
+      if (!row.income.NetUid) {
+        setError(t('Не вдалося визначити прибутковий ордер'))
         return
       }
-
-      dispatchSelectedStructureCalculation({ type: 'loading' })
-      void calculateIncomeCashflowAdvanceReportOrder(outcomeToCalculate)
-        .then((calculatedOrder) => {
-          if (structureCalculationRequestRef.current === requestId) {
-            dispatchSelectedStructureCalculation({ calculatedOutcome: calculatedOrder, type: 'success' })
-          }
-        })
-        .catch((calculationLoadError: unknown) => {
-          if (structureCalculationRequestRef.current === requestId) {
-            dispatchSelectedStructureCalculation({
-              error: calculationLoadError instanceof Error
-                ? calculationLoadError.message
-                : t('Не вдалося перерахувати структуру документів'),
-              type: 'error',
-            })
-          }
-        })
+      setSelection({ focus: focusedDetail, netId: row.income.NetUid })
     },
-    [hasPermission, setError, setSelectedRow, t],
+    [focusedDetail, hasPermission, setError, t],
   )
 
   const rows = useMemo(() => buildIncomeCashflowRows(incomeOrders), [incomeOrders])
-
-  const closeIncomeDetails = useCallback(() => {
-    if (focusedOrderNetId && selectedRow?.income.NetUid === focusedOrderNetId) {
-      dismissedFocusedOrderNetIdRef.current = focusedOrderNetId
-    }
-
-    structureCalculationRequestRef.current += 1
-    setSelectedRow(null)
-    dispatchSelectedStructureCalculation({ type: 'idle' })
-  }, [focusedOrderNetId, selectedRow?.income.NetUid, setSelectedRow])
+  const closeIncomeDetails = () => setSelection({ focus: focusedDetail, netId: null })
 
   const columns = useIncomeCashflowColumns({
     canCancel,
@@ -371,78 +320,6 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
     void loadIncomeOrders(page)
   }, [loadIncomeOrders, page]))
 
-  useEffect(() => {
-    if (
-      !canOpenDetails ||
-      !focusedOrderNetId ||
-      isLoading ||
-      dismissedFocusedOrderNetIdRef.current === focusedOrderNetId ||
-      selectedRow?.income.NetUid === focusedOrderNetId
-    ) {
-      return
-    }
-
-    const focusedRow = rows.find((row) => row.income.NetUid === focusedOrderNetId)
-
-    if (focusedRow) {
-      openIncomeDetails(focusedRow)
-      return
-    }
-
-    const requestGuard = focusedOrderRequestGuard
-
-    if (isLoading || requestGuard.isActive(focusedOrderNetId)) {
-      return
-    }
-
-    const request = requestGuard.start(focusedOrderNetId)
-    const controller = new AbortController()
-
-    void getIncomeCashflowByNetId(focusedOrderNetId, controller.signal)
-      .then((incomeOrder) => {
-        if (
-          controller.signal.aborted ||
-          !requestGuard.isCurrent(request) ||
-          !incomeOrder ||
-          dismissedFocusedOrderNetIdRef.current === focusedOrderNetId
-        ) {
-          return
-        }
-
-        const focusedLoadedRow = buildIncomeCashflowRows([incomeOrder])[0]
-
-        if (focusedLoadedRow) {
-          openIncomeDetails(focusedLoadedRow)
-        }
-      })
-      .catch((focusLoadError: unknown) => {
-        if (
-          !controller.signal.aborted &&
-          requestGuard.isCurrent(request)
-        ) {
-          setError(focusLoadError instanceof Error ? focusLoadError.message : t('Не вдалося завантажити прибутковий ордер'))
-        }
-      })
-      .finally(() => {
-        requestGuard.finish(request)
-      })
-
-    return () => {
-      controller.abort()
-      requestGuard.finish(request)
-    }
-  }, [
-    focusedOrderNetId,
-    focusedOrderRequestGuard,
-    canOpenDetails,
-    isLoading,
-    openIncomeDetails,
-    rows,
-    selectedRow?.income.NetUid,
-    setError,
-    t,
-  ])
-
   const resetFilters = useCallback(() => {
     setFromDate(defaultFrom)
     setToDate(defaultTo)
@@ -490,16 +367,13 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   }, [cancelRow, hasPermission, loadIncomeOrders, page, setCancelRow, setCanceling, setError, t, tryStartCanceling])
 
   useEffect(() => {
-    if (!canOpenDetails) {
-      closeIncomeDetails()
-    }
     if (!canReassignClient) {
       setReassignRow(null)
     }
     if (!canCancel) {
       setCancelRow(null)
     }
-  }, [canCancel, canOpenDetails, canReassignClient, closeIncomeDetails, setCancelRow, setReassignRow])
+  }, [canCancel, canReassignClient, setCancelRow, setReassignRow])
 
   return {
     canCancel,
@@ -526,8 +400,7 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
     rows,
     searchValue,
     selectedOrganizationIds,
-    selectedRow,
-    selectedStructureCalculationState,
+    selectedNetId: selection.netId,
     toDate,
     totalRowsQty,
     onCancel: handleCancel,
@@ -605,8 +478,7 @@ type IncomeCashflowsPageModel = {
   rows: IncomeCashflowRow[]
   searchValue: string
   selectedOrganizationIds: string[]
-  selectedRow: IncomeCashflowRow | null
-  selectedStructureCalculationState: IncomeDocumentStructureCalculationState
+  selectedNetId: string | null
   toDate: string
   totalRowsQty: number | null
   onCancel: () => void
@@ -655,8 +527,7 @@ function IncomeCashflowsContent({ model }: { model: IncomeCashflowsPageModel }) 
     rows,
     searchValue,
     selectedOrganizationIds,
-    selectedRow,
-    selectedStructureCalculationState,
+    selectedNetId,
     toDate,
     totalRowsQty,
     onCancel,
@@ -878,10 +749,11 @@ function IncomeCashflowsContent({ model }: { model: IncomeCashflowsPageModel }) 
 
       </div>
 
-      {canOpenDetails && (
-        <IncomeCashflowDetailDrawer
-          row={selectedRow}
-          structureCalculation={selectedStructureCalculationState}
+      {canOpenDetails && selectedNetId && (
+        <IncomeCashflowRegistryDetailDrawer
+          key={selectedNetId}
+          netId={selectedNetId}
+          listedAgreement={rows.find((row) => row.income.NetUid === selectedNetId)?.income.ClientAgreement}
           onClose={onCloseDetails}
           onReassign={canReassignClient ? onReassignFromDetails : undefined}
         />
@@ -1109,35 +981,6 @@ function useIncomeCashflowColumns({
     ],
     [canCancel, canReassign, onCancel, onReassign, t],
   )
-}
-
-function incomeDocumentStructureCalculationReducer(
-  _state: IncomeDocumentStructureCalculationState,
-  action: IncomeDocumentStructureCalculationAction,
-): IncomeDocumentStructureCalculationState {
-  switch (action.type) {
-    case 'error':
-      return {
-        calculatedOutcome: null,
-        error: action.error,
-        isCalculating: false,
-      }
-    case 'loading':
-      return {
-        calculatedOutcome: null,
-        error: null,
-        isCalculating: true,
-      }
-    case 'success':
-      return {
-        calculatedOutcome: action.calculatedOutcome,
-        error: null,
-        isCalculating: false,
-      }
-    case 'idle':
-    default:
-      return INCOME_DOCUMENT_STRUCTURE_CALCULATION_IDLE
-  }
 }
 
 function CancelIncomeCashflowModal({

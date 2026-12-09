@@ -215,7 +215,10 @@ function IncomeOrderSalesSection({ income }: { income: IncomePaymentOrder }) {
         <DocumentDetailRow label={t('Розподілено в EUR')} value={<IncomeDetailAmount currency={summary.AccountingBaseCurrencyCode} value={formatMoney(summary.AllocatedAccountingBaseAmount!)} />} />
         <DocumentDetailRow label={t('Нерозподілено')} value={<IncomeDetailAmount currency={summary.PaymentCurrencyCode} value={formatMoney(summary.UnallocatedPaymentAmount!)} />} />
         {summary.UnallocatedPaymentAmount! > 0 && <Text size="sm">{t('Нерозподілена сума не прив’язана до продажів.')}</Text>}
-      </> : <Alert color="yellow">{t('Суми розподілу не підтверджені. Нерозподілений залишок не визначено.')}</Alert>}
+      </> : <>
+        {income.IncomePaymentOrderSales?.length === 0 && <Text size="sm">{t('Прив’язаних рахунків і продажів немає.')}</Text>}
+        <Alert color="yellow">{t('Суми розподілу не підтверджені. Нерозподілений залишок не визначено.')}</Alert>
+      </>}
       {sales.length > 0 && <div className="income-cashflow-view__table-scroll" role="region" aria-label={t('Рахунки та продажі')} tabIndex={0}>
         <table className="app-static-table">
           <thead><tr>
