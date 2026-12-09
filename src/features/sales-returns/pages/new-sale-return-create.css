@@ -219,17 +219,6 @@
 }
 
 .new-sale-return-review-group > .app-table-chip { align-self: flex-start; }
-.new-sale-return-review-item { padding-block: 8px; }
-.new-sale-return-review-item + .new-sale-return-review-item {
-  border-top: 1px solid var(--mantine-color-gray-2);
-}
-.new-sale-return-review-item__main { min-width: 0; }
-.new-sale-return-review-item__meta { margin-top: 8px; }
-.new-sale-return-review-item__meta > span:first-child {
-  color: var(--mantine-color-gray-6);
-  font: 500 12px / 1.4 var(--font-sans);
-}
-
 .new-sale-return-draft-product {
   display: flex;
   flex-direction: column;

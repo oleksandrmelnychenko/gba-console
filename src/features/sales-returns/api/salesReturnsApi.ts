@@ -227,6 +227,12 @@ export async function getSalesReturnOrganizations(): Promise<SalesReturnOrganiza
   return readArrayPayload(result, ['Items', 'Organizations', 'Data']) as SalesReturnOrganization[]
 }
 
+export async function getSalesReturnWarehouses(): Promise<SalesReturnStorage[]> {
+  const result = await apiRequest<unknown>('/storages/all/returns')
+
+  return readArrayPayload(result, ['Items', 'Storages', 'Data']) as SalesReturnStorage[]
+}
+
 export async function getStoragesByOrganization(
   organizationNetId: string,
   skipDefective = false,

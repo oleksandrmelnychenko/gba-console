@@ -1,7 +1,6 @@
 import '../../../shared/ui/document-detail/document-detail.css'
 import './new-sale-return-create.css'
 import {
-  ActionIcon,
   Alert,
   Anchor,
   Badge,
@@ -17,7 +16,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { Check, CircleAlert, Eye, Search, Trash2 } from 'lucide-react'
+import { Check, CircleAlert, Eye, Search } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useBusyState } from '../../../shared/hooks/useBusyState'
 import { useI18n } from '../../../shared/i18n/useI18n'
@@ -27,8 +26,10 @@ import { AppModal, AppModalFooter } from '../../../shared/ui/AppModal'
 import { DataTable } from '../../../shared/ui/data-table/DataTable'
 import type { DataTableColumn } from '../../../shared/ui/data-table/types'
 import { CREATE_ACTION_COLOR } from '../../../shared/ui/page-header-actions/PageHeaderActions'
+import { TableRowAction } from '../../../shared/ui/table-row-action'
 import { TableChip } from '../../../shared/ui/TableChip'
 import { ToolbarDateRangeFilter } from '../../../shared/ui/ToolbarDateRangeFilter'
+import { BASE_CURRENCY_CODE } from '../../sales-ukraine/saleMoney'
 import {
   SalesPendingMutationRecoveredError,
   usePersistentSalesMutation,
@@ -39,6 +40,7 @@ import {
   getReturnVatWarning,
   getSalesForReturn,
   getSalesReturnOrganizations,
+  getSalesReturnWarehouses,
   isSalesForReturnResultTruncated,
   MIN_SALES_FOR_RETURN_PRODUCT_SEARCH_LENGTH,
   searchSalesReturnClients,
@@ -68,6 +70,7 @@ import {
 } from '../utils'
 import {
   DETAIL_ITEMS_TABLE_LAYOUT,
+  draftReviewItem,
   flattenSaleItemRows,
   getClientOptionLabel,
   getEntityKey,
@@ -77,6 +80,7 @@ import {
   invoicedQuantity,
   type ItemEditorState,
   mergeSelectedClient,
+  returnUnitPrice,
   SALE_ITEMS_TABLE_LAYOUT,
   type SaleItemRow,
   type SalesSearchState,
@@ -221,11 +225,10 @@ function ReturnDetailsDrawer({
   saleReturn: SalesReturn
 }) {
   const { t } = useI18n()
-  const detailColumns = useDetailColumns({ onOpenProductCard, t })
 
   return (
     <AppDrawer opened onClose={onClose} position="right" size="xl" title={t('Повернення')}>
-      <ReturnDetails saleReturn={saleReturn} columns={detailColumns} />
+      <ReturnDetails saleReturn={saleReturn} onOpenProductCard={onOpenProductCard} />
     </AppDrawer>
   )
 }
@@ -248,6 +251,7 @@ function CreateSaleReturnWorkspace({
   )
   const [createTableToolbarSlot, setCreateTableToolbarSlot] = useState<HTMLDivElement | null>(null)
   const [organizations, setOrganizations] = useState<SalesReturnOrganization[]>([])
+  const [warehouses, setWarehouses] = useState<SalesReturnStorage[]>([])
   const [organizationId, setOrganizationId] = useState<string | null>(null)
   const [clients, setClients] = useState<SalesReturnClient[]>([])
   const [clientSearch, setClientSearch] = useState('')
@@ -344,6 +348,11 @@ function CreateSaleReturnWorkspace({
     }
 
     void loadOrganizations()
+    void getSalesReturnWarehouses().then((rows) => {
+      if (!cancelled) setWarehouses(rows)
+    }).catch((error: unknown) => {
+      if (!cancelled) setCreateError(error instanceof Error ? error.message : t('Не вдалося завантажити склади'))
+    })
 
     return () => {
       cancelled = true
@@ -730,7 +739,13 @@ function CreateSaleReturnWorkspace({
     }
   }
 
+  const warehouseNames = useMemo(
+    () => new Map(warehouses.map((storage) => [storage.Id, storage.Name])),
+    [warehouses],
+  )
+
   const saleItemColumns = useSaleItemColumns({
+    warehouseNames,
     draftByKey,
     firstSelectedSale,
     onEdit: openEditor,
@@ -869,8 +884,8 @@ function CreateSaleReturnWorkspace({
                   height="100%"
                   isLoading={salesState.isLoading}
                   distributeAvailableWidth
-                  layoutVersion="sales-return-new-sale-items-compact-4"
-                  minWidth={1464}
+                  layoutVersion="sales-return-new-sale-items-compact-5"
+                  minWidth={1864}
                   tableId="sales-return-new-sale-items"
                   toolbarPortalTarget={createTableToolbarSlot}
                 />
@@ -924,40 +939,11 @@ function CreateSaleReturnWorkspace({
             {groupedDrafts.map((group) => (
               <Stack className="new-sale-return-review-group" gap={8} key={group.key}>
                 <TableChip tone="warning" value={group.clientName} />
-                <Stack gap="xs">
-                  {group.drafts.map((draft) => (
-                    <Group
-                      className="new-sale-return-review-item"
-                      key={getOrderItemKey(draft.orderItem)}
-                      justify="space-between"
-                      wrap="nowrap"
-                      gap={8}
-                    >
-                      <div className="new-sale-return-review-item__main">
-                        <ReturnDraftProduct
-                          product={draft.orderItem.Product}
-                          onOpen={onOpenProductCard}
-                        />
-                        <Group className="new-sale-return-review-item__meta" gap={8}>
-                          <span>{t('Кількість')}</span>
-                          <TableChip value={formatAmount(draft.qty)} />
-                          <TableChip title={t('Причина')} value={getStatusLabel(draft.status, t)} />
-                          <TableChip tone="storage" value={displayValue(draft.storage?.Name)} />
-                        </Group>
-                      </div>
-                      <Tooltip label={t('Видалити')}>
-                        <ActionIcon
-                          aria-label={t('Видалити')}
-                          color="dark"
-                          onClick={() => removeDraftByOrderItem(draft.orderItem)}
-                          variant="transparent"
-                        >
-                          <Trash2 size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                    </Group>
-                  ))}
-                </Stack>
+                <ReturnItemsTable
+                  items={group.drafts.map(draftReviewItem)}
+                  onOpenProductCard={onOpenProductCard}
+                  onRemove={removeDraftByOrderItem}
+                />
               </Stack>
             ))}
           </Stack>
@@ -1102,6 +1088,7 @@ function ReturnDraftProduct({
 }
 
 function useSaleItemColumns({
+  warehouseNames,
   draftByKey,
   firstSelectedSale,
   onEdit,
@@ -1110,6 +1097,7 @@ function useSaleItemColumns({
   searchedVendorCode,
   t,
 }: {
+  warehouseNames: ReadonlyMap<number | undefined, string | undefined>
   draftByKey: Map<string, ReturnOrderItemDraft>
   firstSelectedSale?: SalesReturnSale | null
   onEdit: (row: SaleItemRow) => void
@@ -1123,6 +1111,11 @@ function useSaleItemColumns({
   useEffect(() => {
     handlersRef.current = { onEdit, onOpenProductCard, onRemove }
   })
+
+  const saleStorageName = useCallback((sale: SalesReturnSale) => {
+    const id = sale.RegistrarStorageId
+    return id ? warehouseNames.get(id) || `${t('Склад')} №${id}` : '—'
+  }, [warehouseNames, t])
 
   return useMemo(
     () => [
@@ -1218,6 +1211,13 @@ function useSaleItemColumns({
         width: 240,
       },
       {
+        id: 'regionCode',
+        header: t('Код по регіону'),
+        accessor: (row) => row.sale.ClientAgreement?.Client?.RegionCode?.Value,
+        cell: (row) => <TableChip value={row.sale.ClientAgreement?.Client?.RegionCode?.Value || '—'} />,
+        width: 130,
+      },
+      {
         id: 'client',
         header: t('Клієнт'),
         accessor: (row) => row.sale.ClientAgreement?.Client?.FullName,
@@ -1230,6 +1230,20 @@ function useSaleItemColumns({
           />
         ),
         width: 200,
+      },
+      {
+        id: 'storage',
+        header: t('Склад'),
+        accessor: (row) => saleStorageName(row.sale),
+        cell: (row) => <TableChip tone="storage" value={saleStorageName(row.sale)} />,
+        width: 130,
+      },
+      {
+        id: 'organization',
+        header: t('Організація'),
+        accessor: (row) => getOrganizationDisplayName(row.sale.ClientAgreement?.Agreement?.Organization),
+        cell: (row) => <TableChip tone="product" value={getOrganizationDisplayName(row.sale.ClientAgreement?.Agreement?.Organization) || '—'} />,
+        width: 160,
       },
       {
         id: 'soldQty',
@@ -1332,25 +1346,41 @@ function useSaleItemColumns({
         width: 100,
       },
     ],
-    [draftByKey, firstSelectedSale, searchedVendorCode, t],
+    [draftByKey, firstSelectedSale, saleStorageName, searchedVendorCode, t],
   )
 }
 
-function useDetailColumns({
+function ReturnItemsTable({
+  items,
   onOpenProductCard,
-  t,
+  onRemove,
+  documentCurrency,
 }: {
   onOpenProductCard: (netId: string) => void
-  t: (value: string) => string
-}): DataTableColumn<SalesReturnItem>[] {
-  const onOpenRef = useRef(onOpenProductCard)
+  items: SalesReturnItem[]
+  onRemove?: (orderItem: SalesReturnOrderItem) => void
+  documentCurrency?: string
+}) {
+  const { t } = useI18n()
+  const handlersRef = useRef({ onOpenProductCard, onRemove })
 
   useEffect(() => {
-    onOpenRef.current = onOpenProductCard
+    handlersRef.current = { onOpenProductCard, onRemove }
   })
 
-  return useMemo(
-    () => [
+  const isDraft = Boolean(onRemove)
+  const columns = useMemo<DataTableColumn<SalesReturnItem>[]>(() => {
+    const pendingAmount = isDraft ? t('Після збереження') : '—'
+    const moneyCell = (item: SalesReturnItem, amount?: number) => (
+      amount == null ? pendingAmount : (
+        <span className="new-sale-return-detail-amount">
+          <strong className="app-money">{formatMoney(amount)}</strong>
+          <TableChip tone="source" value={documentCurrency || item.OrderItem?.Order?.Sale?.ClientAgreement?.Agreement?.Currency?.Code} />
+        </span>
+      )
+    )
+
+    const result: DataTableColumn<SalesReturnItem>[] = [
       {
         id: 'vendorCode',
         header: t('Артикул'),
@@ -1367,7 +1397,7 @@ function useDetailColumns({
               type="button"
               onClick={(event) => {
                 event.stopPropagation()
-                onOpenRef.current(netId)
+                handlersRef.current.onOpenProductCard(netId)
               }}
             >
               <TableChip tone="product" value={displayValue(item.OrderItem?.Product?.VendorCode)} />
@@ -1394,7 +1424,7 @@ function useDetailColumns({
               type="button"
               onClick={(event) => {
                 event.stopPropagation()
-                onOpenRef.current(netId)
+                handlersRef.current.onOpenProductCard(netId)
               }}
             >
               {displayValue(item.OrderItem?.Product?.Name)}
@@ -1414,6 +1444,26 @@ function useDetailColumns({
         width: 90,
       },
       {
+        id: 'price',
+        header: t('Ціна'),
+        accessor: returnUnitPrice,
+        cell: (item) => {
+          const price = returnUnitPrice(item)
+          if (price != null || !isDraft || !item.OrderItem) return moneyCell(item, price)
+
+          const lines = [item.OrderItem, ...(item.OrderItem.OrderItemsGroupByProduct || [])]
+          const prices = lines.map((line) => line.PricePerItem)
+          if (!prices.every((value): value is number => value != null && Number.isFinite(value))) {
+            return pendingAmount
+          }
+          const invoicePrices = [...new Set(prices.map(formatMoney))].join(' / ')
+          const label = `${invoicePrices} ${BASE_CURRENCY_CODE} · ${t('за накладною')}`
+          return <span title={label}>{label}</span>
+        },
+        align: 'right',
+        width: 130,
+      },
+      {
         id: 'status',
         header: t('Причина'),
         accessor: (item) => getStatusLabel(item.SaleReturnItemStatus, t),
@@ -1431,15 +1481,7 @@ function useDetailColumns({
         id: 'amount',
         header: t('Сума'),
         accessor: (item) => item.AmountLocal,
-        cell: (item) => (
-          <span className="new-sale-return-detail-amount">
-            <strong className="app-money">{formatMoney(item.AmountLocal)}</strong>
-            <TableChip
-              tone="source"
-              value={item.OrderItem?.Order?.Sale?.ClientAgreement?.Agreement?.Currency?.Code}
-            />
-          </span>
-        ),
+        cell: (item) => moneyCell(item, item.AmountLocal),
         align: 'right',
         width: 140,
       },
@@ -1450,23 +1492,56 @@ function useDetailColumns({
           item.OrderItem?.Order?.Sale?.IsVatSale ? item.VatAmountLocal : undefined,
         cell: (item) =>
           item.OrderItem?.Order?.Sale?.IsVatSale ? (
-            <span className="new-sale-return-detail-number">{formatMoney(item.VatAmountLocal)}</span>
+            <span className="new-sale-return-detail-number">{formatMoney(item.VatAmountLocal) || pendingAmount}</span>
           ) : (
             ''
           ),
         align: 'right',
         width: 140,
       },
-    ],
-    [t],
+    ]
+    if (isDraft) {
+      result.push({
+        id: 'actions',
+        header: '',
+        rowActions: true,
+        enableSorting: false,
+        width: 48,
+        cell: ({ OrderItem }) => (
+          <TableRowAction
+            action="delete"
+            label={t('Видалити')}
+            onClick={() => OrderItem && handlersRef.current.onRemove?.(OrderItem)}
+          />
+        ),
+      })
+    }
+    return result
+  }, [documentCurrency, isDraft, t])
+
+  return (
+    <div className="new-sale-return-detail-table">
+      <DataTable
+        columns={columns}
+        data={items}
+        defaultLayout={DETAIL_ITEMS_TABLE_LAYOUT}
+        distributeAvailableWidth
+        emptyText={t('Позиції не знайдено')}
+        getRowId={(item, index) => item.NetUid || String(item.Id || index)}
+        layoutVersion="sales-return-items-4"
+        minWidth={isDraft ? 1150 : 1100}
+        showToolbar={false}
+        tableId="sales-return-detail-items"
+      />
+    </div>
   )
 }
 
 function ReturnDetails({
-  columns,
+  onOpenProductCard,
   saleReturn,
 }: {
-  columns: DataTableColumn<SalesReturnItem>[]
+  onOpenProductCard: (netId: string) => void
   saleReturn: SalesReturn
 }) {
   const { t } = useI18n()
@@ -1520,20 +1595,7 @@ function ReturnDetails({
           <span className="app-section-title">{t('Позиції повернення')}</span>
           <TableChip value={items.length} />
         </div>
-        <div className="new-sale-return-detail-table">
-          <DataTable
-            columns={columns}
-            data={items}
-            defaultLayout={DETAIL_ITEMS_TABLE_LAYOUT}
-            distributeAvailableWidth
-            emptyText={t('Позиції не знайдено')}
-            getRowId={(item, index) => item.NetUid || String(item.Id || index)}
-            layoutVersion="sales-return-detail-items-compact-3"
-            minWidth={1025}
-            showToolbar={false}
-            tableId="sales-return-detail-items"
-          />
-        </div>
+        <ReturnItemsTable items={items} documentCurrency={currency} onOpenProductCard={onOpenProductCard} />
       </section>
     </div>
   )

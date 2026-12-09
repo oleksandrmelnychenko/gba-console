@@ -5,11 +5,13 @@ import type {
   ReturnOrderItemDraft,
   SalesReturn,
   SalesReturnClient,
+  SalesReturnItem,
   SalesReturnItemStatusValue,
   SalesReturnOrderItem,
   SalesReturnSale,
   SalesReturnStorage,
 } from '../types'
+import { decimalParts } from '../../basket-supply-ukraine-order/procurementDecimals'
 import { getEntityName, readNumber } from '../utils'
 
 export const SALE_ITEMS_TABLE_LAYOUT = {
@@ -276,6 +278,44 @@ export function flattenSaleItemRows(sales: SalesReturnSale[]): SaleItemRow[] {
       sale,
     })),
   )
+}
+
+function proportionalMoney(total: number | undefined, quantity: number, totalQuantity?: number): number | undefined {
+  if (total == null || !Number.isFinite(total) || !Number.isFinite(quantity) ||
+      totalQuantity == null || !Number.isFinite(totalQuantity) || totalQuantity <= 0) return undefined
+
+  const money = decimalParts(Math.abs(total))
+  const part = decimalParts(quantity)
+  const whole = decimalParts(totalQuantity)
+  const numerator = money.coefficient * part.coefficient * 10n ** BigInt(whole.scale + 2)
+  const denominator = whole.coefficient * 10n ** BigInt(money.scale + part.scale)
+  const cents = (numerator + denominator / 2n) / denominator
+  const roundedCents = Number(cents)
+  return Number.isSafeInteger(roundedCents) ? Math.sign(total) * roundedCents / 100 : undefined
+}
+
+export function draftReviewItem(draft: ReturnOrderItemDraft): SalesReturnItem {
+  const { orderItem, qty } = draft
+  const needsAllocation = Boolean(
+    orderItem.ReturnedQty || orderItem.ImportedReturnedQty || orderItem.OrderItemsGroupByProduct?.length,
+  )
+  const share = (total?: number) =>
+    needsAllocation ? undefined : proportionalMoney(total, qty, orderItem.Qty)
+
+  return {
+    Id: orderItem.Id,
+    NetUid: orderItem.NetUid,
+    OrderItem: orderItem,
+    Qty: qty,
+    SaleReturnItemStatus: draft.status,
+    Storage: draft.storage,
+    AmountLocal: share(orderItem.TotalAmountLocal),
+    VatAmountLocal: share(orderItem.TotalVat),
+  }
+}
+
+export function returnUnitPrice(item: SalesReturnItem): number | undefined {
+  return proportionalMoney(item.AmountLocal, 1, item.Qty)
 }
 
 export function groupDraftsByClient(drafts: ReturnOrderItemDraft[]): Array<{

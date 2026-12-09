@@ -79,9 +79,11 @@ export type SalesReturnOrderItem = EntityFields & {
   ImportedReturnedQty?: number
   IsSelected?: boolean
   Order?: SalesReturnOrder | null
+  OrderItemsGroupByProduct?: SalesReturnOrderItem[] | null
   PricePerItem?: number
   Product?: SalesReturnProduct | null
   Qty?: number
+  TotalVat?: number
   ReturnItemQty?: number
   ReturnItemStatus?: SalesReturnItemStatusValue
   ReturnItemToStorage?: SalesReturnStorage | null
@@ -107,6 +109,7 @@ export type SalesReturnSale = EntityFields & {
   IsAcceptedToPacking?: boolean
   IsImported?: boolean
   IsSaleExpanded?: boolean
+  RegistrarStorageId?: number | null
   IsVatSale?: boolean
   Order?: SalesReturnOrder | null
   SaleNumber?: SalesReturnSaleNumber | null
