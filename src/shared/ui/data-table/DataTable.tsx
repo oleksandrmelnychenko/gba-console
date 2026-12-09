@@ -118,6 +118,7 @@ export function DataTable<TData>({
   pagination,
   renderExpandedRow,
   getRowCanExpand,
+  getRowDefaultExpanded,
   expandColumnLabels,
   renderExpandToggle,
 }: DataTableProps<TData>) {
@@ -128,21 +129,11 @@ export function DataTable<TData>({
     () => createExpandColumnLabels(t, expandColumnLabels),
     [expandColumnLabels, t],
   )
-  const [expandedRowIds, setExpandedRowIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
+  const [rowExpansion, setRowExpansion] = useState<ReadonlyMap<string, boolean>>(
+    () => new Map(),
   )
-  const toggleExpandedRow = useCallback((rowId: string) => {
-    setExpandedRowIds((current) => {
-      const next = new Set(current)
-
-      if (next.has(rowId)) {
-        next.delete(rowId)
-      } else {
-        next.add(rowId)
-      }
-
-      return next
-    })
+  const setRowExpanded = useCallback((rowId: string, expanded: boolean) => {
+    setRowExpansion((current) => new Map(current).set(rowId, expanded))
   }, [])
   const labels = useMemo(
     () => ({ ...createDefaultLabels(t), ...labelsOverride }),
@@ -531,7 +522,7 @@ export function DataTable<TData>({
             canExpandRow: (row: TData) => getRowCanExpandRef.current?.(row) ?? true,
             collapseLabel: expandLabels.collapseRow,
             expandLabel: expandLabels.expandRow,
-            onToggleRow: toggleExpandedRow,
+            setRowExpanded,
             renderExpandedRow: (row: TData) => renderExpandedRowRef.current?.(row) ?? null,
             renderExpandToggle,
           }
@@ -540,7 +531,7 @@ export function DataTable<TData>({
       expandLabels.collapseRow,
       expandLabels.expandRow,
       isExpandable,
-      toggleExpandedRow,
+      setRowExpanded,
       renderExpandToggle,
     ],
   )
@@ -754,7 +745,8 @@ export function DataTable<TData>({
               columnWidths={columnWidths}
               density={effectiveDensity}
               expand={expandConfig}
-              expandedRowIds={expandedRowIds}
+              rowExpansion={rowExpansion}
+              getRowDefaultExpanded={getRowDefaultExpanded}
               fillerColumnWidth={fillerColumnWidth}
               fillColumnId={fillColumnId}
               isLoading={isLoading && (!shouldFillAvailableWidth || scrollViewportWidth > 0)}

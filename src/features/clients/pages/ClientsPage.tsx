@@ -66,7 +66,7 @@ import { SolvencyGaugeCell } from '../components/solvency/SolvencyGaugeCell'
 import type { SolvencyScoreSlim } from '../solvencyTypes'
 import { clientNetUidKey, indexByClientNetUid } from '../clientNetUidIndex'
 import { getClientIdentityAttentionTitle } from '../clientIdentityAttentionMessage'
-import { getClientFolderSelection, isClientFolder } from '../clientFolder'
+import { getClientFolderChildren, getClientFolderSelection, isClientFolder } from '../clientFolder'
 import { useClientSourceOwnership } from '../clientSourceOwnership'
 import './clients-page.css'
 
@@ -907,6 +907,7 @@ function ClientsPageView({ model }: { model: ReturnType<typeof useClientsPageMod
               expandRow: t('Розгорнути папку клієнтів'),
             }}
             getRowCanExpand={isClientFolder}
+            getRowDefaultExpanded={(client) => getClientFolderChildren(client).length > 0}
             getRowId={(client, index) => String(client.NetUid || client.Id || index)}
             height="100%"
             isLoading={isLoading}

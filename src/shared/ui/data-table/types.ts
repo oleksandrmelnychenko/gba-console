@@ -135,6 +135,7 @@ export type DataTableProps<TData> = {
   pagination?: PaginationState
   renderExpandedRow?: (row: TData) => ReactNode
   getRowCanExpand?: (row: TData) => boolean
+  getRowDefaultExpanded?: (row: TData) => boolean
   expandColumnLabels?: DataTableExpandColumnLabels
   /** Optional expansion control. Keep its label, expanded state, and click handling accessible. */
   renderExpandToggle?: (options: DataTableExpandToggleOptions) => ReactNode
