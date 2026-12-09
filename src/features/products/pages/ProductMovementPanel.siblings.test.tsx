@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TableLayoutOwnerContext } from '../../../shared/ui/data-table/tableLayoutOwner'
 import { writeDataTableLayout } from '../../../shared/ui/data-table/dataTableStorage'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import { exportProductMovementsDocument, getProductMovements } from '../api/productsApi'
@@ -73,7 +74,9 @@ function renderWithProviders(children: ReactNode) {
   return render(
     <MemoryRouter>
       <MantineProvider>
-        <I18nProvider>{children}</I18nProvider>
+        <I18nProvider>
+          <TableLayoutOwnerContext.Provider value="movement-operator">{children}</TableLayoutOwnerContext.Provider>
+        </I18nProvider>
       </MantineProvider>
     </MemoryRouter>,
   )
@@ -245,7 +248,7 @@ describe('product movement drawer audit regressions', () => {
   })
 
   it('uses the saved widths and pinned order when the movement drawer is reopened', async () => {
-    writeDataTableLayout('product-movement', {
+    writeDataTableLayout('user:movement-operator:product-movement', {
       version: 'product-movement-3',
       columnPinning: { left: ['incomeNumber', 'number'], right: ['document'] },
       columnSizing: { incomeNumber: 210, number: 180 },

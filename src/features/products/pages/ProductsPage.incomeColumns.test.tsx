@@ -4,8 +4,9 @@ import { partialPhysicalCoverage } from '../../../shared/ui/product-movement-his
 import { readFileSync } from 'node:fs'
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearSession, readSession, saveSession } from '../../../shared/auth/session'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import {
   exportProductIncomeMovementsDocument,
@@ -37,7 +38,10 @@ vi.mock('../api/productsApi', async (importOriginal) => {
 })
 
 vi.mock('../../auth/useAuth', () => ({
-  useAuth: () => ({ hasPermission: () => true }),
+  useAuth: () => {
+    const session = readSession()
+    return { hasPermission: () => true, isAuthenticated: Boolean(session), session }
+  },
 }))
 
 vi.mock('./ProductDetailPage', () => ({
@@ -50,6 +54,7 @@ vi.mock('./ProductDetailPage', () => ({
   ProductStockSummary: () => null,
 }))
 
+import { ProtectedRoute } from '../../auth/components/ProtectedRoute'
 import { ProductsPage } from './ProductsPage'
 
 const product = {
@@ -73,6 +78,7 @@ const getProductReservationByNetIdMock = vi.mocked(getProductReservationByNetId)
 const getProductsMock = vi.mocked(getProducts)
 
 beforeEach(() => {
+  saveSession({ userNetUid: 'layout-operator-a' })
   vi.spyOn(window, 'open').mockReturnValue(null)
   vi.mocked(exportProductIncomeMovementsDocument).mockReset()
   vi.mocked(exportProductOutcomeMovementsDocument).mockReset()
@@ -89,6 +95,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  window.localStorage.clear()
   vi.restoreAllMocks()
 })
 
@@ -271,6 +278,70 @@ describe('ProductsPage income receipt number', () => {
 })
 
 describe('ProductsPage inline movement table width', () => {
+  it('restores resized and reordered receipt columns on return and isolates the next operator', async () => {
+    const netId = '86b8ed53-5b49-4992-8b53-e074815da101'
+    const receipt = 'К0000000450'
+    getProductByNetIdMock.mockResolvedValue({ ...product, NetUid: netId, VendorCode: '12853CNT' })
+    getProductIncomeMovementsMock.mockResolvedValue([{
+      IncomeToStorageNumber: receipt, StorageName: 'СКЛАД -3', IncomeQty: 30, RemainingQty: 17,
+    }])
+    const cell = (label: string) => within(screen.getByText(receipt).closest('table')!)
+      .getByText(label, { selector: '.data-table-header-label' }).closest('th')!
+    const resize = (delta: number) => {
+      fireEvent.mouseDown(cell('Склад').querySelector('.data-table-resizer')!, { clientX: 100 })
+      fireEvent.mouseMove(document, { clientX: 100 + delta })
+      fireEvent.mouseUp(document, { clientX: 100 + delta })
+    }
+    const rect = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this instanceof HTMLTableCellElement && this.tagName === 'TH'
+        ? DOMRect.fromRect({ x: this.cellIndex * 180, width: 180, height: 32 })
+        : rect.call(this)
+    })
+    window.localStorage.setItem('gba-data-table:product-income-movements:layout', JSON.stringify({
+      version: 'product-income-movements-2', columnSizing: { storage: 320 },
+    }))
+    const first = await openIncomeTab(netId)
+    await screen.findByText(receipt)
+    const initialWidth = parseFloat(cell('Склад').style.width)
+    const initialIndex = cell('Склад').cellIndex
+    expect(initialWidth).toBe(110)
+    resize(64)
+    expect(cell('Склад').style.width).toBe(`${initialWidth + 64}px`)
+    const handle = cell('Склад').querySelector('button')!
+    fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
+    await waitFor(() => expect(cell('Склад').classList.contains('is-dragging')).toBe(true))
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)))
+    fireEvent.keyDown(document, { code: 'ArrowRight', key: 'ArrowRight' })
+    fireEvent.keyDown(document, { code: 'Space', key: ' ' })
+    const checkLayout = (width: number, index: number) => {
+      expect(cell('Склад').style.width).toBe(`${width}px`)
+      expect(cell('Склад').cellIndex).toBe(index)
+      const row = screen.getByText(receipt).closest('tr')!
+      expect(row.cells[index].textContent).toBe('СКЛАД -3')
+      expect(row.cells[cell('Залишок').cellIndex].textContent).toBe('17')
+    }
+    checkLayout(initialWidth + 64, initialIndex + 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Розхід' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Прихід' }))
+    await screen.findByText(receipt)
+    checkLayout(initialWidth + 64, initialIndex + 1)
+    first.unmount()
+    clearSession()
+    saveSession({ userNetUid: 'layout-operator-b' })
+    const second = await openIncomeTab(netId)
+    await screen.findByText(receipt)
+    checkLayout(initialWidth, initialIndex)
+    resize(28)
+    checkLayout(initialWidth + 28, initialIndex)
+    second.unmount()
+    clearSession()
+    saveSession({ userNetUid: 'layout-operator-a' })
+    await openIncomeTab(netId)
+    await screen.findByText(receipt)
+    checkLayout(initialWidth + 64, initialIndex + 1)
+  })
+
   it.each(['Прихід', 'Розхід'] as const)('keeps the %s table inside a bounded horizontal scroll area', async (tab) => {
     await openIncomeTab()
     if (tab === 'Розхід') {
@@ -298,7 +369,7 @@ describe('ProductsPage inline movement table width', () => {
   })
 
   it('keeps saved narrow outcome columns readable without losing the saved order', async () => {
-    const storageKey = 'gba-data-table:product-outcome-movements:layout'
+    const storageKey = 'gba-data-table:user:layout-operator-a:product-outcome-movements:layout'
     window.localStorage.setItem(storageKey, JSON.stringify({
       version: 'product-outcome-movements-1',
       columnOrder: ['documentNumber', 'client', 'responsible', 'price', 'qty', 'sourceHistory',
@@ -580,11 +651,15 @@ describe('ProductsPage movement exports', () => {
 })
 
 async function openIncomeTab(netId = product.NetUid!) {
-  render(
+  const view = render(
     <MemoryRouter initialEntries={[`/products?netId=${netId}`]}>
       <MantineProvider>
         <I18nProvider>
-          <ProductsPage />
+          <Routes>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/products" element={<ProductsPage />} />
+            </Route>
+          </Routes>
         </I18nProvider>
       </MantineProvider>
     </MemoryRouter>,
@@ -593,6 +668,7 @@ async function openIncomeTab(netId = product.NetUid!) {
   fireEvent.click(await screen.findByRole('button', { name: 'Прихід' }))
 
   await screen.findByText('Ціна нетто за одиницю, EUR')
+  return view
 }
 
 function openDatePicker() {

@@ -1,11 +1,12 @@
 import { useLayoutEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { TableLayoutOwnerContext } from '../../../shared/ui/data-table/tableLayoutOwner'
 import { OrbSplash } from '../../../shared/ui/orb/Orb'
 import { rememberAuthReturnPath } from '../authReturnPath'
 import { useAuth } from '../useAuth'
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth()
+  const { isAuthenticated, isLoading, session, user } = useAuth()
   const location = useLocation()
 
   useLayoutEffect(() => {
@@ -28,5 +29,12 @@ export function ProtectedRoute() {
     )
   }
 
-  return <Outlet />
+  const owner = [session?.userNetUid, user?.NetUid]
+    .map(netUid => netUid?.trim().toLowerCase())
+    .find(netUid => netUid && netUid !== '00000000-0000-0000-0000-000000000000') ?? null
+  return (
+    <TableLayoutOwnerContext.Provider key={owner} value={owner}>
+      <Outlet />
+    </TableLayoutOwnerContext.Provider>
+  )
 }
