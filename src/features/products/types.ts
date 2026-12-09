@@ -332,6 +332,7 @@ export type ProductIncomeMovement = Omit<EntityFields, 'Id' | 'NetUid'> & Produc
   FromInvoiceDate?: Date | string
   FromInvoiceNumber?: string | number
   GrossPrice?: number
+  GrossWeight?: number | null
   ImportedSourceMetadataResolved?: boolean | null
   IncomeInvoiceDate?: Date | string
   IncomeInvoiceNumber?: string | number
@@ -340,6 +341,7 @@ export type ProductIncomeMovement = Omit<EntityFields, 'Id' | 'NetUid'> & Produc
   IncomeToStorageNumber?: string | number
   ManagementEurUnitPrice?: number
   NetPrice?: number
+  NetWeight?: number | null
   OrganizationName?: string
   PriceDifference?: number
   RemainingQty?: number

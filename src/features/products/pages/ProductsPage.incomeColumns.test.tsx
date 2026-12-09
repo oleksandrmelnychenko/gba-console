@@ -93,9 +93,34 @@ afterEach(() => {
 })
 
 describe('ProductsPage income price columns', () => {
+  it('shows both recorded unit weights under their own headings on receipts with stock', async () => {
+    const netId = '863046c6-b98a-4050-b857-df6b3efdadde'
+    getProductByNetIdMock.mockResolvedValue({ ...product, NetUid: netId, VendorCode: 'SEM9402', Weight: 9 })
+    await openIncomeTab(netId)
+    getProductIncomeMovementsMock.mockResolvedValueOnce([
+      { IncomeToStorageNumber: 'К0000000359', GrossWeight: 4.654280246, NetWeight: 4.235, IncomeQty: 100, RemainingQty: 74 },
+      { IncomeToStorageNumber: 'PARTIAL', GrossWeight: 1.125, NetWeight: null, Weight: 1.125, RemainingQty: 1 },
+    ])
+    fireEvent.click(screen.getByText('З залишками'))
+    const receipt = (await screen.findByText('К0000000359')).closest('tr')!
+    const table = receipt.closest('table')!
+    const headers = Array.from(table.querySelectorAll('thead th'))
+    const column = (name: string) => headers.indexOf(within(table).getByText(name).closest('th')!)
+    expect(within(table).queryByText('Вага')).toBeNull()
+    expect(receipt.cells[column('Вага брутто')].textContent).toBe('4,654')
+    expect(receipt.cells[column('Вага нетто')].textContent).toBe('4,235')
+    expect(receipt.cells[column('Прихід')].textContent).toBe('100')
+    expect(receipt.cells[column('Залишок')].textContent).toBe('74')
+    const partial = within(table).getByText('PARTIAL').closest('tr')!
+    expect(partial.cells[column('Вага брутто')].textContent).toBe('1,125')
+    expect(partial.cells[column('Вага нетто')].textContent).toBe('')
+    expect(getProductIncomeMovementsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ productNetId: netId, remainingOnly: true }), expect.any(Function))
+  })
+
   it('shows archived source amounts separately and does not invent stock or EUR prices', async () => {
     getProductIncomeMovementsMock.mockResolvedValueOnce([{
-      ...incomeMovement, IncomeToStorageNumber: 'ARCHIVE-ONLY', RemainingQty: 0,
+      ...incomeMovement, IncomeToStorageNumber: 'ARCHIVE-ONLY', RemainingQty: 0, GrossWeight: 3, NetWeight: 2,
       SourceHistory: {
         RowKey: 'Fenix:277:old:1', SourceSystem: 'Fenix', SourceDocumentType: 277,
         HasCurrentBalance: false, HasPhysicalMovement: false,
@@ -106,7 +131,7 @@ describe('ProductsPage income price columns', () => {
     const table = screen.getByText('ARCHIVE-ONLY').closest('table')!
     const headers = Array.from(table.querySelectorAll('thead th'))
     const cells = Array.from(screen.getByText('ARCHIVE-ONLY').closest('tr')!.querySelectorAll('td'))
-    for (const heading of ['Залишок', 'Ціна нетто за одиницю, EUR', 'Сума нетто приходу, EUR', 'Управлінська собівартість приходу, EUR']) {
+    for (const heading of ['Залишок', 'Вага брутто', 'Вага нетто', 'Ціна нетто за одиницю, EUR', 'Сума нетто приходу, EUR', 'Управлінська собівартість приходу, EUR']) {
       const index = headers.findIndex((header) => header.textContent?.includes(heading))
       expect(cells[index]?.textContent).toBe('—')
     }

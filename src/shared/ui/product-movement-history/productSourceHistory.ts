@@ -61,7 +61,7 @@ function physicalMoney(row: ProductSourceHistoryRow, field: 'PhysicalSourceCostE
 const legacyFinancialColumns = new Set([
   'price', 'accountingPrice', 'salePrice', 'discount', 'netPrice', 'totalNetPrice', 'grossPrice',
   'accountingGrossPrice', 'managementEurUnitPrice', 'accountingEurUnitPrice',
-  'unitPriceLocal', 'exchangeRate', 'returnPrice', 'priceDifference', 'weight', 'currency',
+  'unitPriceLocal', 'exchangeRate', 'returnPrice', 'priceDifference', 'weight', 'grossWeight', 'netWeight', 'currency',
 ])
 const physicalQuantityColumns = new Set(['income', 'outcome', 'incomeQty', 'outcomeQty', 'qty'])
 const physicalQuantityFormat = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 8 })
