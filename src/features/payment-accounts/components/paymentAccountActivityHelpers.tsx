@@ -312,10 +312,11 @@ export function getTransferDestinationRegisters(
 
   const sourceAccountValue = getEntityValue(account)
   const sourceRegisterValue = getEntityValue(selectedFromRegister)
+  const sourceOrganizationId = getAccountOrganizationId(account)
 
   return dedupeCurrencyRegisters(
     paymentAccounts.reduce<PaymentCurrencyRegister[]>((registers, paymentAccount) => {
-      if (getEntityValue(paymentAccount) === sourceAccountValue) {
+      if (getEntityValue(paymentAccount) === sourceAccountValue || !canReceiveTransfer(paymentAccount, sourceOrganizationId)) {
         return registers
       }
 
@@ -331,6 +332,29 @@ export function getTransferDestinationRegisters(
       return registers
     }, []),
   )
+}
+
+function getAccountOrganizationId(account: PaymentAccount): number | null {
+  return account.OrganizationId || account.Organization?.Id || null
+}
+
+function isWritablePaymentAccount(account: PaymentAccount): boolean {
+  switch (account.Type) {
+    case PaymentRegisterType.Bank:
+      return account.IsActive === true
+    case PaymentRegisterType.Card:
+      return account.IsSelected === true
+    default:
+      return true
+  }
+}
+
+function canReceiveTransfer(account: PaymentAccount, sourceOrganizationId: number | null): boolean {
+  if (!isWritablePaymentAccount(account)) {
+    return false
+  }
+
+  return sourceOrganizationId === null || getAccountOrganizationId(account) === sourceOrganizationId
 }
 
 export function getExchangeDestinationRegisters(
@@ -391,7 +415,7 @@ export function findEntity<T extends { Id?: number; NetUid?: string }>(items: T[
 }
 
 function findDefaultPaymentMovement(movements: PaymentMovement[], defaultName: string): PaymentMovement | null {
-  return movements.find((movement) => getPaymentMovementLabel(movement) === defaultName) || movements[0] || null
+  return movements.find((movement) => getPaymentMovementLabel(movement) === defaultName) || null
 }
 
 export function toCurrencyRegisterSelectOptions(registers: PaymentCurrencyRegister[]): Array<{ label: string; value: string }> {
