@@ -139,9 +139,11 @@ const WizardRelatedProductRow = memo(function WizardRelatedProductRow({
 })
 
 function RelatedInlineFacts({ product }: { product: WizardSaleProduct }) {
+  const { t } = useI18n()
   const facts: { label: string; value: string | null | undefined; tone: TableChipTone }[] = [
-    { label: 'Оригінальний номер', value: getProductMainOriginalNumber(product), tone: 'warning' },
-    { label: 'Розмір', value: product.Size, tone: 'warning' },
+    { label: t('Оригінальний номер'), value: getProductMainOriginalNumber(product), tone: 'warning' },
+    { label: t('Розмір'), value: product.Size, tone: 'warning' },
+    { label: t('Коментар'), value: product.LinkComment, tone: 'neutral' },
   ]
   const visibleFacts = facts.filter(({ value }) => value?.trim() && !['-', '—'].includes(value.trim()))
 

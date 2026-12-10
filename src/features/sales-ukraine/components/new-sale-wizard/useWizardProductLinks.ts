@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getProductLinks } from './newSaleWizardApi'
-import type { WizardSaleProduct } from './wizardSaleProduct'
+import { compareWizardRelatedProducts, type WizardSaleProduct } from './wizardSaleProduct'
 
-type LinkState = { items: WizardSaleProduct[]; parentNetUid: string | null; scopeKey: string | null }
+type LinkState = { items: WizardSaleProduct[]; parentNetUid: string | null; scopeKey: string | null; failed?: boolean }
 const EMPTY_LINKS: LinkState = { items: [], parentNetUid: null, scopeKey: null }
 
 export function useWizardProductLinks({
@@ -24,27 +24,35 @@ export function useWizardProductLinks({
   const [linkState, setLinkState] = useState<LinkState>(EMPTY_LINKS)
   const [resetRevision, setResetRevision] = useState(0)
   const cacheRef = useRef(new Map<string, WizardSaleProduct[]>())
+  const abortRef = useRef<AbortController | null>(null)
   const resetFocusRef = useRef(onResetFocus)
   useLayoutEffect(() => { resetFocusRef.current = onResetFocus })
 
   const publish = useCallback((items: WizardSaleProduct[], parent: string | null, key: string) => {
-    setLinkState(previous => previous.items === items && previous.parentNetUid === parent && previous.scopeKey === key
+    setLinkState(previous => !previous.failed && previous.items === items && previous.parentNetUid === parent && previous.scopeKey === key
       ? previous : { items, parentNetUid: parent, scopeKey: key })
   }, [])
 
   useLayoutEffect(() => {
     cacheRef.current.clear()
+    return () => { abortRef.current?.abort() }
   }, [scopeKey])
 
   const resetLinks = useCallback(() => {
+    abortRef.current?.abort()
     setLinkState(EMPTY_LINKS)
     setResetRevision((revision) => revision + 1)
   }, [])
 
   const patchLinks = useCallback((patch: (product: WizardSaleProduct) => WizardSaleProduct) => {
+    const patchedLists = new Map<WizardSaleProduct[], WizardSaleProduct[]>()
     const patchItems = (items: WizardSaleProduct[]) => {
+      const existing = patchedLists.get(items)
+      if (existing) return existing
       const next = items.map(patch)
-      return next.every((item, index) => item === items[index]) ? items : next
+      const result = next.every((item, index) => item === items[index]) ? items : next
+      patchedLists.set(items, result)
+      return result
     }
     cacheRef.current.forEach((items, key) => cacheRef.current.set(key, patchItems(items)))
     setLinkState((previous) => {
@@ -62,20 +70,23 @@ export function useWizardProductLinks({
       return
     }
     const controller = new AbortController()
+    abortRef.current = controller
     const handle = setTimeout(() => {
       void getProductLinks(parentNetUid, agreementNetId, controller.signal).then((items) => {
         if (controller.signal.aborted) return
+        const ordered = [...items]
+          .sort((a, b) => compareWizardRelatedProducts(a, b, isVatSale))
         const cache = cacheRef.current
-        cache.set(parentNetUid, items)
+        cache.set(parentNetUid, ordered)
         if (cache.size > 100) {
           const oldestKey = cache.keys().next().value
           if (oldestKey) cache.delete(oldestKey)
         }
-        publish(items, parentNetUid, scopeKey)
+        publish(ordered, parentNetUid, scopeKey)
         resetFocusRef.current()
       }).catch(() => {
         if (controller.signal.aborted) return
-        publish(EMPTY_LINKS.items, parentNetUid, scopeKey)
+        setLinkState({ items: [], parentNetUid, scopeKey, failed: true })
         resetFocusRef.current()
       })
     }, 240)
@@ -83,7 +94,7 @@ export function useWizardProductLinks({
       controller.abort()
       clearTimeout(handle)
     }
-  }, [parentNetUid, agreementNetId, scopeKey, resetRevision, publish])
+  }, [parentNetUid, agreementNetId, isVatSale, scopeKey, resetRevision, publish])
 
   return { linkState, linkScopeKey: scopeKey, patchLinks, resetLinks }
 }

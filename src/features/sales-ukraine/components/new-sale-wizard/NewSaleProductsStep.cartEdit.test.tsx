@@ -18,6 +18,7 @@ const apiMocks = vi.hoisted(() => ({
   deleteOrderItem: vi.fn(),
   getProductAvailabilityBuckets: vi.fn(),
   getProductAnalogues: vi.fn(),
+  getProductLinks: vi.fn(),
   getProductCurrentPriceByAgreement: vi.fn(),
   getProductCalculatedPricingsByAgreement: vi.fn(),
   searchSaleProductsWithAvailability: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock('./newSaleWizardApi', async (importOriginal) => {
     getAllProductAvailabilities: vi.fn(async () => ({ Rows: [], Total: 0 })),
     getNearestSupplyOrder: vi.fn(async () => null),
     getProductAnalogues: apiMocks.getProductAnalogues,
+    getProductLinks: apiMocks.getProductLinks,
     getProductAvailabilityBuckets: apiMocks.getProductAvailabilityBuckets,
     getProductCalculatedPricingsByAgreement: apiMocks.getProductCalculatedPricingsByAgreement,
     getProductCurrentPriceByAgreement: apiMocks.getProductCurrentPriceByAgreement,
@@ -183,6 +185,7 @@ beforeEach(() => {
   apiMocks.acceptedQty = 3
   apiMocks.addOrderItem.mockReset().mockResolvedValue(null)
   apiMocks.deleteOrderItem.mockReset().mockResolvedValue(null)
+  apiMocks.getProductLinks.mockReset().mockResolvedValue([])
   apiMocks.getProductAnalogues.mockReset().mockResolvedValue([])
   apiMocks.getProductCurrentPriceByAgreement.mockReset().mockResolvedValue(null)
   apiMocks.getProductCalculatedPricingsByAgreement.mockReset().mockResolvedValue([])
@@ -386,5 +389,108 @@ describe('BUG-1682 cart reveal', () => {
     rerender(view(createSale(5)))
     await new Promise((resolve) => requestAnimationFrame(resolve))
     expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+})
+
+describe('product links in the new sale product picker', () => {
+  const parent = { NetUid: '9a170133-ad47-40db-98d5-ad5e9f5474c8', VendorCode: '62221CNT' }
+
+  function searchParent() {
+    apiMocks.searchSaleProductsWithAvailability.mockResolvedValue([parent])
+    const sale = createSale()
+    sale.Order = { OrderItems: [] }
+    sale.ClientAgreement = { NetUid: '4c7e047d-80e3-4277-b11c-a7274b0001b1' }
+    sale.IsVatSale = true
+    renderStep({ sale })
+    fireEvent.change(screen.getByPlaceholderText(/пошук/i), { target: { value: parent.VendorCode } })
+    return sale
+  }
+
+  it('shows a loading failure separately from the zero count of a product without links', async () => {
+    apiMocks.getProductLinks.mockRejectedValueOnce(new Error('Не вдалося завантажити звʼязки товару.'))
+    searchParent()
+    const panel = within((await screen.findByText('Звʼязки')).closest<HTMLElement>('.new-sale-products-step__link-panel')!)
+    await panel.findByRole('alert', {}, { timeout: 3000 })
+    expect(panel.queryByText('0')).toBeNull()
+    expect(panel.queryByText('Звʼязків не знайдено')).toBeNull()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    apiMocks.searchSaleProductsWithAvailability.mockResolvedValue([{ NetUid: '89ca8bd0-a1c8-406f-a910-3379225d82d3', VendorCode: '37485CNT' }])
+    fireEvent.change(screen.getByPlaceholderText(/пошук/i), { target: { value: '37485CNT' } })
+    await waitFor(() => expect(apiMocks.getProductLinks).toHaveBeenCalledWith('89ca8bd0-a1c8-406f-a910-3379225d82d3', expect.any(String), expect.any(AbortSignal)))
+    const empty = await screen.findByText('Звʼязків не знайдено')
+    expect(within(empty.closest<HTMLElement>('.new-sale-products-step__link-panel')!).getByText('0')).toBeTruthy()
+  })
+
+  it('sorts linked products by availability, renders 1C link comments, supports Space jump, and adds to cart', async () => {
+    const outOfStock = {
+      Id: 39389791,
+      NetUid: '17ea2845-a779-4aee-8fb7-2319fd4f4c88',
+      VendorCode: '5002FPCNT',
+      Name: 'Фільтр сепаратора',
+      CurrentPrice: 5.99,
+      CurrentPriceEurToUah: 307.49,
+      AvailableQtyUkVAT: 0,
+      LinkComment: 'фильтр',
+      MeasureUnit: { Name: 'шт' },
+    }
+    const inStockBlock = {
+      Id: 39382131,
+      NetUid: '501678dc-5b33-47d6-8988-2ef7bc0f3859',
+      VendorCode: '62221-01CNT',
+      Name: 'Блок підкачки сепаратора',
+      CurrentPrice: 8.99,
+      CurrentPriceEurToUah: 460.93,
+      AvailableQtyUkVAT: 9,
+      LinkComment: 'блок',
+      MeasureUnit: { Name: 'шт' },
+    }
+    const onWayCap = {
+      Id: 39228133,
+      NetUid: '782ecaad-28ea-4a61-ab03-27855802f53c',
+      VendorCode: '62221-02CNT',
+      Name: 'Кришка сепаратора',
+      CurrentPrice: 13.99,
+      CurrentPriceEurToUah: 718.17,
+      AvailableQtyUkVAT: 0,
+      AvailableQtyRoad: 5,
+      LinkComment: 'крышка',
+      MeasureUnit: { Name: 'шт' },
+    }
+    apiMocks.getProductLinks.mockResolvedValue([outOfStock, onWayCap, inStockBlock])
+    const sale = searchParent()
+    const panelEl = (await screen.findByText('Звʼязки')).closest<HTMLElement>('.new-sale-products-step__link-panel')!
+    const panel = within(panelEl)
+    const code = await panel.findByText(inStockBlock.VendorCode, {}, { timeout: 3000 })
+    expect(apiMocks.getProductLinks).toHaveBeenCalledWith(parent.NetUid, sale.ClientAgreement?.NetUid, expect.any(AbortSignal))
+    expect(panel.getByText('3')).toBeTruthy()
+
+    // Availability order: Доступні (62221-01CNT) -> В дорозі (62221-02CNT) -> Немає в наявності (5002FPCNT)
+    const rowEls = Array.from(panelEl.querySelectorAll<HTMLElement>('.new-sale-related-row'))
+    expect(rowEls.map((el) => el.querySelector('.new-sale-related-row__code')?.textContent?.trim())).toEqual([
+      '62221-01CNT',
+      '62221-02CNT',
+      '5002FPCNT',
+    ])
+
+    // 1C LinkComment chips rendered inline
+    const firstRow = within(code.closest<HTMLElement>('.new-sale-related-row')!)
+    expect(firstRow.getByText('блок')).toBeTruthy()
+    expect(panel.getByText('крышка')).toBeTruthy()
+    expect(panel.getByText('фильтр')).toBeTruthy()
+    expect(firstRow.getByText('8,99')).toBeTruthy()
+    expect(firstRow.getByText('460,93')).toBeTruthy()
+    expect(firstRow.getByText('9 шт')).toBeTruthy()
+
+    // Space jumps to first link when parent has no analogues/components, Enter opens quantity modal
+    fireEvent.keyDown(document.body, { key: ' ' })
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Кількість' }), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Додати' }))
+    await waitFor(() => expect(apiMocks.addOrderItem).toHaveBeenCalledWith(
+      sale.ClientAgreement?.NetUid,
+      sale.NetUid,
+      expect.objectContaining({ Product: expect.objectContaining({ NetUid: inStockBlock.NetUid }), Qty: 1 }),
+      expect.anything(),
+    ))
   })
 })

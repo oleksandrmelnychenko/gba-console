@@ -201,7 +201,7 @@ export function NewSaleProductsStep({
     dataRevision,
     productNetUid: activeProduct?.NetUid,
     hasAnalogue: Boolean(activeProduct?.HasAnalogue),
-    isAnalogueSource: active?.source === 'analogue',
+    isAnalogueSource: active?.source === 'analogue' || active?.source === 'link',
     onResetFocus: resetAnalogueFocus,
   })
   const resetLinkFocus = useCallback(() => setLinkIndex(null), [])
@@ -409,8 +409,9 @@ export function NewSaleProductsStep({
   const mainProduct = results[mainIndex] ?? null
   const focusedAnalogue = analogueIndex !== null ? analogueState.items[analogueIndex] ?? null : null
   const focusedComponent = componentIndex !== null ? componentEntries.entries[componentIndex]?.product ?? null : null
-  const visibleLinks = componentParent?.NetUid && linkState.parentNetUid === componentParent.NetUid && linkState.scopeKey === linkScopeKey
-    ? linkState.items : []
+  const linksForSelection = componentParent?.NetUid && linkState.parentNetUid === componentParent.NetUid && linkState.scopeKey === linkScopeKey
+    ? linkState : null
+  const visibleLinks = linksForSelection?.items ?? []
   const focusedLink = linkIndex !== null ? visibleLinks[linkIndex] ?? null : null
 
   useEffect(() => {
@@ -665,6 +666,14 @@ export function NewSaleProductsStep({
       resetDetail()
       keyboard.setState('ComponentSelection')
       focusComponent(0)
+
+      return
+    }
+
+    if (visibleLinks.length > 0) {
+      resetDetail()
+      keyboard.setState('LinkSelection')
+      focusLink(0)
     }
   }
 
@@ -782,7 +791,12 @@ export function NewSaleProductsStep({
         requestClose: onRequestClose,
         returnToMain: () => {
           resetDetail()
-          if (mainProduct) setActive({ product: mainProduct, source: 'main' })
+          setComponentIndex(null)
+          setLinkIndex(null)
+          if (mainProduct) {
+            setActive({ product: mainProduct, source: 'main' })
+            restoreCachedAnalogues(mainProduct)
+          }
           keyboard.setState('ProductSelection')
         },
       },
@@ -877,11 +891,12 @@ export function NewSaleProductsStep({
   const isAnalogueLoading = isSearching || Boolean(
     activeProduct?.HasAnalogue
     && active?.source !== 'analogue'
+    && active?.source !== 'link'
     && (analogueState.parentNetUid !== activeProduct.NetUid || analogueState.scopeKey !== analogueScopeKey),
   )
   const isComponentLoading = isSearching
   const hasAnalogueRows = Boolean(selectedMainProduct && analogueState.scopeKey === analogueScopeKey && analogueState.items.length > 0 && (
-    active?.source === 'analogue' || analogueState.parentNetUid === activeProduct?.NetUid
+    active?.source === 'analogue' || active?.source === 'link' || analogueState.parentNetUid === activeProduct?.NetUid
   ))
   const hasComponentRows = Boolean(selectedMainProduct && componentEntries.entries.length > 0)
   const analoguePanel = (
@@ -959,10 +974,12 @@ export function NewSaleProductsStep({
     <Stack className="new-sale-products-step__related-panel new-sale-products-step__link-panel" gap={8}>
       <Group className="new-sale-products-step__related-head" justify="space-between" wrap="nowrap">
         <Text className="new-sale-products-step__related-title">{t('Звʼязки')}</Text>
-        <TableChip value={isLinkLoading ? '…' : visibleLinks.length} tone="neutral" />
+        {!linksForSelection?.failed && <TableChip value={isLinkLoading ? '…' : visibleLinks.length} tone="neutral" />}
       </Group>
       <Box aria-busy={isLinkLoading} className={`new-sale-products-step__related-scroll ${hasLinkRows || isLinkLoading ? '' : 'is-empty'}`}>
-        {isLinkLoading ? <WizardRelatedProductsSkeleton /> : hasLinkRows ? (
+        {isLinkLoading ? <WizardRelatedProductsSkeleton /> : linksForSelection?.failed ? (
+          <Alert color="red">{t('Не вдалося завантажити звʼязки')}</Alert>
+        ) : hasLinkRows ? (
           <WizardRelatedProductRows
             active={linkStatesActive}
             focusedIndex={linkIndex ?? -1}

@@ -15,6 +15,7 @@ export type WizardSaleProduct = SalesUkraineProduct & {
   HasAnalogue?: boolean
   HasComponent?: boolean
   Image?: string
+  LinkComment?: string
   MeasureUnit?: { Name?: string } | null
   NextSearchedProducts?: WizardSaleProduct[]
   ProductAvailabilities?: { Amount?: number }[]

@@ -377,7 +377,7 @@ export function ProductLinksTab({
       .catch((loadError: unknown) => {
         if (!controller.signal.aborted) {
           setState({
-            error: loadError instanceof Error ? loadError.message : t('Не вдалося завантажити звʼязки'),
+            error: (loadError instanceof Error && loadError.message) || t('Не вдалося завантажити звʼязки'),
             netUid: productNetUid,
             rows: [],
           })
@@ -455,13 +455,16 @@ export function ProductLinksTab({
     },
   ], [t])
 
+  if (error) {
+    return (
+      <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
+        {error}
+      </Alert>
+    )
+  }
+
   return (
     <Stack className="product-inline-table-frame product-related-table-frame" gap={0}>
-      {error && (
-        <Alert color="red" icon={<CircleAlert size={18} />} variant="light">
-          {error}
-        </Alert>
-      )}
       <DataTable
         columns={linkColumns}
         data={rows}

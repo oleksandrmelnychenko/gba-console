@@ -12,6 +12,7 @@ import {
   Table,
   Text,
   TextInput,
+  Tooltip,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { ChevronRight, CircleAlert, Plus, RefreshCw, Save, SquarePen } from 'lucide-react'
@@ -280,7 +281,10 @@ function FreshProductPlacements({ availability, productNetId, onClose, onProduct
   if (!snapshot) return <Group role="status"><Loader size="sm" /><Text>{t('Оновлення розміщень')}</Text></Group>
   const placements = snapshot.Storage?.ProductPlacements ?? []
   return <Stack gap="sm">
-    <Text>{t('Вільно на складі')}: {formatAmount(snapshot.Amount)}</Text>
+    <Group gap={8} align="center" wrap="nowrap">
+      <Text>{t('Вільно на складі')}: {formatAmount(snapshot.Amount)}</Text>
+      {hasOneCPlacementToUpdate(placements) && <OneCPlacementUpdateMark />}
+    </Group>
     {placements.length === 0 ? <Stack gap="xs">
       <Text>{t('Розміщення не записані')}</Text>
       <Button variant="default" onClick={refresh}>{t('Оновити розміщення')}</Button>
@@ -399,7 +403,6 @@ function ProductPlacementEditor({
         <Group gap={8} style={{ minWidth: 0 }}>
           <TableChip tone="storage" value={displayValue(availability.Storage?.Name)} />
           <TableChip tone="product" value={displayValue(availability.Storage?.Organization?.Name)} />
-          {hasOneCPlacementToUpdate(placements) && <OneCPlacementUpdateMark />}
         </Group>
         <Group gap="xs" wrap="nowrap">
           {!isEditing && <Button size="xs" variant="default" leftSection={<RefreshCw size={14} />} onClick={onRefresh}>{t('Оновити розміщення')}</Button>}
@@ -543,10 +546,14 @@ const ProductPlacementDraftRow = memo(function ProductPlacementDraftRow({ placem
 })
 
 function OneCPlacementUpdateMark() {
+  const { t } = useI18n()
+  const hint = t(ONE_C_PLACEMENT_UPDATE_HINT)
   return (
-    <span className="product-placement-onec-mark" role="img" aria-label={ONE_C_PLACEMENT_UPDATE_HINT} title={ONE_C_PLACEMENT_UPDATE_HINT}>
-      <CircleAlert size={16} aria-hidden="true" />
-    </span>
+    <Tooltip label={hint} withArrow withinPortal>
+      <span className="product-placement-onec-mark" role="img" aria-label={hint} title={hint}>
+        <CircleAlert size={16} aria-hidden="true" />
+      </span>
+    </Tooltip>
   )
 }
 
