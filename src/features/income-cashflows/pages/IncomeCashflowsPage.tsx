@@ -58,6 +58,7 @@ import {
   INCOME_CASHFLOWS_PAGE_PERMISSION,
   INCOME_CASHFLOWS_REASSIGN_CLIENT_PERMISSION,
 } from '../permissions'
+import { getIncomeCancelUnavailableReason } from '../incomeCashflowMutationPolicy'
 import { getImportedDocumentLockReason } from '../../../shared/accounting/importedDocumentLock'
 import { IncomeCashflowRegistryDetailDrawer } from '../components/IncomeCashflowRegistryDetailDrawer'
 import { isClientPaymentReassignable } from '../incomeDocumentStructureHelpers'
@@ -125,7 +126,6 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const [pageSize, setPageSize] = useValueState(PAGE_SIZE)
   const [totalRowsQty, setTotalRowsQty] = useValueState<number | null>(null)
   const [cancelRow, setCancelRow] = useValueState<IncomeCashflowRow | null>(null)
-  const [isCanceling, setCanceling, tryStartCanceling] = useBusyState()
   const [debouncedSearchValue] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
   const normalizedSearchValue = debouncedSearchValue.trim()
 
@@ -189,14 +189,17 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
   const rows = useMemo(() => buildIncomeCashflowRows(incomeOrders), [incomeOrders])
   const closeIncomeDetails = () => setSelection({ focus: focusedDetail, netId: null })
 
+  const openCancel = (row: IncomeCashflowRow) => {
+    if (hasPermission(INCOME_CASHFLOWS_CANCEL_PERMISSION)) {
+      closeIncomeDetails()
+      setCancelRow(row)
+    }
+  }
+
   const columns = useIncomeCashflowColumns({
     canCancel,
     canReassign: canReassignClient,
-    onCancel: (row) => {
-      if (hasPermission(INCOME_CASHFLOWS_CANCEL_PERMISSION)) {
-        setCancelRow(row)
-      }
-    },
+    onCancel: openCancel,
     onReassign: (row) => {
       if (hasPermission(INCOME_CASHFLOWS_REASSIGN_CLIENT_PERMISSION)) {
         setReassignRow(row)
@@ -339,33 +342,6 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
     setToDate,
   ])
 
-  const handleCancel = useCallback(async () => {
-    if (!cancelRow?.income.NetUid) {
-      return
-    }
-
-    if (!hasPermission(INCOME_CASHFLOWS_CANCEL_PERMISSION)) {
-      setError(t('Немає права скасовувати прибутковий ордер'))
-      setCancelRow(null)
-      return
-    }
-
-    if (!tryStartCanceling()) {
-      return
-    }
-    setError(null)
-
-    try {
-      await cancelIncomeCashflow(cancelRow.income.NetUid)
-      setCancelRow(null)
-      void loadIncomeOrders(page)
-    } catch (cancelError) {
-      setError(cancelError instanceof Error ? cancelError.message : t('Не вдалося скасувати прибутковий ордер'))
-    } finally {
-      setCanceling(false)
-    }
-  }, [cancelRow, hasPermission, loadIncomeOrders, page, setCancelRow, setCanceling, setError, t, tryStartCanceling])
-
   useEffect(() => {
     if (!canReassignClient) {
       setReassignRow(null)
@@ -387,7 +363,6 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
     filterError,
     fromDate,
     hasMore,
-    isCanceling,
     isLoading,
     isLoadingLookups,
     isTableBusy,
@@ -403,7 +378,11 @@ function useIncomeCashflowsPageModel(): IncomeCashflowsPageModel {
     selectedNetId: selection.netId,
     toDate,
     totalRowsQty,
-    onCancel: handleCancel,
+    onOpenCancel: openCancel,
+    onCanceled: () => {
+      setCancelRow(null)
+      void loadIncomeOrders(page)
+    },
     onCloseCancel: () => setCancelRow(null),
     onCloseDetails: closeIncomeDetails,
     onCloseReassign: () => setReassignRow(null),
@@ -465,7 +444,6 @@ type IncomeCashflowsPageModel = {
   filterError: string | null
   fromDate: string
   hasMore: boolean
-  isCanceling: boolean
   isLoading: boolean
   isLoadingLookups: boolean
   isTableBusy: boolean
@@ -481,7 +459,8 @@ type IncomeCashflowsPageModel = {
   selectedNetId: string | null
   toDate: string
   totalRowsQty: number | null
-  onCancel: () => void
+  onOpenCancel: (row: IncomeCashflowRow) => void
+  onCanceled: () => void
   onCloseCancel: () => void
   onCloseDetails: () => void
   onCloseReassign: () => void
@@ -514,7 +493,6 @@ function IncomeCashflowsContent({ model }: { model: IncomeCashflowsPageModel }) 
     filterError,
     fromDate,
     hasMore,
-    isCanceling,
     isLoading,
     isLoadingLookups,
     isTableBusy,
@@ -530,7 +508,8 @@ function IncomeCashflowsContent({ model }: { model: IncomeCashflowsPageModel }) 
     selectedNetId,
     toDate,
     totalRowsQty,
-    onCancel,
+    onOpenCancel,
+    onCanceled,
     onCloseCancel,
     onCloseDetails,
     onCloseReassign,
@@ -755,14 +734,14 @@ function IncomeCashflowsContent({ model }: { model: IncomeCashflowsPageModel }) 
           netId={selectedNetId}
           listedAgreement={rows.find((row) => row.income.NetUid === selectedNetId)?.income.ClientAgreement}
           onClose={onCloseDetails}
+          onCancel={canCancel ? onOpenCancel : undefined}
           onReassign={canReassignClient ? onReassignFromDetails : undefined}
         />
       )}
-      {canCancel && (
+      {canCancel && cancelRow && (
         <CancelIncomeCashflowModal
-          isSaving={isCanceling}
           row={cancelRow}
-          onCancel={onCancel}
+          onCanceled={onCanceled}
           onClose={onCloseCancel}
         />
       )}
@@ -983,30 +962,59 @@ function useIncomeCashflowColumns({
   )
 }
 
-function CancelIncomeCashflowModal({
-  isSaving,
-  row,
-  onCancel,
-  onClose,
-}: {
-  isSaving: boolean
-  row: IncomeCashflowRow | null
-  onCancel: () => void
+function CancelIncomeCashflowModal({ row, onCanceled, onClose }: {
+  row: IncomeCashflowRow
+  onCanceled: () => void
   onClose: () => void
 }) {
   const { t } = useI18n()
+  const { hasPermission } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const [isSaving, setSaving, tryStartSaving] = useBusyState()
+
+  async function confirmCancel() {
+    if (!hasPermission(INCOME_CASHFLOWS_CANCEL_PERMISSION)) {
+      setError(t('Немає права скасовувати прибутковий ордер'))
+      return
+    }
+    const reason = getIncomeCancelUnavailableReason(row.income, t)
+    if (reason || !row.income.NetUid) {
+      setError(reason)
+      return
+    }
+    if (!tryStartSaving()) return
+    setError(null)
+    try {
+      await cancelIncomeCashflow(row.income.NetUid)
+      onCanceled()
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message ? cause.message : t('Не вдалося скасувати прибутковий ордер'))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <AppModal className="app-compact-form" centered opened={Boolean(row)} title={t('Скасувати прибутковий ордер')} onClose={onClose}>
+    <AppModal
+      className="app-compact-form"
+      centered
+      opened
+      title={t('Скасувати прибутковий ордер')}
+      closeOnEscape={!isSaving}
+      closeOnClickOutside={!isSaving}
+      withCloseButton={!isSaving}
+      onClose={onClose}
+    >
       <Stack gap={8}>
         <Text>
-          {t('Скасувати ордер')} <Text span fw={600}>{row?.number || t('Без номера')}</Text>?
+          {t('Скасувати ордер')} <Text span fw={600}>{row.number || t('Без номера')}</Text>?
         </Text>
+        {error && <Alert color="red" role="alert">{error}</Alert>}
         <AppModalFooter>
           <Button disabled={isSaving} variant="default" onClick={onClose}>
             {t('Ні')}
           </Button>
-          <Button color="red" leftSection={<X size={16} />} loading={isSaving} onClick={onCancel}>
+          <Button color="red" leftSection={<X size={16} />} loading={isSaving} onClick={confirmCancel}>
             {t('Скасувати')}
           </Button>
         </AppModalFooter>
@@ -1328,55 +1336,6 @@ function buildIncomeCashflowRows(incomeOrders: IncomePaymentOrder[]): IncomeCash
   return incomeOrders
     .toSorted((left, right) => (right.FromDate || '').localeCompare(left.FromDate || ''))
     .map((income, index) => buildIncomeCashflowRow(income, index))
-}
-
-function getIncomeCancelUnavailableReason(income: IncomePaymentOrder, t: (key: string) => string): string | null {
-  if (income.IsCanceled) {
-    return t('Уже скасовано')
-  }
-
-  if (!income.NetUid) {
-    return t('Документ недоступний для скасування')
-  }
-
-  const importedLockReason = getImportedDocumentLockReason(income, t)
-  if (importedLockReason) {
-    return importedLockReason
-  }
-
-  if (!isSameLocalDate(income.Created, new Date())) {
-    return t('Скасування доступне тільки в день створення')
-  }
-
-  return null
-}
-
-function isSameLocalDate(value: unknown, target: Date): boolean {
-  const date = parseDateValue(value)
-
-  if (!date) {
-    return false
-  }
-
-  return (
-    date.getFullYear() === target.getFullYear() &&
-    date.getMonth() === target.getMonth() &&
-    date.getDate() === target.getDate()
-  )
-}
-
-function parseDateValue(value: unknown): Date | null {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value
-  }
-
-  if (typeof value !== 'string' || !value) {
-    return null
-  }
-
-  const date = new Date(value)
-
-  return Number.isNaN(date.getTime()) ? null : date
 }
 
 function toSelectOptions<T extends NamedEntity>(items: T[], labelGetter: (item: T) => string | undefined): SelectOption[] {

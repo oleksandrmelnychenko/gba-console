@@ -11,10 +11,11 @@ import {
 import type { ClientAgreement, IncomeCashflowRow, IncomePaymentOrder } from '../types'
 import { IncomeCashflowDetailDrawer } from './IncomeCashflowDetailDrawer'
 
-export function IncomeCashflowRegistryDetailDrawer({ netId, listedAgreement, onClose, onReassign }: {
+export function IncomeCashflowRegistryDetailDrawer({ netId, listedAgreement, onClose, onCancel, onReassign }: {
   netId: string
   listedAgreement?: ClientAgreement | null
   onClose: () => void
+  onCancel?: (row: IncomeCashflowRow) => void
   onReassign?: (row: IncomeCashflowRow) => void
 }) {
   const { t } = useI18n()
@@ -71,6 +72,7 @@ export function IncomeCashflowRegistryDetailDrawer({ netId, listedAgreement, onC
     row={row}
     structureCalculation={calculation ?? { ...INCOME_DOCUMENT_STRUCTURE_CALCULATION_IDLE, isCalculating: Boolean(outcome) }}
     onClose={onClose}
+    onCancel={onCancel}
     onReassign={onReassign}
   />
 }

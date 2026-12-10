@@ -2,9 +2,10 @@ import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IMPORTED_DOCUMENT_LOCK_REASON } from '../../../shared/accounting/importedDocumentLock'
 import { PermissionKeys } from '../../../shared/auth/permissionKeys'
+import { formatLocalDateTime } from '../../../shared/date/dateTime'
 import { I18nProvider } from '../../../shared/i18n/I18nProvider'
 import {
   cancelIncomeCashflow,
@@ -216,7 +217,9 @@ describe('Income cashflows canonical permission guards', () => {
     const openRow = await screen.findByRole('button', { name: 'Відкрити рядок' })
     expect(openRow.hasAttribute('disabled')).toBe(false)
     fireEvent.click(openRow)
-    expect(await screen.findByRole('dialog')).toBeTruthy()
+    const details = within(await screen.findByRole('dialog'))
+    expect(await details.findByText(incomeOrder.Number)).toBeTruthy()
+    expect(details.queryByRole('button', { name: 'Скасувати' })).toBeNull()
     expect(screen.queryByLabelText('Переназначити клієнта')).toBeNull()
     expect(screen.queryByLabelText('Скасувати')).toBeNull()
     detailsOnly.unmount()
@@ -239,9 +242,12 @@ describe('Income cashflows canonical permission guards', () => {
 
   it('explains the 1C import lock instead of offering cancel or reassignment', async () => {
     allowedPermissions.add(pagePermission)
+    allowedPermissions.add(incomePermissions.Order.OpenDetails)
     allowedPermissions.add(incomePermissions.Order.Cancel)
     allowedPermissions.add(incomePermissions.Order.ReassignClient)
-    vi.mocked(getIncomeCashflows).mockResolvedValue([{ ...incomeOrder, IsImportLocked: true }])
+    const locked = { ...incomeOrder, IsImportLocked: true }
+    vi.mocked(getIncomeCashflows).mockResolvedValue([locked])
+    vi.mocked(getIncomeCashflowByNetId).mockResolvedValue(locked)
     renderPage()
 
     const cancel = await screen.findByLabelText('Скасувати')
@@ -252,6 +258,11 @@ describe('Income cashflows canonical permission guards', () => {
     expect(reassign.getAttribute('title')).toBe(IMPORTED_DOCUMENT_LOCK_REASON)
     fireEvent.click(cancel)
     expect(cancelIncomeCashflow).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Відкрити рядок' }))
+    const drawer = within(await screen.findByRole('dialog'))
+    const detailCancel = await drawer.findByRole('button', { name: 'Скасувати' }) as HTMLButtonElement
+    expect(detailCancel.disabled).toBe(true)
+    expect(detailCancel.title).toBe(IMPORTED_DOCUMENT_LOCK_REASON)
   })
 
   it('loads the exact registry with page permission without a foreign payments denial', async () => {
@@ -273,6 +284,96 @@ describe('Income cashflows canonical permission guards', () => {
     renderPage()
 
     expect(await screen.findByText('Недостатньо прав для цієї дії.')).toBeTruthy()
+  })
+
+  describe('скасування з реєстру та картки прибуткового ордера', () => {
+    const active = {
+      ...incomeOrder, Number: '00000002196', NetUid: 'd4fe9e63-9eea-4ce2-83e0-5ba17d8e60b4',
+      Created: formatLocalDateTime(new Date('2026-12-10T09:41:03.003Z')),
+      FromDate: formatLocalDateTime(new Date('2026-12-10T09:40:00Z')),
+      Amount: 7000, Currency: { Code: 'UAH' }, IsImportLocked: false,
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-10T12:00:00Z'))
+      allowedPermissions.add(pagePermission)
+      allowedPermissions.add(incomePermissions.Order.OpenDetails)
+      allowedPermissions.add(incomePermissions.Order.Cancel)
+      vi.mocked(getIncomeCashflows).mockResolvedValue([active])
+      vi.mocked(getIncomeCashflowByNetId).mockResolvedValue(active)
+    })
+
+    afterEach(() => vi.useRealTimers())
+
+    it('confirms the opened order by number, sends its NetUid once and reloads the canceled state', async () => {
+      const canceled = { ...active, IsCanceled: true }
+      vi.mocked(cancelIncomeCashflow).mockImplementationOnce(async () => {
+        vi.mocked(getIncomeCashflows).mockResolvedValue([canceled])
+        vi.mocked(getIncomeCashflowByNetId).mockResolvedValue(canceled)
+        return canceled
+      })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Відкрити рядок' }))
+      const drawer = within(await screen.findByRole('dialog'))
+      fireEvent.click(await drawer.findByRole('button', { name: 'Скасувати' }))
+      const confirm = within(await screen.findByRole('dialog', { name: 'Скасувати прибутковий ордер' }))
+      expect(confirm.getByText(active.Number)).toBeTruthy()
+      expect(cancelIncomeCashflow).not.toHaveBeenCalled()
+      const submit = confirm.getByRole('button', { name: 'Скасувати' })
+      fireEvent.click(submit)
+      fireEvent.click(submit)
+
+      const registry = within(screen.getByTestId('income-cashflows'))
+      expect(await registry.findByText('Скасовано')).toBeTruthy()
+      expect(cancelIncomeCashflow).toHaveBeenCalledTimes(1)
+      expect(cancelIncomeCashflow).toHaveBeenCalledWith(active.NetUid)
+      expect((registry.getByRole('button', { name: 'Скасувати' }) as HTMLButtonElement).disabled).toBe(true)
+      fireEvent.click(registry.getByRole('button', { name: 'Відкрити рядок' }))
+      const reopened = within(await screen.findByRole('dialog'))
+      expect(await reopened.findByText('Скасовано')).toBeTruthy()
+      expect((reopened.getByRole('button', { name: 'Скасувати' }) as HTMLButtonElement).disabled).toBe(true)
+    })
+
+    it('uses the Kyiv creation day in the registry and rechecks it when confirming across midnight', async () => {
+      vi.setSystemTime(new Date('2026-12-10T21:59:59Z'))
+      renderPage()
+      const cancel = await screen.findByRole('button', { name: 'Скасувати' }) as HTMLButtonElement
+      expect(cancel.disabled).toBe(false)
+      fireEvent.click(cancel)
+      const confirm = within(await screen.findByRole('dialog'))
+      vi.setSystemTime(new Date('2026-12-10T22:00:00Z'))
+      fireEvent.click(confirm.getByRole('button', { name: 'Скасувати' }))
+      expect(await confirm.findByText('Скасування доступне тільки в день створення')).toBeTruthy()
+      expect(cancelIncomeCashflow).not.toHaveBeenCalled()
+    })
+
+    it('can confirm a receipt whose UTC midnight is serialized without a timezone', async () => {
+      vi.mocked(getIncomeCashflows).mockResolvedValue([{ ...active, Created: '2026-12-10T00:00:00' }])
+      vi.setSystemTime(new Date('2026-12-10T12:00:00Z'))
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Скасувати' }))
+      const confirm = within(await screen.findByRole('dialog'))
+      fireEvent.click(confirm.getByRole('button', { name: 'Скасувати' }))
+      expect(cancelIncomeCashflow).toHaveBeenCalledWith(active.NetUid)
+    })
+
+    it('shows a server refusal inside the confirmation and clears it when the operator starts again', async () => {
+      const message = 'Відміна операції неможлива, вона призведе до мінусового балансу рахунку'
+      vi.mocked(cancelIncomeCashflow).mockRejectedValueOnce(new Error(message))
+      renderPage()
+      const registry = within(screen.getByTestId('income-cashflows'))
+      fireEvent.click(await registry.findByRole('button', { name: 'Скасувати' }))
+      const confirm = within(await screen.findByRole('dialog'))
+      fireEvent.click(confirm.getByRole('button', { name: 'Скасувати' }))
+      expect(await confirm.findByText(message)).toBeTruthy()
+      expect(registry.queryByText('Скасовано')).toBeNull()
+      fireEvent.click(confirm.getByRole('button', { name: 'Ні' }))
+      fireEvent.click(registry.getByRole('button', { name: 'Скасувати' }))
+      const reopened = within(await screen.findByRole('dialog'))
+      expect(reopened.getByText(active.Number)).toBeTruthy()
+      expect(reopened.queryByText(message)).toBeNull()
+    })
   })
 
   it('rechecks cancel permission in the final handler', async () => {

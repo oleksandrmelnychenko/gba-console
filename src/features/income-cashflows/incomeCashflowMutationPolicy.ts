@@ -4,7 +4,9 @@ import {
   IncomePaymentOrderType,
   PaymentRegisterType,
 } from './types'
-import type { PaymentMovement } from './types'
+import type { IncomePaymentOrder, PaymentMovement } from './types'
+import { getImportedDocumentLockReason } from '../../shared/accounting/importedDocumentLock'
+import { formatKyivBusinessDate } from '../../shared/date/dateTime'
 import {
   getAccountingOperationByPayloadType,
   type AccountingCounterpartyKind,
@@ -40,6 +42,22 @@ const movementNamesByOperation: Partial<
     'Повернення грошових коштів підзвітником',
     'Возврат денежных средств подотчетником',
   ],
+}
+
+export function getIncomeCancelUnavailableReason(income: IncomePaymentOrder, t: (key: string) => string): string | null {
+  if (income.IsCanceled) return t('Уже скасовано')
+  if (!income.NetUid) return t('Документ недоступний для скасування')
+  const importLock = getImportedDocumentLockReason(income, t)
+  if (importLock) return importLock
+
+  const today = formatKyivBusinessDate()
+  if (income.Created) {
+    const created = new Date(income.Created)
+    if (Number.isFinite(created.getTime()) && formatKyivBusinessDate(created) === today) return null
+    const apiMidnight = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.\d+)?$/.exec(income.Created)
+    if (apiMidnight?.[1] === today) return null
+  }
+  return t('Скасування доступне тільки в день створення')
 }
 
 export function resolveIncomePaymentOrderType(

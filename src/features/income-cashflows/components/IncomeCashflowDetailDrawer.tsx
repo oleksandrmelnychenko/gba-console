@@ -24,6 +24,7 @@ import {
   type IncomeDocumentStructureCalculationState,
 } from '../incomeDocumentStructureHelpers'
 import { incomePaymentAllocationView } from '../incomePaymentAllocationSummary'
+import { getIncomeCancelUnavailableReason } from '../incomeCashflowMutationPolicy'
 import '../pages/income-cashflow-detail.css'
 import {
   PaymentRegisterType,
@@ -52,6 +53,7 @@ export function IncomeCashflowDetailDrawer({
   row,
   structureCalculation = INCOME_DOCUMENT_STRUCTURE_CALCULATION_IDLE,
   onClose,
+  onCancel,
   onReassign,
 }: {
   error?: string | null
@@ -60,6 +62,7 @@ export function IncomeCashflowDetailDrawer({
   row: IncomeCashflowRow | null
   structureCalculation?: IncomeDocumentStructureCalculationState
   onClose: () => void
+  onCancel?: (row: IncomeCashflowRow) => void
   onReassign?: (row: IncomeCashflowRow) => void
 }) {
   const { t } = useI18n()
@@ -70,6 +73,7 @@ export function IncomeCashflowDetailDrawer({
   }
 
   const income = row?.income
+  const cancelReason = onCancel && income ? getIncomeCancelUnavailableReason(income, t) : null
   const currency = income?.Currency?.Code || income?.Currency?.Name || '—'
   const registerType = income?.PaymentRegister?.Type
   const registerKind = registerType === PaymentRegisterType.Cash ? t('Каса')
@@ -85,6 +89,18 @@ export function IncomeCashflowDetailDrawer({
       title={
         <span className="income-cashflow-view__header">
           <span>{getIncomePaymentOrderTitle(income, t)}{income?.Number ? ` · ${income.Number}` : ''}</span>
+          {row && onCancel && (
+            <Button
+              color="red"
+              size="xs"
+              variant="light"
+              disabled={Boolean(cancelReason)}
+              title={cancelReason ?? undefined}
+              onClick={() => onCancel(row)}
+            >
+              {t('Скасувати')}
+            </Button>
+          )}
           {row && income && onReassign && isClientPaymentReassignable(income) && (
             <Button
               color={CREATE_ACTION_COLOR}
