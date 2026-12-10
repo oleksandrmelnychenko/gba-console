@@ -2,7 +2,7 @@ import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { DirectSupplyOrder, SupplyInvoice } from '../types'
-import { DirectOrderInvoicesSummary } from './DirectOrderInvoicesSummary'
+import { DirectOrderInvoicesSummary, type InvoiceAmountsChange } from './DirectOrderInvoicesSummary'
 
 vi.mock('../../../shared/i18n/useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
@@ -100,7 +100,7 @@ describe('DirectOrderInvoicesSummary', () => {
           TotalNetPrice: 0,
         },
       ],
-    }, { canEditDiscount: true, onSaveDiscount })
+    }, { canEditAmounts: true, onSaveAmounts: onSaveDiscount })
 
     const invoice = screen.getByRole('group', { name: 'Інвойс INV-EDIT' })
     const discountInput = within(invoice).getByRole('textbox', { name: 'Знижка' })
@@ -109,13 +109,65 @@ describe('DirectOrderInvoicesSummary', () => {
     expect(within(invoice).getByRole('group', { name: 'До сплати' }).textContent).toMatch(/1\s025,00/)
 
     fireEvent.change(discountInput, { target: { value: '125.37' } })
-    fireEvent.click(within(invoice).getByRole('button', { name: 'Зберегти знижку' }))
+    fireEvent.click(within(invoice).getAllByRole('button', { name: 'Зберегти доставку і знижку' })[1])
 
     expect(onSaveDiscount).toHaveBeenCalledWith(
       expect.objectContaining({ Number: 'INV-EDIT' }),
-      125.37,
+      { deliveryAmount: 50, discountAmount: 125.37 },
     )
     expect(within(invoice).getByRole('group', { name: 'До сплати' }).textContent).toContain('924,63')
+  })
+
+  it('allows the delivery amount to be entered on the logistics path', () => {
+    const onSaveAmounts = vi.fn().mockResolvedValue(undefined)
+
+    renderSummary({
+      SupplyInvoices: [
+        {
+          DeliveryAmount: 0,
+          DiscountAmount: 0,
+          NetPrice: 1_000,
+          NetUid: 'c7c7de11-1c08-4835-8a69-d217b808a53e',
+          Number: 'INV-DELIVERY',
+        },
+      ],
+    }, { canEditAmounts: true, onSaveAmounts })
+
+    const invoice = screen.getByRole('group', { name: 'Інвойс INV-DELIVERY' })
+    const deliveryInput = within(invoice).getByRole('textbox', { name: 'Доставка' }) as HTMLInputElement
+    const saveButtons = within(invoice).getAllByRole('button', { name: 'Зберегти доставку і знижку' }) as HTMLButtonElement[]
+
+    expect(deliveryInput.disabled).toBe(false)
+    expect(saveButtons[0].disabled).toBe(true)
+
+    fireEvent.change(deliveryInput, { target: { value: '240.5' } })
+
+    expect(within(invoice).getByRole('group', { name: 'До сплати' }).textContent).toMatch(/1\s240,50/)
+
+    fireEvent.click(saveButtons[0])
+
+    expect(onSaveAmounts).toHaveBeenCalledWith(
+      expect.objectContaining({ Number: 'INV-DELIVERY' }),
+      { deliveryAmount: 240.5, discountAmount: 0 },
+    )
+  })
+
+  it('shows delivery as read-only without the edit invoice right', () => {
+    renderSummary({
+      SupplyInvoices: [
+        {
+          DeliveryAmount: 75,
+          NetPrice: 1_000,
+          NetUid: 'd7c7de11-1c08-4835-8a69-d217b808a53e',
+          Number: 'INV-READONLY',
+        },
+      ],
+    })
+
+    const invoice = screen.getByRole('group', { name: 'Інвойс INV-READONLY' })
+
+    expect(within(invoice).queryByRole('textbox', { name: 'Доставка' })).toBeNull()
+    expect(within(invoice).getByRole('group', { name: 'Доставка' }).textContent).toContain('75,00')
   })
 
   it('rejects a discount greater than invoice net plus delivery', () => {
@@ -131,7 +183,7 @@ describe('DirectOrderInvoicesSummary', () => {
           Number: 'INV-LIMIT',
         },
       ],
-    }, { canEditDiscount: true, onSaveDiscount })
+    }, { canEditAmounts: true, onSaveAmounts: onSaveDiscount })
 
     const invoice = screen.getByRole('group', { name: 'Інвойс INV-LIMIT' })
 
@@ -140,7 +192,7 @@ describe('DirectOrderInvoicesSummary', () => {
     })
 
     expect(within(invoice).getByText(/Знижка не може перевищувати/)).not.toBeNull()
-    expect((within(invoice).getByRole('button', { name: 'Зберегти знижку' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(invoice).getAllByRole('button', { name: 'Зберегти доставку і знижку' })[1] as HTMLButtonElement).disabled).toBe(true)
     expect(onSaveDiscount).not.toHaveBeenCalled()
   })
 
@@ -155,16 +207,16 @@ describe('DirectOrderInvoicesSummary', () => {
 function renderSummary(
   order: DirectSupplyOrder,
   options: {
-    canEditDiscount?: boolean
-    onSaveDiscount?: (invoice: SupplyInvoice, discountAmount: number) => Promise<void>
+    canEditAmounts?: boolean
+    onSaveAmounts?: (invoice: SupplyInvoice, amounts: InvoiceAmountsChange) => Promise<void>
   } = {},
 ) {
   render(
     <MantineProvider env="test">
       <DirectOrderInvoicesSummary
-        canEditDiscount={options.canEditDiscount}
+        canEditAmounts={options.canEditAmounts}
         order={order}
-        onSaveDiscount={options.onSaveDiscount}
+        onSaveAmounts={options.onSaveAmounts}
       />
     </MantineProvider>,
   )

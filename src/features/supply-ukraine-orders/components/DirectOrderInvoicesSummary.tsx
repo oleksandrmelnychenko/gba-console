@@ -29,15 +29,20 @@ const moneyFormatter = new Intl.NumberFormat('uk-UA', {
 const numberFormatter = new Intl.NumberFormat('uk-UA')
 
 /** Invoice facts that remain visible on the order's logistics path after upload. */
+export type InvoiceAmountsChange = {
+  deliveryAmount: number
+  discountAmount: number
+}
+
 export function DirectOrderInvoicesSummary({
-  canEditDiscount = false,
+  canEditAmounts = false,
   isSaving = false,
-  onSaveDiscount,
+  onSaveAmounts,
   order,
 }: {
-  canEditDiscount?: boolean
+  canEditAmounts?: boolean
   isSaving?: boolean
-  onSaveDiscount?: (invoice: SupplyInvoice, discountAmount: number) => Promise<void>
+  onSaveAmounts?: (invoice: SupplyInvoice, amounts: InvoiceAmountsChange) => Promise<void>
   order: DirectSupplyOrder
 }) {
   const invoices = order.SupplyInvoices || []
@@ -50,12 +55,12 @@ export function DirectOrderInvoicesSummary({
     <Stack gap={8}>
       {invoices.map((invoice, index) => (
         <InvoiceSummaryCard
-          canEditDiscount={canEditDiscount}
+          canEditAmounts={canEditAmounts}
           index={index}
           invoice={invoice}
           isSaving={isSaving}
           key={getInvoiceIdentity(invoice, index)}
-          onSaveDiscount={onSaveDiscount}
+          onSaveAmounts={onSaveAmounts}
           order={order}
         />
       ))}
@@ -64,35 +69,66 @@ export function DirectOrderInvoicesSummary({
 }
 
 function InvoiceSummaryCard({
-  canEditDiscount,
+  canEditAmounts,
   index,
   invoice,
   isSaving,
-  onSaveDiscount,
+  onSaveAmounts,
   order,
 }: {
-  canEditDiscount: boolean
+  canEditAmounts: boolean
   index: number
   invoice: SupplyInvoice
   isSaving: boolean
-  onSaveDiscount?: (invoice: SupplyInvoice, discountAmount: number) => Promise<void>
+  onSaveAmounts?: (invoice: SupplyInvoice, amounts: InvoiceAmountsChange) => Promise<void>
   order: DirectSupplyOrder
 }) {
   const { t } = useI18n()
-  const persistedDiscountValue = toNonNegativeAmount(invoice.DiscountAmount)
-  const persistedDiscount = persistedDiscountValue === '' ? 0 : persistedDiscountValue
+  const persistedDelivery = toPersistedAmount(invoice.DeliveryAmount)
+  const persistedDiscount = toPersistedAmount(invoice.DiscountAmount)
+  const [deliveryValue, setDeliveryValue] = useState<number | ''>(persistedDelivery)
   const [discountValue, setDiscountValue] = useState<number | ''>(persistedDiscount)
   const amounts = getInvoiceAmountBreakdown(invoice)
   const invoiceNumber = invoice.Number?.trim() || ''
   const currency = getInvoiceCurrency(invoice, order)
   const documents = getInvoiceDocuments(invoice)
-  const discountLimit = getInvoiceDiscountLimit(invoice)
+  const enteredDelivery = deliveryValue === '' ? 0 : deliveryValue
   const enteredDiscount = discountValue === '' ? 0 : discountValue
+  const discountLimit = getInvoiceDiscountLimit({ ...invoice, DeliveryAmount: enteredDelivery })
   const invalidDiscount = enteredDiscount > discountLimit
-  const discountChanged = Math.abs(enteredDiscount - persistedDiscount) >= 0.005
-  const paymentAmount = canEditDiscount
+  const amountsChanged = Math.abs(enteredDiscount - persistedDiscount) >= 0.005
+    || Math.abs(enteredDelivery - persistedDelivery) >= 0.005
+  const paymentAmount = canEditAmounts
     ? discountLimit - enteredDiscount
     : getInvoicePaymentAmount(invoice)
+  const canSaveAmounts = canEditAmounts && Boolean(onSaveAmounts)
+
+  function saveAmounts() {
+    if (!onSaveAmounts) {
+      return
+    }
+
+    void onSaveAmounts(invoice, { deliveryAmount: enteredDelivery, discountAmount: enteredDiscount })
+  }
+
+  function renderSaveButton() {
+    return (
+      <Tooltip label={t('Зберегти доставку і знижку')}>
+        <Button
+          aria-label={t('Зберегти доставку і знижку')}
+          className="supply-order-invoice-discount__save"
+          color={CREATE_ACTION_COLOR}
+          disabled={!amountsChanged || invalidDiscount}
+          loading={isSaving}
+          size="xs"
+          variant="light"
+          onClick={saveAmounts}
+        >
+          <Save size={16} />
+        </Button>
+      </Tooltip>
+    )
+  }
 
   return (
     <Card
@@ -121,8 +157,25 @@ function InvoiceSummaryCard({
           <InvoiceField label={t('Сума нетто')} value={formatMoney(amounts.net)} />
           <InvoiceField label={t('ПДВ')} value={formatMoney(amounts.vat)} />
           <InvoiceField label={t('Сума з ПДВ')} value={formatMoney(amounts.withVat)} />
-          <InvoiceField label={t('Доставка')} value={formatMoney(invoice.DeliveryAmount)} />
-          {canEditDiscount && onSaveDiscount ? (
+          {canSaveAmounts ? (
+            <div className="supply-order-invoice-discount">
+              <NumberInput
+                hideControls
+                allowNegative={false}
+                clampBehavior="none"
+                decimalScale={2}
+                disabled={isSaving}
+                label={t('Доставка')}
+                min={0}
+                value={deliveryValue}
+                onChange={(value) => setDeliveryValue(toNonNegativeAmount(value))}
+              />
+              {renderSaveButton()}
+            </div>
+          ) : (
+            <InvoiceField label={t('Доставка')} value={formatMoney(invoice.DeliveryAmount)} />
+          )}
+          {canSaveAmounts ? (
             <div className="supply-order-invoice-discount">
               <NumberInput
                 hideControls
@@ -138,20 +191,7 @@ function InvoiceSummaryCard({
                 value={discountValue}
                 onChange={(value) => setDiscountValue(toNonNegativeAmount(value))}
               />
-              <Tooltip label={t('Зберегти знижку')}>
-                <Button
-                  aria-label={t('Зберегти знижку')}
-                  className="supply-order-invoice-discount__save"
-                  color={CREATE_ACTION_COLOR}
-                  disabled={!discountChanged || invalidDiscount}
-                  loading={isSaving}
-                  size="xs"
-                  variant="light"
-                  onClick={() => void onSaveDiscount(invoice, enteredDiscount)}
-                >
-                  <Save size={16} />
-                </Button>
-              </Tooltip>
+              {renderSaveButton()}
             </div>
           ) : (
             <InvoiceField label={t('Знижка')} value={formatMoney(invoice.DiscountAmount)} />
@@ -299,4 +339,10 @@ function toNonNegativeAmount(value?: number | string): number | '' {
   const numberValue = Number(value)
 
   return Number.isFinite(numberValue) && numberValue >= 0 ? numberValue : ''
+}
+
+function toPersistedAmount(value?: number | null): number {
+  const amount = toNonNegativeAmount(value ?? undefined)
+
+  return amount === '' ? 0 : amount
 }

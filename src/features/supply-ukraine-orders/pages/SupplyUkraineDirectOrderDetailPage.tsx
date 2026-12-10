@@ -51,11 +51,11 @@ import {
   uploadDirectSupplyOrderLogisticDocument,
 } from '../api/supplyUkraineOrdersApi'
 import { DirectOrderProductIncomeStatus } from '../components/DirectOrderProductIncomeStatus'
-import { DirectOrderInvoicesSummary } from '../components/DirectOrderInvoicesSummary'
+import { DirectOrderInvoicesSummary, type InvoiceAmountsChange } from '../components/DirectOrderInvoicesSummary'
 import { DirectOrderPaymentTasksCard } from '../components/DirectOrderPaymentTasksCard'
 import { DirectSupplyOrderProFormCard } from '../components/DirectSupplyOrderProFormCard'
 import { canOpenDirectProductIncomeFromOrder } from '../directOrderActions'
-import { createInvoiceDiscountPayload } from '../invoiceMetadataPayload'
+import { createInvoiceAmountsPayload } from '../invoiceMetadataPayload'
 import { getInvoiceDiscountLimit } from '../orderAmountBreakdown'
 import type {
   CreditNoteDocument,
@@ -359,7 +359,7 @@ function SupplyUkraineDirectOrderDetailPageContent() {
     dispatchAmountEdit({ type: 'syncAmountInputs', order: nextOrder })
   }
 
-  async function saveInvoiceDiscount(invoice: SupplyInvoice, discountAmount: number) {
+  async function saveInvoiceAmounts(invoice: SupplyInvoice, amounts: InvoiceAmountsChange) {
     if (!order?.NetUid) {
       return
     }
@@ -369,8 +369,15 @@ function SupplyUkraineDirectOrderDetailPageContent() {
       return
     }
 
-    const normalizedDiscount = Math.round(discountAmount * 100) / 100
-    const discountLimit = getInvoiceDiscountLimit(invoice)
+    const normalizedDelivery = Math.round(amounts.deliveryAmount * 100) / 100
+    const normalizedDiscount = Math.round(amounts.discountAmount * 100) / 100
+
+    if (!Number.isFinite(normalizedDelivery) || normalizedDelivery < 0) {
+      setError(t('Некоректна сума доставки'))
+      return
+    }
+
+    const discountLimit = getInvoiceDiscountLimit({ ...invoice, DeliveryAmount: normalizedDelivery })
 
     if (
       !Number.isFinite(normalizedDiscount)
@@ -389,7 +396,7 @@ function SupplyUkraineDirectOrderDetailPageContent() {
     try {
       const updatedInvoice = await updateSupplyInvoice(
         order.NetUid,
-        createInvoiceDiscountPayload(invoice, normalizedDiscount),
+        createInvoiceAmountsPayload(invoice, normalizedDelivery, normalizedDiscount),
       )
 
       if (!updatedInvoice) {
@@ -397,9 +404,9 @@ function SupplyUkraineDirectOrderDetailPageContent() {
       }
 
       await reloadOrder()
-      notifications.show({ color: 'green', message: t('Знижку інвойсу збережено') })
+      notifications.show({ color: 'green', message: t('Доставку і знижку інвойсу збережено') })
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : t('Не вдалося зберегти знижку інвойсу'))
+      setError(saveError instanceof Error ? saveError.message : t('Не вдалося зберегти доставку і знижку інвойсу'))
     } finally {
       setSaving(false)
     }
@@ -895,10 +902,10 @@ function SupplyUkraineDirectOrderDetailPageContent() {
           />
 
           <DirectOrderInvoicesSummary
-            canEditDiscount={canEditInvoice}
+            canEditAmounts={canEditInvoice}
             isSaving={isSaving}
             order={order}
-            onSaveDiscount={saveInvoiceDiscount}
+            onSaveAmounts={saveInvoiceAmounts}
           />
 
           <DirectOrderPaymentTasksCard

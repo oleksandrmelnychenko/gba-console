@@ -29,13 +29,15 @@ export function createInvoiceMetadataPayload(
   }
 }
 
-/** Actor-safe full invoice snapshot for the inline discount editor. */
-export function createInvoiceDiscountPayload(
+/** Actor-safe full invoice snapshot for the inline delivery and discount editor. */
+export function createInvoiceAmountsPayload(
   invoice: SupplyInvoice,
+  deliveryAmount: NumberFieldValue,
   discountAmount: NumberFieldValue,
 ): SupplyInvoice {
   return {
     ...createInvoiceMutationSnapshot(invoice),
+    DeliveryAmount: toAmountNumber(deliveryAmount),
     DiscountAmount: toAmountNumber(discountAmount),
   }
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createInvoiceDiscountPayload } from './invoiceMetadataPayload'
+import { createInvoiceAmountsPayload } from './invoiceMetadataPayload'
 import type { SupplyInvoice } from './types'
 
-describe('createInvoiceDiscountPayload', () => {
-  it('updates only the invoice discount without replaying payment tasks', () => {
+describe('createInvoiceAmountsPayload', () => {
+  it('updates the invoice delivery and discount without replaying payment tasks', () => {
     const invoice: SupplyInvoice = {
       DiscountAmount: 25,
       Id: 724710,
@@ -15,9 +15,10 @@ describe('createInvoiceDiscountPayload', () => {
       SupplyOrder: { Id: 61 },
     }
 
-    const payload = createInvoiceDiscountPayload(invoice, 125.37)
+    const payload = createInvoiceAmountsPayload(invoice, 240.5, 125.37)
 
     expect(payload).toMatchObject({
+      DeliveryAmount: 240.5,
       DiscountAmount: 125.37,
       Id: 724710,
       InvoiceDocuments: [{ Id: 41, FileName: 'invoice.xlsx' }],
