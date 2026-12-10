@@ -53,7 +53,7 @@ it('moves the modules that do not fit into «Ще» and opens them from there', 
   fireEvent.click(screen.getByRole('button', { name: 'Ще' }))
   expect((await screen.findAllByRole('menuitem')).map(item => item.textContent)).toEqual(['Склади', 'Звіти', 'Послуги'])
   fireEvent.click(screen.getByRole('menuitem', { name: 'Звіти' }))
-  expect(navigate).toHaveBeenCalledWith('/route-104', { state: { nodeTitle: 'Звіти: перший', moduleTitle: 'Звіти' } })
+  expect(navigate).toHaveBeenCalledWith('/route-104', { state: { nodeTitle: 'Звіти: перший', moduleTitle: 'Звіти', moduleKey: '5' } })
 })
 
 it('keeps the active module on screen with its highlight', () => {
@@ -74,5 +74,5 @@ it('labels the reports submenu Catalogue while preserving the reports module and
   render(<MantineProvider env="test"><I18nProvider><ConsoleNav /></I18nProvider></MantineProvider>)
   expect(screen.getByRole('button', { name: 'Звіти' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Каталог' }))
-  expect(navigate).toHaveBeenCalledWith('/reports/stocks', { state: { nodeTitle: 'Звіти', moduleTitle: 'Звіти' } })
+  expect(navigate).toHaveBeenCalledWith('/reports/stocks', { state: { nodeTitle: 'Звіти', moduleTitle: 'Звіти', moduleKey: '20' } })
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, type PropsWithChildren } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useState, type PropsWithChildren } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PermissionKeys } from '../../shared/auth/permissionKeys'
 import { useAuth } from '../auth/useAuth'
@@ -18,6 +18,7 @@ type NavigationLocationState = {
     pathname: string
     search: string
   }
+  moduleKey?: string
 }
 
 type NavigationState = {
@@ -156,9 +157,15 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     return serialized ? `?${serialized}` : ''
   }, [navigationLocation.search, relevantQueryKeys])
   const routerTarget = `${navigationLocation.pathname}${filteredSearch}`
+  const clickedModuleKey = routerLocationState?.moduleKey || null
+  const [lastClickedModuleKey, setLastClickedModuleKey] = useState<string | null>(null)
+  if (clickedModuleKey && clickedModuleKey !== lastClickedModuleKey) {
+    setLastClickedModuleKey(clickedModuleKey)
+  }
+  const preferredModuleKey = clickedModuleKey || lastClickedModuleKey || state.selectedModuleKey
   const activeMatch = useMemo(
-    () => findNavigationMatch(availableModules, routerTarget),
-    [availableModules, routerTarget],
+    () => findNavigationMatch(availableModules, routerTarget, preferredModuleKey),
+    [availableModules, preferredModuleKey, routerTarget],
   )
 
   const selectedModule = useMemo(() => {

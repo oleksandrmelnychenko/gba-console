@@ -200,7 +200,11 @@ export function getNavigationNodePath(node: NavigationNode): string {
   return normalizeNavigationTarget(node.Route || '/dashboard')
 }
 
-export function findNavigationMatch(modules: NavigationModule[], pathname: string): NavigationMatch | null {
+export function findNavigationMatch(
+  modules: NavigationModule[],
+  pathname: string,
+  preferredModuleKey: string | null = null,
+): NavigationMatch | null {
   let activeMatch: NavigationMatch | null = null
   let activeScore = -1
 
@@ -213,7 +217,7 @@ export function findNavigationMatch(modules: NavigationModule[], pathname: strin
 
     const score = getActiveNodeScore(node, pathname)
 
-    if (score > activeScore) {
+    if (score > activeScore || (score === activeScore && getModuleKey(module) === preferredModuleKey)) {
       activeMatch = { module, node }
       activeScore = score
     }

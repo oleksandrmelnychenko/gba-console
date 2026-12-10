@@ -253,6 +253,35 @@ describe('isNavigationNodeRouteTarget', () => {
 })
 
 describe('findNavigationMatch', () => {
+  it('keeps the clicked module when two modules hold a node with the same route', () => {
+    const modules: NavigationModule[] = [
+      {
+        Id: 16,
+        NetUid: 'payments',
+        Module: 'Платежі',
+        Children: [{ Id: 45, NetUid: 'payments-accounts', Module: 'Рахунки', Route: '/accounting/payment-accounts' }],
+      },
+      {
+        Id: 26,
+        NetUid: 'accounting',
+        Module: 'Облік',
+        Children: [
+          { Id: 43, NetUid: 'income', Module: 'Прибуткові статті', Route: '/accounting/income-cashflows' },
+          { Id: 70134, NetUid: 'accounting-accounts', Module: 'Рахунки', Route: '/accounting/payment-accounts' },
+        ],
+      },
+    ]
+
+    expect(findNavigationMatch(modules, '/accounting/payment-accounts')?.module.Module).toBe('Платежі')
+    expect(findNavigationMatch(modules, '/accounting/payment-accounts', 'payments')?.node.Id).toBe(45)
+
+    const accountingMatch = findNavigationMatch(modules, '/accounting/payment-accounts', 'accounting')
+    expect(accountingMatch?.module.Module).toBe('Облік')
+    expect(accountingMatch?.node.Id).toBe(70134)
+
+    expect(findNavigationMatch(modules, '/accounting/income-cashflows', 'payments')?.module.Module).toBe('Облік')
+  })
+
   it('finds backend navigation nodes whose routes include query parameters', () => {
     const modules: NavigationModule[] = [
       {

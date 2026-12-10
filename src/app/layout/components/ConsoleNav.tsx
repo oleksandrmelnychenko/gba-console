@@ -106,12 +106,16 @@ export function ConsoleNav({ mode = 'all', availableWidth }: ConsoleNavProps) {
     const target = findPreferredDefaultNode(module.Children, getNodePath) ?? module.Children[0]
 
     if (target) {
-      navigate(getNodePath(target), { state: { nodeTitle: target.Module, moduleTitle: module.Module } })
+      navigate(getNodePath(target), {
+        state: { nodeTitle: target.Module, moduleTitle: module.Module, moduleKey: module.NetUid || String(module.Id) },
+      })
     }
   }
 
   function openNode(node: NavigationNode) {
-    navigate(getNodePath(node), { state: { nodeTitle: node.Module, moduleTitle: selectedModule?.Module } })
+    navigate(getNodePath(node), {
+      state: { nodeTitle: node.Module, moduleTitle: selectedModule?.Module, moduleKey: activeModuleKey ?? undefined },
+    })
   }
 
   const moduleEntries: ConsoleNavEntry[] = modules.map((module) => {
