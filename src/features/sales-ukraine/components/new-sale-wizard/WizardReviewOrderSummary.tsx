@@ -28,6 +28,7 @@ export const WizardReviewOrderSummary = memo(function WizardReviewOrderSummary({
       <WizardCartCards
         items={items}
         busy={false}
+        showPhotos={false}
         localCurrencyCode={localCurrencyCode}
         useEurToUah={useEurToUah}
       />

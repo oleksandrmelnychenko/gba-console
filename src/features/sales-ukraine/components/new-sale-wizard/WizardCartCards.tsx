@@ -19,6 +19,7 @@ type WizardCartCardsProps = {
   onRetryPricing?: () => void
   items: SalesUkraineOrderItem[]
   busy: boolean
+  showPhotos?: boolean
   localCurrencyCode: string
   useEurToUah: boolean
   onRowClick?: (item: SalesUkraineOrderItem) => void
@@ -46,7 +47,7 @@ export const WizardCartCards = memo(function WizardCartCards({ items, prices, ..
   )
 })
 
-const WizardCartCard = memo(function WizardCartCard({ item, index, agreementNetId, pricingState, busy, localCurrencyCode, useEurToUah, onRowClick, onRemove, onCrossSell, onRetryPricing }: Omit<WizardCartCardsProps, 'items' | 'prices'> & { item: SalesUkraineOrderItem; index: number; pricingState?: WizardCartPricing }) {
+const WizardCartCard = memo(function WizardCartCard({ item, index, agreementNetId, pricingState, busy, showPhotos = true, localCurrencyCode, useEurToUah, onRowClick, onRemove, onCrossSell, onRetryPricing }: Omit<WizardCartCardsProps, 'items' | 'prices'> & { item: SalesUkraineOrderItem; index: number; pricingState?: WizardCartPricing }) {
   const { t } = useI18n()
   const product = item.Product as WizardSaleProduct | undefined
   const code = product?.VendorCode || product?.Articul || '—'
@@ -60,7 +61,10 @@ const WizardCartCard = memo(function WizardCartCard({ item, index, agreementNetI
   return (
   <article className="wizard-cart-card" role="listitem">
     <span className="wizard-cart-card__index">{String(index + 1).padStart(2, '0')}</span>
-    {product ? <WizardProductPhoto className="wizard-cart-card__photo" product={product} /> : <div className="wizard-cart-card__photo"><ShoppingCart size={18} /></div>}
+    {showPhotos && (product
+      ? <WizardProductPhoto className="wizard-cart-card__photo" product={product} />
+      : <div className="wizard-cart-card__photo"><ShoppingCart size={18} /></div>
+    )}
     <div className="wizard-cart-card__identity">
       <div className="wizard-cart-card__headline">
         <TableChip tone="product" value={code} />

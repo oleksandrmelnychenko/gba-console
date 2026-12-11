@@ -21,6 +21,7 @@ it('defaults to table view inline without a toggle button and shares one totals 
   expect((screen.getByLabelText('Таблиця') as HTMLInputElement).checked).toBe(true)
   expect(getWizardCartTotals).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByLabelText('Картки'))
+  expect(screen.getByRole('img', { name: 'CODE' })).toBeTruthy()
   expect(getWizardCartTotals).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByLabelText('Таблиця'))
   expect(getWizardCartTotals).toHaveBeenCalledOnce()

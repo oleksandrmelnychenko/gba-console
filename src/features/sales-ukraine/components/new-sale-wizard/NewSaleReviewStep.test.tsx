@@ -278,6 +278,73 @@ describe('NewSaleReviewStep persistent file reconciliation', () => {
     })
   })
 
+  it('shows the VAT bill review as a list without a product photo', () => {
+    const product: WizardSaleProduct = {
+      NetUid: 'f29aeb29-45db-4502-9945-9accce6018c8',
+      VendorCode: 'SABO890148B',
+      Name: 'Амортизатор задній',
+      MainOriginalNumber: '70371256',
+      Size: 'O/O/456-697/16x100/20х50/71/80',
+      MeasureUnit: { Name: 'шт' },
+      CurrentPrice: 84.88,
+      CurrentLocalPrice: 4325.65,
+    }
+    renderStep({
+      submitFlow: 'create',
+      saleValue: {
+        ...sale,
+        IsVatSale: true,
+        ClientAgreement: { ...sale.ClientAgreement, Agreement: { Currency: { Code: 'UAH' } } },
+        Order: { OrderSource: 1, OrderItems: [{ Product: product, Qty: 10, TotalAmount: 848.8, TotalAmountLocal: 43256.5 }] },
+      },
+    })
+
+    const summary = within(screen.getByRole('region', { name: 'Ваше замовлення' }))
+    const list = within(summary.getByRole('list', { name: 'Товари в кошику' }))
+    const row = within(list.getByRole('listitem'))
+    expect(row.queryByRole('img', { hidden: true })).toBeNull()
+    expect(row.getByText('SABO890148B')).toBeTruthy()
+    expect(row.getByRole('heading', { name: 'Амортизатор задній' })).toBeTruthy()
+    expect(row.getByText('70371256')).toBeTruthy()
+    expect(row.getByText('O/O/456-697/16x100/20х50/71/80')).toBeTruthy()
+    expect(row.getByText('10 шт')).toBeTruthy()
+    expect(row.getByRole('row', { name: 'EUR UAH' })).toBeTruthy()
+    expect(row.getByRole('row', { name: /^Ціна 84,88 4\s325,65$/ })).toBeTruthy()
+    expect(row.getByRole('row', { name: /^Сума 848,80 43\s256,50$/ })).toBeTruthy()
+    expect(screen.getByText('Доставка')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Завантажити рахунок на оплату' })).toBeTruthy()
+  })
+
+  it('keeps both DEV invoice lines in order with their units and amounts on the edit review', () => {
+    const items = [
+      { Qty: 2, TotalAmount: 137.25, TotalAmountLocal: 7109.33,
+        Product: { VendorCode: 'SEM15637', Name: 'Шворінь на точку', MeasureUnit: { Name: 'компл' }, CurrentPrice: 68.625, CurrentLocalPrice: 3554.7406875 } },
+      { Qty: 2, TotalAmount: 189.79, TotalAmountLocal: 9831.19,
+        Product: { VendorCode: 'SABO890148B', Name: 'Амортизатор задній', MeasureUnit: { Name: 'шт' }, CurrentPrice: 94.895, CurrentLocalPrice: 4915.5135525 } },
+    ]
+    renderStep({ saleValue: {
+      ...sale,
+      IsVatSale: true,
+      ClientAgreement: { ...sale.ClientAgreement, Agreement: { Currency: { Code: 'UAH' } } },
+      Order: { OrderSource: 1, OrderItems: items },
+    } })
+
+    const list = within(screen.getByRole('list', { name: 'Товари в кошику' }))
+    const rows = list.getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]).getByText('SEM15637')).toBeTruthy()
+    expect(within(rows[0]).getByText('2 компл')).toBeTruthy()
+    expect(within(rows[0]).getByRole('row', { name: /^Сума 137,25 7\s109,33$/ })).toBeTruthy()
+    expect(within(rows[1]).getByText('SABO890148B')).toBeTruthy()
+    expect(within(rows[1]).getByText('2 шт')).toBeTruthy()
+    expect(within(rows[1]).getByRole('row', { name: /^Сума 189,79 9\s831,19$/ })).toBeTruthy()
+    expect(list.queryAllByRole('img', { hidden: true })).toHaveLength(0)
+    const totals = within(screen.getByLabelText('Підсумок замовлення'))
+    expect(totals.getByText('4')).toBeTruthy()
+    expect(totals.getByText('327,04')).toBeTruthy()
+    expect(totals.getByText('16 940,52')).toBeTruthy()
+  })
+
   it('does not recalculate the order when delivery fields change, and updates it when cart items change', async () => {
     const readQty = vi.fn(() => 2)
     const item: SalesUkraineOrderItem = { NetUid: 'cart-item', TotalAmount: 20, TotalAmountLocal: 800,
